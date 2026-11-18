@@ -105,6 +105,13 @@ local env = {
 		_canUseWorldActions = function()
 			return true
 		end,
+		-- No Flare, Med Gel or Scanner in these cases (run-crafting-action-tests covers their Use).
+		_isFieldItem = function()
+			return false
+		end,
+		_isGroundFieldItem = function()
+			return false
+		end,
 	},
 	UpgradeCatalog = catalog,
 	localPlayer = player,

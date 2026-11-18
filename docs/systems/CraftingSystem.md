@@ -53,3 +53,18 @@ spent. The fabricator menu lists it in the `MINING` tab and shows an owned hamme
 ## Known issues
 
 - (verify) Confirm authored fabrication plate, output placement, the fabricator menu's recipe list ([FabricatorMenu](FabricatorMenu.md); the old recipe hologram was retired 2026-10-20), and mobile selection in Studio. Their presence/layout and visual acceptance are not established by this source review. [CraftingSystem.luau](../../src/server/Systems/CraftingSystem.luau), [CraftingUIController.luau](../../src/client/Controllers/CraftingUIController.luau)
+
+## Blueprint gate (2026-11-17)
+
+- `CRAFTING.RECIPES.Flare / MedGel / Scanner` (indexes 13 to 15) carry `requiresBlueprint`;
+  [CraftingCatalog](../../src/shared/Modules/CraftingCatalog.luau) validates it against
+  `CACHES.BLUEPRINTS`. Their outputs are storable world items, built like the battery's.
+- `TryCraft` checks, after the generator level and before stock, `IsBlueprintUnlocked(recipeId)`
+  and refuses with `CraftingResultReason.BlueprintRequired` (13). The answer comes from the gate
+  [BlueprintSystem](BlueprintSystem.md) registers with `RegisterBlueprintGate`; with no gate a
+  blueprint recipe stays locked. [CraftingSystem.luau](../../src/server/Systems/CraftingSystem.luau)
+- [CraftingFlowSystem](../../src/server/Systems/CraftingFlowSystem.luau) maps the reason to
+  `NOTIFICATION.MESSAGE_BLUEPRINT_REQUIRED`.
+- Silver, Rosalite and Veridite joined `FABRICATOR_MATERIAL_ORDER`; the pool and grinder already
+  handled them ([balance](../CRAFTING_BALANCE.md#blueprint-recipes--november-17-2026)).
+- Spec: [exploration-content](../specs/exploration-content.md).

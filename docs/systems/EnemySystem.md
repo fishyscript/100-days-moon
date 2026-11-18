@@ -137,3 +137,15 @@ Nothing was run in Studio.
   - a Sapper walks past players, latches, drains the bar, is knocked off by a hit and dies
     to two knife hits;
   - it lets go during Life Support Critical and latches again after the repair.
+
+## Flare stun (2026-11-17)
+
+- `EnemySystem.StunInRadius(position, radius, seconds)` holds every living alien in range still:
+  it cancels the attack in progress, clears the path, sets `knockbackUntil` and the `Staggered`
+  state, and returns the number stunned. It reuses the hit reaction's control lock, with no shove.
+  While the lock runs `updateAliveRecord` keeps the alien idle and unlatched, so a latched Sapper
+  lets go and its drain stops. Called by [FieldItemSystem](FieldItemSystem.md) when a Flare lands.
+- `applyKnockback` now extends `knockbackUntil` instead of overwriting it, so hitting a stunned
+  alien cannot shorten the stun. [EnemySystem.luau](../../src/server/Systems/EnemySystem.luau)
+- **(verify)** in Studio, for each type: Sword, Rifle, Brute and Sapper freeze for 2 s and then
+  carry on; a Rifle alien mid-shot does not fire; a Sapper re-latches after the stun.

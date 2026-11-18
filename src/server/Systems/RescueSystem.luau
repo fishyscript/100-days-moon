@@ -1293,6 +1293,23 @@ function RescueSystem.GetAstronautModel(astronautId: string): Model?
 	return if record then record.model else nil
 end
 
+-- Where every astronaut who can be rescued right now is waiting (the Scanner): still Stranded,
+-- and at a site the generator level has opened.
+function RescueSystem.GetStrandedPositions(): { Vector3 }
+	local positions: { Vector3 } = {}
+	for _, record in recordsById do
+		if
+			record.state == "Stranded"
+			and record.model:IsDescendantOf(Workspace)
+			and ShieldGenerator.GetLevel() >= record.requiredGeneratorLevel
+			and MapGenerationSystem.IsLevelReady(record.requiredGeneratorLevel)
+		then
+			table.insert(positions, record.root.Position)
+		end
+	end
+	return positions
+end
+
 function RescueSystem.GetAstronautState(astronautId: string): AstronautState?
 	local record = recordsById[astronautId]
 	return if record then record.state else nil

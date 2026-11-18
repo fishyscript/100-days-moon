@@ -109,6 +109,8 @@ local AnalyticsConfig = {
 		AstronautRescued = "AstronautRescued",
 		GeneratorLevel = "GeneratorLevel",
 		TeleportFailed = "TeleportFailed",
+		-- Once per blueprint per run: value is the day; fields are the blueprint, day band, party.
+		BlueprintFound = "BlueprintFound",
 	}),
 
 	ECONOMY = table.freeze({

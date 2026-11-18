@@ -123,3 +123,37 @@ member. Its price is the time to mine and grind the Coal, not scarce ore. One of
 totals 10 Iron, 18 Coal, 7 Lunacite and 2 Crimsonite per player; the allocator picks the new Coal
 demand up from `CRAFTING.RECIPES` on its own ([ResourceAllocator](../src/server/Modules/ResourceAllocator.luau)).
 Map capacity for the extra Coal on a full crew is (verify) in a native run.
+
+## Blueprint recipes — November 17, 2026
+
+Three recipes from the [exploration-content spec](specs/exploration-content.md) (phase 1 finds).
+Each is locked for the whole crew until its blueprint is found in a supply cache, for that run
+only ([BlueprintSystem](systems/BlueprintSystem.md)). The generator level equals the level of the
+site that holds the blueprint. Config: `CRAFTING.RECIPES`, `CACHES.BLUEPRINTS`, `FIELD_ITEMS`
+([GameConfig](../src/shared/Config/GameConfig.luau), [CacheCatalog](../src/shared/Config/CacheCatalog.luau)).
+
+| Shield | Item | Cost | Blueprint found at | Stock per crew member |
+|---:|---|---|---|---:|
+| 2 | Flare | 1 Rosalite | Crashed Cargo Lander (the spec's Crashed Probe is not built) | 6 |
+| 3 | Med Gel | 1 Veridite | Abandoned Drill Site | 4 |
+| 4 | Scanner | 2 Silver | Rover Convoy Wreck | 1 (reusable; the spec gives no stock) |
+
+- **Materials.** `FABRICATOR_MATERIAL_ORDER` is now Coal, Iron, Lunacite, Crimsonite, Silver,
+  Rosalite, Veridite. The three were already mined, ground and pooled; only the fabricator
+  hid them. The paragraph above that says only four appear is superseded.
+- **Totals.** One of every recipe is now 10 Iron, 18 Coal, 7 Lunacite, 2 Crimsonite, 2 Silver,
+  1 Rosalite and 1 Veridite per player. The allocator reads `CRAFTING.RECIPES`
+  ([ResourceAllocator](../src/server/Modules/ResourceAllocator.luau)), so a six-player map now
+  guarantees 18 Silver, 9 Rosalite and 9 Veridite (it was the content floors: 9, 8 and 7);
+  smaller crews stay on the floors. The offline world-generation runners pass; a native
+  six-player run is (verify).
+- **Stock is not funded.** A full Flare stock is 6 Rosalite per player and Med Gel 4 Veridite,
+  against 1 each guaranteed. As with batteries, stock is a ceiling, not a promise of ore.
+- **Healing (verify).** Roblox's default `Health` script is not overridden in
+  `default.project.json` (`StarterCharacterScripts` is empty and managed by Rojo), so players
+  already regenerate about 1 % of maximum health a second. Med Gel's 50 over 5 s is ten times
+  that rate, not the only healing. The Medic class also heals
+  ([ClassSystem](systems/ClassSystem.md)). Decide whether to turn default regeneration off.
+- **Tests:** `BlueprintRulesTests`, `FieldItemRulesTests`, `FabricatorMenuRulesTests`,
+  `CraftingStockTests` and the stock fixture in
+  [run-crafting-tests](../tools/bug-reports/run-crafting-tests.mjs) (16 recipes).

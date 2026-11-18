@@ -5320,3 +5320,34 @@ controls spec decision, then the raid pacing measurement.
   meteor showers, the Crashed Probe, the Signal Beacon.
 - **Open:** what a Sapper should do at generator level 5; whether 3 fuel a second is
   noticeable at level 4 (about 0.2% of the bar a second).
+
+## 2026-11-18 - Claude - Exploration content, phase 1: recipes and blueprints
+
+- **Asked:** continue phase 1 of [exploration-content](specs/exploration-content.md).
+- **Changed:** Flare, Med Gel and Scanner, built by a Claude subagent and reviewed by a
+  second one ([BlueprintSystem](systems/BlueprintSystem.md),
+  [FieldItemSystem](systems/FieldItemSystem.md)).
+  - **Blueprints:** opening a cache at a lander, drill site or rover wreck unlocks the
+    Flare, Med Gel or Scanner recipe for the whole crew for the run (`CacheCatalog.BLUEPRINTS`,
+    `BlueprintRules`, `BlueprintSystem`). The craft gate is in `CraftingSystem.TryCraft`;
+    the menu shows a "needs blueprint" lock.
+  - **Items:** `FIELD_ITEMS` in GameConfig, `FieldItemRules`, `FieldItemSystem`. Used through
+    the existing world-item Use action; the Flare's aim point rides in that request and
+    is validated on the server. `EnemySystem.StunInRadius` freezes aliens near a landing.
+  - **Materials:** Silver, Rosalite and Veridite now show in the fabricator when relevant.
+  - Index entries for the three items (37 entries); `BlueprintFound` analytics event.
+- **Checks:**
+  - **Offline:** `BlueprintRulesTests` 153, `FieldItemRulesTests` 154, updated menu, stock
+    and Index suites; all 72 runners pass; `stylua --check src` clean; strict luau-lsp
+    shows no errors from the change.
+  - `ResourceAllocationTests` (not in the default list) was already failing since the
+    Repair Hammer added 2 Coal; its expected recipe demand is updated (Coal 18, plus
+    Silver 2, Rosalite 1, Veridite 1) and it passes: 100 seed pairs.
+  - **Review:** no blockers; server authority on the Use request verified. Fixed: flares
+    could be chained into a near-continuous freeze (now a 3 s immunity, and anchored
+    aliens are skipped). Recorded in the spec: the phone card grid, the debug command,
+    the lingering Scanner ping.
+- **Status:** done and committed (not pushed). Acceptance checks 2 and 7 are unverified.
+- **Next steps:** hand playtest with two clients and on a phone; UI artist review of the
+  level-2 grid; the art list in the spec. Then Data Tapes, meteor showers, the Crashed
+  Probe, the Signal Beacon.

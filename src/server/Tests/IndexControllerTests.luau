@@ -468,7 +468,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		expect(ui.template.Visible == false, "binding hides the card template")
 		expect(ui.badge.Visible == true and ui.count.Text == "3", "badge counts NEW catalog entries only")
 		expect(ui.tabs.OresB.ProgressT.Text == "2/9", "ore progress ignores an invalid stage")
-		expect(ui.tabs.ItemsB.ProgressT.Text == "1/21", "item progress")
+		expect(ui.tabs.ItemsB.ProgressT.Text == "1/24", "item progress")
 		expect(ui.tabs.AliensB.ProgressT.Text == "2/4", "alien progress")
 		expect(ui.tabs.OresB.LabelT.Text == "ORES", "tab label")
 		expect(

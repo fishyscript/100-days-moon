@@ -33,3 +33,11 @@ profiles retain their separate content. Source:
 
 - The generated POI folder is bound once at `Init`; there is no child-added/rebinding path in this module. Source: [bindRuntimePOIs](../../src/server/Systems/POILootSystem.luau).
 - (verify) Confirm current authored socket counts, item templates and spawn-failure behavior in Studio. No runtime loot/capacity checks were performed for this note.
+
+## Site type on caches (2026-11-17)
+
+`spawnLoot` passes the POI model's `POIId` attribute (set by
+[POIRuntimePublisher](../../src/server/Modules/POIRuntimePublisher.luau)) to
+`LootCacheSystem.Spawn` as `poiId`, so a cache knows which site type it stands at
+([BlueprintSystem](BlueprintSystem.md)).
+[POILootSystem.luau](../../src/server/Systems/POILootSystem.luau)

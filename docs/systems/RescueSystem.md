@@ -82,3 +82,10 @@ in the fabricator v3 session. Presentation only: holds, inputs and server checks
 - **Not checked in Studio:** prompts never show on a locked Studio screen (see
   [StudioDebugHook](StudioDebugHook.md#openfabricator-2026-11-15)), so the card hasn't been seen on a
   device yet (verify), and neither has the width of the touch pill.
+
+## Scanner targets (2026-11-17)
+
+`GetStrandedPositions()` returns where every astronaut who can be rescued now is waiting: still
+`Stranded`, at a site the generator level has opened. The Scanner uses it
+([FieldItemSystem](FieldItemSystem.md)).
+[RescueSystem.luau](../../src/server/Systems/RescueSystem.luau)

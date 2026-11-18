@@ -550,6 +550,10 @@ function Tests.RunServer(source: string): { casesTested: number }
 	local recipe = { id = "Test", outputItemType = "Tool", requiredShieldLevel = 1 }
 	local output = { item = {}, outputId = "first" }
 	local system = {
+		-- The arm clip is not about blueprints: every recipe here counts as unlocked.
+		IsBlueprintUnlocked = function(): boolean
+			return true
+		end,
 		GetRemainingStock = function(): number
 			return 1
 		end,

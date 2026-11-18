@@ -22,6 +22,8 @@ export type RecipeDefinition = {
 	description: string,
 	previewAssetName: string,
 	costs: { [string]: number },
+	-- A blueprint id (CACHES.BLUEPRINTS): the crew must find it before anyone can craft this.
+	requiresBlueprint: string?,
 }
 
 type RawMaterialDefinition = {
@@ -40,6 +42,8 @@ type RawRecipeDefinition = {
 	description: string,
 	previewAssetName: string,
 	costs: { [string]: number },
+	-- A blueprint id (CACHES.BLUEPRINTS): the crew must find it before anyone can craft this.
+	requiresBlueprint: string?,
 }
 
 local CONFIG = GameConfig.CRAFTING
@@ -48,6 +52,7 @@ local rawMaterials: { [string]: RawMaterialDefinition } = CONFIG.MATERIALS :: an
 local rawRecipes: { [string]: RawRecipeDefinition } = CONFIG.RECIPES :: any
 local loadoutItemDefinitions: { [string]: any } = GameConfig.GROUND_TOOLS :: any
 local worldItemDefinitions: { [string]: any } = GameConfig.WORLD_ITEMS.DEFINITIONS :: any
+local blueprintDefinitions: { [string]: { recipeId: string } } = GameConfig.CACHES.BLUEPRINTS.DEFINITIONS :: any
 
 local materialById: { [string]: MaterialDefinition } = {}
 local orderedMaterials: { MaterialDefinition } = {}
@@ -143,6 +148,14 @@ for recipeId, rawDefinition in rawRecipes do
 		or type(rawDefinition.costs) ~= "table"
 		or type(rawDefinition.stockPerCrewMember) ~= "number"
 		or not isPositiveInteger(rawDefinition.stockPerCrewMember)
+		or (
+			rawDefinition.requiresBlueprint ~= nil
+			and (
+				type(rawDefinition.requiresBlueprint) ~= "string"
+				or blueprintDefinitions[rawDefinition.requiresBlueprint] == nil
+				or blueprintDefinitions[rawDefinition.requiresBlueprint].recipeId ~= recipeId
+			)
+		)
 	then
 		error(`[CraftingCatalog] Invalid recipe definition for {recipeId}`, 2)
 	end
@@ -176,6 +189,7 @@ for recipeId, rawDefinition in rawRecipes do
 		description = rawDefinition.description,
 		previewAssetName = rawDefinition.previewAssetName,
 		costs = table.freeze(costs),
+		requiresBlueprint = rawDefinition.requiresBlueprint,
 	})
 	recipeById[recipeId] = definition
 	table.insert(orderedRecipes, definition)

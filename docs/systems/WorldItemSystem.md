@@ -244,3 +244,19 @@ generator.
   A scripted Studio carry (2026-11-15) did not get that far: fast-mode raids every few
   seconds released the drag, and the real client ended scripted drags unless the mouse
   hold registered. Do it by hand.
+
+## Field items (2026-11-17)
+
+- `WorldItemAction.Use` now offers the item to a field-item handler first
+  (`RegisterFieldItemHandler`, registered by [FieldItemSystem](FieldItemSystem.md)). The handler
+  says whether the item is one of its own; if not, the request goes on to `TryUseUpgradeItem` as
+  before. The packet's existing `position` field carries the Flare's aim point.
+- `ConsumeNearbyWorldItem`'s checks moved into a shared local, `resolveNearbyUse`, with the same
+  behaviour. New `CanUseNearbyWorldItem(player, item, itemType, revision, requireHeld)` runs them
+  without spending the item (the reusable Scanner, and checks before a Flare or Med Gel is
+  committed); `requireHeld` accepts only an item the player is carrying.
+  [WorldItemSystem.luau](../../src/server/Systems/WorldItemSystem.luau)
+- Client: `InteractionController` shows **Use** for a carried Flare, Med Gel or Scanner and keeps
+  the Drop Item button for it. Its three helpers are table fields, not locals, because the file's
+  top level is at Luau's 200-local limit.
+- Spec: [exploration-content](../specs/exploration-content.md).

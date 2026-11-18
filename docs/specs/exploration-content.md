@@ -27,6 +27,36 @@ from day 25, blueprints per run, tape text drafted by the agent for the human's 
   - `StartRaid:<index>` moved by one from index 6.
   - Not run in Studio: the 0.7-scale rig's grounding, clips and ragdoll, the green tint,
     and the whole latch loop need a hand playtest.
+- **Flare, Med Gel, Scanner and blueprints, 2026-11-18**
+  ([BlueprintSystem](../systems/BlueprintSystem.md),
+  [FieldItemSystem](../systems/FieldItemSystem.md),
+  [CRAFTING_BALANCE](../CRAFTING_BALANCE.md)). Differences from this spec and things
+  left open:
+  - **The Flare's blueprint is at the Crashed Cargo Lander (level 2)** until the Crashed
+    Probe site exists; the site type is one config value, and the recipe's level must
+    move with it.
+  - **A blueprint is an instant crew unlock with a notice,** not a pickup.
+  - **Items follow the Rifle Battery's path:** carried, storable in the bracelet, used
+    with the primary action button. No hotbar slot and no new remote.
+  - **The Flare flies in a straight line** to where the camera points, up to 45 studs.
+    No arc.
+  - **The Scanner is reusable** (stock 1 per crew member, 30 s cooldown).
+  - **A stunned alien can't be stunned again for 3 s** after the stun ends
+    (`FIELD_ITEMS.FLARE.STUN_IMMUNITY_SECONDS`), so flares can't be chained into one
+    long freeze. Added after review.
+  - **"The only healing item" was wrong.** The Medic's aura heals, and Roblox's default
+    health regeneration looks active (verify in Studio), so 50 health may be weaker
+    than intended.
+  - **Level 2 now has five cards.** On an 844 x 390 phone the grid goes to five columns
+    of about 74 px. The UI artist should check it.
+  - **A full Flare stock is unfunded by design:** 6 Rosalite per player against about
+    8-9 guaranteed per map.
+  - **Missing art:** world models and icons for the three items, material icons for
+    Silver, Rosalite and Veridite, lobby Index models, a flare trail and sound, a heal
+    effect, a scanner sound. Placeholders warn once.
+  - **Not built:** a Studio debug command to grant a blueprint or use a field item, so
+    these can't be driven on a locked screen; clearing a Scanner ping when a teammate
+    takes its target.
 
 **Asked:** "can you work on more content (new aliens, pois, more explorational stuff in
 general?" (chat, 2026-11-17).

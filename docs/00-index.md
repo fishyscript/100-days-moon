@@ -101,6 +101,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 ## Systems
 
 - [AmbiencePlaylist](systems/AmbiencePlaylist.md)
+- [BlueprintSystem](systems/BlueprintSystem.md)
 - [BraceletOnboardingSystem](systems/BraceletOnboardingSystem.md)
 - [CameraMode](systems/CameraMode.md)
 - [CampConstructionSystem](systems/CampConstructionSystem.md)
@@ -109,6 +110,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [ConsumableSpawner](systems/ConsumableSpawner.md)
 - [CraftingFlowSystem](systems/CraftingFlowSystem.md)
 - [FabricatorMenu](systems/FabricatorMenu.md)
+- [FieldItemSystem](systems/FieldItemSystem.md)
 - [CraftingSystem](systems/CraftingSystem.md)
 - [DayCycle](systems/DayCycle.md)
 - [EnemyProjectileSystem](systems/EnemyProjectileSystem.md)

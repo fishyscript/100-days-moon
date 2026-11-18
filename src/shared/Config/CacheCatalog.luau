@@ -47,6 +47,23 @@ local CacheCatalog = {
 		PULSE_MAX = 1.8,
 		OPEN_SOUND_NAME = "OpenSFX",
 	},
+	-- Blueprints (docs/specs/exploration-content.md, phase 1). Opening any cache at a site of
+	-- `siteType` (a POICatalog id) unlocks `recipeId` for the whole crew for the rest of the run,
+	-- if they don't have it yet. A guaranteed grant on top of the cache's loot, not a roll.
+	BLUEPRINTS = {
+		-- Workspace attribute per blueprint id: true once the crew has found it this run.
+		FOUND_ATTRIBUTE_PREFIX = "BlueprintFound_",
+		-- Arg: the recipe's display name. Shown to every crew member.
+		NOTICE_FORMAT = "BLUEPRINT FOUND: %s. CRAFT IT AT THE FABRICATOR",
+		ORDER = { "Flare", "MedGel", "Scanner" },
+		DEFINITIONS = {
+			-- The spec puts this one at the Crashed Probe, which isn't built yet; the level-2
+			-- lander holds it until then. Moving it also means moving the recipe's level.
+			Flare = { recipeId = "Flare", siteType = "CrashedCargoLander", siteName = "a Crashed Cargo Lander" },
+			MedGel = { recipeId = "MedGel", siteType = "AbandonedDrillSite", siteName = "an Abandoned Drill Site" },
+			Scanner = { recipeId = "Scanner", siteType = "RoverConvoyWreck", siteName = "a Rover Convoy Wreck" },
+		},
+	},
 	DEFINITIONS = {
 		FieldCache = {
 			displayName = "Field Cache",

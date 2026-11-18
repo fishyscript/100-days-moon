@@ -514,7 +514,11 @@ local function validateDemandModel()
 	end
 	expect(solo.sharedFuelRawDemand == 1583, `shared raw demand drifted to {solo.sharedFuelRawDemand}`)
 	expect(solo.targetFuelRawYield == 2375, `safe raw target drifted to {solo.targetFuelRawYield}`)
-	for materialId, perPlayerCost in { Coal = 16, Iron = 10, Lunacite = 7, Crimsonite = 2 } do
+	-- Coal includes the Repair Hammer (2); Silver, Rosalite and Veridite are the Scanner,
+	-- Flare and Med Gel.
+	for materialId, perPlayerCost in
+		{ Coal = 18, Iron = 10, Lunacite = 7, Crimsonite = 2, Silver = 2, Rosalite = 1, Veridite = 1 }
+	do
 		expect(solo.perPlayerRecipeDemand[materialId] == perPlayerCost, `{materialId} recipe demand changed`)
 		expect(
 			solo.guaranteedYieldByResource[materialId] >= math.ceil(perPlayerCost * 1.5),

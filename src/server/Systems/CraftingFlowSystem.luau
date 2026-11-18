@@ -121,6 +121,8 @@ local function getCraftingMessage(reason: number, recipeId: string): string
 		return notification.MESSAGE_COLLECTED
 	elseif reason == CraftingResultReason.OutOfStock then
 		return notification.MESSAGE_OUT_OF_STOCK
+	elseif reason == CraftingResultReason.BlueprintRequired then
+		return notification.MESSAGE_BLUEPRINT_REQUIRED
 	elseif reason == CraftingResultReason.InvalidSession then
 		return notification.MESSAGE_INVALID_SESSION
 	end

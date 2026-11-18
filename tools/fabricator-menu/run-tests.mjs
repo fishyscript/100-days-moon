@@ -48,7 +48,7 @@ const files = {};
 for (const entry of fs.readdirSync('src/shared/Config')) {
   if (entry.endsWith('.luau')) files[entry.slice(0, -5)] = `src/shared/Config/${entry}`;
 }
-for (const name of ['CraftingCatalog', 'FabricatorMenuRules', 'BraceletOnboardingRules', 'UpgradeCatalog']) {
+for (const name of ['CraftingCatalog', 'FabricatorMenuRules', 'BraceletOnboardingRules', 'UpgradeCatalog', 'BlueprintRules', 'AnalyticsBuckets']) {
   files[name] = `src/shared/Modules/${name}.luau`;
 }
 for (const name of ['FabricatorMenuView', 'FabricatorMenuReveal', 'FabricatorMenuLayout', 'GuidanceChevron']) files[name] = `src/client/UI/${name}.luau`;

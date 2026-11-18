@@ -42,9 +42,9 @@ local function testCatalog()
 			expect(validKinds[definition.kind] == true, `{definition.id} has a known kind`)
 		end
 	end
-	expectEqual(total, 34, "catalog size")
+	expectEqual(total, 37, "catalog size")
 	expectEqual(#tabEntries.Ores, 9, "ore count")
-	expectEqual(#tabEntries.Items, 21, "item count")
+	expectEqual(#tabEntries.Items, 24, "item count")
 	expectEqual(#tabEntries.Aliens, 4, "alien count")
 	for entryId, count in seen do
 		expectEqual(count, 1, `{entryId} appears once`)
@@ -190,10 +190,11 @@ local function testDescribe()
 	)
 	local rosalite = IndexRules.Describe("Rosalite", 1) :: IndexRules.EntryView
 	expectEqual(rosalite.typeText, "ORE · CRYSTAL", "rosalite type")
+	-- Rosalite fuels nothing; since 2026-11-17 it pays for the Flare.
 	expectEqual(
 		rosalite.bodyText,
-		(ResourceCatalog.DEFINITIONS :: any).Rosalite.discoveryHint,
-		"rosalite body is the hint"
+		(ResourceCatalog.DEFINITIONS :: any).Rosalite.discoveryHint .. "\nUsed to craft: Flare",
+		"rosalite body is the hint and its recipe"
 	)
 	local crimsonite = IndexRules.Describe("Crimsonite", 1) :: IndexRules.EntryView
 	expect(
@@ -356,7 +357,7 @@ local function testCounts()
 		return `{found}/{total}`
 	end
 	expectEqual(progress("Ores"), "2/9", "ore progress")
-	expectEqual(progress("Items"), "1/21", "item progress")
+	expectEqual(progress("Items"), "1/24", "item progress")
 	expectEqual(progress("Aliens"), "1/4", "alien progress")
 	expectEqual(progress("Unknown"), "0/0", "unknown tab")
 

@@ -86,6 +86,9 @@ local IndexConfig = {
 			{ id = "OxygenCapacityUpgradeT3", kind = "Item" },
 			{ id = "Battery", kind = "Item" },
 			{ id = "RepairHammer", kind = "Item" },
+			{ id = "Flare", kind = "Item" },
+			{ id = "MedGel", kind = "Item" },
+			{ id = "Scanner", kind = "Item" },
 		}),
 		Aliens = entries({
 			{

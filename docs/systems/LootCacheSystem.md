@@ -94,3 +94,13 @@ missing or invalid. Source:
   once at Init, matching the existing single-run server lifecycle. Sources:
   [cache init](../../src/server/Systems/LootCacheSystem.luau),
   [POI init](../../src/server/Systems/POILootSystem.luau).
+
+## Blueprints and the Scanner (2026-11-17)
+
+- The spawn context has an optional `poiId` (the site's `POICatalog` id, passed by
+  [POILootSystem](POILootSystem.md)), and `OnOpened` callbacks now receive `(player, poiId)`.
+  [BlueprintSystem](BlueprintSystem.md) uses it to grant a site's blueprint; the cache's loot
+  roll and StarDust are unchanged.
+- `GetSealedPositions()` returns the prompt position of every cache still Sealed, for the Scanner
+  ([FieldItemSystem](FieldItemSystem.md)). Caches exist only once their site's generator level is
+  reached. [LootCacheSystem.luau](../../src/server/Systems/LootCacheSystem.luau)

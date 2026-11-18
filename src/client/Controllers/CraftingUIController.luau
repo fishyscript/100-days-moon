@@ -13,6 +13,7 @@ local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfi
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local BlueprintRules = require(ReplicatedStorage.Shared.Modules.BlueprintRules)
 local CraftingFlowController = require(script.Parent.CraftingFlowController)
 local HotbarController = require(script.Parent.HotbarController)
 local FabricatorMenuRules = require(ReplicatedStorage.Shared.Modules.FabricatorMenuRules)
@@ -165,6 +166,23 @@ local function getStockRemaining(recipe: RecipeDefinition): number
 	return if type(remaining) == "number" then remaining else 0
 end
 
+-- The crew's blueprints are Workspace attributes the server sets (BlueprintSystem). The server
+-- checks again on every craft; this only picks the card's state.
+local function isBlueprintFound(recipe: RecipeDefinition): boolean
+	local blueprintId = recipe.requiresBlueprint
+	local attributeName = if blueprintId then BlueprintRules.GetFoundAttributeName(blueprintId) else nil
+	return attributeName == nil or Workspace:GetAttribute(attributeName) == true
+end
+
+local function blueprintsFoundByRecipe(): { [string]: boolean }
+	local found: { [string]: boolean } = {}
+	for _, blueprint in BlueprintRules.GetOrdered() do
+		local attributeName = BlueprintRules.GetFoundAttributeName(blueprint.id)
+		found[blueprint.recipeId] = attributeName ~= nil and Workspace:GetAttribute(attributeName) == true
+	end
+	return found
+end
+
 local function renderAll(): ()
 	if menuView then
 		renderMenu()
@@ -235,6 +253,7 @@ local function menuState(recipe: RecipeDefinition, materials: { [string]: number
 		remainingStock = getStockRemaining(recipe),
 		prerequisiteMet = CraftingUIController._isUpgradePrerequisiteMet(recipe),
 		owned = CraftingUIController._isUpgradeOwned(recipe),
+		blueprintFound = isBlueprintFound(recipe),
 		coalReserved = isCoalReserved(recipe),
 		requestInFlight = craftRequestPending,
 		outputSlotOccupied = outputSlotOccupied(),
@@ -279,6 +298,7 @@ renderMenu = function(): ()
 				remainingStock = getStockRemaining(recipe),
 				prerequisiteMet = CraftingUIController._isUpgradePrerequisiteMet(recipe),
 				owned = CraftingUIController._isUpgradeOwned(recipe),
+				blueprintFound = isBlueprintFound(recipe),
 				coalReserved = isCoalReserved(recipe),
 				requestInFlight = false,
 				outputSlotOccupied = false,
@@ -297,7 +317,9 @@ renderMenu = function(): ()
 		selectedRecipeId = selectedRecipeId,
 		craftState = if recipe then menuState(recipe, materials) else nil,
 		costs = if recipe then FabricatorMenuRules.BuildMaterialRows(recipe, materials, discovered) else {},
-		resources = if open then FabricatorMenuRules.BuildResourceRows(open.rows, materials, discovered) else {},
+		resources = if open
+			then FabricatorMenuRules.BuildResourceRows(open.rows, materials, discovered, blueprintsFoundByRecipe())
+			else {},
 		onboarding = not braceletAcquired,
 	})
 	-- v3 shows the item in the details card, so the fabricator plate stays empty while
@@ -495,6 +517,10 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 		connect(Workspace:GetAttributeChangedSignal(attribute), renderAll)
 	end
 	connect(generatorMarker:GetAttributeChangedSignal("Level"), renderAll)
+	for _, blueprint in BlueprintRules.GetOrdered() do
+		local attributeName = assert(BlueprintRules.GetFoundAttributeName(blueprint.id))
+		connect(Workspace:GetAttributeChangedSignal(attributeName), renderAll)
+	end
 	local outputConnections: { [Instance]: { RBXScriptConnection } } = {}
 	local function unwatch(item: Instance): ()
 		local connections = outputConnections[item]

@@ -592,3 +592,28 @@ attention onto the red notification at the top that says what resource they need
   [CraftingUIController.luau](../../src/client/Controllers/CraftingUIController.luau)
 - The Repair Hammer joins the `MINING` tab. With the pickaxes locked until level 2, the Mining
   filter now opens on it (`tools/fabricator-menu/controller-cases.luau`).
+
+## Blueprint lock and resource chips (2026-11-17)
+
+- `FabricatorMenuRules.GetCraftState` has a `NeedsBlueprint` state, after the generator level
+  and before stock: button `TEXT.NEEDS_BLUEPRINT`, status `TEXT.STATUS_BLUEPRINT` with the site's
+  name ("Find the Blueprint in a Cache at a Crashed Cargo Lander"), and a press shows
+  `NOTIFICATION.MESSAGE_BLUEPRINT_REQUIRED`. Its card uses the existing `Lock` mark with
+  `TEXT.ROW_BLUEPRINT`, so the view and layout code are unchanged.
+  [FabricatorMenuRules.luau](../../src/shared/Modules/FabricatorMenuRules.luau)
+- `CraftingUIController` reads the crew's `BlueprintFound_<id>` Workspace attributes
+  ([BlueprintSystem](BlueprintSystem.md)) and re-renders when they change.
+  [CraftingUIController.luau](../../src/client/Controllers/CraftingUIController.luau)
+- **Resource bar.** `BuildResourceRows` takes the found flags: a blueprint recipe adds its
+  material's chip only once the blueprint is found or the crew owns some of that material. No
+  level ever shows more than three chips (it was two). Cost rows and the `???` rule work for the
+  three new materials as for the old four.
+- **Missing icons.** There are no material icons for Silver, Rosalite or Veridite and no item
+  icons for the three items. `FabricatorMenuView` warns once per missing icon and shows no
+  material icon, or the fallback item icon.
+  [FabricatorMenuView.luau](../../src/client/UI/FabricatorMenuView.luau)
+- **Layout effect (verify with the artist).** Level 2 now has five cards. The layout's own rule
+  (smaller cards before a scroll) keeps four columns and adds a second row at 1365 x 768, but on
+  an 844 x 390 phone it switches every level to five columns, so cards shrink to about 74 px
+  wide. [FabricatorMenuViewTests](../../src/client/Tests/FabricatorMenuViewTests.luau) records it.
+- Spec: [exploration-content](../specs/exploration-content.md).

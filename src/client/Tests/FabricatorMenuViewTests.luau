@@ -346,17 +346,23 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 		"Desktop grid fits four wide cards like the draft"
 	)
 	-- The view tells the layout how many cards the largest level has, so a 1365 x 768 window
-	-- fits Level 1's four cards in one row and Level 3 keeps the same card size.
+	-- fits Level 1's four cards in one row and Level 3 keeps the same card size. Level 2 is the
+	-- largest: its fifth card (the Flare, 2026-11-17) takes a second row there.
 	view:Render(snapshot(true, 1, recipe))
 	layout.Resize(Vector2.new(1365, 768))
-	check(layout.cardCount == 4 and layout.metrics.CARD_COLUMNS == 4, "Four columns fit the largest level")
+	check(layout.cardCount == 5 and layout.metrics.CARD_COLUMNS == 4, "Four columns fit the largest level")
 	view:Render(snapshot(true, 3, assert(Catalog.GetRecipe("LunarTechPickaxeT3"))))
 	layout.Resize(Vector2.new(1365, 768))
 	check(layout.metrics.CARD_COLUMNS == 4, "Switching tabs keeps the card size")
 	layout.Resize(Vector2.new(1024, 768))
 	check(layout.metrics.CARD_COLUMNS == 3, "Tablet grid uses three columns like the draft")
 	layout.Resize(Vector2.new(844, 390))
-	check(layout.metrics.CARD_COLUMNS == 4, "Phone grid uses four columns like the draft")
+	-- A phone has no room for a second row, so the layout's own rule (smaller cards beat a
+	-- scroll) puts Level 2's five cards in one row. The draft had four (verify with the artist).
+	check(
+		layout.metrics.CARD_COLUMNS == 5 and layout.metrics.CARD_W >= menu.UI.MIN_TARGET_PIXELS,
+		"Phone grid fits the largest level's five cards in one row of tappable cards"
+	)
 	layout.Resize()
 	Players.LocalPlayer:SetAttribute("ReducedHudMotion", true)
 	local positions: { [string]: UDim2 } = {}

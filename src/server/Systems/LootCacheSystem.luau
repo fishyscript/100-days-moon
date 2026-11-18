@@ -14,7 +14,8 @@ local RunCurrencySystem = require(script.Parent.RunCurrencySystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
 type CacheState = "Sealed" | "Open"
-type Context = { poiInstanceId: string, socketName: string }
+-- poiId is the site's POICatalog id; BlueprintSystem reads it from OnOpened.
+type Context = { poiInstanceId: string, socketName: string, poiId: string? }
 type CacheRecord = {
 	model: Model,
 	root: BasePart,
@@ -37,7 +38,7 @@ local recordsByPOI: { [string]: CacheRecord } = {}
 local lastTriggerAt: { [Player]: number } = {}
 local runtimeFolder: Folder? = nil
 local initialized = false
--- Fires with the player who opened a cache (daily quests).
+-- Fires with the player who opened a cache (daily quests) and the site's POICatalog id.
 local opened = Instance.new("BindableEvent")
 local enabled = false
 local openedCount = 0
@@ -244,7 +245,7 @@ local function open(record: CacheRecord, player: Player): ()
 		end)
 	end
 	RunCurrencySystem.AwardParty(definition.starDust)
-	opened:Fire(player)
+	opened:Fire(player, record.context.poiId)
 end
 
 function LootCacheSystem.Spawn(cacheId: string, socket: BasePart, context: Context): BasePart?
@@ -327,8 +328,20 @@ function LootCacheSystem.Spawn(cacheId: string, socket: BasePart, context: Conte
 	return root
 end
 
-function LootCacheSystem.OnOpened(callback: (Player) -> ()): RBXScriptConnection
+function LootCacheSystem.OnOpened(callback: (Player, string?) -> ()): RBXScriptConnection
 	return opened.Event:Connect(callback)
+end
+
+-- Where every cache nobody has opened yet stands (the Scanner). Caches exist only once their
+-- site's generator level is reached, so this never points past the revealed map.
+function LootCacheSystem.GetSealedPositions(): { Vector3 }
+	local positions: { Vector3 } = {}
+	for _, record in recordsByPOI do
+		if record.state == "Sealed" and isPresent(record) then
+			table.insert(positions, record.promptAnchor.WorldPosition)
+		end
+	end
+	return positions
 end
 
 function LootCacheSystem.GetState(cacheRoot: BasePart): CacheState?

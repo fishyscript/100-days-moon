@@ -183,9 +183,10 @@ function UpgradeCatalogTests.Run(): TestReport
 	expect(not UpgradeCatalog.CanApplyLoadoutUpgrade(nil, "Pickaxe"), "starting pickaxe became an upgrade")
 	casesTested += 8
 	local fabricatorMaterials = CraftingCatalog.GetFabricatorMaterials()
-	expectEqual(#fabricatorMaterials, 4, "fabricator must show four materials")
+	-- The last three pay for the blueprint recipes (2026-11-17).
+	expectEqual(#fabricatorMaterials, 7, "fabricator must show seven materials")
 	local visible = {}
-	for index, materialId in { "Coal", "Iron", "Lunacite", "Crimsonite" } do
+	for index, materialId in { "Coal", "Iron", "Lunacite", "Crimsonite", "Silver", "Rosalite", "Veridite" } do
 		expectEqual(fabricatorMaterials[index].id, materialId, "fabricator material order")
 		visible[materialId] = true
 	end

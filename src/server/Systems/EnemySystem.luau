@@ -113,6 +113,7 @@ type EnemyRecord = {
 	damageFlash: Highlight,
 	hitFlashRevision: number,
 	nextFullReactionAt: number,
+	stunImmuneUntil: number,
 	knockbackUntil: number,
 	knockbackRevision: number,
 	autoRotateBeforeKnockback: boolean,
@@ -726,6 +727,7 @@ local function createKnockbackAttachment(root: BasePart): Attachment
 end
 
 local WALK_SPEED_TOLERANCE = 0.01
+local STUN_IMMUNITY_SECONDS = GameConfig.FIELD_ITEMS.FLARE.STUN_IMMUNITY_SECONDS
 
 local function playExclusive(record: EnemyRecord, desired: AnimationTrack?)
 	for key, track in record.animations :: any do
@@ -1350,7 +1352,8 @@ local function applyKnockback(record: EnemyRecord, sourcePlayer: Player)
 	releaseAttackFacing(record)
 	record.knockbackRevision += 1
 	local knockbackRevision = record.knockbackRevision
-	record.knockbackUntil = now + HIT_REACTION.CONTROL_LOCK_SECONDS
+	-- Never shorten a longer lock (a Flare's stun) that is already running.
+	record.knockbackUntil = math.max(record.knockbackUntil, now + HIT_REACTION.CONTROL_LOCK_SECONDS)
 	setState(record, "Staggered")
 
 	record.humanoid.AutoRotate = false
@@ -2564,6 +2567,7 @@ local function spawnEnemy(
 		damageFlash = createDamageFlash(rig.model),
 		hitFlashRevision = 0,
 		nextFullReactionAt = -math.huge,
+		stunImmuneUntil = -math.huge,
 		knockbackUntil = -math.huge,
 		knockbackRevision = 0,
 		autoRotateBeforeKnockback = rig.humanoid.AutoRotate,
@@ -2728,6 +2732,59 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 		killed = health <= 0,
 		healthRatio = math.clamp(health / record.humanoid.MaxHealth, 0, 1),
 	}
+end
+
+-- Holds every living alien within `radius` studs of `position` still for `seconds` (the Flare,
+-- docs/specs/exploration-content.md). It is the hit reaction's control lock without the shove:
+-- the attack in progress is cancelled, the alien stands in the Staggered state and cannot move
+-- or attack until the lock ends, and a latched alien lets go of the generator (updateAliveRecord
+-- keeps it unlatched for the whole lock). Returns how many aliens it stunned.
+function EnemySystem.StunInRadius(position: Vector3, radius: number, seconds: number): number
+	if
+		not RunState.IsActive()
+		or not isFiniteNumber(position.X)
+		or not isFiniteNumber(position.Y)
+		or not isFiniteNumber(position.Z)
+		or not isFiniteNumber(radius)
+		or radius <= 0
+		or not isFiniteNumber(seconds)
+		or seconds <= 0
+	then
+		return 0
+	end
+	local now = os.clock()
+	local stunned = 0
+	for _, record in recordsByModel do
+		if
+			record.dead
+			or record.root.Parent == nil
+			or record.root.Anchored
+			or now < record.stunImmuneUntil
+			or (record.root.Position - position).Magnitude > radius
+		then
+			continue
+		end
+		-- Flares can't be chained into one long freeze: a stunned alien shrugs off the next one.
+		record.stunImmuneUntil = now + seconds + STUN_IMMUNITY_SECONDS
+		releaseMeleeInnerSlot(record)
+		resetMovementRecovery(record, now)
+		cancelPath(record)
+		record.humanoid:Move(Vector3.zero, false)
+		record.nextAttackAt = math.max(record.nextAttackAt, now + seconds)
+		record.attacking = false
+		record.attackingGenerator = false
+		record.attackTargetPlayer = nil
+		record.attackRevision += 1
+		stopTrack(record.animations.attack)
+		disconnectAttackMarker(record)
+		setAttackTrail(record, false)
+		releaseAttackFacing(record)
+		record.knockbackUntil = math.max(record.knockbackUntil, now + seconds)
+		setLatched(record, false)
+		setState(record, "Staggered")
+		stunned += 1
+	end
+	return stunned
 end
 
 function EnemySystem.OnEnemyDefeated(callback: (Player, Model) -> ()): RBXScriptConnection

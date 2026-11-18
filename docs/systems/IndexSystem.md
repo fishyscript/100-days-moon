@@ -287,3 +287,6 @@ pixel metrics. The screen labels (`TITLE`, `CLOSE`, `BACK`, `NEW_BADGE`,
 - **Sapper (2026-11-17):** `IndexConfig` gains `{ id = "SapperAlien", kind = "Alien" }`, so the
   catalog is 34 entries (4 aliens). It also has no lobby model yet; a 0.7-scale, green-core copy
   of the `SwordAlien` index model would do (verify). [EnemySystem](EnemySystem.md).
+- **Field items (2026-11-17):** `IndexConfig` gains `Flare`, `MedGel` and `Scanner` as `Item`
+  entries, so the catalog is 37 entries (24 items). Crafting one discovers it, like any recipe
+  output. None has a lobby model or icon yet (verify). [FieldItemSystem](FieldItemSystem.md).

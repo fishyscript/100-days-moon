@@ -307,3 +307,11 @@ in [EnemySystem](EnemySystem.md).
   the [threat audit](../direction/research-notes/audit-threat-death-coop.md) for 1, 2, 4
   and 6 players.
 - **(verify)** A played raid at days 25 and 50: the fuel lost while a Sapper is ignored.
+
+## Scanner ping on the raid marker (2026-11-17)
+
+[RaidGuidanceController](../../src/client/Controllers/RaidGuidanceController.luau) also points
+its edge chevron at a Scanner ping (`ScannerPingPosition` on the player, see
+[FieldItemSystem](FieldItemSystem.md)) whenever the raid marker is not showing. The raid always
+comes first. The label reads what the Scanner found, and the ping ends when it expires or the
+player arrives. (verify) on a phone.

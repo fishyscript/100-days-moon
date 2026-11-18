@@ -196,7 +196,24 @@ local localPlayerGui: PlayerGui? = nil
 local InteractionController = {
 	Priority = 30,
 	_pickupRaycastFilter = {} :: { Instance },
+	-- A table field, like the helpers below: this file's top level is at Luau's 200-local limit.
+	_fieldItemRules = require(ReplicatedStorage.Shared.Modules.FieldItemRules),
 }
+
+-- Flare, Med Gel and Scanner: Used like the battery, through the world-item Use request.
+function InteractionController._getFieldItemKind(item: BasePart?): string?
+	return if item ~= nil then InteractionController._fieldItemRules.GetKind(item:GetAttribute("ItemType")) else nil
+end
+
+function InteractionController._isFieldItem(item: BasePart?): boolean
+	return InteractionController._getFieldItemKind(item) ~= nil
+end
+
+-- A field item at your feet that Use works on without picking it up (not the Flare: it is thrown
+-- from the hand, so it is carried first).
+function InteractionController._isGroundFieldItem(item: BasePart?): boolean
+	return item ~= nil and InteractionController._fieldItemRules.IsUsableFromGround(item:GetAttribute("ItemType"))
+end
 
 local interactionRaycastParams = RaycastParams.new()
 interactionRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -1478,6 +1495,8 @@ local function getPrimaryInteractPresentation(): TouchActionPresentation.Present
 			)
 		elseif isRechargeItem(activeDraggedItem) then
 			return TouchActionPresentation.Resolve(HUDConfig.TOUCH_BUTTONS.LABELS.RECHARGE, true)
+		elseif InteractionController._isFieldItem(activeDraggedItem) then
+			return TouchActionPresentation.Resolve(HUDConfig.TOUCH_BUTTONS.LABELS.USE, true)
 		elseif InteractionController._canUseUpgradeItem(activeDraggedItem) then
 			return TouchActionPresentation.Resolve(InteractionController._getUpgradeActionText(activeDraggedItem), true)
 		elseif isLoadoutPickup(activeDraggedItem) then
@@ -1554,6 +1573,7 @@ updateMobileControls = function()
 				showDrop = isReservedCraftedOutput(activeDraggedItem)
 			else
 				showDrop = isRechargeItem(activeDraggedItem)
+					or InteractionController._isFieldItem(activeDraggedItem)
 					or InteractionController._canUseUpgradeItem(activeDraggedItem)
 					or isLoadoutPickup(activeDraggedItem)
 					or isConsumable(activeDraggedItem)
@@ -2399,6 +2419,8 @@ function InteractionController._getDesktopActionPrompt(): string?
 		action = InteractionController._getUpgradeRequirementText(item)
 	elseif isRechargeItem(item) then
 		action = string.format(prompt.FORMAT, key, labels.RECHARGE)
+	elseif InteractionController._isGroundFieldItem(item) then
+		action = string.format(prompt.FORMAT, key, labels.USE)
 	elseif isLoadoutPickup(item) then
 		action = string.format(prompt.FORMAT, key, labels.PICK_UP)
 	elseif isConsumable(item) then
@@ -2456,6 +2478,47 @@ function InteractionController._requestUseUpgradeItem(item: BasePart?, revision:
 	})
 end
 
+-- Use on a Flare, Med Gel or Scanner. The request's position field carries the Flare's aim
+-- point: straight ahead of the camera, flattened, at the flare's full range from the thrower.
+-- The server treats it as hostile and resolves the throw itself (FieldItemRules).
+function InteractionController._requestUseFieldItem(item: BasePart?, revision: number?)
+	local kind = InteractionController._getFieldItemKind(item)
+	if not InteractionController._canUseWorldActions() or item == nil or kind == nil then
+		return
+	end
+	local aim: Vector3? = nil
+	if kind == "Flare" then
+		local character = localPlayer.Character
+		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		local camera = Workspace.CurrentCamera
+		if root == nil or not root:IsA("BasePart") or camera == nil then
+			return
+		end
+		local flare = GameConfig.FIELD_ITEMS.FLARE
+		local look = camera.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		if flat.Magnitude < 1e-3 then
+			-- Looking straight down or up: throw the way the character faces.
+			local facing = root.CFrame.LookVector
+			flat = Vector3.new(facing.X, 0, facing.Z)
+		end
+		if flat.Magnitude < 1e-3 then
+			return
+		end
+		aim = root.Position + Vector3.yAxis * flare.ORIGIN_HEIGHT_STUDS + flat.Unit * flare.MAX_RANGE_STUDS
+	end
+	local revisionAttribute = item:GetAttribute("Revision")
+	local resolvedRevision: number = if revision ~= nil
+		then revision
+		else if type(revisionAttribute) == "number" then revisionAttribute else 0
+	Packets.WorldItemRequest.send({
+		action = WorldItemAction.Use,
+		item = item,
+		revision = resolvedRevision,
+		position = aim,
+	})
+end
+
 function InteractionController._requestRechargeItem(item: BasePart?, revision: number?)
 	if not InteractionController._canUseWorldActions() or item == nil or not isRechargeItem(item) then
 		return
@@ -2477,6 +2540,8 @@ function InteractionController._requestContextItem(item: BasePart?, revision: nu
 		InteractionController._requestUseUpgradeItem(item, revision)
 	elseif isRechargeItem(item) then
 		InteractionController._requestRechargeItem(item, revision)
+	elseif InteractionController._isFieldItem(item) then
+		InteractionController._requestUseFieldItem(item, revision)
 	elseif isLoadoutPickup(item) then
 		InteractionController._requestPickupItem(item, revision)
 	elseif isConsumable(item) then
@@ -2503,6 +2568,7 @@ function InteractionController._requestContextHoveredItem()
 	if
 		not InteractionController._canUseUpgradeItem(item)
 		and not isRechargeItem(item)
+		and not InteractionController._isGroundFieldItem(item)
 		and not isLoadoutPickup(item)
 		and not isConsumable(item)
 	then
@@ -2591,6 +2657,7 @@ function InteractionController._activatePrimaryInteract(): ()
 		elseif
 			-- Keep in step with updateMobileControls' Drop Item rule.
 			isRechargeItem(activeDraggedItem)
+			or InteractionController._isFieldItem(activeDraggedItem)
 			or InteractionController._canUseUpgradeItem(activeDraggedItem)
 			or isLoadoutPickup(activeDraggedItem)
 			or isConsumable(activeDraggedItem)

@@ -344,6 +344,7 @@ GameConfig.RUN_OPENING={FALLBACK_GRANTED_ATTRIBUTE_NAME='Emergency'}
 GameConfig.GENERATOR={FUEL_INTAKE={REJECTION_NOTICE_REVISION_ATTRIBUTE='FuelRevision'}}
 -- Discovery notices (materials, oxygen hint) have their own runners; stub them here.
 GameConfig.OXYGEN={UPGRADE_HINT={REVISION_ATTRIBUTE_NAME='OxygenHintRevision',TEXT_ATTRIBUTE_NAME='OxygenHintText'}}
+GameConfig.FIELD_ITEMS={NOTICE={REVISION_ATTRIBUTE_NAME='FieldItemNoticeRevision',TEXT_ATTRIBUTE_NAME='FieldItemNoticeText'}}
 local refinedEnqueue=nil
 local bindRefinedMaterialNotices=function(enqueue) refinedEnqueue=enqueue return function() end end
 local noticeConfig={RECOVERING_ATTRIBUTE_NAME='Recovering',EMERGENCY_WEAPON_CLEAR_NOTICE_REVISION_ATTRIBUTE_NAME='ClearRevision'}

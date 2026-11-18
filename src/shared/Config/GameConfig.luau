@@ -2193,6 +2193,9 @@ local GameConfig = {
 			TOUCH_PRIMARY_SUPPRESSION_SECONDS = 0.2,
 			DESCRIPTIONS = {
 				Battery = "A portable rifle battery. Use it to restore energy-weapon charge.",
+				Flare = "Carry it and Use to throw a light that burns for 40 seconds. Aliens near where it lands are stunned for 2 seconds.",
+				MedGel = "Use it to heal 50 health over 5 seconds. One at a time.",
+				Scanner = "Use it to point at the nearest unopened supply cache or stranded astronaut. Reusable; recharges for 30 seconds.",
 				RepairHammer = "Use it once to repair the generator three times faster for the rest of the run. Lost if you die.",
 				EmergencyFuelCell = "Opening-only reserve fuel. Carry it to the shield intake to restore emergency power.",
 				Lunar_MRE = "A sealed lunar meal ration.",
@@ -2229,6 +2232,29 @@ local GameConfig = {
 			Battery = {
 				displayName = "RIFLE BATTERY",
 				color = Color3.fromRGB(72, 226, 255),
+				material = Enum.Material.Metal,
+				storable = true,
+				expires = false,
+			},
+			-- Field items (docs/specs/exploration-content.md): crafted from a blueprint, carried and
+			-- stored like the battery, and Used through FieldItemSystem. FIELD_ITEMS holds their numbers.
+			Flare = {
+				displayName = "FLARE",
+				color = Color3.fromRGB(255, 120, 150),
+				material = Enum.Material.Neon,
+				storable = true,
+				expires = false,
+			},
+			MedGel = {
+				displayName = "MED GEL",
+				color = Color3.fromRGB(96, 224, 142),
+				material = Enum.Material.SmoothPlastic,
+				storable = true,
+				expires = false,
+			},
+			Scanner = {
+				displayName = "SCANNER",
+				color = Color3.fromRGB(196, 206, 214),
 				material = Enum.Material.Metal,
 				storable = true,
 				expires = false,
@@ -2923,7 +2949,15 @@ local GameConfig = {
 				STOCK_TITLE = "Expedition Stock",
 				STOCK_VALUE = "%d Left",
 				MATERIAL_VALUE = "%d / %d",
-				MATERIAL_NAMES = { Coal = "Coal", Iron = "Iron", Lunacite = "Lunacite", Crimsonite = "Crimsonite" },
+				MATERIAL_NAMES = {
+					Coal = "Coal",
+					Iron = "Iron",
+					Lunacite = "Lunacite",
+					Crimsonite = "Crimsonite",
+					Silver = "Silver",
+					Rosalite = "Rosalite",
+					Veridite = "Veridite",
+				},
 				RECIPE_NAMES = {
 					SpaceKnife = "Space Knife",
 					EnergyRifle = "Energy Rifle",
@@ -2938,6 +2972,9 @@ local GameConfig = {
 					OxygenCapacityUpgradeT2 = "Oxygen Capacity T2",
 					OxygenCapacityUpgradeT3 = "Oxygen Capacity T3",
 					RepairHammer = "Repair Hammer",
+					Flare = "Flare",
+					MedGel = "Med Gel",
+					Scanner = "Scanner",
 				},
 				NEED_MATERIAL = "NEED %d %s",
 				STATUS_READY = "Ready to Craft",
@@ -2947,6 +2984,8 @@ local GameConfig = {
 				STATUS_TIER = "Craft T%d First",
 				STATUS_PREVIOUS = "Craft Previous Tier First",
 				STATUS_OWNED = "Already Owned",
+				-- Arg: where the blueprint is found (CACHES.BLUEPRINTS.DEFINITIONS[...].siteName).
+				STATUS_BLUEPRINT = "Find the Blueprint in a Cache at %s",
 				STATUS_RESERVED = "Coal Reserved for the Generator",
 				STATUS_CRAFTING = "Crafting…",
 				STATUS_WAITING = "Take Your Item First",
@@ -2956,6 +2995,7 @@ local GameConfig = {
 				NEEDS_TIER = "NEEDS T%d",
 				NEEDS_PREVIOUS_TIER = "NEEDS PREVIOUS TIER",
 				OWNED = "OWNED",
+				NEEDS_BLUEPRINT = "NEEDS BLUEPRINT",
 				RESERVED = "RESERVED",
 				CRAFTING = "CRAFTING…",
 				TAKE_ITEM_FIRST = "TAKE ITEM FIRST",
@@ -2964,6 +3004,7 @@ local GameConfig = {
 				ROW_LOCKED = "LV %d",
 				ROW_STOCK = "%d LEFT",
 				ROW_OWNED = "OWNED",
+				ROW_BLUEPRINT = "BLUEPRINT",
 			},
 			-- Existing reveal timing, retargeted to the v3 hierarchy (FabricatorMenuReveal).
 			MOTION = {
@@ -3206,6 +3247,7 @@ local GameConfig = {
 			MESSAGE_TUTORIAL_RESTRICTED = "TRAINING REQUIRES THE SPACE KNIFE",
 			MESSAGE_UPGRADE_PREREQUISITE = "USE THE PREVIOUS UPGRADE TIER FIRST",
 			MESSAGE_ALREADY_OWNED = "YOU ALREADY HAVE ONE",
+			MESSAGE_BLUEPRINT_REQUIRED = "FIND THIS BLUEPRINT IN A SUPPLY CACHE FIRST",
 			MESSAGE_INVENTORY_BLOCKED = "CLEAR A HOTBAR SLOT BEFORE CRAFTING",
 			MESSAGE_OUTPUT_UNAVAILABLE = "FABRICATOR OUTPUT UNAVAILABLE",
 			MESSAGE_INVALID_SESSION = "FABRICATOR SESSION EXPIRED",
@@ -3268,7 +3310,9 @@ local GameConfig = {
 			},
 		},
 		-- Mining/refining still supports the full world roster; the fabricator uses this subset.
-		FABRICATOR_MATERIAL_ORDER = { "Coal", "Iron", "Lunacite", "Crimsonite" },
+		-- Silver, Rosalite and Veridite pay for the blueprint recipes; the menu shows their chip
+		-- only once the crew has the blueprint or some of the material (FabricatorMenuRules).
+		FABRICATOR_MATERIAL_ORDER = { "Coal", "Iron", "Lunacite", "Crimsonite", "Silver", "Rosalite", "Veridite" },
 		DISCOVERED_MATERIAL_ATTRIBUTE_PREFIX = "CraftingDiscovered_",
 		UNDISCOVERED_MATERIAL_NAME = "???",
 		MATERIAL_ORDER = RESOURCE_MATERIAL_ORDER,
@@ -3450,6 +3494,133 @@ local GameConfig = {
 				costs = {
 					Coal = 2,
 				},
+			},
+			-- Blueprint recipes (docs/specs/exploration-content.md, phase 1). Each is locked for the
+			-- whole crew until its blueprint is found in a supply cache (CACHES.BLUEPRINTS), and its
+			-- generator level equals the level of the site that holds the blueprint.
+			Flare = {
+				index = 13,
+				stockPerCrewMember = 6,
+				displayName = "FLARE",
+				displayType = "FIELD ITEM",
+				outputItemType = "Flare",
+				requiredShieldLevel = 2,
+				description = "Throw it to light the dark for 40 seconds. Aliens near where it lands are stunned for 2 seconds.",
+				previewAssetName = "Flare",
+				requiresBlueprint = "Flare",
+				costs = {
+					Rosalite = 1,
+				},
+			},
+			MedGel = {
+				index = 14,
+				stockPerCrewMember = 4,
+				displayName = "MED GEL",
+				displayType = "FIELD ITEM",
+				outputItemType = "MedGel",
+				requiredShieldLevel = 3,
+				description = "Heals 50 health over 5 seconds. Carry spares in your bracelet.",
+				previewAssetName = "MedGel",
+				requiresBlueprint = "MedGel",
+				costs = {
+					Veridite = 1,
+				},
+			},
+			Scanner = {
+				index = 15,
+				stockPerCrewMember = 1,
+				displayName = "SCANNER",
+				displayType = "FIELD TOOL",
+				outputItemType = "Scanner",
+				requiredShieldLevel = 4,
+				description = "Points at the nearest unopened supply cache or stranded astronaut. Reusable, with a 30 second recharge.",
+				previewAssetName = "Scanner",
+				requiresBlueprint = "Scanner",
+				costs = {
+					Silver = 2,
+				},
+			},
+		},
+	},
+
+	-- Flare, Med Gel and Scanner (docs/specs/exploration-content.md, phase 1 finds). They are
+	-- WORLD_ITEMS.DEFINITIONS entries, carried and stored like the battery, and Used through the
+	-- world-item Use request (FieldItemSystem). Rules: Shared.Modules.FieldItemRules.
+	FIELD_ITEMS = {
+		-- Server-to-player notices, the oxygen hint's pattern: the text, then a bumped revision.
+		NOTICE = {
+			TEXT_ATTRIBUTE_NAME = "FieldItemNoticeText",
+			REVISION_ATTRIBUTE_NAME = "FieldItemNoticeRevision",
+		},
+		FLARE = {
+			ITEM_TYPE = "Flare",
+			-- The client sends an aim point; the server throws along it, at most this far.
+			MAX_RANGE_STUDS = 45,
+			-- An aim point closer than this to the thrower has no direction and is refused.
+			MIN_AIM_STUDS = 0.5,
+			THROW_COOLDOWN_SECONDS = 1.5,
+			MAX_ALIVE_PER_PLAYER = 3,
+			FLIGHT_SPEED_STUDS_PER_SECOND = 60,
+			MIN_FLIGHT_SECONDS = 0.15,
+			LIFETIME_SECONDS = 40,
+			STUN_RADIUS_STUDS = 12,
+			STUN_SECONDS = 2,
+			-- After a stun ends, an alien can't be stunned again for this long.
+			STUN_IMMUNITY_SECONDS = 3,
+			ORIGIN_HEIGHT_STUDS = 1.5,
+			-- A throw that meets a wall lands this far short of it.
+			WALL_BACKOFF_STUDS = 1,
+			GROUND_RAY_UP_STUDS = 4,
+			GROUND_RAY_DOWN_STUDS = 80,
+			REST_HEIGHT_STUDS = 0.5,
+			RUNTIME_FOLDER_NAME = "Flares",
+			PART_NAME = "Flare",
+			OWNER_ATTRIBUTE_NAME = "FlareOwnerUserId",
+			LANDED_ATTRIBUTE_NAME = "FlareLanded",
+			PART_SIZE = Vector3.new(0.5, 0.5, 1.4),
+			PART_COLOR = Color3.fromRGB(255, 120, 150),
+			LIGHT_COLOR = Color3.fromRGB(255, 150, 170),
+			LIGHT_BRIGHTNESS = 3,
+			LIGHT_RANGE_STUDS = 40,
+			MESSAGES = {
+				COOLDOWN = "FLARE NOT READY YET",
+				TOO_MANY = "TOO MANY FLARES BURNING",
+				NOT_HELD = "CARRY THE FLARE TO THROW IT",
+			},
+		},
+		MED_GEL = {
+			ITEM_TYPE = "MedGel",
+			HEAL_AMOUNT = 50,
+			DURATION_SECONDS = 5,
+			TICK_SECONDS = 0.5,
+			-- True on the player while a gel is healing them (one at a time).
+			HEALING_ATTRIBUTE_NAME = "MedGelHealing",
+			MESSAGES = {
+				APPLIED = "MED GEL APPLIED",
+				ALREADY_HEALING = "MED GEL ALREADY WORKING",
+				FULL_HEALTH = "HEALTH ALREADY FULL",
+			},
+		},
+		SCANNER = {
+			ITEM_TYPE = "Scanner",
+			COOLDOWN_SECONDS = 30,
+			-- How long the ping's marker stays up, and how close counts as arrived.
+			PING_SECONDS = 25,
+			ARRIVE_DISTANCE_STUDS = 14,
+			-- On the player; the expiry is Workspace:GetServerTimeNow() time.
+			POSITION_ATTRIBUTE_NAME = "ScannerPingPosition",
+			EXPIRES_AT_ATTRIBUTE_NAME = "ScannerPingExpiresAt",
+			KIND_ATTRIBUTE_NAME = "ScannerPingKind",
+			LABELS = {
+				Cache = "SUPPLY CACHE",
+				Astronaut = "ASTRONAUT",
+			},
+			MESSAGES = {
+				-- Args: target label, distance in studs (the edge marker's "m", RAIDS...GUIDANCE).
+				FOUND_FORMAT = "SCANNER: %s %dM AWAY",
+				NOTHING = "SCANNER: NOTHING LEFT TO FIND YET",
+				-- Arg: whole seconds left.
+				COOLDOWN_FORMAT = "SCANNER RECHARGING: %d S",
 			},
 		},
 	},

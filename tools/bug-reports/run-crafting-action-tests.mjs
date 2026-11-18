@@ -51,7 +51,7 @@ WorldItemSystem.ConsumeWorldItem=function() consumed+=1; return "Battery" end
 local takeRecordForStorage=function() stored+=1; return {itemType="Battery"} end
 ${region(world,'local function isReservedCraftingOutputInteraction(', '\nlocal function linkPresentationRoot')}
 ${authorization}
-${region(world,'function WorldItemSystem.ConsumeNearbyWorldItem(', '\nlocal function validateLoadoutItemInteraction')}
+${region(world,'local function resolveNearbyUse(', '\nlocal function validateLoadoutItemInteraction')}
 ${region(world,'function WorldItemSystem.TakeDraggedForStorage(', '\nfunction WorldItemSystem.TakeNearbyForStorage')}
 WorldItemSystem.GetDraggedItem=function() return if draggedByPlayer[player] then draggedByPlayer[player].part else nil end
 WorldItemSystem.IsStorableItem=function() return true end
@@ -244,12 +244,15 @@ InteractionController._canUseUpgradeItem=function() return false end
 local isRechargeItem=function() return actionType=="Battery" end
 local isLoadoutPickup=function() return actionType=="EnergyRifle" end
 local isConsumable=function() return false end
+-- A carried Flare, Med Gel or Scanner: the primary button Uses it instead of dropping it.
+InteractionController._isFieldItem=function() return actionType=="Flare" end
+InteractionController._requestUseFieldItem=function(_,revision) assert(revision==42); contextRequests+=1 end
 InteractionController._requestPickupItem=function(_,revision) assert(revision==42); contextRequests+=1 end
 InteractionController._requestRechargeItem=function(_,revision) assert(revision==42); contextRequests+=1 end
 ${region(client,'function InteractionController._requestContextItem(', '\nfunction InteractionController._requestContextHoveredItem')}
 ${region(client,'function InteractionController._requestContextDraggedItem()', '\nfunction InteractionController._requestDropLastItem')}
 ${region(client,'function InteractionController._activatePrimaryInteract()', '\nfunction InteractionController._ensureInteractButton')}
-for _,itemType in {"EnergyRifle","Battery"} do
+for _,itemType in {"EnergyRifle","Battery","Flare"} do
   actionType=itemType; endingDrag=false; sent=nil; activeDraggedItem=held
   InteractionController._activatePrimaryInteract()
   assert(sent==nil,"contextual pickup/recharge unexpectedly dropped held output")
@@ -259,7 +262,7 @@ for _,itemType in {"EnergyRifle","Battery"} do
   assert(sent and sent.action==2 and sent.revision==42 and sent.item==nil,"touch Drop did not send exact authoritative EndDrag")
   assert(endingDrag and activeDraggedItem==held,"touch Drop locally destroyed or prematurely cleared output")
 end
-assert(contextRequests==2,"touch primary lost pickup/recharge dispatch")
+assert(contextRequests==3,"touch primary lost pickup/recharge/use dispatch")
 local INTERACT_BUTTON_NAME="MineButton"
 local primaryAttributes={RepoMobileActionButton=true}
 local primaryControl={IsA=function(_,class) return class=="GuiButton" or class=="TextButton" end,

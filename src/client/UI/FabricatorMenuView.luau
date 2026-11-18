@@ -46,14 +46,31 @@ local MenuView = {}
 
 local DIM_MARKS = { Lock = true, Stock = true, Owned = true, Tier = true }
 
+-- Art that isn't made yet warns once per icon and falls back; it never errors.
+local warnedIcons: { [string]: boolean } = {}
+local function warnMissingIcon(kind: string, id: string): ()
+	local key = kind .. "/" .. id
+	if not warnedIcons[key] then
+		warnedIcons[key] = true
+		warn(`[FabricatorMenuView] No {kind} icon for {id}; using the fallback`)
+	end
+end
 local function itemIcon(recipe: Rules.Recipe): string
 	-- The colour item icons the hotbar shows; an item without one uses FALLBACK_ICON_ITEM_TYPE's.
 	local icons: { [string]: string } = HUDConfig.HOTBAR.ITEM_ICONS
-	return icons[recipe.outputItemType] or icons[Config.UI.FALLBACK_ICON_ITEM_TYPE]
+	local icon = icons[recipe.outputItemType]
+	if icon == nil then
+		warnMissingIcon("item", recipe.outputItemType)
+	end
+	return icon or icons[Config.UI.FALLBACK_ICON_ITEM_TYPE]
 end
 local function materialIcon(id: string): string
 	local icons: { [string]: string } = Config.UI.ICONS.MATERIALS
-	return icons[id] or ""
+	local icon = icons[id]
+	if icon == nil then
+		warnMissingIcon("material", id)
+	end
+	return icon or ""
 end
 
 function MenuView.new(layout: Layout.Layout, callbacks: Callbacks): View

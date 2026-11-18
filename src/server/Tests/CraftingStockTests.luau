@@ -8,10 +8,12 @@ local CraftingStockTests = {}
 function CraftingStockTests.Run(): { casesTested: number }
 	local tested = 0
 	local recipes = CraftingCatalog.GetOrderedRecipes()
-	assert(#recipes == 13, "stock must cover every fabricator recipe")
+	assert(#recipes == 16, "stock must cover every fabricator recipe")
 	for _, recipe in recipes do
 		local expected = if recipe.id == "Battery"
 			then 24
+			elseif recipe.id == "Flare" then 6
+			elseif recipe.id == "MedGel" then 4
 			elseif recipe.id == "SpaceKnife" or recipe.id == "EnergyRifle" then 2
 			else 1
 		assert(recipe.stockPerCrewMember == expected, `incorrect initial stock for {recipe.id}`)

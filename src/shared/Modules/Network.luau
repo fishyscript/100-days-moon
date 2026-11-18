@@ -83,6 +83,7 @@ local CraftingResultReason = table.freeze({
 	UpgradePrerequisite = 10,
 	OutputGrabbed = 11,
 	OutOfStock = 12,
+	BlueprintRequired = 13,
 })
 
 local DragReason = table.freeze({

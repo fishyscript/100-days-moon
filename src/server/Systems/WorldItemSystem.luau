@@ -135,6 +135,7 @@ type LoadoutItemPickedUpCallback = (Player, BasePart, string) -> ()
 type DragStartedCallback = (Player, string) -> ()
 type UpgradeCanReceiveCallback = (Player, string) -> boolean
 type UpgradeApplyCallback = (Player, string) -> boolean
+type FieldItemUseCallback = (Player, BasePart, number, Vector3?) -> (boolean, number)
 
 local WORLD_ITEM_TAG = "WorldItem"
 local WORLD_ITEM_ROOT_TAG = "WorldItemRoot"
@@ -181,6 +182,7 @@ local loadoutItemPickedUpCallbacks: { LoadoutItemPickedUpCallback } = {}
 local dragStartedCallbacks: { DragStartedCallback } = {}
 local upgradeCanReceiveCallback: UpgradeCanReceiveCallback? = nil
 local upgradeApplyCallback: UpgradeApplyCallback? = nil
+local fieldItemUseCallback: FieldItemUseCallback? = nil
 local dragPositionChanged = Instance.new("BindableEvent")
 local dragRaycastParams = RaycastParams.new()
 dragRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -2095,6 +2097,18 @@ function WorldItemSystem.RegisterUpgradeHandler(
 	return true
 end
 
+-- FieldItemSystem takes the Use request for Flare, Med Gel and Scanner items. It gets the
+-- request's item, revision and aim point unchecked and validates them itself. It returns
+-- whether the item is one of its own (false falls through to the upgrade path) and the
+-- DragReason to report to the player (None when the use happened or it sent its own notice).
+function WorldItemSystem.RegisterFieldItemHandler(callback: FieldItemUseCallback): boolean
+	if fieldItemUseCallback ~= nil then
+		return false
+	end
+	fieldItemUseCallback = callback
+	return true
+end
+
 function WorldItemSystem.DestroyItem(item: BasePart): boolean
 	local record = recordsByPart[item]
 	if record == nil then
@@ -2268,12 +2282,16 @@ function WorldItemSystem.TakeNearbyForStorage(player: Player, item: BasePart): S
 	return takeRecordForStorage(record, player)
 end
 
-function WorldItemSystem.ConsumeNearbyWorldItem(
+-- Shared by the check and the consume below: the player may act, the item is a storable world
+-- item of the expected type and revision that they own or nobody owns, and it is either in
+-- their hands or loose within grab distance. `requireHeld` accepts only the first.
+local function resolveNearbyUse(
 	player: Player,
 	item: BasePart,
 	expectedItemType: string?,
-	expectedRevision: number?
-): string?
+	expectedRevision: number?,
+	requireHeld: boolean
+): WorldItemRecord?
 	if
 		player.Parent ~= Players
 		or (
@@ -2301,7 +2319,7 @@ function WorldItemSystem.ConsumeNearbyWorldItem(
 	end
 
 	local maximumDistance: number
-	if record.state == "World" and record.owner == nil then
+	if record.state == "World" and record.owner == nil and not requireHeld then
 		maximumDistance = GameConfig.WORLD_ITEMS.GRAB_DISTANCE
 	elseif record.state == "Dragged" and record.owner == player and draggedByPlayer[player] == record then
 		maximumDistance = GameConfig.WORLD_ITEMS.MAX_DRAG_DISTANCE
@@ -2317,7 +2335,30 @@ function WorldItemSystem.ConsumeNearbyWorldItem(
 	if not isFiniteNumber(distance) or distance > maximumDistance then
 		return nil
 	end
+	return record
+end
 
+-- Whether the player could use this item right now, without spending it (a reusable item, or a
+-- check before an effect is committed). `requireHeld` refuses an item that is not in their hands.
+function WorldItemSystem.CanUseNearbyWorldItem(
+	player: Player,
+	item: BasePart,
+	expectedItemType: string?,
+	expectedRevision: number?,
+	requireHeld: boolean?
+): boolean
+	return resolveNearbyUse(player, item, expectedItemType, expectedRevision, requireHeld == true) ~= nil
+end
+
+function WorldItemSystem.ConsumeNearbyWorldItem(
+	player: Player,
+	item: BasePart,
+	expectedItemType: string?,
+	expectedRevision: number?
+): string?
+	if resolveNearbyUse(player, item, expectedItemType, expectedRevision, false) == nil then
+		return nil
+	end
 	return WorldItemSystem.ConsumeWorldItem(item)
 end
 
@@ -2627,6 +2668,17 @@ function WorldItemSystem.Init()
 			if type(itemRevision) ~= "number" or itemRevision ~= data.revision then
 				sendCurrentDragOrRejection(player, data.revision, DragReason.Stale)
 				return
+			end
+
+			local fieldItemHandler = fieldItemUseCallback
+			if fieldItemHandler ~= nil then
+				local claimed, fieldReason = fieldItemHandler(player, item, data.revision, data.position)
+				if claimed then
+					if fieldReason ~= DragReason.None then
+						sendCurrentDragOrRejection(player, data.revision, fieldReason)
+					end
+					return
+				end
 			end
 
 			local accepted, reason = WorldItemSystem.TryUseUpgradeItem(player, item, data.revision)

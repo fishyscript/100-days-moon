@@ -192,7 +192,8 @@ function Tests.Run(): { casesTested: number }
 		local v = input()
 		v.recipe = r
 		v.shieldLevel = 5
-		v.materials = { Coal = 99, Iron = 99, Lunacite = 99, Crimsonite = 99 }
+		v.materials =
+			{ Coal = 99, Iron = 99, Lunacite = 99, Crimsonite = 99, Silver = 99, Rosalite = 99, Veridite = 99 }
 		return Rules.GetCraftState(v)
 	end
 	-- Everything affordable at level 5: every card shows the ready dot.
@@ -344,6 +345,129 @@ function Tests.Run(): { casesTested: number }
 		"level 5 needs Lunacite and Crimsonite"
 	)
 	check(#Rules.BuildResourceRows({}, {}, {}) == 0, "an empty level has no resources")
+
+	-- Blueprint recipes (docs/specs/exploration-content.md): locked with a reason until the crew
+	-- finds the blueprint, and their materials join the resource bar only then (or once owned).
+	local blueprints = GameConfig.CACHES.BLUEPRINTS.DEFINITIONS
+	local blueprintCosts: { { recipeId: string, materialId: string, amount: number } } = {
+		{ recipeId = "Flare", materialId = "Rosalite", amount = 1 },
+		{ recipeId = "MedGel", materialId = "Veridite", amount = 1 },
+		{ recipeId = "Scanner", materialId = "Silver", amount = 2 },
+	}
+	for _, cost in blueprintCosts do
+		local recipeId, materialId, amount = cost.recipeId, cost.materialId, cost.amount
+		local blueprintRecipe = assert(CraftingCatalog.GetRecipe(recipeId))
+		check(blueprintRecipe.requiresBlueprint == recipeId, `{recipeId} needs its blueprint`)
+		local onlyCost = true
+		for id, need in blueprintRecipe.costs do
+			onlyCost = onlyCost and id == materialId and need == amount
+		end
+		check(onlyCost and blueprintRecipe.costs[materialId] == amount, `{recipeId} costs {amount} {materialId}`)
+		local locked = input()
+		locked.recipe = blueprintRecipe
+		locked.shieldLevel = blueprintRecipe.requiredShieldLevel
+		locked.materials = { [materialId] = amount }
+		locked.blueprintFound = false
+		local lockedState = Rules.GetCraftState(locked)
+		check(
+			lockedState.state == "NeedsBlueprint"
+				and lockedState.labelKey == "NEEDS_BLUEPRINT"
+				and lockedState.label == text.NEEDS_BLUEPRINT
+				and lockedState.statusText == string.format(text.STATUS_BLUEPRINT, blueprints[recipeId].siteName)
+				and lockedState.notification == notifications.MESSAGE_BLUEPRINT_REQUIRED,
+			`{recipeId} is locked with its site as the reason`
+		)
+		locked.shieldLevel = blueprintRecipe.requiredShieldLevel - 1
+		check(Rules.GetCraftState(locked).state == "LockedByShieldLevel", `{recipeId} shows the generator level first`)
+		locked.shieldLevel = blueprintRecipe.requiredShieldLevel
+		locked.blueprintFound = true
+		check(Rules.GetCraftState(locked).state == "Ready", `{recipeId} is craftable once the blueprint is found`)
+		locked.blueprintFound = nil
+		check(Rules.GetCraftState(locked).state == "Ready", `{recipeId} treats a missing flag as found`)
+		locked.materials = {}
+		local shortState = Rules.GetCraftState(locked)
+		check(
+			shortState.state == "ShortOnMaterials"
+				and shortState.statusText
+					== string.format(text.STATUS_SHORT, amount, text.MATERIAL_NAMES[materialId]),
+			`{recipeId} names its missing material`
+		)
+		locked.remainingStock = 0
+		locked.blueprintFound = false
+		check(Rules.GetCraftState(locked).state == "NeedsBlueprint", `{recipeId} shows the blueprint before stock`)
+
+		local costRows = Rules.BuildMaterialRows(blueprintRecipe, { [materialId] = amount }, {})
+		check(
+			#costRows == 1
+				and costRows[1].id == materialId
+				and costRows[1].need == amount
+				and costRows[1].enough
+				and costRows[1].name == "???",
+			`{recipeId} has one cost row, masked until the material is discovered`
+		)
+		costRows = Rules.BuildMaterialRows(blueprintRecipe, {}, { [materialId] = true })
+		check(
+			costRows[1].name == text.MATERIAL_NAMES[materialId] and not costRows[1].enough,
+			`{recipeId} cost row names a discovered material`
+		)
+	end
+	check(not input().recipe.requiresBlueprint, "an ordinary recipe needs no blueprint")
+	local ordinary = input()
+	ordinary.blueprintFound = false
+	check(Rules.GetCraftState(ordinary).state == "Ready", "the blueprint flag never locks an ordinary recipe")
+
+	local blueprintLevels = Rules.BuildLevels(recipes, levelCount, 4, function(r: Rules.Recipe): Rules.CraftState
+		local v = input()
+		v.recipe = r
+		v.shieldLevel = 4
+		v.materials = { Coal = 99, Iron = 99, Lunacite = 99, Rosalite = 99, Veridite = 99, Silver = 99 }
+		v.blueprintFound = false
+		return Rules.GetCraftState(v)
+	end, { braceletAcquired = true })
+	for level, recipeId in { [2] = "Flare", [3] = "MedGel", [4] = "Scanner" } do
+		local found = false
+		for _, row in blueprintLevels[level].rows do
+			if row.recipe.id == recipeId then
+				found = true
+				check(
+					row.mark.kind == "Lock" and row.mark.text == text.ROW_BLUEPRINT,
+					`{recipeId} card carries the blueprint lock tag`
+				)
+			end
+		end
+		check(found, `{recipeId} shows on level {level} while locked`)
+	end
+	local noneFound = { Flare = false, MedGel = false, Scanner = false }
+	local levelTwo = blueprintLevels[2].rows
+	local hidden = Rules.BuildResourceRows(levelTwo, { Coal = 1 }, {}, noneFound)
+	check(
+		#hidden == 2 and hidden[1].id == "Coal" and hidden[2].id == "Iron",
+		"a locked blueprint recipe adds no chip to the resource bar"
+	)
+	local ownedChips = Rules.BuildResourceRows(levelTwo, { Rosalite = 2 }, { Rosalite = true }, noneFound)
+	check(
+		#ownedChips == 3
+			and ownedChips[3].id == "Rosalite"
+			and ownedChips[3].count == 2
+			and ownedChips[3].name == "Rosalite",
+		"owning the material shows its chip, after the level's others"
+	)
+	local unlocked = Rules.BuildResourceRows(levelTwo, {}, {}, { Flare = true, MedGel = false, Scanner = false })
+	check(
+		#unlocked == 3 and unlocked[3].id == "Rosalite" and unlocked[3].name == "???",
+		"finding the blueprint shows the chip, masked until the ore is discovered"
+	)
+	check(#Rules.BuildResourceRows(levelTwo, {}, {}) == 3, "without blueprint flags every cost shows")
+	local levelFour = Rules.BuildResourceRows(blueprintLevels[4].rows, {}, {}, { Scanner = true })
+	check(
+		#levelFour == 2 and levelFour[1].id == "Lunacite" and levelFour[2].id == "Silver",
+		"level 4 lists Lunacite then Silver"
+	)
+	local mostChips = 0
+	for _, level in blueprintLevels do
+		mostChips = math.max(mostChips, #Rules.BuildResourceRows(level.rows, {}, {}))
+	end
+	check(mostChips == 3, "no level ever shows more than three resource chips")
 	check(GameConfig.CRAFTING.MENU.SCREEN_GUI_NAME == "FabricatorUI", "screen name")
 	check(
 		GameConfig.CRAFTING.MENU.CAMERA.PREVIEW_MIN.X == 0.3 and GameConfig.CRAFTING.MENU.CAMERA.PREVIEW_MAX.X == 0.7,

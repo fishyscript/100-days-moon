@@ -5,6 +5,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local BraceletOnboardingRules = require(ReplicatedStorage.Shared.Modules.BraceletOnboardingRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local BlueprintRules = require(ReplicatedStorage.Shared.Modules.BlueprintRules)
 local CONFIG = GameConfig.CRAFTING
 local TEXT = CONFIG.MENU.TEXT
 
@@ -16,6 +17,7 @@ export type State =
 	"Ready"
 	| "ShortOnMaterials"
 	| "LockedByShieldLevel"
+	| "NeedsBlueprint"
 	| "OutOfStock"
 	| "NeedsPreviousTier"
 	| "Owned"
@@ -33,6 +35,9 @@ export type CraftInput = {
 	outputSlotOccupied: boolean,
 	-- The player already has this upgrade or a higher tier of it (an oxygen tier or a held tool).
 	owned: boolean?,
+	-- False while the crew hasn't found the blueprint this recipe needs. Nil counts as found,
+	-- so recipes without a blueprint need not pass it.
+	blueprintFound: boolean?,
 }
 export type CraftState = {
 	statusText: string,
@@ -61,7 +66,7 @@ function Rules.GetCraftState(input: CraftInput): CraftState
 	local statusText = TEXT.STATUS_READY
 	local notificationKey: string? = nil
 	local notification: string? = nil
-	-- UI precedence: request -> occupied -> shield -> stock -> prerequisite ->
+	-- UI precedence: request -> occupied -> shield -> blueprint -> stock -> prerequisite ->
 	-- reservation -> materials -> ready (approved menu step 1). An owned one-per-run tool
 	-- reads Owned ahead of stock, since the owner's own craft may have used the last unit.
 	-- TryCraft (CraftingSystem) agrees through stock, but CanAfford (including
@@ -84,6 +89,14 @@ function Rules.GetCraftState(input: CraftInput): CraftState
 		label = string.format(TEXT.SHIELD_LEVEL, recipe.requiredShieldLevel)
 		statusText = string.format(TEXT.STATUS_LOCKED, recipe.requiredShieldLevel)
 		notificationKey = "MESSAGE_LOCKED"
+	elseif recipe.requiresBlueprint ~= nil and input.blueprintFound == false then
+		-- Locked for the whole crew until someone opens a cache at the blueprint's site.
+		local blueprint = BlueprintRules.Get(recipe.requiresBlueprint)
+		state = "NeedsBlueprint"
+		labelKey = "NEEDS_BLUEPRINT"
+		label = TEXT.NEEDS_BLUEPRINT
+		statusText = string.format(TEXT.STATUS_BLUEPRINT, if blueprint then blueprint.siteName else "")
+		notificationKey = "MESSAGE_BLUEPRINT_REQUIRED"
 	elseif
 		input.owned == true or (not input.prerequisiteMet and UpgradeCatalog.IsRepairTool(recipe.outputItemType))
 	then
@@ -155,6 +168,9 @@ local function markFor(recipe: Recipe, state: CraftState): Mark
 		return { kind = "Ready", text = TEXT.ROW_READY }
 	elseif state.state == "LockedByShieldLevel" then
 		return { kind = "Lock", text = string.format(TEXT.ROW_LOCKED, recipe.requiredShieldLevel) }
+	elseif state.state == "NeedsBlueprint" then
+		-- The same lock tag the level gate uses, with its own reason.
+		return { kind = "Lock", text = TEXT.ROW_BLUEPRINT }
 	elseif state.state == "OutOfStock" then
 		return { kind = "Stock", text = string.format(TEXT.ROW_STOCK, math.max(0, state.remainingStock)) }
 	elseif state.state == "Owned" then
@@ -233,16 +249,24 @@ function Rules.ResolveLevelSelection(level: Level?, selected: string?): string?
 	return if level.rows[1] then level.rows[1].recipe.id else nil
 end
 
--- The resource bar: every material the given rows cost, in FABRICATOR_MATERIAL_ORDER.
+-- The resource bar: every material the given rows cost, in FABRICATOR_MATERIAL_ORDER. The bar
+-- has a fixed design, so a blueprint recipe adds its materials only once the crew has found its
+-- blueprint (`blueprintFound`, by recipe id; a missing entry counts as found) or owns some.
 function Rules.BuildResourceRows(
 	rows: { Row },
 	materials: { [string]: number },
-	discovered: { [string]: boolean }
+	discovered: { [string]: boolean },
+	blueprintFound: { [string]: boolean }?
 ): { ResourceRow }
 	local used: { [string]: boolean } = {}
 	for _, row in rows do
+		local locked = row.recipe.requiresBlueprint ~= nil
+			and blueprintFound ~= nil
+			and blueprintFound[row.recipe.id] == false
 		for id in row.recipe.costs do
-			used[id] = true
+			if not locked or (materials[id] or 0) > 0 then
+				used[id] = true
+			end
 		end
 	end
 	local result: { ResourceRow } = {}

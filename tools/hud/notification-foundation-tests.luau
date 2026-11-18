@@ -19,6 +19,7 @@ GameConfig.WORLD_ITEMS =
 	{ PICKUP_FEEDBACK = { REVISION_ATTRIBUTE_NAME = "PickupRevision", TEXT_ATTRIBUTE_NAME = "PickupText" } }
 GameConfig.OXYGEN =
 	{ UPGRADE_HINT = { REVISION_ATTRIBUTE_NAME = "OxygenRevision", TEXT_ATTRIBUTE_NAME = "OxygenText" } }
+GameConfig.FIELD_ITEMS = { NOTICE = { REVISION_ATTRIBUTE_NAME = "FieldRevision", TEXT_ATTRIBUTE_NAME = "FieldText" } }
 GameConfig.RAIDS.STATES = { ACTIVE = "Active", IDLE = "Idle", CLEARED = "Cleared" }
 local discovery = { PLAYER_NOTICE_REVISION_ATTRIBUTE = "DiscoveryRevision", PLAYER_NOTICE_ATTRIBUTE = "DiscoveryText" }
 local mapAttributes = { REVEAL_HINT_REVISION = "RevealRevision", REVEAL_HINT = "RevealText" }
@@ -93,6 +94,11 @@ localPlayer:SetAttribute("FuelRevision", 1)
 last("generator-refusal", "Problem", "Can't Refuel During a Raid While Aliens Are Nearby", 2)
 assert(refinedCallback)("IRON", 3, 7)
 last("refined:Iron", "Good", "+3 Iron Refined (7 Total)", CONFIG.GOOD_SECONDS)
+
+-- Flare, Med Gel, Scanner and blueprint notices have no controller source: Foundation publishes them.
+localPlayer:SetAttribute("FieldText", "BLUEPRINT FOUND: FLARE. CRAFT IT AT THE FABRICATOR")
+localPlayer:SetAttribute("FieldRevision", 1)
+last("field-item", "Tip", "Blueprint Found: Flare. Craft It at the Fabricator", CONFIG.HINT_SECONDS)
 
 local count = #published
 for _, names in

@@ -51,6 +51,8 @@ local stockByRecipe: { [string]: { limit: number, used: number } } = {}
 local activeOutputs: { [BasePart]: PendingOutput } = {}
 local outputFeedbackCallbacks: { OutputFeedbackCallback } = {}
 local craftedCallbacks: { (Player, string, string) -> () } = {}
+-- Answers whether the crew has the blueprint a recipe needs (BlueprintSystem registers it).
+local blueprintGate: ((string) -> boolean)? = nil
 local pendingOutput: PendingOutput? = nil
 local deferredRejoinOutputByPlayer: { [Player]: string } = {}
 local hoverPart: BasePart? = nil
@@ -613,6 +615,28 @@ function CraftingSystem.CanAfford(player: Player, recipeId: string): boolean
 	return true
 end
 
+-- One gate for the run: BlueprintSystem owns the crew's found blueprints.
+function CraftingSystem.RegisterBlueprintGate(gate: (recipeId: string) -> boolean): boolean
+	if blueprintGate ~= nil then
+		return false
+	end
+	blueprintGate = gate
+	return true
+end
+
+-- A recipe that needs a blueprint stays locked until the gate says the crew has found it. With
+-- no gate registered it stays locked, so a missing BlueprintSystem can never unlock it.
+function CraftingSystem.IsBlueprintUnlocked(recipeId: string): boolean
+	local recipe = CraftingCatalog.GetRecipe(recipeId)
+	if recipe == nil then
+		return false
+	elseif recipe.requiresBlueprint == nil then
+		return true
+	end
+	local gate = blueprintGate
+	return gate ~= nil and gate(recipeId)
+end
+
 function CraftingSystem.GetRemainingStock(recipeId: string): number?
 	if CraftingCatalog.GetRecipe(recipeId) == nil or not initializeStock() then
 		return nil
@@ -645,6 +669,8 @@ function CraftingSystem.TryCraft(player: Player, recipeId: string): (boolean, nu
 		return false, CraftingResultReason.TutorialRestricted
 	elseif ShieldGenerator.GetLevel() < recipe.requiredShieldLevel then
 		return false, CraftingResultReason.LockedRecipe
+	elseif not CraftingSystem.IsBlueprintUnlocked(recipeId) then
+		return false, CraftingResultReason.BlueprintRequired
 	elseif not initializeStock() then
 		return false, CraftingResultReason.InvalidSession
 	elseif (CraftingSystem.GetRemainingStock(recipeId) or 0) <= 0 then

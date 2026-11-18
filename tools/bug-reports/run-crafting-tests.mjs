@@ -21,11 +21,13 @@ const pattern = /\t\t\t(\w+) = \{\n([\s\S]*?)\n\t\t\t\},/g;
 for (const match of recipeSection.matchAll(pattern)) {
   if (!match[2].includes('stockPerCrewMember')) break;
   const body = match[2];
+  const blueprint = body.match(/requiresBlueprint = "([^"]+)"/);
   const costs = [...body.match(/costs = \{([\s\S]*?)\}/)[1].matchAll(/(\w+) = (\d+)/g)]
     .map(cost => `${cost[1]}=${cost[2]}`).join(',');
-  recipes.push(`{id="${match[1]}",outputItemType="${body.match(/outputItemType = "([^"]+)"/)[1]}",stockPerCrewMember=${body.match(/stockPerCrewMember = (\d+)/)[1]},requiredShieldLevel=${body.match(/requiredShieldLevel = (\d+)/)[1]},costs={${costs}}}`);
+  recipes.push(`{id="${match[1]}",outputItemType="${body.match(/outputItemType = "([^"]+)"/)[1]}",stockPerCrewMember=${body.match(/stockPerCrewMember = (\d+)/)[1]},requiredShieldLevel=${body.match(/requiredShieldLevel = (\d+)/)[1]},requiresBlueprint=${blueprint ? `"${blueprint[1]}"` : 'nil'},costs={${costs}}}`);
 }
-if (recipes.length !== 13) throw Error(`Expected 13 production recipes including T1 Bracelet and the Repair Hammer, got ${recipes.length}`);
+if (recipes.length !== 16) throw Error(`Expected 16 production recipes including T1 Bracelet, the Repair Hammer and the three blueprint recipes, got ${recipes.length}`);
+if (recipes.filter(recipe => recipe.includes('requiresBlueprint="')).length !== 3) throw Error('Expected three blueprint recipes');
 const crafting = fs.readFileSync('src/server/Systems/CraftingSystem.luau', 'utf8');
 function extract(source, start, end) {
   const from = source.indexOf(start), to = source.indexOf(end, from + start.length);
@@ -47,7 +49,12 @@ local upgradeAllowed=true
 -- production BraceletOnboardingSystem in run-bracelet-onboarding-tests.mjs.
 BraceletOnboardingSystem.CanFundBracelet=function() return true end
 BraceletOnboardingSystem.TryPurchaseOutput=function(_,_,spend) return spend() end
-UpgradeCatalog.IsUpgradeOutput=function(id) return id~="Battery" and id~="SpaceKnife" and id~="EnergyRifle" end
+local plainOutputs={Battery=true,SpaceKnife=true,EnergyRifle=true,Flare=true,MedGel=true,Scanner=true}
+UpgradeCatalog.IsUpgradeOutput=function(id) return not plainOutputs[id] end
+-- The crew's found blueprints, by recipe id, behind the production blueprint gate.
+local blueprintsFound={}
+assert(CraftingSystem.RegisterBlueprintGate(function(id) return blueprintsFound[id]==true end),"blueprint gate did not register")
+assert(not CraftingSystem.RegisterBlueprintGate(function() return true end),"a second blueprint gate replaced the first")
 WorldItemSystem.CanReceiveLoadoutPickup=function() return upgradeAllowed end
 WorldItemSystem.SpawnItem=function(id) return if capped then nil else {itemType=id} end
 WorldItemSystem.SpawnLoadoutPickup=function(id) return if capped then nil else {itemType=id} end
@@ -55,7 +62,7 @@ local cases=0
 level=5
 local function reset()
   table.clear(stockByRecipe); pendingOutput=nil
-  sharedMaterials={Iron=10000,Coal=10000,Lunacite=10000,Crimsonite=10000}
+  sharedMaterials={Iron=10000,Coal=10000,Lunacite=10000,Crimsonite=10000,Silver=10000,Rosalite=10000,Veridite=10000}
 end
 local function reject(id,expected)
   local before={}
@@ -75,6 +82,14 @@ for _,size in {1,2,6} do
   for _,r in allRecipes do
     reset()
     local expected=r.stockPerCrewMember*size
+    if r.requiresBlueprint then
+      -- Locked for the whole crew, with stock and materials untouched, until the blueprint is found.
+      blueprintsFound[r.id]=nil
+      assert(not CraftingSystem.IsBlueprintUnlocked(r.id),"blueprint recipe unlocked without its blueprint")
+      reject(r.id,CraftingResultReason.BlueprintRequired)
+      blueprintsFound[r.id]=true
+    end
+    assert(CraftingSystem.IsBlueprintUnlocked(r.id),"recipe stayed locked")
     assert(CraftingSystem.GetRemainingStock(r.id)==expected,"wrong recipe cap")
     for unit=1,expected do
       pendingOutput=nil
@@ -95,6 +110,10 @@ end
 crewSize=1; reset()
 reject("Invalid",CraftingResultReason.InvalidSession)
 level=1; reject("EnergyRifle",CraftingResultReason.LockedRecipe); level=5
+-- The generator level is checked before the blueprint, and a new run starts with none found.
+blueprintsFound.Flare=nil; level=1; reject("Flare",CraftingResultReason.LockedRecipe); level=5
+reject("Flare",CraftingResultReason.BlueprintRequired); blueprintsFound.Flare=true
+assert(not CraftingSystem.IsBlueprintUnlocked("Invalid"),"unknown recipe counted as unlocked")
 alive=false; reject("Battery",CraftingResultReason.InvalidSession); alive=true
 shieldActive=false; reject("Battery",CraftingResultReason.InvalidSession); shieldActive=true
 upgradeAllowed=false; reject("LunarBraceletT2",CraftingResultReason.UpgradePrerequisite); upgradeAllowed=true
@@ -116,7 +135,7 @@ local beforeStock=CraftingSystem.GetRemainingStock("EnergyRifle")
 local beforeIron=sharedMaterials.Iron
 assert(tryRestoreDeferredOutput(player),"full inventory blocked deferred spare weapon")
 assert(CraftingSystem.GetRemainingStock("EnergyRifle")==beforeStock and sharedMaterials.Iron==beforeIron,"restoration charged again")
-print("Crafting stock PASS: "..cases.." transaction cases, 13 recipes x crew 1/2/6, failures, final-unit race, replication, frozen crew and paid restoration")
+print("Crafting stock PASS: "..cases.." transaction cases, 16 recipes x crew 1/2/6, blueprint gate, failures, final-unit race, replication, frozen crew and paid restoration")
 `;
 fs.mkdirSync('tmp/bug-reports', { recursive: true });
 const stockFile = 'tmp/bug-reports/crafting-stock-fixture.luau';

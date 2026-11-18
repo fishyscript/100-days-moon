@@ -595,6 +595,17 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 					enqueue(text)
 				end
 			end)
+		-- Flare, Med Gel, Scanner and blueprint notices from the server (FieldNotice).
+		local fieldNotice = GameConfig.FIELD_ITEMS.NOTICE
+		local fieldNoticeConnection = localPlayer
+			:GetAttributeChangedSignal(fieldNotice.REVISION_ATTRIBUTE_NAME)
+			:Connect(function(): ()
+				local text = localPlayer:GetAttribute(fieldNotice.TEXT_ATTRIBUTE_NAME)
+				if type(text) == "string" then
+					enqueue(text, false)
+					HUDNotificationSources.Publish(HUDNotificationSources.FieldItem(text))
+				end
+			end)
 		local pickupNoticeConnection = localPlayer
 			:GetAttributeChangedSignal(pickupFeedback.REVISION_ATTRIBUTE_NAME)
 			:Connect(function(): ()
@@ -709,6 +720,7 @@ local function usePersonalOpeningNotice(placeKind: string, blocked: boolean): (s
 			pickupNoticeConnection:Disconnect()
 			disconnectMaterialNotices()
 			oxygenHintConnection:Disconnect()
+			fieldNoticeConnection:Disconnect()
 			mapAddedConnection:Disconnect()
 			mapRemovedConnection:Disconnect()
 			disconnectMap()

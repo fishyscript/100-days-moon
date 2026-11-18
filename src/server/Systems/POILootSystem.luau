@@ -91,11 +91,14 @@ local function refreshState(record: LootRecord)
 	end
 end
 
-local function spawnLoot(socketState: LootSocketState, poiInstanceId: string): BasePart?
+local function spawnLoot(socketState: LootSocketState, record: LootRecord): BasePart?
 	if socketState.spawnKind == "Cache" then
+		-- POIId is the site type (POIRuntimePublisher); a cache's blueprint depends on it.
+		local poiId = record.model:GetAttribute("POIId")
 		return LootCacheSystem.Spawn(socketState.cacheId :: string, socketState.socket, {
-			poiInstanceId = poiInstanceId,
+			poiInstanceId = record.instanceId,
 			socketName = socketState.socket.Name,
+			poiId = if type(poiId) == "string" and poiId ~= "" then poiId else nil,
 		})
 	elseif socketState.spawnKind == "Consumable" then
 		return WorldItemSystem.SpawnConsumable(socketState.itemType :: string, socketState.socket.Position)
@@ -122,7 +125,7 @@ local function spawnMissingLoot(record: LootRecord)
 
 		local item: BasePart? = nil
 		local ok, failure = xpcall(function()
-			item = spawnLoot(socketState, record.instanceId)
+			item = spawnLoot(socketState, record)
 		end, debug.traceback)
 		if not ok or item == nil then
 			socketState.failed = true

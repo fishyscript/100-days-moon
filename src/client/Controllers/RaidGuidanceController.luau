@@ -2,7 +2,8 @@
 
 -- Points players at a later raid: the tutorial's white chevron with the HUD's red dot, pinned to
 -- the screen edge toward the raid, or hovering over it pointing down once it's in view, with a
--- RAID AREA label and the distance beside it.
+-- RAID AREA label and the distance beside it. While no raid needs it, the same marker points
+-- at a Scanner ping (docs/specs/exploration-content.md), labelled with what the Scanner found.
 
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
@@ -15,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local FieldItemRules = require(ReplicatedStorage.Shared.Modules.FieldItemRules)
 local RaidGuidanceRules = require(ReplicatedStorage.Shared.Modules.RaidGuidanceRules)
 local ResponsiveUIRules = require(ReplicatedStorage.Shared.Modules.ResponsiveUIRules)
 local GuidanceChevron = require(script.Parent.Parent.UI.GuidanceChevron)
@@ -29,6 +31,7 @@ local RAID_STATES = RAID_CONFIG.STATES
 local RAID_ATTRIBUTES = RAID_CONFIG.ATTRIBUTES
 local PRESENTATION = RAID_CONFIG.PRESENTATION
 local CONFIG = PRESENTATION.GUIDANCE
+local SCANNER = GameConfig.FIELD_ITEMS.SCANNER
 local ENEMY_TAG = GameConfig.ENEMIES.TAG_NAME
 local CHEVRON_SIZE: number = GameConfig.FOUNDATION.TUTORIAL.HINTS.EDGE_CHEVRON_SIZE_PIXELS
 local CHEVRON_RADIUS = CHEVRON_SIZE * 0.5
@@ -74,6 +77,9 @@ local obstacles: { { number } } = {}
 local obstaclePool: { { number } } = {}
 local markerBox: { number } = { 0, 0, 0, 0 }
 local guidanceVisible = false
+-- The raid marker's own show/hide hysteresis; guidanceVisible is whatever the marker shows now.
+local raidGuidanceVisible = false
+local currentTitle: string = CONFIG.LABEL_TEXT
 local cachedTargetPosition: Vector3? = nil
 
 local function isFiniteNumber(value: any): boolean
@@ -299,6 +305,27 @@ local function getGuidanceTarget(origin: Vector3): (Vector3?, number)
 	return fallback, fallbackDistance
 end
 
+-- A Scanner ping (FieldItemSystem sets it on the player) borrows this marker while no raid
+-- needs it: the position, its distance and the label for what was found.
+local function getScannerPing(origin: Vector3): (Vector3?, number, string?)
+	local position = localPlayer:GetAttribute(SCANNER.POSITION_ATTRIBUTE_NAME)
+	if typeof(position) ~= "Vector3" then
+		return nil, math.huge, nil
+	end
+	local distance = (position - origin).Magnitude
+	if
+		not FieldItemRules.IsPingLive(
+			Workspace:GetServerTimeNow(),
+			localPlayer:GetAttribute(SCANNER.EXPIRES_AT_ATTRIBUTE_NAME),
+			distance
+		)
+	then
+		return nil, math.huge, nil
+	end
+	local kind = localPlayer:GetAttribute(SCANNER.KIND_ATTRIBUTE_NAME)
+	return position, distance, FieldItemRules.GetScanLabel(if kind == "Astronaut" then "Astronaut" else "Cache")
+end
+
 local function clampAxis(value: number, minimum: number, maximum: number, fallback: number): number
 	if maximum < minimum then
 		return fallback
@@ -509,28 +536,52 @@ local function refreshGuidanceTarget(): ()
 		or localPlayer:GetAttribute(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME) == true
 		or localPlayer:GetAttribute(GameConfig.CRAFTING.OUTPUT_INTERACTION_ATTRIBUTE_NAME) == true
 		or localPlayer:GetAttribute(HUDConfig.ATTRIBUTES.PANEL_OPEN) == true
-		or not RaidGuidanceRules.IsGuidanceState(
-			Workspace:GetAttribute(RAID_ATTRIBUTES.STATE),
-			firstContact,
-			RAID_STATES
-		)
 	then
+		raidGuidanceVisible = false
 		hideGuidance()
 		return
 	end
 
-	local target, distance = getGuidanceTarget(characterRoot.Position)
+	local origin = characterRoot.Position
+	local target: Vector3? = nil
+	local distance = math.huge
+	local title: string = CONFIG.LABEL_TEXT
+	local raidTarget: Vector3? = nil
+	local raidDistance = math.huge
+	if RaidGuidanceRules.IsGuidanceState(Workspace:GetAttribute(RAID_ATTRIBUTES.STATE), firstContact, RAID_STATES) then
+		raidTarget, raidDistance = getGuidanceTarget(origin)
+	end
+	if raidTarget ~= nil then
+		raidGuidanceVisible = RaidGuidanceRules.ShouldShow(
+			raidGuidanceVisible,
+			raidDistance,
+			CONFIG.SHOW_DISTANCE_STUDS,
+			CONFIG.HIDE_DISTANCE_STUDS
+		)
+		if raidGuidanceVisible then
+			target, distance = raidTarget, raidDistance
+		end
+	else
+		raidGuidanceVisible = false
+	end
+	-- The raid comes first; a Scanner ping shows whenever the raid marker is not up.
+	if target == nil then
+		local pingPosition, pingDistance, pingTitle = getScannerPing(origin)
+		if pingPosition ~= nil and pingTitle ~= nil then
+			target, distance, title = pingPosition, pingDistance, pingTitle
+		end
+	end
 	if target == nil then
 		hideGuidance()
 		return
 	end
-	guidanceVisible =
-		RaidGuidanceRules.ShouldShow(guidanceVisible, distance, CONFIG.SHOW_DISTANCE_STUDS, CONFIG.HIDE_DISTANCE_STUDS)
-	if not guidanceVisible then
-		cachedTargetPosition = nil
-		currentScreenGui.Enabled = false
-		setMarkerShown(false)
-		return
+	guidanceVisible = true
+	if title ~= currentTitle then
+		local currentTitleText = titleText
+		if currentTitleText ~= nil then
+			GuidanceChevron.SetText(currentTitleText, title)
+			currentTitle = title
+		end
 	end
 
 	cachedTargetPosition = target

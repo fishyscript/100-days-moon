@@ -317,6 +317,15 @@ function Sources.Refined(materialName: string, gain: number, total: number): Mes
 	)
 end
 
+-- A server notice for the Flare, Med Gel, Scanner or a found blueprint (FieldNotice). The
+-- server's text is upper case; the pill shows it in notice case like the others.
+function Sources.FieldItem(text: string): Message?
+	if text == "" then
+		return nil
+	end
+	return message("field-item", TitleCase.Convert(text), "Tip", CONFIG.HINT_SECONDS)
+end
+
 function Sources.MapExpanded(): Message
 	return message("map-expansion", COPY.MAP_EXPANDED, "Good", CONFIG.GOOD_SECONDS)
 end

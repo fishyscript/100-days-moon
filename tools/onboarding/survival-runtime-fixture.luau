@@ -99,7 +99,12 @@ local life = {
 		return alive
 	end,
 }
-loadSource(extracted.suffocation, { PlayerLifeSystem = life, RunState = run, GameConfig = GameConfig })
+loadSource(extracted.suffocation, {
+	PlayerLifeSystem = life,
+	RunState = run,
+	GameConfig = GameConfig,
+	AnalyticsConfig = { LAST_DAMAGE_CAUSE_ATTRIBUTE = "LastDamageCause" },
+})
 local last = {}
 -- The run class's oxygen drain multiplier (the Pioneer's 0.85; 1 for other classes).
 local oxygenModifier = 1
@@ -215,6 +220,7 @@ local damage = loadSource(extracted.projectile .. "\nreturn damageHitPlayer", {
 		end,
 	} },
 	Network = { CombatDamageKind = { Projectile = 1 } },
+	AnalyticsConfig = { LAST_DAMAGE_CAUSE_ATTRIBUTE = "LastDamageCause" },
 })
 phase = "FirstContact"
 local hp = humanoid.Health
@@ -265,7 +271,7 @@ print("Actual-source survival/damage/day fixture PASS", checks)
 local closed, finalDeaths = 0, 0
 local accepted, protected = true, true
 local handled = {}
-local deathPlayer = { SetAttribute = function() end }
+local deathPlayer = { SetAttribute = function() end, GetAttribute = function() end }
 local deathCharacter = { Parent = true }
 local classState = {
 	CloseKit = function()
@@ -275,6 +281,8 @@ local classState = {
 }
 local death = loadSource(extracted.death .. "\nreturn handleDeath", {
 	deathHandled = handled,
+	AnalyticsConfig = { LAST_DAMAGE_CAUSE_ATTRIBUTE = "LastDamageCause" },
+	died = { Fire = function() end },
 	ClassState = classState,
 	RunOpeningSystem = {
 		IsVitalsProtected = function()

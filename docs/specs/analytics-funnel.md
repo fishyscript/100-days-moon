@@ -1,6 +1,11 @@
 # Analytics funnel
 
-**Status:** proposed 2026-11-17, waiting for approval. Nothing is built.
+**Status:** approved 2026-11-17 ("Approve, build it", with the recommended 14-step funnel).
+Increment 1 (the sender, buckets, config and every game-place event) was built the same
+day; the lobby steps, the `Queue`, `Shop` and `ClassShop` funnels, the economy events and
+`TeleportFailed` are not built. See
+[RunAnalyticsSystem](../systems/RunAnalyticsSystem.md) for what shipped and where it
+differs from this spec.
 
 **Source:** Milestone 0 and proposal A1 of the
 [game direction report](../direction/2026-11-17-game-direction-report.md). Current

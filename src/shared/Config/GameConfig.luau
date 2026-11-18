@@ -506,12 +506,14 @@ local GameConfig = {
 		CUSTOM_CONTEXT_EVENT_NAME = "MoonOnboardingV4Context",
 		HINT_EVENT_NAME = "MoonGuidanceV4Cue",
 		CLIENT_EVENT_COOLDOWN_SECONDS = 0.25,
+		-- Steps 4 and 6-9 of the shared onboarding funnel; the rest are in
+		-- AnalyticsConfig.ONBOARDING_STEPS, which must agree (AnalyticsFunnelTests).
 		ONBOARDING_STEPS = {
-			JoinedExpedition = { step = 1, name = "Joined Expedition" },
-			FirstContactStarted = { step = 2, name = "First Contact Started" },
-			CompletedFirstContact = { step = 3, name = "First Contact Cleared" },
-			RestoredPower = { step = 4, name = "Generator Startup Completed" },
-			CraftedBracelet = { step = 5, name = "Own Bracelet Craft Completed" },
+			JoinedExpedition = { step = 4, name = "Arrived In Run" },
+			FirstContactStarted = { step = 6, name = "First Contact Started" },
+			CompletedFirstContact = { step = 7, name = "First Contact Cleared" },
+			RestoredPower = { step = 8, name = "Generator Started" },
+			CraftedBracelet = { step = 9, name = "Bracelet Equipped" },
 		},
 		OPENING_STEPS = {
 			RunStarted = { step = 1, name = "Run Started" },

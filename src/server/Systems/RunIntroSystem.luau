@@ -51,6 +51,8 @@ local revision = 0
 local plan: Timeline.Plan? = nil
 local readyByUserId: { [number]: boolean } = {}
 local skipByUserId: { [number]: boolean } = {}
+local wasSkipped = false
+local finished = Instance.new("BindableEvent")
 local lastRequestAt: { [Player]: number } = {}
 
 local function isStudioFastMode(): boolean
@@ -125,6 +127,7 @@ local function applySkip(): boolean
 		return false
 	end
 	plan = skipped
+	wasSkipped = true
 	publish(STATES.PLAYING)
 	return true
 end
@@ -329,6 +332,7 @@ local function finish()
 	plan = nil
 	RunState.SetCinematicActive(false)
 	clearCrewModels()
+	finished:Fire(wasSkipped)
 end
 
 local function getWreckYaw(from: Vector3): number?
@@ -486,6 +490,12 @@ function RunIntroSystem.Begin()
 	syncCrewSafely()
 	publish(STATES.PENDING)
 	task.spawn(runIntro, current)
+end
+
+-- Fires when the intro ends, with whether the crew skipped it. It does not fire on a
+-- run where the intro doesn't play.
+function RunIntroSystem.OnFinished(callback: (boolean) -> ()): RBXScriptConnection
+	return finished.Event:Connect(callback)
 end
 
 function RunIntroSystem.IsFinished(): boolean

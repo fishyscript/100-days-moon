@@ -1,0 +1,134 @@
+--!strict
+-- Names, steps and limits for the analytics funnel (docs/specs/analytics-funnel.md).
+-- Step numbers are frozen once the game relaunches: changing one breaks the funnel's
+-- history in Creator Hub.
+
+export type Step = {
+	step: number,
+	name: string,
+}
+
+local function step(index: number, name: string): Step
+	return table.freeze({ step = index, name = name })
+end
+
+local AnalyticsConfig = {
+	ENABLED = true,
+	-- Studio sends nothing unless this is on (Roblox drops Studio events anyway).
+	LOG_IN_STUDIO = false,
+
+	-- Set by every server-side damage source just before it hurts a player, and read
+	-- when that player dies.
+	LAST_DAMAGE_CAUSE_ATTRIBUTE = "LastDamageCause",
+
+	-- AnalyticsService allows 120 + 20 x players requests a minute. SAFETY keeps a
+	-- margin for the older opening events, which don't go through GameAnalytics.
+	RATE = table.freeze({
+		BASE_PER_MINUTE = 120,
+		PER_PLAYER_PER_MINUTE = 20,
+		SAFETY = 0.8,
+		-- The bucket holds this share of a minute's allowance, so a burst plus the
+		-- refill that follows stays under the platform limit.
+		BURST_SHARE = 0.25,
+		DROP_WARNING_INTERVAL_SECONDS = 60,
+	}),
+
+	-- One-time funnel, shared by the lobby and game places. Steps 4 and 6-9 are logged
+	-- by OnboardingAnalyticsSystem from GameConfig.ONBOARDING_ANALYTICS, which must use
+	-- the same numbers (AnalyticsFunnelTests checks it).
+	ONBOARDING_STEPS = table.freeze({
+		LobbyLoaded = step(1, "Lobby Loaded"),
+		EnteredLaunchZone = step(2, "Entered Launch Zone"),
+		QueueConfirmed = step(3, "Queue Confirmed"),
+		ArrivedInRun = step(4, "Arrived In Run"),
+		IntroFinished = step(5, "Intro Finished"),
+		FirstContactStarted = step(6, "First Contact Started"),
+		FirstContactCleared = step(7, "First Contact Cleared"),
+		GeneratorStarted = step(8, "Generator Started"),
+		BraceletEquipped = step(9, "Bracelet Equipped"),
+		OxygenTankCrafted = step(10, "Oxygen Tank Crafted"),
+		FirstRaidSurvived = step(11, "First Raid Survived"),
+		ReachedDay10 = step(12, "Reached Day 10"),
+		FirstRunEnded = step(13, "First Run Ended"),
+		SecondRunStarted = step(14, "Second Run Started"),
+	}),
+	ONBOARDING_DAY_MARK = 10,
+
+	FUNNELS = table.freeze({
+		Run = table.freeze({
+			name = "Run",
+			started = step(1, "Started"),
+			-- Logged the first time the displayed day reaches or passes each mark.
+			dayMarks = table.freeze({
+				table.freeze({ day = 3, step = 2, name = "Day 3" }),
+				table.freeze({ day = 5, step = 3, name = "Day 5" }),
+				table.freeze({ day = 10, step = 4, name = "Day 10" }),
+				table.freeze({ day = 20, step = 5, name = "Day 20" }),
+				table.freeze({ day = 35, step = 6, name = "Day 35" }),
+				table.freeze({ day = 50, step = 7, name = "Day 50" }),
+				table.freeze({ day = 75, step = 8, name = "Day 75" }),
+				table.freeze({ day = 100, step = 9, name = "Day 100" }),
+			}),
+		}),
+		Queue = table.freeze({
+			name = "Queue",
+			steps = table.freeze({
+				ZoneEntered = step(1, "Zone Entered"),
+				SizeChosen = step(2, "Size Chosen"),
+				CountdownStarted = step(3, "Countdown Started"),
+				TeleportStarted = step(4, "Teleport Started"),
+				Arrived = step(5, "Arrived"),
+			}),
+		}),
+		Shop = table.freeze({
+			name = "Shop",
+			steps = table.freeze({
+				Opened = step(1, "Opened"),
+				ItemViewed = step(2, "Item Viewed"),
+				PurchasePrompted = step(3, "Purchase Prompted"),
+				PurchaseGranted = step(4, "Purchase Granted"),
+			}),
+		}),
+		ClassShop = table.freeze({
+			name = "ClassShop",
+			steps = table.freeze({
+				Opened = step(1, "Opened"),
+				ClassViewed = step(2, "Class Viewed"),
+				Bought = step(3, "Bought"),
+			}),
+		}),
+	}),
+
+	EVENTS = table.freeze({
+		RunEnded = "RunEnded",
+		RunMinutes = "RunMinutes",
+		RunLeftEarly = "RunLeftEarly",
+		RaidResult = "RaidResult",
+		RaidGeneratorLost = "RaidGeneratorLost",
+		PlayerDeath = "PlayerDeath",
+		PartyAtStart = "PartyAtStart",
+		AstronautRescued = "AstronautRescued",
+		GeneratorLevel = "GeneratorLevel",
+		TeleportFailed = "TeleportFailed",
+	}),
+
+	ECONOMY = table.freeze({
+		CURRENCY = "Coins",
+		TRANSACTION_TYPES = table.freeze({
+			Gameplay = "Gameplay",
+			IAP = "IAP",
+			Code = "Code",
+			Gift = "Gift",
+			Shop = "Shop",
+		}),
+		SKUS = table.freeze({
+			RunSettlement = "RunSettlement",
+			TutorialReward = "TutorialReward",
+			DailyReward = "DailyReward",
+			Quest = "Quest",
+			ClassReroll = "ClassReroll",
+		}),
+	}),
+}
+
+return table.freeze(AnalyticsConfig)

@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
 local EnemyGeneratorFocusRules = require(script.Parent.Parent.Modules.EnemyGeneratorFocusRules)
@@ -267,6 +268,7 @@ local function damageHitPlayer(player: Player?, damage: number, sourcePosition: 
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if humanoid and humanoid.Health > 0 then
 		local healthBefore = humanoid.Health
+		player:SetAttribute(AnalyticsConfig.LAST_DAMAGE_CAUSE_ATTRIBUTE, "Alien")
 		humanoid:TakeDamage(damage)
 		if humanoid.Health < healthBefore then
 			Packets.CombatDamageFeedback.sendTo({

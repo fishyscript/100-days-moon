@@ -59,6 +59,13 @@ local CUSTOM_FIELD_LAYOUTS = table.freeze({
 	[CONFIG.CUSTOM_CONTEXT_EVENT_NAME] = { "fallback", "recovery", "outcome" },
 	[CONFIG.HINT_EVENT_NAME] = { "cue", "reason", "input" },
 })
+local ORDERED_ONBOARDING_STEPS: { { id: string, definition: StepDefinition } } = {}
+for id, definition in ONBOARDING_STEPS do
+	table.insert(ORDERED_ONBOARDING_STEPS, { id = id, definition = definition })
+end
+table.sort(ORDERED_ONBOARDING_STEPS, function(a, b): boolean
+	return a.definition.step < b.definition.step
+end)
 local playerStates: { [Player]: PlayerAnalyticsState } = {}
 local fallbackRunId = if game.JobId ~= "" then game.JobId else "StudioRun"
 local activeEncounterStartedAt: number? = nil
@@ -211,28 +218,18 @@ local function flushOnboardingSteps(player: Player, state: PlayerAnalyticsState)
 	if not state.firstTime then
 		return
 	end
-	local lastStep = 0
-	for _, definition in ONBOARDING_STEPS do
-		lastStep = math.max(lastStep, definition.step)
-	end
-	for stepIndex = 1, lastStep do
+	-- This system owns only some steps of the shared funnel (the numbers have gaps), so
+	-- it walks its own steps in order and stops at the first one not yet achieved.
+	for _, entry in ORDERED_ONBOARDING_STEPS do
+		local stepIndex = entry.definition.step
 		if state.onboardingLogged[stepIndex] then
 			continue
 		end
-		local matchedId: string? = nil
-		local matchedDefinition: StepDefinition? = nil
-		for milestoneId, definition in ONBOARDING_STEPS do
-			if definition.step == stepIndex then
-				matchedId = milestoneId
-				matchedDefinition = definition
-				break
-			end
-		end
-		if matchedId == nil or matchedDefinition == nil or not state.onboardingAchieved[matchedId] then
+		if not state.onboardingAchieved[entry.id] then
 			break
 		end
 		state.onboardingLogged[stepIndex] = true
-		logOnboardingStep(player, state, matchedDefinition)
+		logOnboardingStep(player, state, entry.definition)
 	end
 end
 

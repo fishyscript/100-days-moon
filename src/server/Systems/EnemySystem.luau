@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local CombatFeedbackConfig = require(ReplicatedStorage.Shared.Config.CombatFeedbackConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local GameTypes = require(ReplicatedStorage.Shared.Modules.GameTypes)
 local OpeningRaidRules = require(ReplicatedStorage.Shared.Modules.OpeningRaidRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
@@ -1794,6 +1795,7 @@ local function beginMeleeAttack(record: EnemyRecord, player: Player?, attackGene
 			local targetHumanoid = canHitPlayer(record, player)
 			if targetHumanoid and RunState.CanPlayerTakeDamage(player) then
 				local healthBefore = targetHumanoid.Health
+				player:SetAttribute(AnalyticsConfig.LAST_DAMAGE_CAUSE_ATTRIBUTE, "Alien")
 				targetHumanoid:TakeDamage(record.definition.attackDamage * record.damageMultiplier)
 				if targetHumanoid.Health < healthBefore and player.Parent == Players then
 					Packets.CombatDamageFeedback.sendTo({

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
@@ -175,6 +176,7 @@ local function updatePlayer(player: Player, state: PlayerHungerState, deltaTime:
 	elseif now >= nextDamageAt then
 		state.nextStarvationDamageAt = now + GameConfig.HUNGER.STARVATION_DAMAGE_INTERVAL_SECONDS
 		if RunState.CanPlayerTakeDamage(player) then
+			player:SetAttribute(AnalyticsConfig.LAST_DAMAGE_CAUSE_ATTRIBUTE, "Hunger")
 			humanoid:TakeDamage(GameConfig.HUNGER.STARVATION_DAMAGE)
 		end
 	end

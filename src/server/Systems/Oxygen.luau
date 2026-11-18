@@ -18,6 +18,7 @@ local Oxygen = {
 }
 
 local activeSignal = Instance.new("BindableEvent")
+local capacityUpgraded = Instance.new("BindableEvent")
 local OXYGEN_TIER_ATTRIBUTE_NAME = UpgradeCatalog.GetOxygenTierAttributeName()
 local REFUELING = GameConfig.RUN_OPENING.REFUELING
 local lastUpdateAtByPlayer: { [Player]: number } = {}
@@ -123,7 +124,16 @@ function Oxygen.TryApplyCapacityUpgrade(player: Player, itemType: string): boole
 	if item == nil then
 		return false
 	end
-	return Oxygen.RestoreCapacityTier(player, item.tier)
+	if not Oxygen.RestoreCapacityTier(player, item.tier) then
+		return false
+	end
+	capacityUpgraded:Fire(player)
+	return true
+end
+
+-- Fires when a player uses an oxygen-capacity upgrade (not when a tier is restored).
+function Oxygen.OnCapacityUpgraded(callback: (Player) -> ()): RBXScriptConnection
+	return capacityUpgraded.Event:Connect(callback)
 end
 
 local function initializePlayer(player: Player)

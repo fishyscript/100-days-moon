@@ -198,6 +198,7 @@ local GameConfig = {
 }
 local modules: any = {
 	GameConfig = GameConfig,
+	AnalyticsConfig = { LAST_DAMAGE_CAUSE_ATTRIBUTE = "LastDamageCause" },
 	HUDConfig = { CREWMATES = CrewConfig },
 	ExpeditionClassState = ClassState,
 	PlayerAnimationConfig = {
@@ -215,6 +216,12 @@ local environment: any = setmetatable({
 	script = token("script"),
 	task = task,
 	Vector3 = { zero = {} },
+	-- PlayerLifeSystem's death event; nothing here listens to it.
+	Instance = {
+		new = function(_className: string): any
+			return { Fire = function(): () end, Event = { Connect = function(): () end } }
+		end,
+	},
 	game = {
 		GetService = function(_self: any, name: string): any
 			if name == "Players" then

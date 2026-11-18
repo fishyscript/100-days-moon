@@ -62,6 +62,7 @@ local normalCyclesCompleted = 0
 local recurringRaidsScheduled = 0
 local studioRaidsStarted = 0
 local raidFinished = Instance.new("BindableEvent")
+local raidStarted = Instance.new("BindableEvent")
 
 local startRaid: (RaidDefinition) -> ()
 
@@ -688,6 +689,7 @@ local function executeRaid(raid: RaidDefinition, token: number, partySize: numbe
 	local directionSeed = nextRaidDirectionSeed
 	nextRaidDirectionSeed += 1
 	local raidStartedAt = os.clock()
+	raidStarted:Fire(raid.id, raid.number)
 	local scaledWaves: { RaidWave } = table.create(#raid.waves)
 	local scaledEnemyCounts: { number } = table.create(#raid.waves)
 	local totalEnemiesRemaining = 0
@@ -1117,6 +1119,11 @@ function RaidDirector.ConsumeOpeningFirstContactSchedule(): boolean
 	end
 	resolvedRaidIds[openingRaid.id] = true
 	return true
+end
+
+-- Fires when a raid begins, before its landing cinematic.
+function RaidDirector.OnRaidStarted(callback: (string, number) -> ()): RBXScriptConnection
+	return raidStarted.Event:Connect(callback)
 end
 
 function RaidDirector.OnRaidFinished(callback: (string, number, RaidOutcome) -> ()): RBXScriptConnection

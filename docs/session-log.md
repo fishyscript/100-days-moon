@@ -5202,3 +5202,41 @@ controls spec decision, then the raid pacing measurement.
 - **Status:** spec written and committed; waiting for approval. Nothing is built.
 - **Open:** the three questions at the end of the spec (replace the old five steps; test
   universe; retire `MoonOpening*`).
+
+### Analytics funnel, increment 1 built (2026-11-17, same session)
+
+- **Asked:** "Approve, build it", answering the spec's approval question with the recommended
+  14-step funnel.
+- **Changed:**
+  - **New:** `AnalyticsConfig`, `AnalyticsBuckets`, `GameAnalytics` (the shared sender:
+    wrapped, Studio-skipped, rate-limited) and `RunAnalyticsSystem`
+    ([note](systems/RunAnalyticsSystem.md)). The game place now sends the `Run` funnel by
+    day, `RunEnded` with day and cause, `RunMinutes`, `RaidResult`, `RaidGeneratorLost`,
+    `PlayerDeath` with cause, `GeneratorLevel` with minutes, `AstronautRescued`,
+    `PartyAtStart`, `RunLeftEarly`, and onboarding steps 5 and 10–14.
+  - **Onboarding steps renumbered:** the five existing steps are now 4, 6, 7, 8, 9 of the
+    shared funnel (`GameConfig.ONBOARDING_ANALYTICS.ONBOARDING_STEPS`), and
+    OnboardingAnalyticsSystem's step walker handles the gaps.
+  - **Hooks:** `RaidDirector.OnRaidStarted`, `PlayerLifeSystem.OnDied` (fired before
+    `RunState.ReportDeath`), `Oxygen.OnCapacityUpgraded`, `RunIntroSystem.OnFinished`, and a
+    `LastDamageCause` player attribute set by alien, oxygen and hunger damage.
+  - **Test harnesses:** `crew-health-tests.luau` and `survival-runtime-fixture.luau` got
+    stubs for the new config and event.
+- **Checks:**
+  - **Offline:** new `AnalyticsFunnelTests`, 146 checks; all 72 `tools/*/run-*.mjs` runners
+    pass; `stylua --check src` clean; strict luau-lsp clean in the changed files.
+  - **Review:** a fresh Claude subagent found no blockers and no gameplay change. Fixed four
+    should-fixes (the run-ending death was dropped; `GeneratorDestroyed` unreachable; the last
+    player leaving read as a wipe; tests passing for the wrong reason) and two minors (burst
+    over the rate limit; stale death cause).
+  - **Studio: not run.** No Studio was connected. Nothing has been seen in Creator Hub.
+- **Status:** increment 1 done and committed (not pushed). The spec's acceptance checks are
+  all unverified: they need a published test universe and "View Events".
+- **Next steps:**
+  1. Increment 2: lobby onboarding steps 1–3, the `Queue`, `Shop` and `ClassShop` funnels,
+     economy sources and sinks through `GameAnalytics`, `TeleportFailed`.
+  2. Human: a published test universe, then acceptance checks 1–4, 7 and 8 from the spec.
+  3. Check the `AnalyticsService` signatures against the API reference (they follow the
+     existing calls).
+- **Open:** a solo quit may log no `RunEnded` (the leaver is gone); whether to retire the
+  older `MoonRun` and `MoonOpening*` events.

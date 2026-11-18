@@ -68,7 +68,7 @@ note for the area they are touching.
 - [specs/items-aliens-index.md](specs/items-aliens-index.md) — a saved lobby index of discovered ores, items and aliens, from a Discord suggestion (approved 2026-11-03; server, saving and lobby code built; screens and 17 models pending).
 - [specs/generator-health-and-oxygen-bubble.md](specs/generator-health-and-oxygen-bubble.md) — generator health separate from fuel, one fixed air bubble, no defence dome, Life Support Critical, repair, raid-paused days, from TromsDev's Discord feedback (approved 2026-11-14; built 2026-11-15, hammer deferred).
 
-- [specs/analytics-funnel.md](specs/analytics-funnel.md) — the full analytics funnel: onboarding from lobby to second run, run-by-day, run end, raids, deaths, economy and shop (proposed 2026-11-17, from the game direction report).
+- [specs/analytics-funnel.md](specs/analytics-funnel.md) — the full analytics funnel: onboarding from lobby to second run, run-by-day, run end, raids, deaths, economy and shop (approved 2026-11-17; game-place events built, lobby, shop and economy pending).
 
 ## UI
 
@@ -160,6 +160,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [RaidCutsceneSystem](systems/RaidCutsceneSystem.md)
 - [RangedWeaponSystem](systems/RangedWeaponSystem.md)
 - [RescueSystem](systems/RescueSystem.md)
+- [RunAnalyticsSystem and GameAnalytics](systems/RunAnalyticsSystem.md)
 - [RunCurrencySystem](systems/RunCurrencySystem.md)
 - [RunIntro](systems/RunIntro.md)
 - [RunOpeningSystem](systems/RunOpeningSystem.md)

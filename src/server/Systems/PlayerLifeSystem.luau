@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local CrewConfig = require(ReplicatedStorage.Shared.Config.HUDConfig).CREWMATES
 local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
@@ -18,6 +19,7 @@ local PlayerLifeSystem = {
 }
 
 local deathHandled: { [Player]: boolean } = {}
+local died = Instance.new("BindableEvent")
 local departingPlayers: { [Player]: boolean } = {}
 type CharacterBinding = {
 	character: Model,
@@ -156,6 +158,9 @@ local function handleDeath(player: Player, character: Model): ()
 	player:SetAttribute(CrewConfig.HEALTH_ATTRIBUTE, 0)
 	player:SetAttribute("IsAlive", false)
 	local protectedReplacement = RunOpeningSystem.IsVitalsProtected()
+	-- Read and cleared here, so a later death with no tagged source isn't given this one.
+	local cause = player:GetAttribute(AnalyticsConfig.LAST_DAMAGE_CAUSE_ATTRIBUTE)
+	player:SetAttribute(AnalyticsConfig.LAST_DAMAGE_CAUSE_ATTRIBUTE, nil)
 	if not protectedReplacement then
 		OnboardingAnalyticsSystem.RecordDeath(player)
 	end
@@ -163,6 +168,10 @@ local function handleDeath(player: Player, character: Model): ()
 	local recoveryAccepted = RunOpeningSystem.TryBeginRecovery(player)
 	if not recoveryAccepted then
 		ClassState.CloseKit(player)
+		-- Before ReportDeath: the last death ends the run, and listeners need the death first.
+		if not protectedReplacement then
+			died:Fire(player, if type(cause) == "string" then cause else nil)
+		end
 		RunState.ReportDeath(player)
 	end
 	if playDeathAnimation(character) then
@@ -325,6 +334,12 @@ local function onPlayerAdded(player: Player): ()
 	task.spawn(loadWaitingPlayer, player)
 end
 
+-- Fires on a final death in the normal run (not a protected opening death or a recovery),
+-- with the last server damage source: "Alien", "Oxygen", "Hunger" or nil.
+function PlayerLifeSystem.OnDied(callback: (Player, string?) -> ()): RBXScriptConnection
+	return died.Event:Connect(callback)
+end
+
 function PlayerLifeSystem.IsAlive(player: Player): boolean
 	return player:GetAttribute("IsAlive") == true
 end
@@ -336,6 +351,7 @@ function PlayerLifeSystem.ApplyOxygenDamage(player: Player, elapsedSeconds: numb
 	local character = player.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if humanoid and humanoid.Health > 0 then
+		player:SetAttribute(AnalyticsConfig.LAST_DAMAGE_CAUSE_ATTRIBUTE, "Oxygen")
 		humanoid:TakeDamage(
 			GameConfig.OXYGEN.SUFFOCATION_DAMAGE_PER_SECOND
 				* (elapsedSeconds or GameConfig.OXYGEN.UPDATE_INTERVAL_SECONDS)

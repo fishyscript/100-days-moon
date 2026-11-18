@@ -1192,4 +1192,68 @@ Do not describe primitive geometry as final art, historical evidence as current,
 or a warning target as a measured result.
 
 
+## The Crashed Probe: one unhosted, ungraded level-1 site (2026-11-18)
+
+Phase 1 of the [exploration-content spec](specs/exploration-content.md) adds a seventeenth
+POI, `CrashedProbe`, the first site inside the level-1 region. It changes the POI contract in
+four ways. Sources: [POICatalog](../src/shared/Config/POICatalog.luau),
+[CrashedProbeConfig](../src/shared/Config/CrashedProbeConfig.luau),
+[CrashedProbePlacement](../src/server/Modules/CrashedProbePlacement.luau),
+[WorldManifestBuilderV3](../src/server/Modules/WorldManifestBuilderV3.luau),
+[MapGenerationValidator](../src/server/Modules/MapGenerationValidator.luau).
+
+- **Off by default.** `CRASHED_PROBE.ENABLED` is false: the catalog entry is disabled with
+  `minCount` 0, placement does nothing, and `GENERATION_VERSION` / `ASSET_SET_VERSION` stay 15 / 8,
+  so worlds are unchanged. In the offline sweep the Probe placed on 82 of the 90 seeds that
+  build without it, and the other 8 then failed to build (below), so it waits until level 1's
+  starter rock core is reserved before the Probe is placed. Everything below is what it does
+  when on.
+- **No host formation.** `placementRule = "CampRing"`, `hostFormationIdsByOrdinal = {}`, one
+  per run, reveal level 1, no rescue. `POIAllocationRules.GetPlacementRule` tells the two kinds
+  apart. `POICatalog.MAX_TOTAL` is 17. The manifest entry has no `formationId` or
+  `placementSocketId`.
+- **Placed by the builder, not reserved.** Once the deposits are allocated (the six-crew set,
+  so every party size gets the same site) and before decor and buried supplies, it takes the
+  first lattice point (13 rings x 144 angles over 80-110 studs, seeded order) that passes:
+  the ring (narrowed so the footprint stays 6 studs inside the level-1 reveal and 8 studs
+  outside First Contact's 40-stud deployment ring); clear of every raid corridor (footprint +
+  half width + 2) and every raid group's landing lane at all five levels (footprint + 18 + 4);
+  clear of deposits and protected recovery sockets (footprint + 12), other sites (both
+  footprints + 20) and decor habitats (the validator's blanket rule); the walk to the nearest
+  Coal for every crew size; a footprint, sockets and entrance at most 15 degrees steep on the
+  validator's base surface; a writable ring (35 degrees, writer and centred lattices); and a
+  straight walk from the air's edge no steeper than 24 degrees, with a base-tank round trip
+  using at most half the tank. The margins and the lesson walk are preferences: a second pass
+  drops them if the first finds nothing. Decor and buried supplies then keep clear of the
+  Probe like any site. A candidate's five footprint-slope samples are tried before the
+  48-candidate cap on full terrain sweeps.
+- **Starter rock core.** Level 1 must get a complete starter rock core
+  ([decision](terrain-rework-starter-coverage-decision.md)). If the decor built around the
+  Probe has none, the builder tries up to two other sites, each at least 40 studs from those
+  tried, rebuilding the decor each time (`STARTER_CORE_RETRIES`, `RETRY_EXCLUSION_STUDS`). If
+  none keeps the core it builds the decor exactly as without the Probe (the existing repair may
+  then run, never with the Probe) and places the Probe into the finished decor: every terrain
+  stamp, decor-omission witness and each cluster's required placements (family minimum and
+  rock-assembly core) block it, and optional density-fill rocks within its decor clearance are
+  trimmed from the end of their cluster with their decoration sockets, so recipes stay whole.
+  If that finds no site either, the build fails and seed recovery takes over.
+- **Ungraded.** `POIManifestEntry.gradesTerrain = false`: `TerrainHeightmap` gives it no pad,
+  so placing it changes no height anything else was validated on. `POIRuntimePublisher` tilts
+  the model to the ground's average slope across its footprint and sinks it
+  `PLACEMENT.UNGRADED_POI_SINK_STUDS` (0.2).
+- **Validator.** The config check accepts exactly one camp-ring type (the Probe). The manifest
+  check skips host, socket and the 120-stud central exclusion for it, uses its ring instead,
+  and spaces it from other sites by footprints and aprons only (not the hosted sites' 160-200
+  studs). `validateCampRingPOIs` re-checks corridors, landing lanes, deposits, protected
+  sockets, buried supplies, sites and habitats with no margins; decor is checked exactly by
+  the existing decor rules.
+- **Model.** No authored asset yet: `POIAssetRegistry` builds a code placeholder
+  (`CrashedProbe_Placeholder`, [brief](assets/crashed-probe.md)) only while no
+  `CrashedProbe_*` Model is installed. With the Probe on, `GENERATION_VERSION` 15 to 16 and
+  `ASSET_SET_VERSION` 8 to 9.
+- **Evidence:** offline sweep in
+  [MapGenerationSystem](systems/MapGenerationSystem.md#offline-seed-sweep-2026-11-18)
+  (2026-11-18). Studio checks: `MapGenerationTests` and
+  `tools/terrain-rework/chunk5-seed-sweep.luau` now cover the Probe (verify: not run).
+
 Related system notes: [MapGenerationSystem](systems/MapGenerationSystem.md), [MapRevealSystem](systems/MapRevealSystem.md), [POIEncounterSystem](systems/POIEncounterSystem.md), [POILootSystem](systems/POILootSystem.md), [OreSpawner](systems/OreSpawner.md), [OutcropSystem](systems/OutcropSystem.md), [RescueSystem](systems/RescueSystem.md).

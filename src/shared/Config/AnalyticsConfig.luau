@@ -118,6 +118,9 @@ local AnalyticsConfig = {
 		MeteorShower = "MeteorShower",
 		-- A meteor node mined out, against the miner: value 1; fields are the ore and day band.
 		MeteorNodeMined = "MeteorNodeMined",
+		-- Once per site per run, the first time a crew member comes within its visit radius,
+		-- against that player: value 1; fields are the site type and day band (SiteVisitRules).
+		SiteVisited = "SiteVisited",
 	}),
 
 	ECONOMY = table.freeze({

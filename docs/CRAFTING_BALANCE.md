@@ -134,7 +134,7 @@ site that holds the blueprint. Config: `CRAFTING.RECIPES`, `CACHES.BLUEPRINTS`, 
 
 | Shield | Item | Cost | Blueprint found at | Stock per crew member |
 |---:|---|---|---|---:|
-| 2 | Flare | 1 Rosalite | Crashed Cargo Lander (the spec's Crashed Probe is not built) | 6 |
+| 2 (1 with the Probe) | Flare | 1 Rosalite | Crashed Cargo Lander (the Crashed Probe while `CRASHED_PROBE.ENABLED` is on) | 6 |
 | 3 | Med Gel | 1 Veridite | Abandoned Drill Site | 4 |
 | 4 | Scanner | 2 Silver | Rover Convoy Wreck | 1 (reusable; the spec gives no stock) |
 
@@ -157,3 +157,25 @@ site that holds the blueprint. Config: `CRAFTING.RECIPES`, `CACHES.BLUEPRINTS`, 
 - **Tests:** `BlueprintRulesTests`, `FieldItemRulesTests`, `FabricatorMenuRulesTests`,
   `CraftingStockTests` and the stock fixture in
   [run-crafting-tests](../tools/bug-reports/run-crafting-tests.mjs) (16 recipes).
+
+## The Flare at level 1 — November 18, 2026
+
+**Built, off by default.** Everything in this section applies only while
+`CRASHED_PROBE.ENABLED` ([CrashedProbeConfig](../src/shared/Config/CrashedProbeConfig.luau)) is
+true. It ships false until the Probe can be placed on every seed
+([MapGenerationSystem](systems/MapGenerationSystem.md#the-crashed-probe-2026-11-18)); until then the
+Flare stays a level-2 recipe with its blueprint at the Crashed Cargo Lander, as before.
+
+The Flare's blueprint moved to the Crashed Probe, a new level-1 site near camp
+([exploration-content spec](specs/exploration-content.md),
+[BlueprintSystem](systems/BlueprintSystem.md)), so the recipe moved from Shield Level 2 to 1.
+Its cost (1 Rosalite) and stock (6 per crew member) are unchanged.
+
+- **Rosalite on day 1.** Rosalite is reliable only from the level-2 region. The Probe's cache
+  guarantees one Rosalite Fragment, which grinds to one unit: enough for the first Flare. The
+  rest still comes from level-2 deposits and meteor showers. Source: `ProbeCache` in
+  [CacheCatalog](../src/shared/Config/CacheCatalog.luau).
+- **Demand unchanged.** The allocator reads costs, not levels, so per-player Rosalite demand is
+  still 1 (`ResourceAllocationTests`, `CrashedProbeTests`).
+- **Menu.** Level 1 has five cards, level 2 four; level 1 shows at most three material chips
+  (`FabricatorMenuRulesTests`).

@@ -6,6 +6,32 @@ local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local ResourceCatalog = require(ReplicatedStorage.Shared.Config.ResourceCatalog)
+local BlueprintRules = require(ReplicatedStorage.Shared.Modules.BlueprintRules)
+
+-- Refined units of `materialId` that the cache at a blueprint recipe's own site always holds,
+-- when that site comes into range at the recipe's level.
+local function guaranteedAtBlueprintSite(recipe: any, materialId: string): number
+	local blueprint = if recipe.requiresBlueprint ~= nil then BlueprintRules.Get(recipe.requiresBlueprint) else nil
+	if blueprint == nil then
+		return 0
+	end
+	local pois: any = GameConfig.POIS
+	local site = pois.DEFINITIONS[blueprint.siteType]
+	if site == nil or site.minimumRevealLevel > recipe.requiredShieldLevel then
+		return 0
+	end
+	local units = 0
+	for _, lootProfileId in pois.CONTENT_PROFILES[site.contentProfileId].lootProfileIds do
+		local cache = (GameConfig.CACHES.DEFINITIONS :: any)[pois.LOOT_PROFILES[lootProfileId].cacheId]
+		for _, item in if cache ~= nil then cache.guaranteed else {} do
+			local grindable = (GameConfig.CRAFTING.GRINDER.ITEMS :: any)[item.itemType]
+			if grindable ~= nil and grindable.materialId == materialId then
+				units += grindable.yieldCount
+			end
+		end
+	end
+	return units
+end
 
 export type TestReport = {
 	casesTested: number,
@@ -196,8 +222,12 @@ function UpgradeCatalogTests.Run(): TestReport
 		for materialId, amount in recipe.costs do
 			expect(visible[materialId] == true, `{recipe.id} uses a hidden material`)
 			expect(amount > 0 and amount % 1 == 0, `{recipe.id} has an invalid cost`)
+			-- A material from a later region is allowed only when the recipe's own blueprint site
+			-- (at the recipe's level) guarantees enough of it: the Crashed Probe's Rosalite pays
+			-- for the first Flare.
 			expect(
-				ResourceCatalog.DEFINITIONS[materialId].firstReliableLevel <= recipe.requiredShieldLevel,
+				ResourceCatalog.DEFINITIONS[materialId].firstReliableLevel <= recipe.requiredShieldLevel
+					or guaranteedAtBlueprintSite(recipe, materialId) >= amount,
 				`{recipe.id} needs material from a later region`
 			)
 		end

@@ -42,13 +42,14 @@ local function testCatalog()
 			expect(validKinds[definition.kind] == true, `{definition.id} has a known kind`)
 		end
 	end
-	expectEqual(total, 45, "catalog size")
+	local probeOn = GameConfig.CRASHED_PROBE.ENABLED
+	expectEqual(total, if probeOn then 46 else 45, "catalog size")
 	expectEqual(#IndexConfig.TABS, 4, "tab count")
 	expectEqual(#tabEntries.Ores, 9, "ore count")
 	expectEqual(#tabEntries.Items, 24, "item count")
 	expectEqual(#tabEntries.Aliens, 4, "alien count")
 	-- One per Data Tape (TapeCatalog); TapeRulesTests covers their text and rules.
-	expectEqual(#tabEntries.Tapes, 8, "tape count")
+	expectEqual(#tabEntries.Tapes, if probeOn then 9 else 8, "tape count")
 	for entryId, count in seen do
 		expectEqual(count, 1, `{entryId} appears once`)
 	end
@@ -103,7 +104,8 @@ local function testRangeLevels()
 		Coal = 1,
 		Iron = 1,
 		Silver = 2,
-		Rosalite = 2,
+		-- One Rosalite Fragment waits in the Crashed Probe's level-1 cache; deposits start at 2.
+		Rosalite = if GameConfig.CRASHED_PROBE.ENABLED then 1 else 2,
 		Bismuth = 3,
 		Veridite = 3,
 		Gold = 4,
@@ -128,7 +130,8 @@ local function testRangeLevels()
 		OxygenCapacityUpgradeT1 = 1,
 		OxygenCapacityUpgradeT2 = 3,
 		OxygenCapacityUpgradeT3 = 4,
-		Battery = 2,
+		-- The Crashed Probe's level-1 cache draws from the field pool, which holds a Battery.
+		Battery = if GameConfig.CRASHED_PROBE.ENABLED then 1 else 2,
 	}
 	for entryId, level in expected do
 		expectEqual(IndexRules.GetRangeLevel(entryId), level, `{entryId} range level`)

@@ -169,6 +169,8 @@ export type POIManifestEntry = {
 	formationId: string?,
 	placementSocketId: string?,
 	terrainAdjustmentRadiusStuds: number?,
+	-- false: the site sits on natural ground with no graded pad (the Crashed Probe). nil grades.
+	gradesTerrain: boolean?,
 	caveId: string?,
 }
 

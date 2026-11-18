@@ -18,6 +18,7 @@ local RockAssetRegistry = require(script.Parent.Parent.Modules.RockAssetRegistry
 local ImportedRockPublisher = require(script.Parent.Parent.Modules.ImportedRockPublisher)
 local POIAssetRegistry = require(script.Parent.Parent.Modules.POIAssetRegistry)
 local POIContentValidator = require(script.Parent.Parent.Modules.POIContentValidator)
+local CrashedProbePlacement = require(script.Parent.Parent.Modules.CrashedProbePlacement)
 local POIExpansionTests = require(script.Parent.POIExpansionTests)
 local ResourceAllocator = require(script.Parent.Parent.Modules.ResourceAllocator)
 local SubsurfaceCarver = require(script.Parent.Parent.Modules.SubsurfaceCarver)
@@ -1790,7 +1791,16 @@ local function validatePOIs(
 	baseSampler: Sampler,
 	finalSampler: Sampler
 ): (number, number, number)
-	expect(#manifest.pois == POIS.MAX_TOTAL, `seed {manifest.worldSeed} POI count drifted from catalog`)
+	local requiredPOICount = 0
+	for _, poiId in POIS.ORDER do
+		if POIS.DEFINITIONS[poiId].enabled then
+			requiredPOICount += POIS.DEFINITIONS[poiId].minCount
+		end
+	end
+	expect(
+		#manifest.pois == requiredPOICount and requiredPOICount <= POIS.MAX_TOTAL,
+		`seed {manifest.worldSeed} POI count drifted from catalog`
+	)
 	local metadataByName = getAssetMetadataByName(registry)
 	local formationById: { [string]: FormationEntry } = {}
 	for _, formation in manifest.formations do
@@ -1800,42 +1810,78 @@ local function validatePOIs(
 	local socketSafetyChecks = 0
 	for _, poi in manifest.pois do
 		counts[poi.poiId] = (counts[poi.poiId] or 0) + 1
-		expect(
-			string.find(string.lower(poi.variantId), "v3", 1, true) ~= nil,
-			`seed {manifest.worldSeed} POI {poi.instanceId} did not select its V3 asset`
-		)
-		expect(
-			poi.formationId
-				== POIAllocationRules.GetHostFormationId(
-					poi.poiId,
-					POIAllocationRules.GetOrdinal(poi.poiId, poi.instanceId)
-				),
-			`seed {manifest.worldSeed} POI {poi.instanceId} is detached from its intended landmark`
-		)
 		local point = Vector2.new(poi.x, poi.z)
-		local host = formationById[poi.formationId :: string]
-		expect(host ~= nil, `seed {manifest.worldSeed} POI {poi.instanceId} lost its host formation`)
-		local terrainAdjustmentRadius = poi.terrainAdjustmentRadiusStuds
-		expect(
-			terrainAdjustmentRadius ~= nil,
-			`seed {manifest.worldSeed} POI {poi.instanceId} lost its terrain-blend apron`
-		)
-		local resolvedAdjustmentRadius = terrainAdjustmentRadius or 0
-		expect(
-			resolvedAdjustmentRadius <= TERRAIN.POI_PAD_BLEND_STUDS + EPSILON,
-			`seed {manifest.worldSeed} POI {poi.instanceId} exceeds the configured terrain-blend apron`
-		)
-		local hostGap =
-			FormationGeometry.GetPOIHostGap(host :: FormationEntry, point, poi.footprintSize, poi.yawRadians)
-		expect(
-			hostGap <= resolvedAdjustmentRadius + EPSILON,
-			`seed {manifest.worldSeed} POI {poi.instanceId} is separated from its rendered host influence ({round(
-				hostGap
-			)} > {round(resolvedAdjustmentRadius)})`
-		)
+		local isCampRing = POIAllocationRules.GetPlacementRule(poi.poiId) == "CampRing"
+		local hostId: string? = nil
+		if isCampRing then
+			-- The Crashed Probe: no host, no graded pad, inside its ring (CrashedProbePlacement).
+			expect(
+				poi.formationId == nil and poi.placementSocketId == nil and poi.gradesTerrain == false,
+				`seed {manifest.worldSeed} camp-ring POI {poi.instanceId} must be unhosted and ungraded`
+			)
+			local minimumDistance, maximumDistance = CrashedProbePlacement.GetDistanceBand(poi.footprintRadius)
+			local distance = (point - manifest.center).Magnitude
+			expect(
+				distance >= minimumDistance - EPSILON and distance <= maximumDistance + EPSILON,
+				`seed {manifest.worldSeed} POI {poi.instanceId} left its camp ring ({round(distance)})`
+			)
+		else
+			expect(
+				string.find(string.lower(poi.variantId), "v3", 1, true) ~= nil,
+				`seed {manifest.worldSeed} POI {poi.instanceId} did not select its V3 asset`
+			)
+			expect(
+				poi.formationId
+					== POIAllocationRules.GetHostFormationId(
+						poi.poiId,
+						POIAllocationRules.GetOrdinal(poi.poiId, poi.instanceId)
+					),
+				`seed {manifest.worldSeed} POI {poi.instanceId} is detached from its intended landmark`
+			)
+			local host = formationById[poi.formationId :: string]
+			expect(host ~= nil, `seed {manifest.worldSeed} POI {poi.instanceId} lost its host formation`)
+			local terrainAdjustmentRadius = poi.terrainAdjustmentRadiusStuds
+			expect(
+				terrainAdjustmentRadius ~= nil,
+				`seed {manifest.worldSeed} POI {poi.instanceId} lost its terrain-blend apron`
+			)
+			local resolvedAdjustmentRadius = terrainAdjustmentRadius or 0
+			expect(
+				resolvedAdjustmentRadius <= TERRAIN.POI_PAD_BLEND_STUDS + EPSILON,
+				`seed {manifest.worldSeed} POI {poi.instanceId} exceeds the configured terrain-blend apron`
+			)
+			local hostGap =
+				FormationGeometry.GetPOIHostGap(host :: FormationEntry, point, poi.footprintSize, poi.yawRadians)
+			expect(
+				hostGap <= resolvedAdjustmentRadius + EPSILON,
+				`seed {manifest.worldSeed} POI {poi.instanceId} is separated from its rendered host influence ({round(
+					hostGap
+				)} > {round(resolvedAdjustmentRadius)})`
+			)
+			expect(
+				poi.placementSocketId ~= nil,
+				`seed {manifest.worldSeed} POI {poi.instanceId} has no formation-socket provenance`
+			)
+			local claimedSocket: Types.POISocket? = nil
+			for _, socket in (host :: FormationEntry).poiSockets do
+				if socket.id == poi.placementSocketId then
+					claimedSocket = socket
+					break
+				end
+			end
+			expect(claimedSocket ~= nil, `seed {manifest.worldSeed} POI {poi.instanceId} claims a missing socket`)
+			local socket = claimedSocket :: Types.POISocket
+			expect(socket.poiType == poi.poiId, `seed {manifest.worldSeed} POI claimed a socket for another type`)
+			expectNear(poi.x, socket.x, EPSILON, `seed {manifest.worldSeed} POI claimed-socket X`)
+			expectNear(poi.z, socket.z, EPSILON, `seed {manifest.worldSeed} POI claimed-socket Z`)
+			local yawDelta =
+				math.atan2(math.sin(poi.yawRadians - socket.yawRadians), math.cos(poi.yawRadians - socket.yawRadians))
+			expect(math.abs(yawDelta) <= EPSILON, `seed {manifest.worldSeed} POI claimed-socket yaw changed`)
+			hostId = (host :: FormationEntry).id
+		end
 		local physicalDecorClearance = poi.footprintRadius + DECOR.PLACEMENT.POI_CLEARANCE_STUDS
 		for _, otherFormation in manifest.formations do
-			if otherFormation.id == host.id or not formationHasPhysicalDecor(otherFormation) then
+			if otherFormation.id == hostId or not formationHasPhysicalDecor(otherFormation) then
 				continue
 			end
 			expect(
@@ -1849,25 +1895,6 @@ local function validatePOIs(
 				`seed {manifest.worldSeed} POI {poi.instanceId} blankets {otherFormation.id} physical decor habitat`
 			)
 		end
-		expect(
-			poi.placementSocketId ~= nil,
-			`seed {manifest.worldSeed} POI {poi.instanceId} has no formation-socket provenance`
-		)
-		local claimedSocket: Types.POISocket? = nil
-		for _, socket in (host :: FormationEntry).poiSockets do
-			if socket.id == poi.placementSocketId then
-				claimedSocket = socket
-				break
-			end
-		end
-		expect(claimedSocket ~= nil, `seed {manifest.worldSeed} POI {poi.instanceId} claims a missing socket`)
-		local socket = claimedSocket :: Types.POISocket
-		expect(socket.poiType == poi.poiId, `seed {manifest.worldSeed} POI claimed a socket for another type`)
-		expectNear(poi.x, socket.x, EPSILON, `seed {manifest.worldSeed} POI claimed-socket X`)
-		expectNear(poi.z, socket.z, EPSILON, `seed {manifest.worldSeed} POI claimed-socket Z`)
-		local yawDelta =
-			math.atan2(math.sin(poi.yawRadians - socket.yawRadians), math.cos(poi.yawRadians - socket.yawRadians))
-		expect(math.abs(yawDelta) <= EPSILON, `seed {manifest.worldSeed} POI claimed-socket yaw changed`)
 		local metadata = metadataByName[poi.assetName]
 		expect(metadata ~= nil, `seed {manifest.worldSeed} POI {poi.instanceId} has no asset metadata`)
 		expect(
@@ -1941,12 +1968,17 @@ local function validatePOIs(
 		local first = manifest.pois[firstIndex]
 		for secondIndex = firstIndex + 1, #manifest.pois do
 			local second = manifest.pois[secondIndex]
-			local requiredSpacing = math.max(
-				PLACEMENT.DEFAULT_MINIMUM_SPACING_STUDS,
-				POIS.DEFINITIONS[first.poiId].minimumSpacingStuds,
-				POIS.DEFINITIONS[second.poiId].minimumSpacingStuds,
-				first.footprintRadius + second.footprintRadius + TERRAIN.POI_PAD_BLEND_STUDS * 2
-			)
+			local footprintSpacing = first.footprintRadius + second.footprintRadius + TERRAIN.POI_PAD_BLEND_STUDS * 2
+			-- The camp-ring Probe only keeps its apron clear of the hosted sites' aprons.
+			local requiredSpacing = if POIAllocationRules.GetPlacementRule(first.poiId) == "CampRing"
+					or POIAllocationRules.GetPlacementRule(second.poiId) == "CampRing"
+				then footprintSpacing
+				else math.max(
+					PLACEMENT.DEFAULT_MINIMUM_SPACING_STUDS,
+					POIS.DEFINITIONS[first.poiId].minimumSpacingStuds,
+					POIS.DEFINITIONS[second.poiId].minimumSpacingStuds,
+					footprintSpacing
+				)
 			local spacing = (Vector2.new(first.x, first.z) - Vector2.new(second.x, second.z)).Magnitude
 			expect(
 				spacing + EPSILON >= requiredSpacing,
@@ -3523,7 +3555,8 @@ local function validateFailureCases(
 	directions: { Vector2 }
 )
 	local missingAssets: any = table.clone(registry.assetsByPOIId)
-	missingAssets[POIS.ORDER[1]] = {}
+	-- The lander: the first formation-hosted type (the Crashed Probe heads POIS.ORDER).
+	missingAssets.CrashedCargoLander = {}
 	expectFailure("missing V3 POI asset", function()
 		MapManifestBuilder.Build({
 			worldSeed = manifest.worldSeed,
@@ -4140,7 +4173,7 @@ local function validateFailureCases(
 		for _, metadata in variants do
 			local cloned: any = table.clone(metadata :: any)
 			cloned.socketNamesByFolder = table.clone(metadata.socketNamesByFolder)
-			if poiId == POIS.ORDER[1] then
+			if poiId == "CrashedCargoLander" then
 				cloned.socketNamesByFolder.EnemySpawns = {}
 			end
 			table.insert(clonedVariants, cloned)
@@ -4151,7 +4184,7 @@ local function validateFailureCases(
 		POIContentValidator.ValidateRegistry(badRegistry)
 	end, "missing socket")
 
-	local firstPOIId = POIS.ORDER[1]
+	local firstPOIId = "CrashedCargoLander"
 	local firstAsset = registry.assetsByPOIId[firstPOIId][1]
 	local template = registry.templatesByAssetName[firstAsset.assetName]
 	expect(template ~= nil, "valid POI template is missing from the registry")

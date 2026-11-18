@@ -95,3 +95,20 @@ fakes (crew-wide grant, a late joiner, a non-participant, a second cache, the ne
 - The story text is a draft for the human's edit. It names the earlier crew "Selene 11" and uses
   the rig names Scythe, Lancer and Brute, while the game shows "Sword Alien", "Rifle Alien" and
   "Brute Alien".
+
+## The ninth tape (2026-11-18)
+
+- **Off by default.** `CRASHED_PROBE.ENABLED` ([CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau)) is false until level 1's
+  starter rock core is reserved before the Probe is placed ([MapGenerationSystem](MapGenerationSystem.md#the-crashed-probe-2026-11-18)).
+  While it is false, [TapeCatalog](../../src/shared/Config/TapeCatalog.luau) drops
+  `TapeCrashedProbe` before it freezes, so the game ships eight tapes and a 45-entry Index.
+- `TapeCrashedProbe` ("Probe Report"), site type `CrashedProbe`, is first in story order: the
+  Crashed Probe is the nearest site and comes into range at Shield Level 1. It is the log of
+  the unmanned probe that first heard the signal from the basin, before Selene 11 came, so it
+  is not a numbered Selene 11 log and the other eight keep their text and numbers. Draft for
+  the human's edit, in [TapeCatalog](../../src/shared/Config/TapeCatalog.luau).
+- With the Probe on, the lobby Index has 46 entries, nine of them tapes (`IndexRulesTests`),
+  and the in-run notice for the first tape found is usually "Data Tape Found: Probe Report
+  (+10 Coins)".
+- Tests: `TapeRulesTests` (nine tapes; the "add a tape" case now adds a tenth) and the tape
+  section of [CrashedProbeTests](../../src/server/Tests/CrashedProbeTests.luau).

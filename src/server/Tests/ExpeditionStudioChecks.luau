@@ -86,7 +86,8 @@ function Runner.Start(): Folder
 				})
 				POIValidator.ValidateManifest(manifest)
 				Validator.ValidateManifest(manifest)
-				assert(#manifest.pois == 16 and #manifest.caves == 2, "Required expedition counts changed")
+				local expectedSites = if Config.CRASHED_PROBE.ENABLED then 17 else 16
+				assert(#manifest.pois == expectedSites and #manifest.caves == 2, "Required expedition counts changed")
 				if index == 1 then
 					firstDigest = manifest.digest
 				end

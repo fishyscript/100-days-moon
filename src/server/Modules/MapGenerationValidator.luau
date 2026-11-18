@@ -12,6 +12,7 @@ local POIAssetRegistry = require(script.Parent.POIAssetRegistry)
 local ResourceAllocator = require(script.Parent.ResourceAllocator)
 local TerrainHeightmap = require(script.Parent.TerrainHeightmap)
 local OutcropManifestValidator = require(script.Parent.OutcropManifestValidator)
+local CrashedProbePlacement = require(script.Parent.CrashedProbePlacement)
 
 type Registry = POIAssetRegistry.Registry
 type Sampler = TerrainHeightmap.Sampler
@@ -152,6 +153,7 @@ local FORMATIONS: any = MAP.FORMATIONS
 local RESOURCES: any = MAP.RESOURCES
 local DECOR: any = MAP.DECOR
 local POIS: any = GameConfig.POIS
+local CRASHED_PROBE = GameConfig.CRASHED_PROBE
 local MAX_LEVEL = #GameConfig.GENERATOR.LEVELS
 local EPSILON = 1e-6
 local TAU = math.pi * 2
@@ -2087,7 +2089,38 @@ local function validatePOICatalogConfig()
 			error(`[MapGenerationValidator] POI {poiId} reveal range is invalid`, 2)
 		end
 		local hosts = definition.hostFormationIdsByOrdinal
-		if type(hosts) ~= "table" or #hosts ~= definition.minCount or definition.maxCount ~= definition.minCount then
+		if definition.placementRule ~= nil and definition.placementRule ~= "CampRing" then
+			error(
+				`[MapGenerationValidator] POI {poiId} has unknown placementRule {tostring(definition.placementRule)}`,
+				2
+			)
+		end
+		if definition.placementRule == "CampRing" and definition.enabled then
+			-- One unhosted site near camp (CrashedProbePlacement), in the reveal level it is tuned for.
+			if
+				type(hosts) ~= "table"
+				or #hosts ~= 0
+				or definition.minCount ~= 1
+				or definition.maxCount ~= 1
+				or definition.minimumRevealLevel ~= CRASHED_PROBE.PLACEMENT.REVEAL_LEVEL
+				or definition.maximumRevealLevel ~= CRASHED_PROBE.PLACEMENT.REVEAL_LEVEL
+				or definition.rescueSiteCount ~= 0
+				or poiId ~= CRASHED_PROBE.POI_ID
+			then
+				error(
+					`[MapGenerationValidator] Camp-ring POI {poiId} must be the Crashed Probe: one unhosted site at reveal level {CRASHED_PROBE.PLACEMENT.REVEAL_LEVEL} with no rescue`,
+					2
+				)
+			end
+			local minimumDistance, maximumDistance = CrashedProbePlacement.GetDistanceBand(1)
+			if maximumDistance < minimumDistance then
+				error("[MapGenerationValidator] CRASHED_PROBE.PLACEMENT leaves no ring to place the Probe in", 2)
+			end
+		elseif
+			type(hosts) ~= "table"
+			or #hosts ~= definition.minCount
+			or definition.maxCount ~= definition.minCount
+		then
 			error(`[MapGenerationValidator] POI {poiId} must define one host per required placement`, 2)
 		end
 		for ordinal, rawHostId in hosts do
@@ -3513,37 +3546,7 @@ local function validateManifestPOIs(
 		expectPositive(poi.footprintSize.X, `{path}.footprintSize.X`)
 		expectPositive(poi.footprintSize.Y, `{path}.footprintSize.Y`)
 		expectPositive(poi.footprintRadius, `{path}.footprintRadius`)
-		local formationId = expectNonemptyString(poi.formationId, `{path}.formationId`)
-		if formationId ~= POIAllocationRules.GetHostFormationId(poiId, ordinal) then
-			error(`[MapGenerationValidator] POI {instanceId} does not match its catalog host formation`, 2)
-		end
-		local formation = formationById[formationId]
-		if formation == nil or formation.revealLevel ~= revealLevel then
-			error(`[MapGenerationValidator] POI {instanceId} has an invalid host formation`, 2)
-		end
-		local placementSocketId = expectNonemptyString(poi.placementSocketId, `{path}.placementSocketId`)
-		local placementSocket: POISocket? = nil
-		for _, socket in formation.poiSockets do
-			if socket.id == placementSocketId and socket.poiType == poiId then
-				placementSocket = socket
-				break
-			end
-		end
-		if placementSocket == nil then
-			error(`[MapGenerationValidator] POI {instanceId} references an invalid placement socket`, 2)
-		end
-		local resolvedSocket = placementSocket :: POISocket
-		local yawDelta = math.atan2(
-			math.sin(poi.yawRadians - resolvedSocket.yawRadians),
-			math.cos(poi.yawRadians - resolvedSocket.yawRadians)
-		)
-		if
-			math.abs(poi.x - resolvedSocket.x) > EPSILON
-			or math.abs(poi.z - resolvedSocket.z) > EPSILON
-			or math.abs(yawDelta) > EPSILON
-		then
-			error(`[MapGenerationValidator] POI {instanceId} does not match its placement socket transform`, 2)
-		end
+		local isCampRing = POIAllocationRules.GetPlacementRule(poiId) == "CampRing"
 		local terrainAdjustmentRadius = poi.terrainAdjustmentRadiusStuds or 0
 		if poi.terrainAdjustmentRadiusStuds ~= nil then
 			expectPositive(terrainAdjustmentRadius, `{path}.terrainAdjustmentRadiusStuds`)
@@ -3551,9 +3554,49 @@ local function validateManifestPOIs(
 				error(`[MapGenerationValidator] POI {instanceId} exceeds the configured terrain-blend apron`, 2)
 			end
 		end
-		local hostGap = FormationGeometry.GetPOIHostGap(formation, point, poi.footprintSize, poi.yawRadians)
-		if hostGap > terrainAdjustmentRadius + EPSILON then
-			error(`[MapGenerationValidator] POI {instanceId} is detached from its host formation`, 2)
+		local formationId: string? = nil
+		if isCampRing then
+			-- The Crashed Probe has no host formation or placement socket (CrashedProbePlacement).
+			if poi.formationId ~= nil or poi.placementSocketId ~= nil then
+				error(`[MapGenerationValidator] Camp-ring POI {instanceId} must not name a host formation`, 2)
+			end
+		else
+			local hostId = expectNonemptyString(poi.formationId, `{path}.formationId`)
+			formationId = hostId
+			if hostId ~= POIAllocationRules.GetHostFormationId(poiId, ordinal) then
+				error(`[MapGenerationValidator] POI {instanceId} does not match its catalog host formation`, 2)
+			end
+			local formation = formationById[hostId]
+			if formation == nil or formation.revealLevel ~= revealLevel then
+				error(`[MapGenerationValidator] POI {instanceId} has an invalid host formation`, 2)
+			end
+			local placementSocketId = expectNonemptyString(poi.placementSocketId, `{path}.placementSocketId`)
+			local placementSocket: POISocket? = nil
+			for _, socket in formation.poiSockets do
+				if socket.id == placementSocketId and socket.poiType == poiId then
+					placementSocket = socket
+					break
+				end
+			end
+			if placementSocket == nil then
+				error(`[MapGenerationValidator] POI {instanceId} references an invalid placement socket`, 2)
+			end
+			local resolvedSocket = placementSocket :: POISocket
+			local yawDelta = math.atan2(
+				math.sin(poi.yawRadians - resolvedSocket.yawRadians),
+				math.cos(poi.yawRadians - resolvedSocket.yawRadians)
+			)
+			if
+				math.abs(poi.x - resolvedSocket.x) > EPSILON
+				or math.abs(poi.z - resolvedSocket.z) > EPSILON
+				or math.abs(yawDelta) > EPSILON
+			then
+				error(`[MapGenerationValidator] POI {instanceId} does not match its placement socket transform`, 2)
+			end
+			local hostGap = FormationGeometry.GetPOIHostGap(formation, point, poi.footprintSize, poi.yawRadians)
+			if hostGap > terrainAdjustmentRadius + EPSILON then
+				error(`[MapGenerationValidator] POI {instanceId} is detached from its host formation`, 2)
+			end
 		end
 		local physicalDecorClearance = poi.footprintRadius + DECOR.PLACEMENT.POI_CLEARANCE_STUDS
 		local influenceInset = DECOR.PLACEMENT.FORMATION_LOCAL_FALLBACK_INSET_RATIO
@@ -3577,8 +3620,15 @@ local function validateManifestPOIs(
 		end
 		local distanceFromCenter = (point - manifest.center).Magnitude
 		local band = WorldGeometry.GetRevealBand(revealLevel)
+		if isCampRing then
+			local minimumDistance, maximumDistance = CrashedProbePlacement.GetDistanceBand(poi.footprintRadius)
+			if distanceFromCenter < minimumDistance - EPSILON or distanceFromCenter > maximumDistance + EPSILON then
+				error(`[MapGenerationValidator] POI {instanceId} lies outside its camp ring`, 2)
+			end
+		end
 		if
-			distanceFromCenter < math.max(band.innerRadius, PLACEMENT.CENTRAL_EXCLUSION_RADIUS_STUDS)
+			distanceFromCenter
+				< math.max(band.innerRadius, if isCampRing then 0 else PLACEMENT.CENTRAL_EXCLUSION_RADIUS_STUDS)
 			or distanceFromCenter + poi.footprintRadius > band.outerRadius
 		then
 			error(`[MapGenerationValidator] POI {instanceId} footprint lies outside its valid reveal band`, 2)
@@ -3598,12 +3648,18 @@ local function validateManifestPOIs(
 		end
 		for _, existing in poiByInstanceId do
 			local existingDefinition = POIS.DEFINITIONS[existing.poiId]
-			local requiredSpacing = math.max(
-				PLACEMENT.DEFAULT_MINIMUM_SPACING_STUDS,
-				definition.minimumSpacingStuds,
-				existingDefinition.minimumSpacingStuds,
-				poi.footprintRadius + existing.footprintRadius + TERRAIN.POI_PAD_BLEND_STUDS * 2
-			)
+			local footprintSpacing = poi.footprintRadius + existing.footprintRadius + TERRAIN.POI_PAD_BLEND_STUDS * 2
+			-- The hosted sites' catalog spacing keeps them apart from each other; the camp-ring site
+			-- only needs its apron clear of theirs.
+			local requiredSpacing = if isCampRing
+					or POIAllocationRules.GetPlacementRule(existing.poiId) == "CampRing"
+				then footprintSpacing
+				else math.max(
+					PLACEMENT.DEFAULT_MINIMUM_SPACING_STUDS,
+					definition.minimumSpacingStuds,
+					existingDefinition.minimumSpacingStuds,
+					footprintSpacing
+				)
 			if (point - Vector2.new(existing.x, existing.z)).Magnitude + EPSILON < requiredSpacing then
 				error(`[MapGenerationValidator] POI {instanceId} violates catalog minimum spacing`, 2)
 			end
@@ -5247,6 +5303,52 @@ function MapGenerationValidator.AreSurfaceDecorOmissionsWithinTargetForTest(
 	return areSurfaceDecorOmissionsWithinTarget(surfaceDecorOmissionCount, formationCount)
 end
 
+-- The Crashed Probe has no host formation (CrashedProbePlacement), so its own rules are re-checked
+-- here against the finished manifest: corridors, raid landings, the ring, and clearance from
+-- deposits, protected sockets, buried supplies, other sites and decor habitats. Decor clearance is
+-- checked exactly by validateManifestDecor, as for every site.
+local function validateCampRingPOIs(manifest: WorldManifest)
+	for _, poi in manifest.pois do
+		if POIAllocationRules.GetPlacementRule(poi.poiId) ~= "CampRing" then
+			continue
+		end
+		local others: { POIManifestEntry } = {}
+		for _, other in manifest.pois do
+			if other.instanceId ~= poi.instanceId then
+				table.insert(others, other)
+			end
+		end
+		local protectedSockets: { FormationSocket } = {}
+		for _, formation in manifest.formations do
+			for _, socket in formation.resourceSockets do
+				if socket.targetResourceType ~= nil then
+					table.insert(protectedSockets, socket)
+				end
+			end
+		end
+		local context = CrashedProbePlacement.BuildContext({
+			worldSeed = manifest.worldSeed,
+			center = manifest.center,
+			raidDirections = manifest.raidDirections,
+			routes = manifest.raidRoutes,
+			formations = manifest.formations,
+			pois = others,
+			resources = manifest.resources,
+			protectedSockets = protectedSockets,
+			outcrops = manifest.outcrops,
+			decorationClusters = manifest.decorationClusters,
+		}, {
+			footprintSize = poi.footprintSize,
+			footprintRadius = poi.footprintRadius,
+			socketLocalCFramesByFolder = {},
+		}, { forValidation = true })
+		local ok, reason = CrashedProbePlacement.CheckGeometry(context, poi.x, poi.z)
+		if not ok then
+			error(`[MapGenerationValidator] Camp-ring POI {poi.instanceId} breaks its placement rule ({reason})`, 2)
+		end
+	end
+end
+
 function MapGenerationValidator.ValidateManifest(manifest: WorldManifest): ManifestValidationReport
 	OutcropManifestValidator.Validate(manifest.worldSeed, manifest.center, manifest.outcrops)
 	validateManifestMetadata(manifest)
@@ -5260,6 +5362,7 @@ function MapGenerationValidator.ValidateManifest(manifest: WorldManifest): Manif
 	local guaranteedYieldByResource, bonusYieldByResource, allocatorReport =
 		validateManifestResources(manifest, formationById, sectorIndexById, poiByInstanceId, caveById, caveSocketById)
 	local decorSummary = validateManifestDecor(manifest, formationById, poiByInstanceId, caveById)
+	validateCampRingPOIs(manifest)
 	validateLegacyOreRegionManifest(manifest)
 	local resourceCountByRevealLevel: { [number]: number } = {}
 	for _, resource in manifest.resources do

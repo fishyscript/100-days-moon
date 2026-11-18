@@ -8,6 +8,8 @@
 -- The Index's Tapes tab, the grant, the Coins and the analytics all read this table. A site type
 -- with no tape must be listed in EXCLUDED_SITE_TYPES, or the game refuses to load (TapeRules).
 
+local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
+
 export type Definition = {
 	-- A POICatalog id. One tape per site type.
 	siteType: string,
@@ -32,6 +34,7 @@ local TapeCatalog = {
 
 	-- Story order: the order the sites come into range, by generator level.
 	ORDER = {
+		"TapeCrashedProbe",
 		"TapeCargoLander",
 		"TapeDrillSite",
 		"TapeRoverConvoy",
@@ -42,9 +45,18 @@ local TapeCatalog = {
 		"TapeContainmentSite",
 	},
 
-	-- STORY TEXT (draft for the human's edit). Logs left by the crew that came before Selene 12.
-	-- Simple words, two or three short sentences each.
+	-- STORY TEXT (draft for the human's edit). Logs left by the crew that came before Selene 12,
+	-- and before them the probe that first heard the signal. Simple words, two or three short
+	-- sentences each.
 	DEFINITIONS = {
+		-- Not a Selene 11 log: the unmanned probe that found the signal and called the crew in.
+		TapeCrashedProbe = {
+			siteType = "CrashedProbe",
+			siteName = "the Crashed Probe",
+			title = "Probe Report",
+			text = "Probe P-7, automatic report. I landed hard, but my radio still works. "
+				.. "A steady signal is coming from this basin, so I am sending it home for a crew to find.",
+		},
 		TapeCargoLander = {
 			siteType = "CrashedCargoLander",
 			siteName = "a Crashed Cargo Lander",
@@ -104,5 +116,17 @@ local TapeCatalog = {
 		},
 	} :: { [string]: Definition },
 }
+
+-- The probe's tape exists only with its site (CrashedProbeConfig.ENABLED).
+if not CrashedProbeConfig.ENABLED then
+	table.remove(TapeCatalog.ORDER, assert(table.find(TapeCatalog.ORDER, "TapeCrashedProbe")))
+	local definitions: { [string]: Definition } = {}
+	for id, definition in TapeCatalog.DEFINITIONS do
+		if id ~= "TapeCrashedProbe" then
+			definitions[id] = definition
+		end
+	end
+	TapeCatalog.DEFINITIONS = definitions
+end
 
 return table.freeze(TapeCatalog)

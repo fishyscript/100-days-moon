@@ -27,7 +27,8 @@ function Tests.Run(): { casesTested: number }
 		WorldGeometry.GetMaximumRequiredContentRadius(5) >= WorldGeometry.GetRevealRadius(5),
 		"outer edge exceeds conservative oxygen reach"
 	)
-	expect(GameConfig.POIS.MAX_TOTAL == 16, "expected sixteen total sites")
+	-- Sixteen hosted sites plus the Crashed Probe (docs/specs/exploration-content.md).
+	expect(GameConfig.POIS.MAX_TOTAL == 17, "expected seventeen total sites")
 	local anomalyHosts = 0
 	for _, host in GameConfig.MAP_GENERATION.FORMATIONS.MAJOR_LANDMARK_PLAN do
 		if host.archetype == "OuterAnomalyCrater" then

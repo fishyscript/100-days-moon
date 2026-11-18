@@ -39,6 +39,10 @@ local EXPECTED: { Expected } = {
 	{ id = "TapeImpactAnomaly", site = "CrimsonImpactAnomaly", level = 5 },
 	{ id = "TapeContainmentSite", site = "CrimsonContainmentSite", level = 5 },
 }
+-- The Crashed Probe's tape, first in story order, exists only with its site.
+if GameConfig.CRASHED_PROBE.ENABLED then
+	table.insert(EXPECTED, 1, { id = "TapeCrashedProbe", site = "CrashedProbe", level = 1 })
+end
 local STAGES = IndexConfig.STAGES
 
 local function copy(value: any): any
@@ -87,9 +91,15 @@ function TapeRulesTests.Run(): { casesTested: number }
 	local config: any = GameConfig.TAPES
 	local pois: any = GameConfig.POIS
 
-	-- Config: one tape for each of the eight site types, in story order.
+	-- Config: one tape for each enabled site type, in story order.
 	local ordered = TapeRules.GetOrdered()
-	check(#ordered == #EXPECTED and #pois.ORDER == #EXPECTED, "eight tapes for eight site types")
+	local enabledSites = 0
+	for _, siteType in pois.ORDER do
+		if pois.DEFINITIONS[siteType].enabled then
+			enabledSites += 1
+		end
+	end
+	check(#ordered == #EXPECTED and enabledSites == #EXPECTED, "one tape per enabled site type")
 	check(#config.EXCLUDED_SITE_TYPES == 0, "no site type is left without a tape today")
 	check(TapeRules.GetCoinReward() == 10, "a tape pays 10 Coins")
 	local seenIds: { [string]: boolean } = {}
@@ -124,10 +134,13 @@ function TapeRulesTests.Run(): { casesTested: number }
 		check(site.enabled == true and hasCache, `{expected.site} is enabled and holds a supply cache`)
 	end
 	for _, siteType in pois.ORDER do
-		check(TapeRules.GetForSite(siteType) ~= nil, `site type {siteType} has a tape`)
+		check(
+			(TapeRules.GetForSite(siteType) ~= nil) == pois.DEFINITIONS[siteType].enabled,
+			`site type {siteType} has a tape exactly when it is enabled`
+		)
 	end
 	check(TapeRules.Get("TapeProbe") == nil and TapeRules.GetGrantId("TapeProbe") == nil, "an unknown tape id")
-	check(TapeRules.GetForSite("CrashedProbe") == nil, "a site type without a tape")
+	check(TapeRules.GetForSite("LavaTube") == nil, "a site type without a tape")
 	check(TapeRules.GetForSite(nil) == nil and TapeRules.GetForSite(7) == nil, "a hostile site type")
 
 	-- Config validation: the live config passes; broken ones are refused at load.
@@ -143,11 +156,11 @@ function TapeRulesTests.Run(): { casesTested: number }
 	check(not pcall(TapeRules.ValidateConfig, nil, pois.ORDER, pois.DEFINITIONS), "a missing config is refused")
 	refuses("a site type with no tape", function(bad)
 		bad.DEFINITIONS.TapeDrillSite = nil
-		table.remove(bad.ORDER, 2)
+		table.remove(bad.ORDER, assert(table.find(bad.ORDER, "TapeDrillSite")))
 	end)
 	refuses("a new site type nobody gave a tape", function(_, badOrder, badSites)
-		table.insert(badOrder, "CrashedProbe")
-		badSites.CrashedProbe = { enabled = true, minimumRevealLevel = 1 }
+		table.insert(badOrder, "LavaTube")
+		badSites.LavaTube = { enabled = true, minimumRevealLevel = 3 }
 	end)
 	refuses("two tapes at one site type", function(bad)
 		bad.DEFINITIONS.TapeDrillSite.siteType = "CrashedCargoLander"
@@ -201,7 +214,7 @@ function TapeRulesTests.Run(): { casesTested: number }
 		local longId = string.rep("L", 60)
 		bad.DEFINITIONS[longId] = bad.DEFINITIONS.TapeCargoLander
 		bad.DEFINITIONS.TapeCargoLander = nil
-		bad.ORDER[1] = longId
+		bad.ORDER[assert(table.find(bad.ORDER, "TapeCargoLander"))] = longId
 	end)
 	refuses("a site that is both excluded and has a tape", function(bad)
 		table.insert(bad.EXCLUDED_SITE_TYPES, "CrashedCargoLander")
@@ -212,25 +225,25 @@ function TapeRulesTests.Run(): { casesTested: number }
 	check(
 		validate(function(bad)
 			bad.DEFINITIONS.TapeDrillSite = nil
-			table.remove(bad.ORDER, 2)
+			table.remove(bad.ORDER, assert(table.find(bad.ORDER, "TapeDrillSite")))
 			table.insert(bad.EXCLUDED_SITE_TYPES, "AbandonedDrillSite")
 		end),
 		"a site type can be left without a tape on purpose"
 	)
-	-- The ninth tape (the Crashed Probe) is a config-only change: a site and one table entry.
+	-- A further tape (a phase-2 site) is a config-only change: a site and one table entry.
 	check(
 		validate(function(bad, badOrder, badSites)
-			table.insert(badOrder, "CrashedProbe")
-			badSites.CrashedProbe = { enabled = true, minimumRevealLevel = 1 }
-			table.insert(bad.ORDER, 1, "TapeProbe")
-			bad.DEFINITIONS.TapeProbe = {
-				siteType = "CrashedProbe",
-				siteName = "the Crashed Probe",
-				title = "Probe",
-				text = "Log 0.",
+			table.insert(badOrder, "LavaTube")
+			badSites.LavaTube = { enabled = true, minimumRevealLevel = 3 }
+			table.insert(bad.ORDER, "TapeLavaTube")
+			bad.DEFINITIONS.TapeLavaTube = {
+				siteType = "LavaTube",
+				siteName = "the Lava Tube",
+				title = "Dark Tunnel",
+				text = "Log 9.",
 			}
 		end),
-		"a ninth tape needs only a config entry"
+		"a tenth tape needs only a config entry"
 	)
 
 	-- Once per run per site type; a new run starts empty.
@@ -255,7 +268,7 @@ function TapeRulesTests.Run(): { casesTested: number }
 	check(TapeRules.Grant(runState, "CrashedCargoLander") ~= nil, "the next run can find the tape again")
 
 	-- Analytics fields: site type, day band, party size.
-	local fields = TapeRules.GetAnalyticsFields(ordered[1], 7, 3)
+	local fields = TapeRules.GetAnalyticsFields(assert(TapeRules.Get("TapeCargoLander")), 7, 3)
 	check(#fields == 3 and fields[1] == "CrashedCargoLander", "the first field is the site type")
 	check(fields[2] == AnalyticsBuckets.DayBand(7) and fields[3] == AnalyticsBuckets.PartySize(3), "day band, party")
 	check(AnalyticsConfig.EVENTS.TapeFound == "TapeFound", "the event name")
@@ -296,7 +309,11 @@ function TapeRulesTests.Run(): { casesTested: number }
 		check(view.counterText == "", `{id} has no counter tip`)
 	end
 	local notice = string.format(HUDConfig.NOTIFICATIONS.COPY.INDEX_ENTRY_TAPE, ordered[1].title, 10)
-	check(notice == "Data Tape Found: First Signal (+10 Coins)", "the in-run notice names the tape and its Coins")
+	check(
+		notice
+			== `Data Tape Found: {if GameConfig.CRASHED_PROBE.ENABLED then "Probe Report" else "First Signal"} (+10 Coins)`,
+		"the in-run notice names the tape and its Coins"
+	)
 
 	-- Saved data: a profile saved before tapes existed loads unchanged, and a tape round-trips.
 	local oldSave = {
@@ -312,7 +329,7 @@ function TapeRulesTests.Run(): { casesTested: number }
 	check(same(loaded, oldSave), "an old save loads unchanged")
 	check(IndexRules.GetStage(loaded, "TapeCargoLander") == 0, "an old save has no tapes")
 	local found, total = IndexRules.GetProgress(loaded, "Tapes")
-	check(found == 0 and total == #EXPECTED, "tape progress starts at 0/8")
+	check(found == 0 and total == #EXPECTED, "tape progress starts at 0/9")
 	check(
 		IndexRules.ApplyDiscovery(loaded, "TapeCargoLander", STAGES.Defeated, "run-new") == nil,
 		"no stage 2 for a tape"
@@ -337,7 +354,7 @@ function TapeRulesTests.Run(): { casesTested: number }
 	check(IndexRules.CountForRun(reloaded, "run-old") == 2, "other runs' counts are unchanged")
 	check(IndexRules.CountNew(reloaded) == 2, "the NEW count includes the tape")
 	found, total = IndexRules.GetProgress(reloaded, "Tapes")
-	check(found == 1 and total == #EXPECTED, "tape progress 1/8")
+	check(found == 1 and total == #EXPECTED, "tape progress 1/9")
 	local snapshot = IndexRules.BuildSnapshot(reloaded)
 	local last = snapshot[#snapshot]
 	check(#snapshot == 4 and last.id == "TapeCargoLander" and last.stage == 1 and last.isNew, "the lobby snapshot")

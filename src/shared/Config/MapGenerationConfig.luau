@@ -4,11 +4,15 @@ local DecorCatalog = require(script.Parent:WaitForChild("DecorCatalog"))
 local FormationCatalog = require(script.Parent:WaitForChild("FormationCatalog"))
 local RegionCatalog = require(script.Parent:WaitForChild("RegionCatalog"))
 local ResourceCatalog = require(script.Parent:WaitForChild("ResourceCatalog"))
+local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
 
 local MapGenerationConfig = {
 	-- 15: rescue sites chosen by position around the camp, 7 astronauts (2026-11-14).
-	GENERATION_VERSION = 15,
-	ASSET_SET_VERSION = 8,
+	-- 16: the Crashed Probe, an ungraded level-1 site (2026-11-18), only when it is enabled
+	-- (CrashedProbeConfig.ENABLED); with it off the world is generation 15's.
+	GENERATION_VERSION = if CrashedProbeConfig.ENABLED then 16 else 15,
+	-- 9: the Crashed Probe's template (code-built placeholder until a model is installed).
+	ASSET_SET_VERSION = if CrashedProbeConfig.ENABLED then 9 else 8,
 	SEED_OVERRIDE_ATTRIBUTE = "WorldSeedOverride",
 	RECOVERY = {
 		-- Shuffled per server; pool size does not increase the retry budget.
@@ -352,6 +356,9 @@ local MapGenerationConfig = {
 		RAID_ROUTE_SAMPLE_SPACING_STUDS = 16,
 		RAID_MARKER_HEIGHT_ABOVE_GROUND_STUDS = 4.75,
 		MAX_ENTRANCE_GROUND_OFFSET_STUDS = 4,
+		-- An ungraded site (POIManifestEntry.gradesTerrain = false) is tilted to the ground's
+		-- average slope across its footprint and set this far into it, so no edge floats.
+		UNGRADED_POI_SINK_STUDS = 0.2,
 		REQUIRED_CONTENT_OXYGEN_RESERVE_RATIO = 0.2,
 	},
 	ORE_REGIONS = {

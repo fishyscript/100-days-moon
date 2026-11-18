@@ -49,6 +49,88 @@ The loading screen lasts as long as map generation on a fresh server, so its cos
 - **Measured** (Studio, fast mode off, 2026-11-05): seed 104729 playable 16.7–19.1 s → 13.3–14.4 s; seed 31415926 12.08 → 10.61 s. The 10 s Studio target (`TERRAIN.TARGET_MAX_PLAYABLE_STUDIO_SECONDS`) is still missed on 104729.
 - **Remaining cost** (verify; from one profiling pass): POI apron and formation slope proofs, `reservationsRemainSafe` re-checking every reservation per candidate, `findHostPOIReservation`, and `ManifestValidation` (about 2.4 s, unchanged by the cache). Each needs an algorithmic change that must keep digests identical.
 
+## The Crashed Probe (2026-11-18)
+
+A seventeenth POI, `CrashedProbe`: one small, unguarded wreck 80-110 studs from the generator in
+the level-1 region, with one supply cache and no astronaut. Spec:
+[exploration-content](../specs/exploration-content.md), phase 1. Contract details:
+[MAP_GENERATION](../MAP_GENERATION.md#the-crashed-probe-one-unhosted-ungraded-level-1-site-2026-11-18).
+
+- **Off by default.** `ENABLED = false` in
+  [CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau). That one flag switches
+  the catalog entry (`enabled`, `minCount` and `maxCount` 1 or 0), the ninth tape, the Flare's
+  blueprint site and recipe level, and the generation and asset-set versions (16 / 9 on,
+  15 / 8 off). Off, placement does nothing and the world is generation 15's. It stays off
+  because of the sweep below.
+- **Where it goes in `Build`.** After the six-crew deposit allocation, before decor and buried
+  supplies (`placeCampRingPOIs` in
+  [WorldManifestBuilderV3](../../src/server/Modules/WorldManifestBuilderV3.luau); rules in
+  [CrashedProbePlacement](../../src/server/Modules/CrashedProbePlacement.luau), numbers in
+  `CrashedProbeConfig.PLACEMENT`). Decor and supplies then keep clear of it. If the decor built
+  around it has no starter rock core, the builder tries up to two other sites (rebuilding the
+  decor each time), and failing that builds the decor as if the Probe were absent and places it
+  into the finished decor, trimming only optional rocks beside it; the starter-core repair only
+  ever runs without the Probe. If no site is found the build fails and seed recovery picks
+  another seed.
+- **No pad.** `gradesTerrain = false`: no heights change, so deposits, decor, corridors and
+  caves validated before it stay valid. The publisher tilts the model to the ground's average
+  slope and sinks it 0.2 studs ([POIRuntimePublisher](../../src/server/Modules/POIRuntimePublisher.luau)).
+- **Party-independent.** It is placed from the six-crew deposits, so every party size of a seed
+  gets the same site (checked by the sweep below).
+- **Model.** `POIAssetRegistry` builds a code placeholder when no `CrashedProbe_*` Model is
+  installed and the site is enabled ([brief](../assets/crashed-probe.md)); an installed one
+  always wins.
+- **Validator.** `validatePOICatalogConfig`, `validateManifestPOIs` and the new
+  `validateCampRingPOIs` in [MapGenerationValidator](../../src/server/Modules/MapGenerationValidator.luau).
+
+### Offline seed sweep (2026-11-18)
+
+New tool: [manifest-sweep.mjs](../../tools/world-generation/manifest-sweep.mjs) runs the real
+`WorldManifestBuilderV3` and `MapGenerationValidator` (`POIContentValidator.ValidateManifest`
+and `ValidateSampler`, as `MapGenerationSystem.Init` does) in luau-cli with engine doubles:
+real Vector2/Vector3/CFrame math, but a mulberry32 `Random` instead of Roblox's generator, so a
+seed builds a representative world, **not the world Studio builds** for it, and digests differ
+from Studio. Raid directions are six evenly spaced unit vectors; POI asset metadata comes from
+`tools/model-install/poi-install-spec.json` and the placeholder layout. Terrain writing,
+publication and assets are not covered. `--probe on` turns the Probe on in the bundle only.
+Usage: `node tools/world-generation/manifest-sweep.mjs --seeds 100 --party 1,6 --jobs 10 --probe on --out <file>`.
+
+Seeds 1-100, party sizes 1 and 6 (200 builds), once with the Probe and once without, same
+machine, 10 parallel jobs. Raw results were written to `tmp/world-generation/` (gitignored), so
+rerun the command above to reproduce them.
+
+- **Without the Probe:** 180 of 200 builds pass (90 seeds). The other 10 seeds fail at both
+  party sizes with "Resource allocation is invalid" in this harness (its RNG differs from
+  Studio's, so not necessarily a Studio failure), and fail with the same error with the Probe.
+- **With the Probe:** 164 of 200 pass (82 seeds); every passing build has the Probe, at 80-110
+  studs (median 90), on the same spot for party sizes 1 and 6 (no mismatches). 148 builds
+  placed it on the first search; 16 needed two to four (starter-core retries, then the
+  after-decor fallback); none needed the relaxed pass. No seed that failed without the Probe
+  passes with it.
+- **New failures: 8 seeds (7, 8, 13, 24, 32, 47, 73, 74), both party sizes.** In each, every
+  early site lost level 1's starter rock core (or no other site lay 40 studs from those
+  tried), and the after-decor search then rejected all
+  3,744 candidates (13 x 144, strict and relaxed). Seed 7's rejections: raid corridors 2,028,
+  deposits 723, decor 371, landing lanes 265, terrain stamps 249, lesson walk 108; the other
+  seven are similar. About half the 80-110 ring is raid corridor (six 36-stud corridors with
+  up to 14 studs of wiggle), and deposits and decor fill most of the rest once the decor is
+  final.
+- **Cost:** the Probe search takes a median 0.09 s per build offline (max 0.48 s), about 0.2 %
+  of a build (max 0.5 %). Build times with the Probe were a median 0.94x the baseline's, which
+  is noise from the parallel jobs. Studio is faster than luau-cli, so this is an upper bound on
+  the share, not a Studio time (verify).
+- **What turning it on needs.** Reserve level 1's starter rock core before the Probe is placed
+  (as `reserveStarterRockCore` pins it today), so the Probe avoids the core rather than decor
+  losing it, and build decor once; then rerun this sweep and require zero new failures. If a
+  seed still fails, widen `MAXIMUM_DISTANCE_STUDS` (110 is the spec's) or allow the Probe in
+  a corridor's wiggle margin. Seed recovery would absorb a failure with a fallback seed, but
+  `RECOVERY.FALLBACK_SEEDS` is a fixed pool, so a world-breaking seed there is not acceptable.
+- (verify) Not run in Studio: `MapGenerationTests` (it now checks the Probe's ring, ungraded
+  entry, sockets and spacing) and `tools/terrain-rework/chunk5-seed-sweep.luau` (now records
+  `crashedProbeDistance`) should be run in the dev place with the flag on, and a fixed-seed
+  Play should show the wreck sitting on the ground, its cache, and `WorldPlayableSeconds`
+  against the last measurement.
+
 ## Known issues
 
 - Settings step 9: client [POILODController](../../src/client/Controllers/POILODController.luau)

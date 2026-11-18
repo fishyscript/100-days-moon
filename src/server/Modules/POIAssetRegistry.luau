@@ -5,6 +5,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Types = require(script.Parent.MapGenerationTypes)
+local CrashedProbeModelFactory = require(script.Parent.CrashedProbeModelFactory)
 
 type POIAssetMetadata = Types.POIAssetMetadata
 
@@ -18,6 +19,10 @@ local POIAssetRegistry = {}
 local MAP = GameConfig.MAP_GENERATION
 local POIS = GameConfig.POIS
 local ASSETS = MAP.ASSETS
+-- POI types with `codeBuiltPlaceholder` get this Model while no authored variant is installed.
+local PLACEHOLDER_FACTORIES: { [string]: () -> Model } = {
+	CrashedProbe = CrashedProbeModelFactory.Build,
+}
 local RESERVED_RUNTIME_ATTRIBUTES = {
 	"WorldBandReady",
 	"WorldOriginalTransparency",
@@ -411,6 +416,21 @@ function POIAssetRegistry.Build(): Registry
 				templatesByAssetName[metadata.assetName] = child
 				table.insert(variants, metadata)
 			end
+		end
+		if #variants == 0 and definition.codeBuiltPlaceholder == true and definition.enabled == true then
+			-- No authored model yet: build the placeholder and validate it like one.
+			local factory = PLACEHOLDER_FACTORIES[poiId]
+			if factory == nil then
+				error(`[POIAssetRegistry] POI {poiId} asks for a code-built placeholder that has no factory`, 2)
+			end
+			local placeholder = factory()
+			local metadata = validateModel(poiId, placeholder)
+			if claimedAssetNames[metadata.assetName] then
+				error(`[POIAssetRegistry] Duplicate POI asset name {metadata.assetName}`, 2)
+			end
+			claimedAssetNames[metadata.assetName] = true
+			templatesByAssetName[metadata.assetName] = placeholder
+			table.insert(variants, metadata)
 		end
 		table.sort(variants, function(a, b)
 			return a.assetName < b.assetName

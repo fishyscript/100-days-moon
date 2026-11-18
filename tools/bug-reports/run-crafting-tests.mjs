@@ -14,6 +14,14 @@ run(process.execPath, ['tools/bug-reports/run-crafting-action-tests.mjs']);
 run(process.execPath, ['tools/bug-reports/run-crafting-touch-layer-tests.mjs']);
 run(process.execPath, ['tools/fabricator-menu/run-tests.mjs']);
 
+// --probe on|off runs the stock fixture as if CrashedProbeConfig.ENABLED were set (default: the
+// file's value). Only this file's fixture follows it; the runners above use the shipped config.
+const probeIndex = process.argv.indexOf('--probe');
+const probeArgument = probeIndex >= 0 ? process.argv[probeIndex + 1] : null;
+if (probeArgument !== null && probeArgument !== 'on' && probeArgument !== 'off') throw Error('--probe takes on or off');
+const probeEnabledMatch = fs.readFileSync('src/shared/Config/CrashedProbeConfig.luau', 'utf8').match(/^\s*ENABLED = (true|false),/m);
+if (!probeEnabledMatch) throw Error('CrashedProbeConfig.ENABLED not found');
+const probeOn = probeArgument === null ? probeEnabledMatch[1] === 'true' : probeArgument === 'on';
 const config = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8').replaceAll('\r\n', '\n');
 const recipeSection = config.slice(config.indexOf('\t\tRECIPES = {'));
 const recipes = [];
@@ -24,7 +32,9 @@ for (const match of recipeSection.matchAll(pattern)) {
   const blueprint = body.match(/requiresBlueprint = "([^"]+)"/);
   const costs = [...body.match(/costs = \{([\s\S]*?)\}/)[1].matchAll(/(\w+) = (\d+)/g)]
     .map(cost => `${cost[1]}=${cost[2]}`).join(',');
-  recipes.push(`{id="${match[1]}",outputItemType="${body.match(/outputItemType = "([^"]+)"/)[1]}",stockPerCrewMember=${body.match(/stockPerCrewMember = (\d+)/)[1]},requiredShieldLevel=${body.match(/requiredShieldLevel = (\d+)/)[1]},requiresBlueprint=${blueprint ? `"${blueprint[1]}"` : 'nil'},costs={${costs}}}`);
+  // GameConfig sets the Flare to level 1 below its table when the Crashed Probe is on.
+  const level = probeOn && match[1] === 'Flare' ? '1' : body.match(/requiredShieldLevel = (\d+)/)[1];
+  recipes.push(`{id="${match[1]}",outputItemType="${body.match(/outputItemType = "([^"]+)"/)[1]}",stockPerCrewMember=${body.match(/stockPerCrewMember = (\d+)/)[1]},requiredShieldLevel=${level},requiresBlueprint=${blueprint ? `"${blueprint[1]}"` : 'nil'},costs={${costs}}}`);
 }
 if (recipes.length !== 16) throw Error(`Expected 16 production recipes including T1 Bracelet, the Repair Hammer and the three blueprint recipes, got ${recipes.length}`);
 if (recipes.filter(recipe => recipe.includes('requiresBlueprint="')).length !== 3) throw Error('Expected three blueprint recipes');
@@ -111,8 +121,14 @@ crewSize=1; reset()
 reject("Invalid",CraftingResultReason.InvalidSession)
 level=1; reject("EnergyRifle",CraftingResultReason.LockedRecipe); level=5
 -- The generator level is checked before the blueprint, and a new run starts with none found.
-blueprintsFound.Flare=nil; level=1; reject("Flare",CraftingResultReason.LockedRecipe); level=5
-reject("Flare",CraftingResultReason.BlueprintRequired); blueprintsFound.Flare=true
+${probeOn
+    ? `-- With the Crashed Probe on, the Flare is a level-1 recipe: only its blueprint locks it.
+blueprintsFound.Flare=nil; level=1; reject("Flare",CraftingResultReason.BlueprintRequired); level=5
+blueprintsFound.Flare=true`
+    : `blueprintsFound.Flare=nil; level=1; reject("Flare",CraftingResultReason.LockedRecipe); level=5
+reject("Flare",CraftingResultReason.BlueprintRequired); blueprintsFound.Flare=true`}
+blueprintsFound.MedGel=nil; level=2; reject("MedGel",CraftingResultReason.LockedRecipe); level=5
+reject("MedGel",CraftingResultReason.BlueprintRequired); blueprintsFound.MedGel=true
 assert(not CraftingSystem.IsBlueprintUnlocked("Invalid"),"unknown recipe counted as unlocked")
 alive=false; reject("Battery",CraftingResultReason.InvalidSession); alive=true
 shieldActive=false; reject("Battery",CraftingResultReason.InvalidSession); shieldActive=true

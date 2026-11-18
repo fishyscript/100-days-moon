@@ -25,3 +25,25 @@ No direct remote in these modules. Encounters replicate their `EncounterState` M
 - The server binds the generated POI folder once during `Init`; runtime replacement/addition is not watched here. Verify any future dynamic POI feature supplies an explicit lifecycle. Source: [bindRuntimePOIs](../../src/server/Systems/POIEncounterSystem.luau).
 - (verify) LOD transitions, streamed descendants, Crimson vein lighting and cap-pressure encounters need fresh mobile/Studio acceptance; this note establishes source behavior only.
 - The V4 POI templates ([poi-v4 brief](../assets/poi-v4.md), 2026-10-21) ship no `ExpeditionPOILODs` libraries and `default.project.json` no longer maps the old POI or LOD RBXMs, so [POILODController](../../src/client/Controllers/POILODController.luau) shows the near visuals at every distance (MeshParts use RenderFidelity Automatic). (verify) Phone frame time with several near-only sites in view, and whether any LOD children still in the Studio place match the new art; the installer does not delete them.
+
+## SiteVisited analytics (2026-11-18)
+
+- The scan loop above also logs `SiteVisited` (`AnalyticsConfig.EVENTS`) through
+  `GameAnalytics.LogCustom`: the first time a living run participant comes within a site's
+  visit radius, once per site instance per run, for every POI type. Value 1; fields are the
+  site type (`POIId`) and the day band. Logged against that participant. No new loop: it runs
+  in the existing 0.5 s `ENCOUNTER_SCAN_INTERVAL_SECONDS` pass, and stops building its lists
+  once every site is visited. Source: `logSiteVisits` in
+  [POIEncounterSystem](../../src/server/Systems/POIEncounterSystem.luau).
+- **Visit radius** is the site's `Footprint` radius plus `POIS.SITE_VISIT.RADIUS_MARGIN_STUDS`
+  (8), measured on the ground. Not the encounter radius (72-100 studs): that reaches the
+  Crashed Probe from inside the camp's air. A site counts only once its generator level and
+  band are ready. Rules: [SiteVisitRules](../../src/shared/Modules/SiteVisitRules.luau);
+  tests: the SiteVisited section of
+  [CrashedProbeTests](../../src/server/Tests/CrashedProbeTests.luau).
+- The visited set clears when the run leaves Active, like blueprints and tapes.
+- The Crashed Probe's profile has no enemies, so its record starts `Cleared` and never
+  triggers an encounter ([MapGenerationSystem](MapGenerationSystem.md)). The Probe is off by
+  default (`CRASHED_PROBE.ENABLED`); `SiteVisited` covers the other sixteen sites either way.
+- (verify) Not run in Studio: walk up to a site and check the event in the analytics debug
+  output.

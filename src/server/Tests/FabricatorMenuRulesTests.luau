@@ -297,8 +297,13 @@ function Tests.Run(): { casesTested: number }
 		table.insert(levelOneIds, row.recipe.id)
 	end
 	check(
-		table.concat(levelOneIds, ",") == "LunarBraceletT1,SpaceKnife,OxygenCapacityUpgradeT1,RepairHammer",
-		"level 1 holds the four Level 1 recipes, hammer included"
+		table.concat(levelOneIds, ",")
+			== (
+				if GameConfig.CRASHED_PROBE.ENABLED
+					then "LunarBraceletT1,SpaceKnife,OxygenCapacityUpgradeT1,RepairHammer,Flare"
+					else "LunarBraceletT1,SpaceKnife,OxygenCapacityUpgradeT1,RepairHammer"
+			),
+		"level 1 holds its recipes in catalog order (the Flare too while the Crashed Probe is on)"
 	)
 	check(levels[1].readyCount == 4 and levels[3].readyCount == 0, "ready counts per level")
 	check(levels[3].rows[1].mark.kind == "Lock", "a locked level marks its cards with the level")
@@ -329,7 +334,13 @@ function Tests.Run(): { casesTested: number }
 	)
 	check(Rules.ResolveLevelSelection(onboardingLevels[2], "SpaceKnife") == nil, "an empty level selects nothing")
 	check(Rules.ResolveLevelSelection(nil, "SpaceKnife") == nil, "no level selects nothing")
-	local resources = Rules.BuildResourceRows(levels[1].rows, { Coal = 3 }, { Coal = true })
+	-- Level 1 also holds the Flare; with its blueprint not found, Rosalite adds no chip.
+	local resources = Rules.BuildResourceRows(
+		levels[1].rows,
+		{ Coal = 3 },
+		{ Coal = true },
+		{ Flare = false, MedGel = false, Scanner = false }
+	)
 	check(
 		#resources == 2 and resources[1].id == "Coal" and resources[2].id == "Iron",
 		"resource bar lists the level's materials in fabricator order"
@@ -424,7 +435,8 @@ function Tests.Run(): { casesTested: number }
 		v.blueprintFound = false
 		return Rules.GetCraftState(v)
 	end, { braceletAcquired = true })
-	for level, recipeId in { [2] = "Flare", [3] = "MedGel", [4] = "Scanner" } do
+	local flareLevel = assert(CraftingCatalog.GetRecipe("Flare")).requiredShieldLevel
+	for level, recipeId in { [flareLevel] = "Flare", [3] = "MedGel", [4] = "Scanner" } do
 		local found = false
 		for _, row in blueprintLevels[level].rows do
 			if row.recipe.id == recipeId then
@@ -438,13 +450,14 @@ function Tests.Run(): { casesTested: number }
 		check(found, `{recipeId} shows on level {level} while locked`)
 	end
 	local noneFound = { Flare = false, MedGel = false, Scanner = false }
-	local levelTwo = blueprintLevels[2].rows
-	local hidden = Rules.BuildResourceRows(levelTwo, { Coal = 1 }, {}, noneFound)
+	-- The Flare's level (1 with the Crashed Probe, else 2) also needs Coal and Iron.
+	local levelOne = blueprintLevels[flareLevel].rows
+	local hidden = Rules.BuildResourceRows(levelOne, { Coal = 1 }, {}, noneFound)
 	check(
 		#hidden == 2 and hidden[1].id == "Coal" and hidden[2].id == "Iron",
 		"a locked blueprint recipe adds no chip to the resource bar"
 	)
-	local ownedChips = Rules.BuildResourceRows(levelTwo, { Rosalite = 2 }, { Rosalite = true }, noneFound)
+	local ownedChips = Rules.BuildResourceRows(levelOne, { Rosalite = 2 }, { Rosalite = true }, noneFound)
 	check(
 		#ownedChips == 3
 			and ownedChips[3].id == "Rosalite"
@@ -452,12 +465,12 @@ function Tests.Run(): { casesTested: number }
 			and ownedChips[3].name == "Rosalite",
 		"owning the material shows its chip, after the level's others"
 	)
-	local unlocked = Rules.BuildResourceRows(levelTwo, {}, {}, { Flare = true, MedGel = false, Scanner = false })
+	local unlocked = Rules.BuildResourceRows(levelOne, {}, {}, { Flare = true, MedGel = false, Scanner = false })
 	check(
 		#unlocked == 3 and unlocked[3].id == "Rosalite" and unlocked[3].name == "???",
 		"finding the blueprint shows the chip, masked until the ore is discovered"
 	)
-	check(#Rules.BuildResourceRows(levelTwo, {}, {}) == 3, "without blueprint flags every cost shows")
+	check(#Rules.BuildResourceRows(levelOne, {}, {}) == 3, "without blueprint flags every cost shows")
 	local levelFour = Rules.BuildResourceRows(blueprintLevels[4].rows, {}, {}, { Scanner = true })
 	check(
 		#levelFour == 2 and levelFour[1].id == "Lunacite" and levelFour[2].id == "Silver",

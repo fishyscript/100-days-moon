@@ -1,7 +1,16 @@
 --!strict
 
+local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
+local PROBE_COUNT = if CrashedProbeConfig.ENABLED then 1 else 0
+
 local POICatalog = {
-	MAX_TOTAL = 16,
+	-- 16 formation-hosted sites plus the Crashed Probe (when CrashedProbeConfig.ENABLED).
+	MAX_TOTAL = 17,
+	-- SiteVisited analytics: a run participant this close to a site's footprint (beyond its
+	-- footprint radius) has visited it (POIEncounterSystem, SiteVisitRules).
+	SITE_VISIT = {
+		RADIUS_MARGIN_STUDS = 8,
+	},
 	-- Rescue sites closer than this in distance (NearestToBase) or angular spread
 	-- (SpreadAroundBase) count as tied; the world seed breaks the tie.
 	RESCUE_SITE_TIE_TOLERANCE = {
@@ -9,6 +18,7 @@ local POICatalog = {
 		ANGLE_RADIANS = 0.000001,
 	},
 	ORDER = {
+		"CrashedProbe",
 		"CrashedCargoLander",
 		"AbandonedDrillSite",
 		"RoverConvoyWreck",
@@ -19,6 +29,31 @@ local POICatalog = {
 		"CrimsonContainmentSite",
 	},
 	DEFINITIONS = {
+		-- The Crashed Probe (docs/specs/exploration-content.md, phase 1): one small wreck in the
+		-- first region, 80-110 studs from camp. No formation hosts it: placementRule "CampRing"
+		-- places it last (CrashedProbePlacement; numbers in CrashedProbeConfig). Until a
+		-- `CrashedProbe_*` Model is installed, POIAssetRegistry builds a placeholder in code.
+		CrashedProbe = {
+			assetPrefix = "CrashedProbe_",
+			placementRule = "CampRing",
+			hostFormationIdsByOrdinal = {},
+			codeBuiltPlaceholder = true,
+			-- CrashedProbeConfig.ENABLED switches the whole site on or off.
+			enabled = CrashedProbeConfig.ENABLED,
+			minCount = PROBE_COUNT,
+			maxCount = PROBE_COUNT,
+			selectionWeight = 10,
+			minimumRevealLevel = 1,
+			maximumRevealLevel = 1,
+			-- Spacing to other sites is the footprint-and-apron rule only; the Probe sits inside
+			-- the hosted sites' 160-200 stud spacing by design.
+			minimumSpacingStuds = 1,
+			-- Ungraded: the wreck tilts with the ground, so it may sit a little steeper than a
+			-- graded site's 12 degrees.
+			maximumSlopeDegrees = 15,
+			contentProfileId = "CrashedProbe",
+			rescueSiteCount = 0,
+		},
 		BuriedResearchHabitat = {
 			assetPrefix = "BuriedResearchHabitat_",
 			hostFormationIdsByOrdinal = { "ResearchBasin" },
@@ -145,6 +180,13 @@ local POICatalog = {
 		},
 	},
 	CONTENT_PROFILES = {
+		-- No guards, no food, no astronaut: one field-tier cache with a Rosalite Fragment added.
+		CrashedProbe = {
+			enemies = {},
+			consumables = {},
+			astronauts = {},
+			lootProfileIds = { "ProbeCache" },
+		},
 		BuriedResearchHabitat = {
 			encounterActivationRadiusStuds = 100,
 			enemies = {
@@ -246,6 +288,7 @@ local POICatalog = {
 		FieldCache = { spawnKind = "Cache", cacheId = "FieldCache", socketNames = { "Loot_01" } },
 		ExpeditionCache = { spawnKind = "Cache", cacheId = "ExpeditionCache", socketNames = { "Loot_01" } },
 		CrimsonCache = { spawnKind = "Cache", cacheId = "CrimsonCache", socketNames = { "Loot_01" } },
+		ProbeCache = { spawnKind = "Cache", cacheId = "ProbeCache", socketNames = { "Loot_01" } },
 	},
 }
 

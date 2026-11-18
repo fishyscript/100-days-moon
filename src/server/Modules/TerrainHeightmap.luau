@@ -1054,6 +1054,10 @@ function TerrainHeightmap.new(
 	local pads: { Pad } = self.pads
 	if includePOIPads ~= false then
 		for _, poi in manifest.pois do
+			-- An ungraded site (the Crashed Probe) leaves the ground as it is.
+			if poi.gradesTerrain == false then
+				continue
+			end
 			local targetHeight = sampleUnpadded(self, poi.x, poi.z)
 			if targetHeight == nil then
 				error(`[TerrainHeightmap] POI {poi.instanceId} has no Terrain surface`, 2)

@@ -37,6 +37,16 @@ function POIAllocationRules.GetHostFormationId(poiId: string, ordinal: number): 
 	return definitionForOrdinal(poiId, ordinal).hostFormationIdsByOrdinal[ordinal]
 end
 
+-- "Formation": a named formation hosts each site (the default). "CampRing": no host; the site is
+-- placed near camp once the deposits are fixed (the Crashed Probe, CrashedProbePlacement).
+function POIAllocationRules.GetPlacementRule(poiId: string): "Formation" | "CampRing"
+	local definition: any = POICatalog.DEFINITIONS[poiId]
+	if definition == nil then
+		error(`[POIAllocationRules] Unknown POI type {poiId}`, 2)
+	end
+	return if definition.placementRule == "CampRing" then "CampRing" else "Formation"
+end
+
 function POIAllocationRules.GetCaveId(poiId: string, ordinal: number): string?
 	definitionForOrdinal(poiId, ordinal)
 	if ordinal ~= 1 then

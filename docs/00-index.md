@@ -50,6 +50,7 @@ note for the area they are touching.
 - [assets/shield-collapse.md](assets/shield-collapse.md) — the shield failure effect: stutter, crack, shatter, smoke (2026-10-25).
 - [assets/sound-effects.md](assets/sound-effects.md) — ElevenLabs sound effects: workflow, limits, every sound and its asset ID (2026-10-26).
 - [assets/thumbnail-kit.md](assets/thumbnail-kit.md) — the script-free `.rbxm` of core models and effects for the thumbnail artist, and how to rebuild it (2026-11-07).
+- [assets/crashed-probe.md](assets/crashed-probe.md) — the Crashed Probe wreck: code-built placeholder and the brief for its model (2026-11-18).
 
 ## Specs (October 2026)
 

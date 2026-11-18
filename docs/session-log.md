@@ -5411,3 +5411,29 @@ controls spec decision, then the raid pacing measurement.
 - **Status:** done and committed (not pushed). Acceptance checks 5 and 8 are partly
   verified (no phone, no damage check).
 - **Next steps:** the Crashed Probe, then the Signal Beacon.
+
+### Exploration content, phase 1: Crashed Probe, switched off (2026-11-18, same session)
+
+- **Changed:** the Crashed Probe, built by a Claude subagent and reviewed by a second one
+  ([art brief](assets/crashed-probe.md), [MapGenerationSystem](systems/MapGenerationSystem.md)).
+  `CrashedProbeConfig`, `CrashedProbePlacement` (the "CampRing" rule),
+  `CrashedProbeModelFactory` (code-built placeholder), `CrashedProbeLayout`,
+  `SiteVisitRules` and `POIEncounterSystem.logSiteVisits` (`SiteVisited` analytics), world
+  builder and validator support, a `ProbeCache`, the ninth tape, and an offline manifest
+  sweep tool (`tools/world-generation/manifest-sweep.mjs`, `--probe on|off`).
+- **Ships switched off** (`CrashedProbeConfig.ENABLED = false`): 8 of 100 seeds that build
+  today fail with it on (it takes the level-1 starter rock core). The spec records what
+  switching it on needs.
+- **Checks:**
+  - **Offline:** all 72 runners pass; the rules suite passes with `--probe off` and
+    `--probe on` (54 of 54 each); `ResourceAllocationTests` passes; `stylua --check src`
+    clean; no luau-lsp diagnostics on changed lines.
+  - **Review:** no blockers; world generation with the flag off verified unchanged by
+    reading and by an offline digest comparison. Fixed: the crafting harness tested the
+    switched-on Flare; nothing ran the switched-on config offline; two loosened tests.
+  - **Studio** (game place, flag off): seed 104729 party 1 gave digest `6deb699c`,
+    generation 15/8, 16 sites, as before. No new errors.
+- **Status:** committed (not pushed), switched off.
+- **Next steps:** the placement fix (reserve the starter rock core, then sweep with the
+  Probe on until zero new failures), then the Signal Beacon. The asset session can merge
+  its branch now and start the Probe model from the brief.

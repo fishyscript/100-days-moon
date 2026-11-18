@@ -104,6 +104,10 @@ function WorldAssetTemplateInstaller.InstallMissing(): InstallReport
 	local skippedNames: { string } = {}
 	local ok, firstResult, secondResult = xpcall(function(): (number, number)
 		for _, poiId in POICatalog.ORDER do
+			-- A code-built placeholder stands in until its authored model is installed.
+			if (POICatalog.DEFINITIONS :: any)[poiId].codeBuiltPlaceholder == true then
+				continue
+			end
 			installIfMissing(
 				PrimitiveWorldAssetFactory.CreatePOITemplate(poiId),
 				poiRoot,

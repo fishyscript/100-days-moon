@@ -798,10 +798,12 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 		expect(#Rules.GetExpired(ledger, 130 + lifetime) == maxAlive, "the late node expires later")
 	end
 
-	-- The node's ore follows the generator level, and each is used by a recipe at that level.
+	-- The node's ore follows the generator level, and each is a material of a recipe at that level.
+	-- With the Crashed Probe on, the Flare moves to level 1, so level 2's Rosalite is the level-1
+	-- Flare's material (Rosalite is reliable only from the level-2 region).
 	local oreByLevel = METEOR.NODES.ORE_BY_LEVEL
 	expect(Rules.GetNodeOre(oreByLevel, 1) == "Iron", "level 1 Iron")
-	expect(Rules.GetNodeOre(oreByLevel, 2) == "Rosalite", "level 2 Rosalite (the Flare)")
+	expect(Rules.GetNodeOre(oreByLevel, 2) == "Rosalite", "level 2 Rosalite (the Flare, the level-2 region's ore)")
 	expect(Rules.GetNodeOre(oreByLevel, 3) == "Veridite", "level 3 Veridite (Med Gel)")
 	expect(Rules.GetNodeOre(oreByLevel, 4) == "Lunacite", "level 4 Lunacite")
 	expect(Rules.GetNodeOre(oreByLevel, 5) == "Crimsonite", "level 5 Crimsonite")
@@ -811,18 +813,20 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 	expect(Rules.GetNodeOre(oreByLevel, 2.7) == "Rosalite", "a fractional level rounds down")
 	expect(Rules.GetNodeOre({}, 3) == nil, "no table, no ore")
 	local recipes = GameConfig.CRAFTING.RECIPES :: any
+	local probeOn = GameConfig.CRASHED_PROBE.ENABLED
 	for level, ore in oreByLevel do
+		local recipeLevel = if probeOn and ore == "Rosalite" then 1 else level
 		local used = false
 		for _, recipe in recipes do
 			if
-				recipe.requiredShieldLevel == level
+				recipe.requiredShieldLevel == recipeLevel
 				and type(recipe.costs) == "table"
 				and (recipe.costs[ore] or 0) > 0
 			then
 				used = true
 			end
 		end
-		expect(used, `{ore} is used by a level-{level} recipe`)
+		expect(used, `{ore} is used by a level-{recipeLevel} recipe`)
 		expect(knownOres[ore] ~= nil, `{ore} is a mined resource`)
 	end
 

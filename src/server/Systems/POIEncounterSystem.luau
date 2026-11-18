@@ -2,9 +2,12 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local SiteVisitRules = require(ReplicatedStorage.Shared.Modules.SiteVisitRules)
 local DayCycle = require(script.Parent.DayCycle)
 local EnemySystem = require(script.Parent.EnemySystem)
 local MapGenerationSystem = require(script.Parent.MapGenerationSystem)
@@ -23,6 +26,9 @@ type SpawnSocketState = {
 
 type EncounterRecord = {
 	instanceId: string,
+	-- The site type (POIId) and footprint radius, for SiteVisited.
+	poiId: string,
+	footprintRadius: number,
 	model: Model,
 	placementRoot: BasePart,
 	requiredGeneratorLevel: number,
@@ -47,6 +53,10 @@ local ENCOUNTER_STATE_ATTRIBUTE = "EncounterState"
 local records: { EncounterRecord } = {}
 local recordsByInstanceId: { [string]: EncounterRecord } = {}
 local initialized = false
+-- SiteVisited: the sites the crew has come near this run (SiteVisitRules).
+local visitState = SiteVisitRules.NewState()
+type LogCustom = (player: Player, eventName: string, value: number, fields: { string }?) -> ()
+local logCustom: LogCustom? = nil
 
 local function isFinite(value: number): boolean
 	return value == value and math.abs(value) < math.huge
@@ -234,8 +244,14 @@ local function bindPOI(model: Model)
 		})
 	end
 
+	local poiId = model:GetAttribute("POIId")
+	local footprint = model:FindFirstChild(MAP.ASSETS.FOOTPRINT_NAME)
 	local record: EncounterRecord = {
 		instanceId = instanceId,
+		poiId = if type(poiId) == "string" then poiId else "",
+		footprintRadius = if footprint ~= nil and footprint:IsA("BasePart")
+			then Vector2.new(footprint.Size.X, footprint.Size.Z).Magnitude * 0.5
+			else 0,
 		model = model,
 		placementRoot = expectPart(model, MAP.ASSETS.PLACEMENT_ROOT_NAME),
 		requiredGeneratorLevel = requiredGeneratorLevel,
@@ -297,6 +313,49 @@ local function validateConfig()
 	end
 end
 
+-- SiteVisited, from the same scan as the encounters (no loop of its own): each site once per run,
+-- against the first living crew member found within its visit radius.
+local function logSiteVisits()
+	local sites: { SiteVisitRules.Site } = {}
+	for _, record in records do
+		if record.poiId == "" or SiteVisitRules.HasVisited(visitState, record.instanceId) then
+			continue
+		end
+		local position = record.placementRoot.Position
+		table.insert(sites, {
+			instanceId = record.instanceId,
+			poiId = record.poiId,
+			x = position.X,
+			z = position.Z,
+			footprintRadius = record.footprintRadius,
+			reachable = ShieldGenerator.GetLevel() >= record.requiredGeneratorLevel
+				and MapGenerationSystem.IsLevelReady(record.requiredGeneratorLevel),
+		})
+	end
+	if #sites == 0 then
+		return
+	end
+	local visitors: { SiteVisitRules.Visitor<Player> } = {}
+	for _, player in Players:GetPlayers() do
+		local root = getPlayerRoot(player)
+		if root ~= nil and RunState.IsPlayerAliveInRun(player) then
+			table.insert(visitors, { player = player, x = root.Position.X, z = root.Position.Z })
+		end
+	end
+	local log = logCustom
+	local day = DayCycle.GetCurrentDay()
+	for _, visit in SiteVisitRules.Scan(visitState, sites, visitors) do
+		if log ~= nil and visit.player.Parent == Players then
+			log(
+				visit.player,
+				AnalyticsConfig.EVENTS.SiteVisited,
+				1,
+				SiteVisitRules.GetAnalyticsFields(visit.site.poiId, day)
+			)
+		end
+	end
+end
+
 function POIEncounterSystem.GetState(instanceId: string): EncounterState?
 	local record = recordsByInstanceId[instanceId]
 	return if record then record.state else nil
@@ -313,6 +372,14 @@ function POIEncounterSystem.Init()
 	initialized = true
 	validateConfig()
 	bindRuntimePOIs()
+	local GameAnalytics = require(ServerScriptService.ServerShared.Analytics.GameAnalytics)
+	logCustom = GameAnalytics.LogCustom
+	-- Visits are per run, like blueprints and tapes.
+	RunState.OnStateChanged(function(nextState: string): ()
+		if nextState ~= "Active" then
+			SiteVisitRules.Reset(visitState)
+		end
+	end)
 end
 
 function POIEncounterSystem.Start()
@@ -321,6 +388,7 @@ function POIEncounterSystem.Start()
 		if not RunState.IsActive() then
 			continue
 		end
+		logSiteVisits()
 		for _, record in records do
 			if record.triggered then
 				if record.state == "Pending" and os.clock() >= record.nextAttemptAt then

@@ -90,6 +90,12 @@ function Runner.Start(): Folder
 					})
 					row.buildSeconds = os.clock() - started
 					row.digest = manifest.digest
+					-- The Crashed Probe (exploration-content spec): where it landed, from the camp.
+					for _, poi in manifest.pois do
+						if poi.poiId == "CrashedProbe" then
+							row.crashedProbeDistance = (Vector2.new(poi.x, poi.z) - context.center).Magnitude
+						end
+					end
 					row.assetSetVersion = manifest.assetSetVersion
 					row.generationVersion = manifest.generationVersion
 					phase = "manifest"

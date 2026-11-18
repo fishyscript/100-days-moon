@@ -94,9 +94,10 @@ local MeteorConfig = {
 		-- No node when a living crew member stands within its footprint plus this (the impact
 		-- still happens).
 		PLAYER_CLEARANCE_STUDS = 2,
-		-- Ore by generator level: the newest material a fabricator recipe uses at that level
-		-- (docs/CRAFTING_BALANCE.md). Level 2 is Rosalite for the Flare, not Silver, which is
-		-- first used by the level-4 Scanner. A level outside the table uses the nearest entry.
+		-- Ore by generator level: the newest material a fabricator recipe unlocked by that level
+		-- uses (docs/CRAFTING_BALANCE.md). Level 2 is Rosalite for the Flare (a level-1 recipe
+		-- since 2026-11-18, but Rosalite is reliable only from the level-2 region), not Silver,
+		-- which is first used by the level-4 Scanner. A level outside the table uses the nearest.
 		ORE_BY_LEVEL = { "Iron", "Rosalite", "Veridite", "Lunacite", "Crimsonite" },
 		-- On the node model, for the client's glow.
 		TAG = "MeteorOreNode",

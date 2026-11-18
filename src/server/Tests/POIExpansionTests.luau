@@ -14,6 +14,8 @@ local POIExpansionTests = {}
 -- These are the approved gameplay totals, independent of catalog derivation
 -- (docs/specs/astronaut-tutorial-and-raid-warning.md, section 1: 1 / 2 / 4, one per site).
 local EXPECTED: { [string]: { sites: number, rescues: number, astronauts: number, hosts: number } } = {
+	-- No host formation: placed near camp by CrashedProbePlacement (exploration-content spec).
+	CrashedProbe = { sites = if GameConfig.CRASHED_PROBE.ENABLED then 1 else 0, rescues = 0, astronauts = 0, hosts = 0 },
 	CrashedCargoLander = { sites = 3, rescues = 1, astronauts = 1, hosts = 2 },
 	AbandonedDrillSite = { sites = 3, rescues = 2, astronauts = 2, hosts = 2 },
 	RoverConvoyWreck = { sites = 4, rescues = 4, astronauts = 4, hosts = 2 },
@@ -24,6 +26,7 @@ local EXPECTED: { [string]: { sites: number, rescues: number, astronauts: number
 	CrimsonContainmentSite = { sites = 1, rescues = 0, astronauts = 0, hosts = 1 },
 }
 local EXPECTED_ASTRONAUTS = 7
+local EXPECTED_SITES = if GameConfig.CRASHED_PROBE.ENABLED then 17 else 16
 -- Looser than POICatalog.RESCUE_SITE_TIE_TOLERANCE, so the independent placement
 -- checks below accept anything the rules treat as a tie.
 local CHECK_TOLERANCE = 1e-2
@@ -83,7 +86,7 @@ function POIExpansionTests.ValidateManifest(manifest: any): number
 		cases += 1
 		assert(condition, `[POIExpansionTests] {message}`)
 	end
-	expect(#manifest.pois == 16, `expected 16 sites, got {#manifest.pois}`)
+	expect(#manifest.pois == EXPECTED_SITES, `expected {EXPECTED_SITES} sites, got {#manifest.pois}`)
 	local counts: { [string]: any } = {}
 	local revealCounts: { [number]: number } = {}
 	local rescueSites, emptySites, astronauts, caves = 0, 0, 0, 0
@@ -94,7 +97,9 @@ function POIExpansionTests.ValidateManifest(manifest: any): number
 		local astronautCount = #profile.astronauts
 		count.sites += 1
 		count.astronauts += astronautCount
-		count.hosts[poi.formationId] = true
+		if poi.formationId ~= nil then
+			count.hosts[poi.formationId] = true
+		end
 		astronauts += astronautCount
 		revealCounts[poi.revealLevel] = (revealCounts[poi.revealLevel] or 0) + 1
 		if astronautCount > 0 then
@@ -113,8 +118,8 @@ function POIExpansionTests.ValidateManifest(manifest: any): number
 		end
 	end
 	for poiId, expected in EXPECTED do
-		local actual: any = counts[poiId]
-		expect(actual ~= nil and actual.sites == expected.sites, `{poiId} site count drifted`)
+		local actual: any = counts[poiId] or { sites = 0, rescues = 0, astronauts = 0, hosts = {} }
+		expect(actual.sites == expected.sites, `{poiId} site count drifted`)
 		expect(actual.rescues == expected.rescues, `{poiId} rescue-site count drifted`)
 		expect(actual.astronauts == expected.astronauts, `{poiId} astronaut count drifted`)
 		local hostCount = 0
@@ -123,12 +128,12 @@ function POIExpansionTests.ValidateManifest(manifest: any): number
 		end
 		expect(hostCount == expected.hosts, `{poiId} sites are not distributed across their landmarks`)
 	end
-	for level, expectedCount in { 0, 3, 3, 6, 4 } do
+	for level, expectedCount in { EXPECTED_SITES - 16, 3, 3, 6, 4 } do
 		expect((revealCounts[level] or 0) == expectedCount, `reveal level {level} site count drifted`)
 	end
 	expect(
 		rescueSites == EXPECTED_ASTRONAUTS
-			and emptySites == 16 - EXPECTED_ASTRONAUTS
+			and emptySites == EXPECTED_SITES - EXPECTED_ASTRONAUTS
 			and astronauts == EXPECTED_ASTRONAUTS,
 		"rescue/empty-site distribution drifted"
 	)
@@ -349,11 +354,15 @@ local function buildFixture(
 	local manifest: any = { worldSeed = seed, center = center, pois = {}, caves = { {}, {} } }
 	local sites: { POIAllocationRules.POISitePoint } = {}
 	for _, poiId in GameConfig.POIS.ORDER do
-		for ordinal = 1, GameConfig.POIS.DEFINITIONS[poiId].minCount do
-			local formationId = POIAllocationRules.GetHostFormationId(poiId, ordinal)
-			local revealLevel = hostLevels[formationId]
+		local definition: any = GameConfig.POIS.DEFINITIONS[poiId]
+		local campRing = POIAllocationRules.GetPlacementRule(poiId) == "CampRing"
+		for ordinal = 1, definition.minCount do
+			local formationId: string? = if campRing then nil else POIAllocationRules.GetHostFormationId(poiId, ordinal)
+			local revealLevel = if campRing then definition.minimumRevealLevel else hostLevels[formationId :: string]
 			local radians = random:NextNumber(0, 2 * math.pi)
-			local radius = 200 * revealLevel + random:NextNumber(0, 150)
+			local radius = if campRing
+				then random:NextNumber(80, 110)
+				else 200 * revealLevel + random:NextNumber(0, 150)
 			local x = center.X + math.cos(radians) * radius
 			local z = center.Y + math.sin(radians) * radius
 			table.insert(sites, { poiId = poiId, ordinal = ordinal, x = x, z = z })

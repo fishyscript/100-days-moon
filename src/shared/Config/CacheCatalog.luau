@@ -1,5 +1,21 @@
 --!strict
 
+local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
+
+-- The field tier's draws, shared by the field cache and the Crashed Probe's cache.
+local FIELD_ROLLS = {
+	count = 2,
+	pool = {
+		{ spawnKind = "Consumable", itemType = "ProteinTin", weight = 1 },
+		{ spawnKind = "Consumable", itemType = "DriedFruitPouch", weight = 1 },
+		{ spawnKind = "Consumable", itemType = "CrackerPack", weight = 1 },
+		{ spawnKind = "Consumable", itemType = "NutrientPasteTube", weight = 1 },
+		{ spawnKind = "WorldItem", itemType = "Battery", weight = 1 },
+		{ spawnKind = "WorldItem", itemType = "Coal_Chunk", weight = 1 },
+		{ spawnKind = "WorldItem", itemType = "Iron_Chunk", weight = 1 },
+	},
+}
+
 local CacheCatalog = {
 	TEMPLATE_FOLDER_NAME = "Caches",
 	TAG_NAME = "LootCache",
@@ -57,9 +73,11 @@ local CacheCatalog = {
 		NOTICE_FORMAT = "BLUEPRINT FOUND: %s. CRAFT IT AT THE FABRICATOR",
 		ORDER = { "Flare", "MedGel", "Scanner" },
 		DEFINITIONS = {
-			-- The spec puts this one at the Crashed Probe, which isn't built yet; the level-2
-			-- lander holds it until then. Moving it also means moving the recipe's level.
-			Flare = { recipeId = "Flare", siteType = "CrashedCargoLander", siteName = "a Crashed Cargo Lander" },
+			-- At the Crashed Probe (level 1) when it is enabled, so the Flare recipe is level 1 too
+			-- (BlueprintRules); otherwise at the level-2 Crashed Cargo Lander.
+			Flare = if CrashedProbeConfig.ENABLED
+				then { recipeId = "Flare", siteType = "CrashedProbe", siteName = "the Crashed Probe" }
+				else { recipeId = "Flare", siteType = "CrashedCargoLander", siteName = "a Crashed Cargo Lander" },
 			MedGel = { recipeId = "MedGel", siteType = "AbandonedDrillSite", siteName = "an Abandoned Drill Site" },
 			Scanner = { recipeId = "Scanner", siteType = "RoverConvoyWreck", siteName = "a Rover Convoy Wreck" },
 		},
@@ -70,18 +88,20 @@ local CacheCatalog = {
 			templateName = "SupplyCache",
 			starDust = 15,
 			guaranteed = { { spawnKind = "Consumable", itemType = "RationBar" } },
-			rolls = {
-				count = 2,
-				pool = {
-					{ spawnKind = "Consumable", itemType = "ProteinTin", weight = 1 },
-					{ spawnKind = "Consumable", itemType = "DriedFruitPouch", weight = 1 },
-					{ spawnKind = "Consumable", itemType = "CrackerPack", weight = 1 },
-					{ spawnKind = "Consumable", itemType = "NutrientPasteTube", weight = 1 },
-					{ spawnKind = "WorldItem", itemType = "Battery", weight = 1 },
-					{ spawnKind = "WorldItem", itemType = "Coal_Chunk", weight = 1 },
-					{ spawnKind = "WorldItem", itemType = "Iron_Chunk", weight = 1 },
-				},
+			rolls = FIELD_ROLLS,
+		},
+		-- The Crashed Probe's cache: the field cache (same Coins and draws) plus one Rosalite
+		-- Fragment, so the crew that finds the Flare blueprint there can craft its first Flare
+		-- on day 1. More Rosalite comes from the level-2 region and meteor showers.
+		ProbeCache = {
+			displayName = "Field Cache",
+			templateName = "SupplyCache",
+			starDust = 15,
+			guaranteed = {
+				{ spawnKind = "Consumable", itemType = "RationBar" },
+				{ spawnKind = "WorldItem", itemType = "Rosalite_Fragment" },
 			},
+			rolls = FIELD_ROLLS,
 		},
 		ExpeditionCache = {
 			displayName = "Expedition Cache",

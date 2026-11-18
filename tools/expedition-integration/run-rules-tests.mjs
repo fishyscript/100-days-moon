@@ -3,6 +3,15 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const root = process.cwd();
+// --probe on|off overrides CrashedProbeConfig.ENABLED in the bundle only (the file is not
+// changed), so the suite can run in both states: node run-rules-tests.mjs --probe on [tests...]
+const args = process.argv.slice(2);
+const probeIndex = args.indexOf('--probe');
+const probeOverride = probeIndex >= 0 ? args[probeIndex + 1] : null;
+if (probeIndex >= 0) {
+  if (probeOverride !== 'on' && probeOverride !== 'off') throw Error('--probe takes on or off');
+  args.splice(probeIndex, 2);
+}
 const files = {};
 for (const entry of fs.readdirSync('src/shared/Config')) {
   if (entry.endsWith('.luau')) files[entry.slice(0, -5)] = `src/shared/Config/${entry}`;
@@ -13,6 +22,8 @@ for (const directory of ['src/shared/Modules', 'src/server/Tests']) {
   }
 }
 files.ResourceAllocator = 'src/server/Modules/ResourceAllocator.luau';
+// The Crashed Probe's placement rules, tested with terrain doubles in CrashedProbeTests.
+files.CrashedProbePlacement = 'src/server/Modules/CrashedProbePlacement.luau';
 // The analytics sender and run-side system, tested with fakes in AnalyticsFunnelTests.
 files.GameAnalytics = 'src/server-shared/Analytics/GameAnalytics.luau';
 files.RunAnalyticsSystem = 'src/server/Systems/RunAnalyticsSystem.luau';
@@ -51,7 +62,12 @@ for (const name of ['DayCycle', 'RaidDirector', 'StudioDebugHook']) {
 }
 let bundle = 'local sources = {}\n';
 for (const [name, file] of Object.entries(files)) {
-  const source = fs.readFileSync(file, 'utf8');
+  let source = fs.readFileSync(file, 'utf8');
+  if (name === 'CrashedProbeConfig' && probeOverride !== null) {
+    const pattern = /^(\s*ENABLED = )(true|false),/m;
+    if (!pattern.test(source)) throw Error('CrashedProbeConfig.ENABLED not found');
+    source = source.replace(pattern, `$1${probeOverride === 'on'},`);
+  }
   if (source.includes(']====]')) throw Error('Conflicting delimiter');
   bundle += `sources["${name}"] = [====[${source}]====]\n`;
 }
@@ -173,7 +189,7 @@ local function loadModule(ref)
   local chunk=assert(loadstring(assert(sources[name],name),name))
   setfenv(chunk,setmetatable({
     task={wait=function() end},script=node(name),require=loadModule,game={GetService=function(_,service) return node(service) end},
-    Vector2=vector2Constructor,Vector3=armVector,CFrame=if name=="FabricatorArmRig" or name=="FabricatorArmRigTests" or name=="RaidCutsceneShotRules" or name=="RaidCutsceneShotRulesTests" or name=="RaidCutsceneRuntimeTests" or name=="RunIntroShotRules" or name=="RunIntroShotRulesTests" then rigidFrame else constructor,Color3=colorConstructor,UDim=constructor,UDim2=constructor,
+    Vector2=vector2Constructor,Vector3=armVector,CFrame=if name=="FabricatorArmRig" or name=="FabricatorArmRigTests" or name=="CrashedProbeLayout" or name=="CrashedProbeTests" or name=="RaidCutsceneShotRules" or name=="RaidCutsceneShotRulesTests" or name=="RaidCutsceneRuntimeTests" or name=="RunIntroShotRules" or name=="RunIntroShotRulesTests" then rigidFrame else constructor,Color3=colorConstructor,UDim=constructor,UDim2=constructor,
     typeof=function(v) return if type(v)=="table" and rawget(v,"__type") then v.__type else host.typeof(v) end,
     NumberSequence=constructor,NumberSequenceKeypoint=constructor,ColorSequence=constructor,ColorSequenceKeypoint=constructor,
     NumberRange=constructor,Rect=constructor,Font=constructor,Enum=node("Enum"),Random=randomDouble,
@@ -203,8 +219,8 @@ end
 fs.mkdirSync('tmp/expedition-integration', { recursive: true });
 const file = path.join(root, 'tmp/expedition-integration/rules-bundle.luau');
 fs.writeFileSync(file, bundle);
-const tests = process.argv.slice(2);
-if (!tests.length) tests.push('AnalyticsFunnelTests', 'AnalyticsLobbyTests', 'ShieldCollapseRulesTests', 'SapperRulesTests', 'MeteorShowerRulesTests', 'BlueprintRulesTests', 'TapeRulesTests', 'FieldItemRulesTests', 'RunModeRulesTests', 'EnemyHealthBarRulesTests', 'IndexRulesTests', 'IndexControllerTests', 'RaidPresentationRuntimeTests', 'RaidCutsceneRuntimeTests', 'RaidCutsceneTimelineTests', 'RaidCutsceneShotRulesTests', 'RaidLandingRulesTests', 'RunIntroTimelineTests', 'RunIntroCaptionTests', 'DayClockRulesTests', 'RunIntroShotRulesTests', 'RunIntroRequestTests', 'FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'CacheLootRulesTests', 'ScreenEdgeRulesTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests', 'ShopRulesTests', 'ShopReceiptsTests', 'ShopPresentationTests', 'QuestRulesTests', 'QuestTrackingTests', 'DailyRewardRulesTests', 'DayOneLessonRulesTests', 'GoalLadderRulesTests', 'RaidWarningRulesTests', 'GeneratorHealthRulesTests');
+const tests = args;
+if (!tests.length) tests.push('AnalyticsFunnelTests', 'AnalyticsLobbyTests', 'ShieldCollapseRulesTests', 'SapperRulesTests', 'MeteorShowerRulesTests', 'BlueprintRulesTests', 'TapeRulesTests', 'CrashedProbeTests', 'FieldItemRulesTests', 'RunModeRulesTests', 'EnemyHealthBarRulesTests', 'IndexRulesTests', 'IndexControllerTests', 'RaidPresentationRuntimeTests', 'RaidCutsceneRuntimeTests', 'RaidCutsceneTimelineTests', 'RaidCutsceneShotRulesTests', 'RaidLandingRulesTests', 'RunIntroTimelineTests', 'RunIntroCaptionTests', 'DayClockRulesTests', 'RunIntroShotRulesTests', 'RunIntroRequestTests', 'FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'CacheLootRulesTests', 'ScreenEdgeRulesTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests', 'ShopRulesTests', 'ShopReceiptsTests', 'ShopPresentationTests', 'QuestRulesTests', 'QuestTrackingTests', 'DailyRewardRulesTests', 'DayOneLessonRulesTests', 'GoalLadderRulesTests', 'RaidWarningRulesTests', 'GeneratorHealthRulesTests');
 const result = spawnSync(path.join(root, 'tmp/class-integration/luau-cli/luau.exe'), [file, '-a', ...tests], { encoding: 'utf8' });
 process.stdout.write(result.stdout || ''); process.stderr.write(result.stderr || '');
 process.exitCode = result.status ?? 1;

@@ -21,10 +21,13 @@ type Expected = {
 
 local BlueprintRulesTests = {}
 
--- The approved starting values (the spec's recipe table; the Flare's site is the lander until
--- the Crashed Probe exists).
+-- The approved starting values (the spec's recipe table). The Flare is at the Crashed Probe
+-- (level 1) when that site is enabled, else at the cargo lander (level 2).
+local PROBE_ENABLED = GameConfig.CRASHED_PROBE.ENABLED
 local EXPECTED: { [string]: Expected } = {
-	Flare = { site = "CrashedCargoLander", siteLevel = 2, material = "Rosalite", amount = 1, stock = 6 },
+	Flare = if PROBE_ENABLED
+		then { site = "CrashedProbe", siteLevel = 1, material = "Rosalite", amount = 1, stock = 6 }
+		else { site = "CrashedCargoLander", siteLevel = 2, material = "Rosalite", amount = 1, stock = 6 },
 	MedGel = { site = "AbandonedDrillSite", siteLevel = 3, material = "Veridite", amount = 1, stock = 4 },
 	Scanner = { site = "RoverConvoyWreck", siteLevel = 4, material = "Silver", amount = 2, stock = 1 },
 }
@@ -214,13 +217,14 @@ function BlueprintRulesTests.Run(): { casesTested: number }
 		table.insert(config.ORDER, "Flare")
 	end)
 	refuses("an unknown site", function(config)
-		config.DEFINITIONS.Flare.siteType = "CrashedProbe"
+		config.DEFINITIONS.Flare.siteType = "LunarBase"
 	end)
 	refuses("a disabled site", function(_, _, badSites)
-		badSites.CrashedCargoLander.enabled = false
+		badSites[EXPECTED.Flare.site].enabled = false
 	end)
-	refuses("two blueprints at one site type", function(config)
-		config.DEFINITIONS.MedGel.siteType = "CrashedCargoLander"
+	refuses("two blueprints at one site type", function(config, badRecipes)
+		config.DEFINITIONS.MedGel.siteType = EXPECTED.Flare.site
+		badRecipes.MedGel.requiredShieldLevel = EXPECTED.Flare.siteLevel
 	end)
 	refuses("an unknown recipe", function(config)
 		config.DEFINITIONS.Scanner.recipeId = "Radar"

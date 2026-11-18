@@ -6,6 +6,7 @@ local POICatalog = require(script.Parent:WaitForChild("POICatalog"))
 local CacheCatalog = require(script.Parent:WaitForChild("CacheCatalog"))
 local TapeCatalog = require(script.Parent:WaitForChild("TapeCatalog"))
 local MeteorConfig = require(script.Parent:WaitForChild("MeteorConfig"))
+local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
 local FoundationConfig = require(script.Parent:WaitForChild("FoundationConfig"))
 local WorldLightingConfig = require(script.Parent:WaitForChild("WorldLightingConfig"))
 local ClassConfig = require(script.Parent:WaitForChild("ClassConfig"))
@@ -3506,6 +3507,8 @@ local GameConfig = {
 				displayName = "FLARE",
 				displayType = "FIELD ITEM",
 				outputItemType = "Flare",
+				-- Level 2: its blueprint is at the Crashed Cargo Lander (CACHES.BLUEPRINTS). Level 1
+				-- when the Crashed Probe is on, set below the table so this literal is the shipped value.
 				requiredShieldLevel = 2,
 				description = "Throw it to light the dark for 40 seconds. Aliens near where it lands are stunned for 2 seconds.",
 				previewAssetName = "Flare",
@@ -3639,6 +3642,8 @@ local GameConfig = {
 	TAPES = TapeCatalog,
 	-- Meteor showers (docs/specs/exploration-content.md); see MeteorConfig.
 	METEOR = MeteorConfig,
+	-- The Crashed Probe site (docs/specs/exploration-content.md); see CrashedProbeConfig.
+	CRASHED_PROBE = CrashedProbeConfig,
 	POI_VISUALS = {
 		CRIMSON_PULSE = {
 			TAG = "CrimsonCenterVein",
@@ -4132,5 +4137,11 @@ local GameConfig = {
 		SOCKET_TWIST_UPPER_ANGLE = 45,
 	},
 }
+
+-- The Flare follows its blueprint's site: the Crashed Cargo Lander (level 2, the literal above) or,
+-- when the Probe is on, the Crashed Probe (level 1).
+if CrashedProbeConfig.ENABLED then
+	GameConfig.CRAFTING.RECIPES.Flare.requiredShieldLevel = 1
+end
 
 return table.freeze(GameConfig)

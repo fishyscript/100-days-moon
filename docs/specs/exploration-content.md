@@ -122,6 +122,34 @@ from day 25, blueprints per run, tape text drafted by the agent for the human's 
     errors. Not checked: damage to a player (the test player had a force field), mining
     a meteor node by hand (command-bar code can't reach the running mining system), the
     effects on screen, a phone frame rate.
+- **Crashed Probe, 2026-11-18: built but switched off**
+  (`CrashedProbeConfig.ENABLED = false`; [MapGenerationSystem](../systems/MapGenerationSystem.md),
+  [art brief](../assets/crashed-probe.md)). One flag switches the site, the Flare
+  blueprint move, the Flare recipe's level (2 off, 1 on), the ninth tape and the world
+  versions (15/8 off, 16/9 on) together.
+  - **Why it is off:** an offline sweep of seeds 1-100 at party sizes 1 and 6 placed it
+    80-110 studs from camp (median 90) wherever the world built, but 8 seeds that build
+    today failed with it on. On those seeds the early site took level 1's starter rock
+    core and the fallback found no spot: about half of the 80-110 ring is raid corridor.
+    A world whose Probe can't be placed fails to build, since the Flare's blueprint lives
+    there.
+  - **To switch it on:** reserve the starter rock core before placing the Probe, build
+    decor once, re-run `node tools/world-generation/manifest-sweep.mjs --probe on` and
+    require zero new failures, update the seed-23 golden digest in `MapGenerationTests`,
+    then check it in Studio.
+  - **"In the camp's reserve" didn't fit:** the reserve is 56 studs and the Probe sits at
+    80-110.
+  - **With it on:** no guards, no terrain pad, a code-built 32-part placeholder model, a
+    field cache plus one guaranteed Rosalite Fragment (so the level-1 Flare can be
+    crafted on day 1), and the ninth tape, "Probe Report", first in story order. Level 1
+    then has five fabricator cards.
+  - **No guidance to it:** the goal ladder has only generator-level, day and rescue
+    goals, run in order; a Probe goal needs a new goal kind.
+  - **`SiteVisited` analytics is live for every site type** even with the flag off.
+  - **Tests:** the rules runner and the crafting harness take `--probe on` so the
+    switched-on config is tested offline; all 54 rules suites pass in both states.
+  - **Studio, flag off:** seed 104729, party 1 gave the same world as before (digest
+    `6deb699c`, generation 15/8, 16 sites), no new errors. Not run with the flag on.
 
 **Asked:** "can you work on more content (new aliens, pois, more explorational stuff in
 general?" (chat, 2026-11-17).

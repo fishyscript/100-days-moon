@@ -146,6 +146,17 @@ local function pivotPOI(template: Model, poi: Types.POIManifestEntry, sampler: S
 	local placementRoot = expectPart(clone, MAP.ASSETS.PLACEMENT_ROOT_NAME)
 	local groundHeight = getSurfaceHeight(sampler, poi.x, poi.z)
 	local targetRoot = CFrame.new(poi.x, groundHeight, poi.z) * CFrame.Angles(0, poi.yawRadians, 0)
+	if poi.gradesTerrain == false then
+		-- No graded pad (the Crashed Probe): lean the site with the ground across its footprint.
+		local normal = sampler:GetSurfaceNormal(poi.x, poi.z, math.min(poi.footprintSize.X, poi.footprintSize.Y) * 0.5)
+		local axis = Vector3.yAxis:Cross(normal)
+		local tilt = if axis.Magnitude > 1e-4
+			then CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(normal.Y, -1, 1)))
+			else CFrame.identity
+		targetRoot = CFrame.new(poi.x, groundHeight - MAP.PLACEMENT.UNGRADED_POI_SINK_STUDS, poi.z)
+			* tilt
+			* CFrame.Angles(0, poi.yawRadians, 0)
+	end
 	local targetPivot = targetRoot * placementRoot.CFrame:Inverse() * clone:GetPivot()
 	clone:PivotTo(targetPivot)
 	for _, descendant in clone:GetDescendants() do

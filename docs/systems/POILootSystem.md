@@ -41,3 +41,21 @@ profiles retain their separate content. Source:
 `LootCacheSystem.Spawn` as `poiId`, so a cache knows which site type it stands at
 ([BlueprintSystem](BlueprintSystem.md)).
 [POILootSystem.luau](../../src/server/Systems/POILootSystem.luau)
+
+## The Crashed Probe's cache (2026-11-18)
+
+- **Off by default.** `CRASHED_PROBE.ENABLED` ([CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau)) is false until level 1's
+  starter rock core is reserved before the Probe is placed ([MapGenerationSystem](MapGenerationSystem.md#the-crashed-probe-2026-11-18)).
+  `ProbeCache` stays in `CACHES`, but no world has a Probe to hold it, and the Index keeps
+  Battery and Rosalite at Shield Level 2.
+- The Crashed Probe (level 1, [MapGenerationSystem](MapGenerationSystem.md)) uses the loot
+  profile `ProbeCache`: a supply cache at `Loot_01`, cache id `ProbeCache`. Its band is ready at
+  startup, so its cache spawns at generator level 1, before any other site's.
+- `ProbeCache` ([CacheCatalog](../../src/shared/Config/CacheCatalog.luau)) is the field cache
+  (same 15 Coins, the same `FIELD_ROLLS` pool table, the RationBar) plus one guaranteed
+  `Rosalite_Fragment`, so a crew that finds the Flare blueprint there can craft its first Flare
+  on day 1 ([BlueprintSystem](BlueprintSystem.md)). No other cache holds or rolls Rosalite.
+- The field pool includes a Battery, so a Battery can now come from a level-1 cache; the Index
+  shows Battery and Rosalite from Shield Level 1 (`IndexRulesTests`).
+- Tests: the cache section of
+  [CrashedProbeTests](../../src/server/Tests/CrashedProbeTests.luau).

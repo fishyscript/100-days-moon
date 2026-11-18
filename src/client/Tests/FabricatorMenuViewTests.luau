@@ -6,6 +6,9 @@ local Layout = require(script.Parent.Parent.UI.FabricatorMenuLayout)
 local View = require(script.Parent.Parent.UI.FabricatorMenuView)
 local Tests = {}
 
+-- The blueprint field items have no hotbar icon yet, so their cards use the fallback icon.
+local NO_ICON_YET: { [string]: boolean } = { Flare = true, MedGel = true, Scanner = true }
+
 function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	assert(type(View.new) == "function", "FabricatorMenuView must bind the code-built menu")
 	local Config = require(ReplicatedStorage.Shared.Config.GameConfig)
@@ -105,10 +108,16 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 					else root.Card.ModelM.MarkH.TagF.T.Text == Layout.DisplayCopy(row.mark.text),
 				"Card dot or tag"
 			)
+			-- Only the three field items with no icon yet show the configured fallback icon, so a
+			-- lost icon for any other item still fails.
+			local icons = require(ReplicatedStorage.Shared.Config.HUDConfig).HOTBAR.ITEM_ICONS :: { [string]: string }
+			local expectedIcon = icons[row.recipe.outputItemType]
+			if expectedIcon == nil and NO_ICON_YET[row.recipe.outputItemType] then
+				expectedIcon = icons[menu.UI.FALLBACK_ICON_ITEM_TYPE]
+			end
 			check(
-				root.Card.ModelM.IconI.Image
-					== (require(ReplicatedStorage.Shared.Config.HUDConfig).HOTBAR.ITEM_ICONS :: { [string]: string })[row.recipe.outputItemType],
-				"Card shows the colour icon"
+				expectedIcon ~= nil and root.Card.ModelM.IconI.Image == expectedIcon,
+				`Card shows the colour icon ({row.recipe.outputItemType})`
 			)
 			check(root.FabricatorTouchMinimum.MinSize.Y >= 44, "Card touch minimum")
 		end
@@ -189,7 +198,13 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	check(at("Main.DetailsF.CraftB.FabricatorTouchMinimum").MinSize.Y == 44, "Craft touch minimum")
 	check(at("ExitB.FabricatorTouchMinimum").MinSize.Y == 44, "Exit touch minimum")
 	check(at("ExitB.Border").Color == menu.UI.COLORS.RED, "Exit is drawn red")
-	check(at("Main.LevelsF.ListH.Level1.Card.SubT").Text == "4 Items", "Unlocked tab counts its items")
+	local levelOneCount = 0
+	for _, levelRecipe in Catalog.GetOrderedRecipes() do
+		if levelRecipe.requiredShieldLevel == 1 then
+			levelOneCount += 1
+		end
+	end
+	check(at("Main.LevelsF.ListH.Level1.Card.SubT").Text == `{levelOneCount} Items`, "Unlocked tab counts its items")
 	check(at("Main.LevelsF.ListH.Level1.Card.MarkH.Dot").Visible, "A level with something ready shows the dot")
 	check(at("Main.LevelsF.ListH.Level3.Card.SubT").Text == menu.TEXT.LEVEL_LOCKED, "Locked tab")
 	check(at("Main.LevelsF.ListH.Level3.Card.MarkH.LockI").Visible, "Locked tab shows the lock")
@@ -346,8 +361,8 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 		"Desktop grid fits four wide cards like the draft"
 	)
 	-- The view tells the layout how many cards the largest level has, so a 1365 x 768 window
-	-- fits Level 1's four cards in one row and Level 3 keeps the same card size. Level 2 is the
-	-- largest: its fifth card (the Flare, 2026-11-17) takes a second row there.
+	-- keeps one card size on every level. The Flare's level is the largest (five cards: level 1
+	-- with the Crashed Probe on, else level 2); its fifth card takes a second row there.
 	view:Render(snapshot(true, 1, recipe))
 	layout.Resize(Vector2.new(1365, 768))
 	check(layout.cardCount == 5 and layout.metrics.CARD_COLUMNS == 4, "Four columns fit the largest level")
@@ -358,7 +373,7 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	check(layout.metrics.CARD_COLUMNS == 3, "Tablet grid uses three columns like the draft")
 	layout.Resize(Vector2.new(844, 390))
 	-- A phone has no room for a second row, so the layout's own rule (smaller cards beat a
-	-- scroll) puts Level 2's five cards in one row. The draft had four (verify with the artist).
+	-- scroll) puts the largest level's five cards in one row. The draft had four (verify with the artist).
 	check(
 		layout.metrics.CARD_COLUMNS == 5 and layout.metrics.CARD_W >= menu.UI.MIN_TARGET_PIXELS,
 		"Phone grid fits the largest level's five cards in one row of tappable cards"

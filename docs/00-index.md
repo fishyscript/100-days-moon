@@ -9,6 +9,10 @@ note for the area they are touching.
 - [PHASE_1_PLAN.md](PHASE_1_PLAN.md) — Phase 1 scope turned into an implementation plan.
 - [FOUNDATION_GATE.md](FOUNDATION_GATE.md) — release-foundation implementation shared by both places.
 
+## Direction
+
+- [direction/2026-11-17-game-direction-report.md](direction/2026-11-17-game-direction-report.md) — pre-launch game direction report: current state, QA evaluation, 99 Nights analysis, proposals, roadmap, launch criteria (a proposal; nothing in it is approved). Evidence in [direction/research-notes/](direction/research-notes/).
+
 ## Living notes
 
 - [systems/](systems/README.md) — one note per game system: what it owns, how it works, where the code is.

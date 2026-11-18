@@ -5165,3 +5165,29 @@ controls spec decision, then the raid pacing measurement.
   1. Reconnect Rojo in the game Studio (it's serving on 34876) and glance at the 1365 × 768 grid.
   2. Real touch and gamepad on a device.
 - **Open:** the camera still flies to the fabricator (decision 4 remainder).
+
+## 2026-11-17 - Claude - Pre-launch game direction report
+
+- **Asked:** a full pre-launch evaluation: current game, the QA record, 99 Nights in the Forest,
+  the first five minutes, retention, a proposal, a roadmap and launch criteria, as a report in
+  the docs vault.
+- **Changed (docs only, no game code):**
+  - [direction/2026-11-17-game-direction-report.md](direction/2026-11-17-game-direction-report.md),
+    the report. It is a proposal; every change in it needs its own spec and approval.
+  - [direction/research-notes/](direction/research-notes/): six read-only audits (first session,
+    core loop, threat/death/co-op, meta and lobby, QA and feedback, this log) and four research
+    notes (99 Nights design, audience, history; the lane and benchmarks), written by Claude
+    subagents, each with its own `path:line` or URL citations.
+  - [00-index.md](00-index.md): a Direction section.
+- **Main findings:** the run's content (generator levels, recipes, regions) ends in roughly the
+  first 10–25 minutes; level 5 switches the fuel loop off; death is final; day 100 has no fight;
+  coins ignore days and wins; no human play past day 10 or on a real phone is on record.
+- **Checks:** none in Studio (no Studio was connected). Every timing in the report is arithmetic
+  from config and marked (verify). No QA report was attached, so the October review and backlog
+  were used.
+- **Status:** done and committed (not pushed).
+- **Next steps:** the human reads the report and decides which proposals go to spec. The report's
+  Milestone 0 (analytics funnel, device sheet, one timed human run to day 100, check what build
+  is live) needs no design decision and can start first.
+- **Open:** whether a newer QA report exists; the live build's state and audience settings;
+  whether default health regeneration is active; the Repair-hold case against raids.

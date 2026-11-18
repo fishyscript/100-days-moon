@@ -111,7 +111,13 @@
   "sfx/scanner_ping": "f2fa34c059b3ca39183d97d2970a816a2517153630c0e10c22be0b40604b2f4d",
   "sfx/sapper_drain": "7d4fa3f5723b4bec21492572a2835e737e02cff7978d3a18778e337bead43a72",
   "CrashedProbe": "d381a4ced928add52587a10278284914b42fce4ca66b16128068ea3692f16dbb",
-  "SignalBeacon": "d6f466cd25dff37246f2367d2ecb97f49a1c56be7d4043066b501305172fde63"
+  "SignalBeacon": "d6f466cd25dff37246f2367d2ecb97f49a1c56be7d4043066b501305172fde63",
+  "sfx/beacon_activate": "61a6b96a411a27536ff6ad2f70ad533f8d14b80d26ae369b9044cba1fd708c2c",
+  "sfx/beacon_charge": "55c5cb297f01cf5fa3e1e16e11ee4b8767811f3b05e0579997b344636d5ac6d5",
+  "sfx/beacon_hit": "496745726d0b3b9c4c9e8b44eef08b3d0d2a8fce5db0d77a5b7048df8cdcd315",
+  "sfx/beacon_fail": "adbb94374e54ff5869c4ca23828f28fe333dfbd1788e97f323fe64120e6a73b7",
+  "sfx/beacon_complete": "96726d0ef35a62a663dd3e9bedba85b20f870a6cbcf3089bd00ebc5c69c0896a",
+  "sfx/supply_pod_land": "864248b2da225df7c232effee6708adc3f116f45533be18008aadb65bd3e83a4"
  },
  "animations": {
   "Scythe/attack": "112208216679368",
@@ -194,7 +200,13 @@
   "sfx/flare_burn": "136998694388566",
   "sfx/medgel_heal": "75317730101085",
   "sfx/scanner_ping": "95766343182300",
-  "sfx/sapper_drain": "123923530492132"
+  "sfx/sapper_drain": "123923530492132",
+  "sfx/beacon_activate": "139219084211522",
+  "sfx/beacon_charge": "71457428155884",
+  "sfx/beacon_hit": "122224284927979",
+  "sfx/beacon_fail": "109619447869362",
+  "sfx/beacon_complete": "90713584347264",
+  "sfx/supply_pod_land": "73847381216495"
  },
  "Shuttle_Selene12": "107081871974625",
  "Cabin_Selene12": "82523748447035",

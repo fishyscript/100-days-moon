@@ -5557,4 +5557,7 @@ controls spec decision, then the raid pacing measurement.
   installed as `ServerStorage.Assets.Props.SignalBeacon`, contract check all passing
   ([brief](assets/signal-beacon.md#art-status-asset-side-session-2026-11-18)). Sounds still wait
   for take picks.
+- **Update:** the human picked and uploaded the six Beacon sounds; all preload in the Game place
+  and the IDs went to the main session (it owns the cue slots). The Signal Beacon art, sounds and
+  effects are done apart from a playtest.
 

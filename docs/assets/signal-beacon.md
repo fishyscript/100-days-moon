@@ -113,7 +113,11 @@ texture from [meteor-shower-vfx](meteor-shower-vfx.md) exists, the code will reu
   lists the FBX as `SignalBeacon`. The four attachments sit under `Root` (identity rotation);
   `PromptAnchor` is (0, 3, -0.94), `HealthAnchor` (0, 17.8, 0), `BeamOrigin` (0, 16.9, 0),
   `DishPivot` (0, 14.8, 0) in Roblox studs about `Root`. Find them with `FindFirstChild(name, true)`.
-- **Sounds:** 3 takes each in `assets/audio/sfx/<id>/`; **waiting for the human's picks**.
+- **Sounds:** the human picked beacon_activate 1, beacon_charge 1, beacon_hit 2, beacon_fail 2,
+  beacon_complete 1, supply_pod_land 2 (chat, 2026-11-18) and uploaded them: `139219084211522`,
+  `71457428155884`, `122224284927979`, `109619447869362`, `90713584347264`, `73847381216495`
+  ([sound-effects](sound-effects.md)). All six load in the Game place; the IDs went to the main
+  session for its `SoundCueConfig` slots.
 - **Effects:** all five built in the game dev place by
   [build_beacon_fx.luau](../../assets/vfx/SignalBeacon/build_beacon_fx.luau), from the uploaded
   raid-landing textures (nothing new uploaded).

@@ -1,0 +1,140 @@
+# Field items, Data Tape and the Sapper tell
+
+The art, effects and sounds for the phase 1 exploration content
+([spec](../specs/exploration-content.md)): the Flare, Med Gel and Scanner
+([FieldItemSystem](../systems/FieldItemSystem.md)), the Data Tape
+([TapeSystem](../systems/TapeSystem.md)) and the Sapper's latch tell
+([EnemySystem](../systems/EnemySystem.md#sapper-alien-latches-on-and-drains-fuel-2026-11-17)).
+Meteor effects have their own brief: [meteor-shower-vfx](meteor-shower-vfx.md). Built by Claude in a
+side session, 2026-11-18 (task from the main session's chat).
+
+## Status (2026-11-18)
+
+| Piece | State |
+| --- | --- |
+| Flare, Med Gel, Scanner, Data Tape models | Sampled in Blender 5.3 through the live MCP; **waiting for the human's verdict** ([sample sheet](../../assets/models/field-items/field-items-sample.png)). Not exported or uploaded. |
+| Colour icons (3 items, Data Tape, Silver, Rosalite, Veridite) | Drawn ([sheet](../../assets/ui/icons/color/field-items-icon-sheet.png), PNGs in `assets/ui/icons/color/png/`); **waiting for the human's verdict**. Not uploaded. |
+| Effects `FlareFX`, `MedGelHealFX`, `SapperLatchFX` | Built in the game dev place, `ReplicatedStorage.Shared.Assets.VFX`. Seen only in edit-mode Studio captures, which didn't frame them well: the look in game is `(verify)`. |
+| Presentation code | [FieldItemPresentationController](../../src/client/Controllers/FieldItemPresentationController.luau), [SapperTellController](../../src/client/Controllers/SapperTellController.luau). Offline type check only; not run in a playtest. |
+| Sounds | 3 takes each in [assets/audio/sfx](../../assets/audio/sfx/); **waiting for the human's picks** ([sound-effects](sound-effects.md)). Cue and loop slots are wired with blank IDs, so they are silent until uploaded. |
+| Lobby Index models | Sapper done ([SapperAlien.rbxmx](../../assets/models/index/SapperAlien.rbxmx)); the items and the tape wait for the installed models. |
+
+## Models
+
+Script: [build_field_items.py](../../assets/models/field-items/build_field_items.py), run through the
+live Blender MCP (`exec(open(...).read(), {"__name__": "__main__"})`) or headless with `--export`.
+
+- **Style:** camp-machine family palette
+  ([shield-generator/palette.json](../../assets/models/shield-generator/palette.json)), realistic but
+  clean hard surface, the approach the human approved for the Repair Hammer and shuttle
+  ([repair-hammer](repair-hammer.md#look)): each item is one continuous skin (lofted rings) whose
+  colour regions are bands of that skin, not boxes stuck on. Chamfers are hard (40° sharp-edge
+  rule); no soft toy rounding.
+- **One MeshPart per colour.** The skin is split by material into objects, so each becomes one
+  flat-coloured MeshPart in Roblox: no textures to upload and no SurfaceAppearance (the hammer's
+  import added a broken EmissiveMap). Glow regions are their own parts so they can be Neon. The
+  body object is `Handle`, the world-item template contract ([ITEM_MODELS](../ITEM_MODELS.md#generic-world-item-templates)).
+- **Units:** 1 Blender unit = 1 stud, Z up; items lie as they rest on the ground, long axis X.
+
+| Item | Size (studs, X × Y × Z) | Triangles | Parts | Look |
+| --- | --- | --- | --- | --- |
+| Flare | 1.65 × 0.27 × 0.27 | 1,300 | Handle (Orange), Charcoal, Steel, SteelDark, Yellow, FlareGlow (Neon pink, `WORLD_ITEMS` Flare colour) | A hand flare: ribbed charcoal grip with a steel pull ring, orange tube with a yellow band, steel collar, domed pink glass head. |
+| Med Gel | 1.22 × 0.35 × 0.35 | 1,748 | Handle (Sand), Charcoal, Orange, Recess, Steel, Yellow, Gel (Neon green, `WORLD_ITEMS` MedGel colour) | An auto-injector: orange safety cap, ribbed grip, sand body with a recessed green gel window, a green cross wrapped round each side, yellow dose band, steel nose. |
+| Scanner | 1.00 × 0.52 × 0.61 | 1,396 | Handle (Sage), Charcoal, Cyan (Neon), Recess, Steel, SteelDark, Yellow, Orange | A handheld survey scanner: slim chamfered sage slab, ribbed charcoal grips, raised screen with radar rings and a cross-hair, yellow bezel bolts, status lamps, a radar dish tilted forward, whip antenna with an orange tip. |
+| Data Tape | 1.10 × 0.72 × 0.18 | 624 | Handle (Charcoal), Sand, Cyan, Recess, Steel, SteelDark | A data cartridge: charcoal case, sand label with a cyan stripe and printed lines, dark window with two steel reels, corner screws. Index only. |
+
+Sizes are the Blender bounding boxes (the build prints them). For scale: Battery 1.65 × 1.05 × 2.0,
+Ration Bar 2.2 × 0.46 × 0.70 (game place, 2026-11-18).
+
+## Install (after approval)
+
+1. `exec` the build script with `export_all()` in the live Blender (or headless `--export`): writes
+   `assets/models/field-items/<Item>.fbx` and `install-spec.json` (part name to palette colour and
+   Roblox material).
+2. The human uploads with their own key:
+   `python -B tools/model-install/upload_fbx_open_cloud.py --only FieldItem_Flare,FieldItem_MedGel,FieldItem_Scanner,FieldItem_DataTape`.
+3. Claude fills `UPLOADS` and `SPEC` in
+   [install_field_items.luau](../../tools/model-install/install_field_items.luau) and runs it in the game
+   dev place's Edit DataModel: `ServerStorage.Assets.ItemModels.WorldItems.Flare / MedGel / Scanner`
+   and `ServerStorage.Assets.IndexOnly.DataTape`.
+4. Index models: add the four to [dump_index_models.luau](../../tools/index-models/dump_index_models.luau),
+   dump, build, and map them in `lobby.project.json`. Every tape entry shows `DataTape`
+   (`IndexConfig.MODELS.MODEL_NAMES`).
+
+## Icons
+
+From [color_icons.mjs](../../tools/ui/color_icons.mjs) (`flare`, `medGel`, `scanner`, `dataTape`, and
+`chunk` / `crystals` for the ores), rasterised at 256 px with headless Chrome:
+
+```bash
+node tools/ui/color_icons.mjs
+"C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --hide-scrollbars --default-background-color=00000000 --window-size=256,256 --screenshot=<out.png> <page with <img src="X.svg" width=256>>
+```
+
+They use the models' colours. Once approved they upload through Studio's `upload_image` and go to
+`HUDConfig` `itemIcons` (Flare, MedGel, Scanner) and `GameConfig.CRAFTING.MENU.UI.ICONS.MATERIALS`
+(Silver, Rosalite, Veridite). The Data Tape icon has no slot today: tape notices and the Index use
+text and the 3D model.
+
+## Effects
+
+Templates are Folders in the game place's `ReplicatedStorage.Shared.Assets.VFX`, built through the
+Studio MCP from the raid-landing texture set already uploaded
+([test-raid-drop-landing](test-raid-drop-landing.md#textures-and-uploads)), so nothing new was uploaded.
+Each holds Attachments with emitters; an emitter with an `EmitCount` attribute bursts once, the rest
+run at their Rate; `PerformanceOptional` ones are off in Performance Mode.
+
+- **FlareFX** (pink `#FF7896`, hot `#FFE4EC`, deep `#C2185B`):
+  - `Flight`: a 0.35 s StreakTrail between two attachments, a head glow and 50/s sparks with drag.
+  - `Burn`: a breathing WideGlow (performance optional), a four-point flare star at 14/s, a spark
+    fountain (24/s, falling back), and thin grey smoke at 3/s (performance optional).
+  - Mounted on the server's flare part by the controller: flight on appear, burn on `FlareLanded`.
+  - Pink reads mauve under the place's cyan ColorCorrection (`#a2e9ff`), so the burn glow runs at
+    Brightness 4 and redder at the core.
+- **MedGelHealFX** (gel `#60E08E`, mint `#CFFFE0`, deep `#1E7A45`): motes and four-point sparkles
+  rising from the feet, a glow pool burst at the start, a soft body glow and a green PointLight
+  (both performance optional). On the healing player's root part while `MedGelHealing` is true.
+- **SapperLatchFX** (toxic `#6EFF78`, lime `#D8FF6A`, deep `#0E4A1A`): a glow, a flickering
+  LensStreak crackle and rising motes on the root part, plus a green PointLight. 26 particles a
+  second; at most two Sappers.
+
+Budget: a burning flare runs about 47 particles a second, so twelve flares at once (four players,
+three each) would pass the mobile guide of about 100 a second; Performance Mode drops the glow and
+smoke. `(verify)` on the test phone.
+
+## Sapper tell
+
+[SapperTellController](../../src/client/Controllers/SapperTellController.luau) watches every
+`Enemy`-tagged model's `EnemyState`. While it is `Latched`:
+
+- a Highlight in `ENEMIES.LATCH.PRESENTATION.PULSE_COLOR` whose fill breathes between
+  transparency 0.85 and 0.45 every 0.55 s (one repeating tween), outline at 0.35;
+- `SapperLatchFX` on the root part, its light dipping to 35 % between pulses;
+- the `sapper_drain` loop on the root part, fading in over 0.4 s while its pitch climbs from 0.9 to
+  1.3 over 8 s (one tween), so a Sapper left on the generator sounds worse the longer it stays.
+
+The generator fuel-bar marker is the UI artist's layout and is not built here.
+
+## Sounds
+
+Prompts and takes in [manifest.json](../../assets/audio/sfx/manifest.json); slots in
+[SoundCueConfig](../../src/shared/Config/SoundCueConfig.luau):
+
+| Sound | Slot | Plays |
+| --- | --- | --- |
+| `flare_throw` | cue (3D) | When a thrown flare appears, at its start point. |
+| `flare_burn` | loop (3D, roll-off 6–70) | On a landed flare for its 40 s. |
+| `medgel_heal` | cue (3D) | When a player's `MedGelHealing` turns on, at their root part. |
+| `scanner_ping` | cue (2D) | When the local player's `ScannerPingExpiresAt` changes to a future time. |
+| `sapper_drain` | loop (3D, roll-off 10–160) | On a latched Sapper (see above). |
+
+## Open questions
+
+- Flight looks: the server's flare is a 0.5 × 0.5 × 1.4 Neon block. The client could hide it and
+  show the Flare model instead (the crafting preview copy is in ReplicatedStorage); not done, to
+  keep the server code untouched.
+- None of the effects or sounds has run in a playtest yet `(verify)`: the flare's arc of sparks,
+  the heal on a moving character, the Highlight on a Sapper in game lighting, the loop volumes.
+
+Sources: the files linked above; Studio MCP reads of the game dev place (114300851838412),
+2026-11-18; the task brief from the main session (chat, 2026-11-18).

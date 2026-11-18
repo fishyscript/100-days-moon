@@ -137,6 +137,12 @@ local CUES: { [string]: Cue } = {
 		900,
 		{ assetId = "rbxassetid://95596856691947", pitchJitter = 0.04, voices = 3, minInterval = 0.1 }
 	),
+	-- Phase 1 exploration content (assets/audio/sfx/manifest.json): blank until the human picks
+	-- and uploads a take. The meteor whistle plays at each ground ring, 2 s before the impact.
+	meteor_whistle = world(0.6, 20, 300, { assetId = "", pitchJitter = 0.08, voices = 4, minInterval = 0.2 }),
+	flare_throw = world(0.7, 8, 120, { assetId = "", voices = 3, minInterval = 0.1 }),
+	medgel_heal = world(0.6, 8, 90, { assetId = "", voices = 3, minInterval = 0.3 }),
+	scanner_ping = ui(0.5, { assetId = "", pitchJitter = 0, voices = 1, minInterval = 0.5 }),
 	distant_rumble = ui(
 		0.54,
 		{ assetId = "rbxassetid://103803185583563", pitchJitter = 0.1, voices = 1, minInterval = 10, preload = false }
@@ -148,6 +154,10 @@ local CUES: { [string]: Cue } = {
 export type Loop = { assetId: string, volume: number }
 local LOOPS: { [string]: Loop } = {
 	suit_ambience = { assetId = "rbxassetid://105303238085535", volume = 0.42 },
+	-- 3D loops on a part (FieldItemPresentationController, SapperTellController); blank until
+	-- uploaded. Roll-off is in their controllers' config.
+	flare_burn = { assetId = "", volume = 0.35 },
+	sapper_drain = { assetId = "", volume = 0.5 },
 }
 
 return table.freeze({

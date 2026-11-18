@@ -2700,6 +2700,10 @@ local GameConfig = {
 						Iron = "rbxassetid://84072931256793",
 						Lunacite = "rbxassetid://116906800789303",
 						Crimsonite = "rbxassetid://95691595381169",
+						-- Uploaded 2026-11-18 (docs/assets/field-items.md#icons).
+						Silver = "rbxassetid://131774332855252",
+						Rosalite = "rbxassetid://104413526951775",
+						Veridite = "rbxassetid://135557788834732",
 					},
 				},
 				-- TOAST_WIDTH keeps the centred crafting toast inside the card grid column.

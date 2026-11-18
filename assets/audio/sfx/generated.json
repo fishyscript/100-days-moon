@@ -247,14 +247,6 @@
   ],
   "fingerprint": "c1246b15b6ab97eb3f7cc744f947c65b3d8970bf1e9cfcd95d3da3d91ee2ef67"
  },
- "meteor_whistle": {
-  "files": [
-   "meteor_whistle/meteor_whistle_1.mp3",
-   "meteor_whistle/meteor_whistle_2.mp3",
-   "meteor_whistle/meteor_whistle_3.mp3"
-  ],
-  "fingerprint": "3745a589db1e1dc76b1c6b0853554190c88cc1e39e9005711c8c25b92d9dbcd3"
- },
  "notify_good": {
   "files": [
    "notify_good/notify_good_1.mp3",

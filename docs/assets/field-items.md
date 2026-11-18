@@ -12,11 +12,11 @@ side session, 2026-11-18 (task from the main session's chat).
 
 | Piece | State |
 | --- | --- |
-| Flare, Med Gel, Scanner, Data Tape models | Sampled in Blender 5.3 through the live MCP; **waiting for the human's verdict** ([sample sheet](../../assets/models/field-items/field-items-sample.png)). Not exported or uploaded. |
-| Colour icons (3 items, Data Tape, Silver, Rosalite, Veridite) | Drawn ([sheet](../../assets/ui/icons/color/field-items-icon-sheet.png), PNGs in `assets/ui/icons/color/png/`); **waiting for the human's verdict**. Not uploaded. |
+| Flare, Med Gel, Scanner, Data Tape models | Built in Blender 5.3 through the live MCP; **approved** by the human ("yes they look good", chat, 2026-11-18; [sample sheet](../../assets/models/field-items/field-items-sample.png)). Exported to `assets/models/field-items/<Item>.fbx` with [install-spec.json](../../assets/models/field-items/install-spec.json) and `FieldItems.blend`. Upload pending (the human runs it). |
+| Colour icons (3 items, Data Tape, Silver, Rosalite, Veridite) | **Approved and uploaded** through Studio's `upload_image` (chat, 2026-11-18); IDs in [Icons](#icons). Wired into `HUDConfig` item icons and the fabricator's material icons. |
 | Effects `FlareFX`, `MedGelHealFX`, `SapperLatchFX` | Built in the game dev place, `ReplicatedStorage.Shared.Assets.VFX`. Seen only in edit-mode Studio captures, which didn't frame them well: the look in game is `(verify)`. |
 | Presentation code | [FieldItemPresentationController](../../src/client/Controllers/FieldItemPresentationController.luau), [SapperTellController](../../src/client/Controllers/SapperTellController.luau). Offline type check only; not run in a playtest. |
-| Sounds | 3 takes each in [assets/audio/sfx](../../assets/audio/sfx/); **waiting for the human's picks** ([sound-effects](sound-effects.md)). Cue and loop slots are wired with blank IDs, so they are silent until uploaded. |
+| Sounds | The human picked flare_throw 1, flare_burn 2, medgel_heal 1, scanner_ping 1, sapper_drain 3 (chat, 2026-11-18; [sound-effects](sound-effects.md)). Upload pending; the slots stay blank (silent) until then. |
 | Lobby Index models | Sapper done ([SapperAlien.rbxmx](../../assets/models/index/SapperAlien.rbxmx)); the items and the tape wait for the installed models. |
 
 ## Models
@@ -71,10 +71,18 @@ node tools/ui/color_icons.mjs
 "C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --hide-scrollbars --default-background-color=00000000 --window-size=256,256 --screenshot=<out.png> <page with <img src="X.svg" width=256>>
 ```
 
-They use the models' colours. Once approved they upload through Studio's `upload_image` and go to
-`HUDConfig` `itemIcons` (Flare, MedGel, Scanner) and `GameConfig.CRAFTING.MENU.UI.ICONS.MATERIALS`
-(Silver, Rosalite, Veridite). The Data Tape icon has no slot today: tape notices and the Index use
-text and the 3D model.
+They use the models' colours. Uploaded 2026-11-18 through Studio's `upload_image` (a temporary
+`python -m http.server` on 127.0.0.1:8765, since stopped); all are Image assets:
+
+| Icon | Asset ID | Wired in |
+| --- | --- | --- |
+| Flare | 80757747852860 | `HUDConfig` `itemIcons` (hotbar and fabricator cards) |
+| MedGel | 132806921870714 | `HUDConfig` `itemIcons` |
+| Scanner | 128437403053580 | `HUDConfig` `itemIcons` |
+| OreSilver | 131774332855252 | `GameConfig.CRAFTING.MENU.UI.ICONS.MATERIALS.Silver` |
+| OreRosalite | 104413526951775 | `...MATERIALS.Rosalite` |
+| OreVeridite | 135557788834732 | `...MATERIALS.Veridite` |
+| DataTape | 98322360930278 | No slot today: tape notices and the Index use text and the 3D model. |
 
 ## Effects
 

@@ -52,6 +52,9 @@ def targets() -> list[tuple[str, Path]]:
     found.append(("Cabin_Selene12", REPO / "assets/models/cabin-selene-12/Cabin_Selene12.fbx"))
     # The Repair Hammer's Tool art (docs/assets/repair-hammer.md).
     found.append(("RepairHammer", REPO / "assets/models/repair-hammer/RepairHammer.fbx"))
+    # Field items and the Data Tape (docs/assets/field-items.md).
+    for name in ("Flare", "MedGel", "Scanner", "DataTape"):
+        found.append((f"FieldItem_{name}", REPO / f"assets/models/field-items/{name}.fbx"))
     return found
 
 

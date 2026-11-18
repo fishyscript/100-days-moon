@@ -90,6 +90,10 @@ local itemIcons = table.freeze({
 	OxygenCapacityUpgradeT2 = "rbxassetid://116517501842493",
 	OxygenCapacityUpgradeT3 = "rbxassetid://113242690907829",
 	RepairHammer = "rbxassetid://93935024368704",
+	-- Field items (docs/assets/field-items.md#icons), uploaded 2026-11-18.
+	Flare = "rbxassetid://80757747852860",
+	MedGel = "rbxassetid://132806921870714",
+	Scanner = "rbxassetid://128437403053580",
 })
 -- Flat white item icons (tools/ui/item_icons.py, assets/ui/icons/). The touch action buttons
 -- tint these.

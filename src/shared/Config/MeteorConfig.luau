@@ -165,13 +165,11 @@ local MeteorConfig = {
 		-- SoundCueConfig cue reused for the impact.
 		IMPACT_SOUND_CUE = "raid_drop_impact",
 		IMPACT_SOUND_PITCH = 1.15,
-		-- SoundCueConfig cue played at the ring as it appears, 2 s before the impact.
-		WARNING_SOUND_CUE = "meteor_whistle",
-		-- Ring textures (assets/vfx/MeteorRing): when set, the ring and its fill are textured
-		-- squares (a Decal on a hidden part, tinted RING_COLOR / FILL_COLOR) instead of Neon
-		-- discs. Empty keeps the discs.
-		RING_TEXTURE = "",
-		FILL_TEXTURE = "",
+		-- Ring textures (assets/vfx/MeteorRing, uploaded 2026-11-18): when set, the ring and its
+		-- fill are textured squares (a Decal on a hidden part, tinted RING_COLOR / FILL_COLOR)
+		-- instead of Neon discs. Empty keeps the discs.
+		RING_TEXTURE = "rbxassetid://122861700809480",
+		FILL_TEXTURE = "rbxassetid://116102451247335",
 		RING_DECAL_TRANSPARENCY = 0.1,
 		FILL_DECAL_TRANSPARENCY = 0.3,
 		-- Camera kick at the impact for a player within range, fading to 0 at the range.

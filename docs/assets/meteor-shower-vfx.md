@@ -10,8 +10,8 @@ The look and sound of a meteor ([MeteorShowerSystem](../systems/MeteorShowerSyst
 | Piece | State |
 | --- | --- |
 | `MeteorImpact` template | Built in the game dev place (`ReplicatedStorage.Shared.Assets.VFX.MeteorImpact`) and captured in edit mode ([preview](../../assets/vfx/MeteorRing/meteor-preview.png)); `TEMPLATE_NAME` points at it. Not seen in a playtest `(verify)`. |
-| Ring textures | Drawn ([MeteorRing.png](../../assets/vfx/MeteorRing/MeteorRing.png), [MeteorRingFill.png](../../assets/vfx/MeteorRing/MeteorRingFill.png)); **waiting for the human's OK to upload** (2 images). `RING_TEXTURE` and `FILL_TEXTURE` are empty, so the Neon discs stay until then. |
-| `meteor_whistle` | 3 takes; **waiting for the human's pick**. The cue slot is wired with a blank ID (silent). |
+| Ring textures | Uploaded through Studio's `upload_image` on the human's OK (chat, 2026-11-18): `MeteorRing` **122861700809480**, `MeteorRingFill` **116102451247335** (Image assets), set as `RING_TEXTURE` and `FILL_TEXTURE`. Not seen in a playtest yet `(verify)`. |
+| Warning whistle | **Dropped.** The human: "I don't like the whistle it's so loud and long, I don't think it's necessary to include" (chat, 2026-11-18). Its takes, manifest entry, cue and config key are removed. |
 | Impact sound | Still the reused `raid_drop_impact` at pitch 1.15. A meteor impact of its own would cost one more audio upload from the monthly quota; not made. |
 
 ## MeteorImpact
@@ -54,11 +54,6 @@ rasterised at 512 px with headless Chrome; the Decal's `Color3` tints them (`RIN
 With both IDs set, the controller draws each as a Decal on the top face of a hidden part lying on
 the ground plane and tweens the fill part's Size from `FILL_START_SCALE` to full over the warning,
 as it did the Neon disc.
-
-## Whistle
-
-`meteor_whistle` plays at the ring the moment it appears, 2 s before the impact (2.2 s takes: the
-tail overlaps the impact a little). 3D, roll-off 20–300.
 
 Sources: Studio MCP builds and captures in the game dev place (114300851838412), 2026-11-18;
 `MeteorConfig.luau`; `MeteorShowerController.luau`.

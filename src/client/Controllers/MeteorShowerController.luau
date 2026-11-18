@@ -6,7 +6,7 @@
 -- position and normal, the facing, the impact time (server time) and the damage radius.
 --
 -- For each one this draws a ground ring of the damage radius with a fill that grows to the
--- impact and a falling whistle, plays the meteor effect (PRESENTATION.TEMPLATE_NAME, recoloured by
+-- impact, plays the meteor effect (PRESENTATION.TEMPLATE_NAME, recoloured by
 -- TINT_BLEND) through VFXEmit (which scales particles for Performance Mode), and at the impact
 -- plays the reused raid impact cue and a camera kick for a nearby player. Meteor nodes get a
 -- small glow, off in Performance Mode.
@@ -287,7 +287,6 @@ local function addMeteor(folder: Instance): ()
 		table.insert(meteor.parts, fill)
 		TweenService:Create(fill, TweenInfo.new(secondsLeft, PRESENTATION.FILL_EASING_STYLE), { Size = fillSize })
 			:Play()
-		SoundCues.playAt(PRESENTATION.WARNING_SOUND_CUE, ground)
 	end
 
 	-- The streak starts ImpactTime before the impact; too late for that, the meteor lands without it.

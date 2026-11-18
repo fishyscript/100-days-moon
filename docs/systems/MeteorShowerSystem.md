@@ -151,11 +151,11 @@ the raid callout in either mode. It also reads `RAIDS.RECURRING_CADENCE`, `RAIDS
   `ImpactAt - ImpactTime`, facing the shower's direction. `TINT_BLEND` (now 0) can still recolour a
   template at load. VFXEmit scales its bursts for Performance Mode. A meteor seen too late for the
   streak lands without it.
-- **Ring texture:** with `RING_TEXTURE` and `FILL_TEXTURE` set, the ring and fill are Decals on
-  hidden parts lying on the ground plane instead of Neon discs. Both are empty until the human
-  approves the upload.
-- **Sound:** the `meteor_whistle` cue at the ring as it appears (blank until a take is picked and
-  uploaded), and the reused `raid_drop_impact` cue at pitch 1.15 at the impact.
+- **Ring texture:** with `RING_TEXTURE` and `FILL_TEXTURE` set (uploaded 2026-11-18), the ring and
+  fill are Decals on hidden parts lying on the ground plane instead of Neon discs; empty IDs fall
+  back to the discs.
+- **Sound:** the reused `raid_drop_impact` cue at pitch 1.15 at the impact. A warning whistle was
+  tried and dropped by the human (chat, 2026-11-18: "so loud and long").
 - **Camera:** a kick up to 0.45, fading to 0 at 80 studs.
 - **Node glow:** an orange PointLight (brightness 2, range 14) on each `MeteorOreNode`, off in
   Performance Mode like the crimson vein lights.

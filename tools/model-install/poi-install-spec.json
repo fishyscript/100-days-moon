@@ -15225,6 +15225,1186 @@
         "src/shared/Config/GameConfig.luau": "94026d15cb1ad28ab88ea173271a7552b6e9d0e4a13955b95b0466c4a052fbbb"
       },
       "specId": "8685739fa55d16df34d245ff18de1cccea9fc58567670ea1e867cf1b84c7dbf4"
+    },
+    {
+      "slug": "crashed-probe",
+      "poiId": "CrashedProbe",
+      "variantId": "V3",
+      "name": "CrashedProbe_V3",
+      "importModelName": "CrashedProbe",
+      "sourceFBX": "assets/models/poi-v4/crashed-probe/CrashedProbe.fbx",
+      "fbxExists": true,
+      "footprint": [
+        10.0,
+        10.0
+      ],
+      "objects": [
+        {
+          "name": "PRB_AntennaTip_Orange",
+          "triangles": 28,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            188,
+            110,
+            63
+          ],
+          "color3": [
+            0.7372549019607844,
+            0.43137254901960786,
+            0.24705882352941178
+          ],
+          "bounds": {
+            "center": [
+              2.9810900688171387,
+              4.262698650360107,
+              1.3133224844932556
+            ],
+            "size": [
+              0.20013999938964844,
+              0.1969308853149414,
+              0.21403896808624268
+            ],
+            "min": [
+              2.8810200691223145,
+              4.164233207702637,
+              1.2063030004501343
+            ],
+            "max": [
+              3.081160068511963,
+              4.361164093017578,
+              1.420341968536377
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Antenna_Steel",
+          "triangles": 44,
+          "material": "Metal",
+          "colorRGB": [
+            116,
+            115,
+            114
+          ],
+          "color3": [
+            0.4549019607843137,
+            0.45098039215686275,
+            0.4470588235294118
+          ],
+          "bounds": {
+            "center": [
+              2.3092979788780212,
+              3.412515163421631,
+              1.1464694738388062
+            ],
+            "size": [
+              1.3774439096450806,
+              1.778818130493164,
+              0.41997694969177246
+            ],
+            "min": [
+              1.620576024055481,
+              2.523106098175049,
+              0.9364809989929199
+            ],
+            "max": [
+              2.9980199337005615,
+              4.301924228668213,
+              1.3564579486846924
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Bands_Charcoal",
+          "triangles": 440,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            59,
+            63,
+            66
+          ],
+          "color3": [
+            0.23137254901960785,
+            0.24705882352941178,
+            0.25882352941176473
+          ],
+          "bounds": {
+            "center": [
+              1.7588555067777634,
+              1.0787330269813538,
+              1.8588559478521347
+            ],
+            "size": [
+              4.2863689959049225,
+              3.406122088432312,
+              4.2863679230213165
+            ],
+            "min": [
+              -0.3843289911746979,
+              -0.6243280172348022,
+              -0.28432801365852356
+            ],
+            "max": [
+              3.9020400047302246,
+              2.7817940711975098,
+              4.002039909362793
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_BeaconBase_Charcoal",
+          "triangles": 36,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            59,
+            63,
+            66
+          ],
+          "color3": [
+            0.23137254901960785,
+            0.24705882352941178,
+            0.25882352941176473
+          ],
+          "bounds": {
+            "center": [
+              1.0178119838237762,
+              2.4894074201583862,
+              1.754208505153656
+            ],
+            "size": [
+              0.523963987827301,
+              0.20868706703186035,
+              0.5239650011062622
+            ],
+            "min": [
+              0.7558299899101257,
+              2.385063886642456,
+              1.492226004600525
+            ],
+            "max": [
+              1.2797939777374268,
+              2.5937509536743164,
+              2.016191005706787
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Beacon_Cyan",
+          "triangles": 56,
+          "material": "Neon",
+          "colorRGB": [
+            91,
+            242,
+            250
+          ],
+          "color3": [
+            0.3568627450980392,
+            0.9490196078431372,
+            0.9803921568627451
+          ],
+          "bounds": {
+            "center": [
+              1.024174988269806,
+              2.604735016822815,
+              1.760571002960205
+            ],
+            "size": [
+              0.390813946723938,
+              0.2382819652557373,
+              0.39081406593322754
+            ],
+            "min": [
+              0.8287680149078369,
+              2.4855940341949463,
+              1.5651639699935913
+            ],
+            "max": [
+              1.219581961631775,
+              2.7238759994506836,
+              1.9559780359268188
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_BellInner_Recess",
+          "triangles": 60,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            9,
+            9,
+            8
+          ],
+          "color3": [
+            0.03529411764705882,
+            0.03529411764705882,
+            0.03137254901960784
+          ],
+          "bounds": {
+            "center": [
+              -0.1702995002269745,
+              1.7085955142974854,
+              -0.07029850035905838
+            ],
+            "size": [
+              0.6363970041275024,
+              0.8276591300964355,
+              0.6401910036802292
+            ],
+            "min": [
+              -0.4884980022907257,
+              1.2947659492492676,
+              -0.390394002199173
+            ],
+            "max": [
+              0.14789900183677673,
+              2.122425079345703,
+              0.2497970014810562
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Bell_Steel",
+          "triangles": 120,
+          "material": "Metal",
+          "colorRGB": [
+            116,
+            115,
+            114
+          ],
+          "color3": [
+            0.4549019607843137,
+            0.45098039215686275,
+            0.4470588235294118
+          ],
+          "bounds": {
+            "center": [
+              -0.4280000105500221,
+              1.8323184847831726,
+              -0.32799848914146423
+            ],
+            "size": [
+              1.2337860316038132,
+              1.3251429796218872,
+              1.2337870001792908
+            ],
+            "min": [
+              -1.0448930263519287,
+              1.169746994972229,
+              -0.9448919892311096
+            ],
+            "max": [
+              0.18889300525188446,
+              2.494889974594116,
+              0.28889501094818115
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Bolts_Bolts",
+          "triangles": 256,
+          "material": "Metal",
+          "colorRGB": [
+            120,
+            119,
+            118
+          ],
+          "color3": [
+            0.47058823529411764,
+            0.4666666666666667,
+            0.4627450980392157
+          ],
+          "bounds": {
+            "center": [
+              1.828478991985321,
+              2.3989789485931396,
+              1.9284789562225342
+            ],
+            "size": [
+              1.6739779710769653,
+              0.3485541343688965,
+              1.6739778518676758
+            ],
+            "min": [
+              0.9914900064468384,
+              2.2247018814086914,
+              1.0914900302886963
+            ],
+            "max": [
+              2.6654679775238037,
+              2.573256015777588,
+              2.765467882156372
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Dent_Sand",
+          "triangles": 44,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            180,
+            161,
+            134
+          ],
+          "color3": [
+            0.7058823529411765,
+            0.6313725490196078,
+            0.5254901960784314
+          ],
+          "bounds": {
+            "center": [
+              3.2053275108337402,
+              1.9945154786109924,
+              2.5982205271720886
+            ],
+            "size": [
+              1.3698110580444336,
+              0.39126288890838623,
+              1.3588191270828247
+            ],
+            "min": [
+              2.5204219818115234,
+              1.7988840341567993,
+              1.9188109636306763
+            ],
+            "max": [
+              3.890233039855957,
+              2.1901469230651855,
+              3.277630090713501
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_DishFeed_Charcoal",
+          "triangles": 48,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            59,
+            63,
+            66
+          ],
+          "color3": [
+            0.23137254901960785,
+            0.24705882352941178,
+            0.25882352941176473
+          ],
+          "bounds": {
+            "center": [
+              3.0231629610061646,
+              1.044528990983963,
+              -2.6891520023345947
+            ],
+            "size": [
+              0.4868581295013428,
+              0.5634259581565857,
+              0.8112659454345703
+            ],
+            "min": [
+              2.779733896255493,
+              0.7628160119056702,
+              -3.09478497505188
+            ],
+            "max": [
+              3.266592025756836,
+              1.3262419700622559,
+              -2.2835190296173096
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_DishMount_Charcoal",
+          "triangles": 88,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            59,
+            63,
+            66
+          ],
+          "color3": [
+            0.23137254901960785,
+            0.24705882352941178,
+            0.25882352941176473
+          ],
+          "bounds": {
+            "center": [
+              3.299999952316284,
+              0.5249999761581421,
+              -2.400000035762787
+            ],
+            "size": [
+              1.1537718772888184,
+              1.0499999523162842,
+              1.153771996498108
+            ],
+            "min": [
+              2.723114013671875,
+              0.0,
+              -2.976886034011841
+            ],
+            "max": [
+              3.8768858909606934,
+              1.0499999523162842,
+              -1.823114037513733
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Dish_Steel",
+          "triangles": 280,
+          "material": "Metal",
+          "colorRGB": [
+            116,
+            115,
+            114
+          ],
+          "color3": [
+            0.4549019607843137,
+            0.45098039215686275,
+            0.4470588235294118
+          ],
+          "bounds": {
+            "center": [
+              2.9466254711151123,
+              0.9583989819511771,
+              -2.7939789295196533
+            ],
+            "size": [
+              2.0715489387512207,
+              1.9774619657546282,
+              1.360558032989502
+            ],
+            "min": [
+              1.910851001739502,
+              -0.03033200092613697,
+              -3.4742579460144043
+            ],
+            "max": [
+              3.9823999404907227,
+              1.9471299648284912,
+              -2.1136999130249023
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Engine_Charcoal",
+          "triangles": 220,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            59,
+            63,
+            66
+          ],
+          "color3": [
+            0.23137254901960785,
+            0.24705882352941178,
+            0.25882352941176473
+          ],
+          "bounds": {
+            "center": [
+              0.08807000517845154,
+              1.6242389678955078,
+              0.18807047605514526
+            ],
+            "size": [
+              1.6146339774131775,
+              1.8550939559936523,
+              1.6146349906921387
+            ],
+            "min": [
+              -0.7192469835281372,
+              0.6966919898986816,
+              -0.6192470192909241
+            ],
+            "max": [
+              0.8953869938850403,
+              2.551785945892334,
+              0.9953879714012146
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Eye_Glass",
+          "triangles": 48,
+          "material": "Glass",
+          "colorRGB": [
+            27,
+            42,
+            48
+          ],
+          "color3": [
+            0.10588235294117647,
+            0.16470588235294117,
+            0.18823529411764706
+          ],
+          "bounds": {
+            "center": [
+              4.020657896995544,
+              0.34089400991797447,
+              4.12065589427948
+            ],
+            "size": [
+              0.5751917362213135,
+              0.7794960215687752,
+              0.5751917362213135
+            ],
+            "min": [
+              3.7330620288848877,
+              -0.048854000866413116,
+              3.8330600261688232
+            ],
+            "max": [
+              4.308253765106201,
+              0.7306420207023621,
+              4.408251762390137
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Handles_Yellow",
+          "triangles": 264,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            210,
+            153,
+            45
+          ],
+          "color3": [
+            0.8235294117647058,
+            0.6,
+            0.17647058823529413
+          ],
+          "bounds": {
+            "center": [
+              1.8352660536766052,
+              2.4483039379119873,
+              1.9352659583091736
+            ],
+            "size": [
+              1.129963994026184,
+              0.3474740982055664,
+              1.129963994026184
+            ],
+            "min": [
+              1.2702840566635132,
+              2.274566888809204,
+              1.3702839612960815
+            ],
+            "max": [
+              2.4002480506896973,
+              2.6220409870147705,
+              2.5002479553222656
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Hatch_Sage",
+          "triangles": 44,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            115,
+            122,
+            101
+          ],
+          "color3": [
+            0.45098039215686275,
+            0.47843137254901963,
+            0.396078431372549
+          ],
+          "bounds": {
+            "center": [
+              1.8198895454406738,
+              2.3416860103607178,
+              1.919889509677887
+            ],
+            "size": [
+              1.7763171195983887,
+              0.42136621475219727,
+              1.7763170003890991
+            ],
+            "min": [
+              0.9317309856414795,
+              2.131002902984619,
+              1.0317310094833374
+            ],
+            "max": [
+              2.708048105239868,
+              2.5523691177368164,
+              2.8080480098724365
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Head_Sage",
+          "triangles": 440,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            115,
+            122,
+            101
+          ],
+          "color3": [
+            0.45098039215686275,
+            0.47843137254901963,
+            0.396078431372549
+          ],
+          "bounds": {
+            "center": [
+              3.4874911308288574,
+              0.5500979721546173,
+              3.5874009132385254
+            ],
+            "size": [
+              2.1107940673828125,
+              2.4029659628868103,
+              2.1106157302856445
+            ],
+            "min": [
+              2.432094097137451,
+              -0.6513850092887878,
+              2.532093048095703
+            ],
+            "max": [
+              4.542888164520264,
+              1.7515809535980225,
+              4.642708778381348
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Hull_Sand",
+          "triangles": 220,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            180,
+            161,
+            134
+          ],
+          "color3": [
+            0.7058823529411765,
+            0.6313725490196078,
+            0.5254901960784314
+          ],
+          "bounds": {
+            "center": [
+              1.7864148914813995,
+              1.0697344839572906,
+              1.8864150941371918
+            ],
+            "size": [
+              4.802837789058685,
+              3.427200973033905,
+              4.802838146686554
+            ],
+            "min": [
+              -0.6150040030479431,
+              -0.6438660025596619,
+              -0.5150039792060852
+            ],
+            "max": [
+              4.187833786010742,
+              2.783334970474243,
+              4.287834167480469
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Mound_Basalt",
+          "triangles": 80,
+          "material": "Slate",
+          "colorRGB": [
+            74,
+            75,
+            78
+          ],
+          "color3": [
+            0.2901960784313726,
+            0.29411764705882354,
+            0.3058823529411765
+          ],
+          "bounds": {
+            "center": [
+              3.655137598514557,
+              0.2750000115483999,
+              3.8987265825271606
+            ],
+            "size": [
+              4.297505259513855,
+              0.650000024586916,
+              4.344051122665405
+            ],
+            "min": [
+              1.5063849687576294,
+              -0.05000000074505806,
+              1.726701021194458
+            ],
+            "max": [
+              5.803890228271484,
+              0.6000000238418579,
+              6.070752143859863
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Nozzles_Steel",
+          "triangles": 112,
+          "material": "Metal",
+          "colorRGB": [
+            116,
+            115,
+            114
+          ],
+          "color3": [
+            0.4549019607843137,
+            0.45098039215686275,
+            0.4470588235294118
+          ],
+          "bounds": {
+            "center": [
+              0.6909304857254028,
+              1.4274064898490906,
+              0.7909314781427383
+            ],
+            "size": [
+              2.1556529998779297,
+              2.4014769792556763,
+              2.1556529700756073
+            ],
+            "min": [
+              -0.386896014213562,
+              0.22666800022125244,
+              -0.2868950068950653
+            ],
+            "max": [
+              1.7687569856643677,
+              2.6281449794769287,
+              1.868757963180542
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Plates_Sage",
+          "triangles": 88,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            115,
+            122,
+            101
+          ],
+          "color3": [
+            0.45098039215686275,
+            0.47843137254901963,
+            0.396078431372549
+          ],
+          "bounds": {
+            "center": [
+              0.6751604080200195,
+              0.09999999636784196,
+              0.4408014928922057
+            ],
+            "size": [
+              7.349516868591309,
+              0.22055199276655912,
+              0.9355629850178957
+            ],
+            "min": [
+              -2.9995980262756348,
+              -0.010276000015437603,
+              -0.026979999616742134
+            ],
+            "max": [
+              4.349918842315674,
+              0.21027599275112152,
+              0.9085829854011536
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Plates_Sand",
+          "triangles": 88,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            180,
+            161,
+            134
+          ],
+          "color3": [
+            0.7058823529411765,
+            0.6313725490196078,
+            0.5254901960784314
+          ],
+          "bounds": {
+            "center": [
+              -0.24260947108268738,
+              0.10000000055879354,
+              2.6187585592269897
+            ],
+            "size": [
+              2.3764689564704895,
+              0.1499940026551485,
+              3.861931085586548
+            ],
+            "min": [
+              -1.4308439493179321,
+              0.02500299923121929,
+              0.6877930164337158
+            ],
+            "max": [
+              0.9456250071525574,
+              0.1749970018863678,
+              4.549724102020264
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Scorch_Basalt",
+          "triangles": 188,
+          "material": "Slate",
+          "colorRGB": [
+            74,
+            75,
+            78
+          ],
+          "color3": [
+            0.2901960784313726,
+            0.29411764705882354,
+            0.3058823529411765
+          ],
+          "bounds": {
+            "center": [
+              0.6611526012420654,
+              0.019999999552965164,
+              1.2112094163894653
+            ],
+            "size": [
+              9.536941051483154,
+              0.03999999910593033,
+              8.628724813461304
+            ],
+            "min": [
+              -4.107317924499512,
+              0.0,
+              -3.1031529903411865
+            ],
+            "max": [
+              5.429623126983643,
+              0.03999999910593033,
+              5.525571823120117
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Stripe_Orange",
+          "triangles": 56,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            188,
+            110,
+            63
+          ],
+          "color3": [
+            0.7372549019607844,
+            0.43137254901960786,
+            0.24705882352941178
+          ],
+          "bounds": {
+            "center": [
+              2.3927210569381714,
+              0.8717779666185379,
+              2.4927204847335815
+            ],
+            "size": [
+              2.054866075515747,
+              2.552127927541733,
+              2.0548670291900635
+            ],
+            "min": [
+              1.3652880191802979,
+              -0.4042859971523285,
+              1.4652869701385498
+            ],
+            "max": [
+              3.420154094696045,
+              2.1478419303894043,
+              3.5201539993286133
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_Thrusters_Charcoal",
+          "triangles": 176,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            59,
+            63,
+            66
+          ],
+          "color3": [
+            0.23137254901960785,
+            0.24705882352941178,
+            0.25882352941176473
+          ],
+          "bounds": {
+            "center": [
+              0.690930500626564,
+              1.4274069666862488,
+              0.7909314930438995
+            ],
+            "size": [
+              2.2132730185985565,
+              2.3024479150772095,
+              2.213272988796234
+            ],
+            "min": [
+              -0.41570600867271423,
+              0.27618300914764404,
+              -0.31570500135421753
+            ],
+            "max": [
+              1.7975670099258423,
+              2.5786309242248535,
+              1.8975679874420166
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_WingArm_Charcoal",
+          "triangles": 44,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            59,
+            63,
+            66
+          ],
+          "color3": [
+            0.23137254901960785,
+            0.24705882352941178,
+            0.25882352941176473
+          ],
+          "bounds": {
+            "center": [
+              -0.20733553171157837,
+              0.8208480179309845,
+              2.7632579803466797
+            ],
+            "size": [
+              2.273779034614563,
+              1.099414050579071,
+              0.47696399688720703
+            ],
+            "min": [
+              -1.3442250490188599,
+              0.271140992641449,
+              2.524775981903076
+            ],
+            "max": [
+              0.9295539855957031,
+              1.37055504322052,
+              3.001739978790283
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_WingCells_Solar",
+          "triangles": 132,
+          "material": "Glass",
+          "colorRGB": [
+            31,
+            43,
+            72
+          ],
+          "color3": [
+            0.12156862745098039,
+            0.16862745098039217,
+            0.2823529411764706
+          ],
+          "bounds": {
+            "center": [
+              -1.3587250113487244,
+              0.7916130051016808,
+              3.3559314608573914
+            ],
+            "size": [
+              5.232679963111877,
+              1.2532259970903397,
+              5.064758896827698
+            ],
+            "min": [
+              -3.975064992904663,
+              0.16500000655651093,
+              0.8235520124435425
+            ],
+            "max": [
+              1.2576149702072144,
+              1.4182260036468506,
+              5.88831090927124
+            ]
+          },
+          "tags": []
+        },
+        {
+          "name": "PRB_WingFrame_Charcoal",
+          "triangles": 132,
+          "material": "SmoothPlastic",
+          "colorRGB": [
+            59,
+            63,
+            66
+          ],
+          "color3": [
+            0.23137254901960785,
+            0.24705882352941178,
+            0.25882352941176473
+          ],
+          "bounds": {
+            "center": [
+              -1.3726124167442322,
+              0.8027799800038338,
+              3.3602124452590942
+            ],
+            "size": [
+              5.383218884468079,
+              1.4799879640340805,
+              5.250058889389038
+            ],
+            "min": [
+              -4.0642218589782715,
+              0.06278599798679352,
+              0.7351830005645752
+            ],
+            "max": [
+              1.3189970254898071,
+              1.542773962020874,
+              5.985241889953613
+            ]
+          },
+          "tags": []
+        }
+      ],
+      "bounds": {
+        "center": [
+          0.8482861518859863,
+          1.8548895418643951,
+          1.2982470989227295
+        ],
+        "size": [
+          9.911208152770996,
+          5.012549102306366,
+          9.545010089874268
+        ],
+        "min": [
+          -4.107317924499512,
+          -0.6513850092887878,
+          -3.4742579460144043
+        ],
+        "max": [
+          5.803890228271484,
+          4.361164093017578,
+          6.070752143859863
+        ]
+      },
+      "triangles": 3832,
+      "collision": [
+        {
+          "name": "Collision_Hull",
+          "center": [
+            1.65,
+            1.1,
+            1.75
+          ],
+          "size": [
+            2.6,
+            2.4,
+            6.4
+          ],
+          "yawDegrees": 45.0,
+          "pitchDegrees": 0.0,
+          "optionalCave": false
+        },
+        {
+          "name": "Collision_DishMount",
+          "center": [
+            3.3,
+            0.5,
+            -2.4
+          ],
+          "size": [
+            1.4,
+            1.0,
+            1.4
+          ],
+          "yawDegrees": 25.0,
+          "pitchDegrees": 0.0,
+          "optionalCave": false
+        }
+      ],
+      "sockets": {
+        "Entrances": [
+          {
+            "name": "Entrance_01",
+            "position": [
+              -0.0,
+              0.5,
+              -6.0
+            ],
+            "yawDegrees": 180.0
+          }
+        ],
+        "EnemySpawns": [],
+        "LootSpawns": [
+          {
+            "name": "Loot_01",
+            "position": [
+              -3.4,
+              1.0,
+              -2.2
+            ],
+            "yawDegrees": 0.0
+          }
+        ],
+        "ConsumableSpawns": [],
+        "AstronautSpawns": [],
+        "OreRegions": [],
+        "NarrativeProps": [],
+        "GameplaySockets": []
+      },
+      "optionalCaveObjects": [],
+      "neon": [
+        "PRB_Beacon_Cyan"
+      ],
+      "sourceHashes": {
+        "assets/models/poi-v4/crashed-probe/CrashedProbe.fbx": "d381a4ced928add52587a10278284914b42fce4ca66b16128068ea3692f16dbb",
+        "assets/models/poi-v4/crashed-probe/markers.json": "a45695cf4db565a37ed6e8bc0307bd4858803c8709c8bac2d12ccffef62278ba",
+        "assets/models/poi-v4/crashed-probe/mesh-report.json": "bd4f33275c044dc3aa918cb2c5a50eb951272a9008a573e4d04bf257e4e7fb40",
+        "assets/models/poi-v4/crashed-probe/README.md": "c65d1c9a608fd2ada35d8e8a3857c2bee46d73f4e72252ef709ef3851f1ccc12",
+        "assets/models/poi-v4/palette.json": "8aec5acc1be07274b5ce54ba01fb6bdced454f8cc3b4e495f2e617b25b09d7ee",
+        "assets/models/shield-generator/palette.json": "19d58611762fecac1d44d148ed3e57b8d533879f027ed50e4d23c57d0028ad2c",
+        "src/shared/Config/GameConfig.luau": "4608e3840270017bb6bc3566b26d629302971dc76c4d21a9fa1f70ebfbe1ea5e"
+      },
+      "specId": "5c5e70285b66f99953b4e5a4dc308778542770211a77640424fa9aba1150f57d"
     }
   ],
   "missingSites": [],
@@ -15236,44 +16416,49 @@
     "BuriedResearchHabitat_V3",
     "BrokenRidgeRelay_V3",
     "BrokenMassDriver_V3",
-    "CrimsonContainmentSite_V3"
+    "CrimsonContainmentSite_V3",
+    "CrashedProbe_V3"
   ],
   "sourceHashes": {
     "assets/models/poi-v4/abandoned-drill-site/AbandonedDrillSite.fbx": "6e22e243e35626254b03cbbcdd21b15ba92a771c10e2c6303353af913acd497d",
+    "assets/models/poi-v4/abandoned-drill-site/README.md": "06ed6500bb8ae0b5a05ddcf958e5fccf7cb7dc8fbca6a8318b809e48c5350e89",
     "assets/models/poi-v4/abandoned-drill-site/markers.json": "5aaa37150fdfb429b58508ec8c611846dab5b1a1685166ca736d43fda6366aee",
     "assets/models/poi-v4/abandoned-drill-site/mesh-report.json": "c594ddb9d8f57d304d00e5be848842b56525cc979cec2ae96ae2ceef1d23b5f0",
-    "assets/models/poi-v4/abandoned-drill-site/README.md": "06ed6500bb8ae0b5a05ddcf958e5fccf7cb7dc8fbca6a8318b809e48c5350e89",
     "assets/models/poi-v4/broken-mass-driver/BrokenMassDriver.fbx": "9ec7d1476abb49e7c815801ea0b7cd639968695fb855b657f0a1f89cdece7cd0",
+    "assets/models/poi-v4/broken-mass-driver/README.md": "f1ebf2b04eafda0c6073f63486152448475b7411d73910113c34d8d8a382ab9d",
     "assets/models/poi-v4/broken-mass-driver/markers.json": "ad97a0f6035e8fd660cb72eae804dc897de7444e00646487ae8a6ec5bc455e0b",
     "assets/models/poi-v4/broken-mass-driver/mesh-report.json": "60c65205af34b25ea6c7aeec1b17a56621f0ed39c0a3bb99ef872034085a7406",
-    "assets/models/poi-v4/broken-mass-driver/README.md": "f1ebf2b04eafda0c6073f63486152448475b7411d73910113c34d8d8a382ab9d",
     "assets/models/poi-v4/broken-ridge-relay/BrokenRidgeRelay.fbx": "6cd2847fb133e60da0dfe11c3772f94eabff52d032cf885382ad622278196cd4",
+    "assets/models/poi-v4/broken-ridge-relay/README.md": "0f35c4bf50ad6318fb2bb0006623aad4920eff536adfde610bba0b532d7a2e3a",
     "assets/models/poi-v4/broken-ridge-relay/markers.json": "b3b327c4d58e6aec135c15d7c653a48790a2339a0091aa7fb94894db02fdb503",
     "assets/models/poi-v4/broken-ridge-relay/mesh-report.json": "fef15df28079449694c096962781a536c84ed2aab1728a43bd9671ad14c9744f",
-    "assets/models/poi-v4/broken-ridge-relay/README.md": "0f35c4bf50ad6318fb2bb0006623aad4920eff536adfde610bba0b532d7a2e3a",
     "assets/models/poi-v4/buried-research-habitat/BuriedResearchHabitat.fbx": "54036751d14444525d7838fcb4333e6209af9e6a1a2283b1ce27c5d519572210",
+    "assets/models/poi-v4/buried-research-habitat/README.md": "3e568dbb29d159f459696a87dff635b38c54f5d16a0e36ad9012f129dd84f30c",
     "assets/models/poi-v4/buried-research-habitat/markers.json": "e4cb76902bd5721282fbeaa39c11fa0ee3aeb192a12bae065472ed1c1eef4a30",
     "assets/models/poi-v4/buried-research-habitat/mesh-report.json": "943d4890730d730074615ac46720d5b17b90d7b78046c0d1213726bc7aba1b96",
-    "assets/models/poi-v4/buried-research-habitat/README.md": "3e568dbb29d159f459696a87dff635b38c54f5d16a0e36ad9012f129dd84f30c",
     "assets/models/poi-v4/crashed-cargo-lander/CrashedCargoLander.fbx": "7aa084d0760cfb50fc90d9265e49671465f0177e7494d3b6a49531d9c9a2cca7",
+    "assets/models/poi-v4/crashed-cargo-lander/README.md": "cbbacb1de1729fd1b698d3067ba9586bd3d1f79e8d8c4cc66294a92e2019060b",
     "assets/models/poi-v4/crashed-cargo-lander/markers.json": "2ad097b25742a5c6093c75715311ae9f3f85a90afa101bd27d8dc3ca192c6faf",
     "assets/models/poi-v4/crashed-cargo-lander/mesh-report.json": "56b6d82df57967fcd80e7d116948c43231e8c39be22ebaa46ba82be09a84c2ea",
-    "assets/models/poi-v4/crashed-cargo-lander/README.md": "cbbacb1de1729fd1b698d3067ba9586bd3d1f79e8d8c4cc66294a92e2019060b",
+    "assets/models/poi-v4/crashed-probe/CrashedProbe.fbx": "d381a4ced928add52587a10278284914b42fce4ca66b16128068ea3692f16dbb",
+    "assets/models/poi-v4/crashed-probe/README.md": "c65d1c9a608fd2ada35d8e8a3857c2bee46d73f4e72252ef709ef3851f1ccc12",
+    "assets/models/poi-v4/crashed-probe/markers.json": "a45695cf4db565a37ed6e8bc0307bd4858803c8709c8bac2d12ccffef62278ba",
+    "assets/models/poi-v4/crashed-probe/mesh-report.json": "bd4f33275c044dc3aa918cb2c5a50eb951272a9008a573e4d04bf257e4e7fb40",
     "assets/models/poi-v4/crimson-containment-site/CrimsonContainmentSite.fbx": "cf8a05e3817b02e8c44597a7b63fabe57c28829070e6747365d93425db401425",
+    "assets/models/poi-v4/crimson-containment-site/README.md": "f2b023f26e6b214b18afe86a01291d17464ef67587f33251379f52d95d67e84e",
     "assets/models/poi-v4/crimson-containment-site/markers.json": "0f6a37b3a0ecdf2825a863146f8afa5125d816771fcc1181e5f222ac40baec7b",
     "assets/models/poi-v4/crimson-containment-site/mesh-report.json": "f4b9a4b0b01767aa40eb1f8ecfa2cd33c1040d14d7c8c9d073d173e9f8ee49de",
-    "assets/models/poi-v4/crimson-containment-site/README.md": "f2b023f26e6b214b18afe86a01291d17464ef67587f33251379f52d95d67e84e",
     "assets/models/poi-v4/crimson-impact-anomaly/CrimsonImpactAnomaly.fbx": "9d7813bb05498b9b8453f05a2115e9f98ab9098e96a97b185b3622bddc2eb11c",
+    "assets/models/poi-v4/crimson-impact-anomaly/README.md": "1bd085bd6afadeba967c5b2753b5703454149c62e4092c822f976940decfe317",
     "assets/models/poi-v4/crimson-impact-anomaly/markers.json": "29b1e8945c0840d590943a843c1b43a7230acdf980325886a906123cfe36ecf3",
     "assets/models/poi-v4/crimson-impact-anomaly/mesh-report.json": "ec59f4636286a4f7b016c51ebc98b554fa918ba9ba723ac1e66f9b9724df5a6b",
-    "assets/models/poi-v4/crimson-impact-anomaly/README.md": "1bd085bd6afadeba967c5b2753b5703454149c62e4092c822f976940decfe317",
     "assets/models/poi-v4/palette.json": "8aec5acc1be07274b5ce54ba01fb6bdced454f8cc3b4e495f2e617b25b09d7ee",
-    "assets/models/poi-v4/rover-convoy-wreck/markers.json": "2d9c1f2254b709e0107af035fd4bddd009bb8ee08da4d89d074a035e2ce4456e",
-    "assets/models/poi-v4/rover-convoy-wreck/mesh-report.json": "915a5a9429f43d63936aa970f8e44d8d8e6c3aac58c1a7f7c7be428abe6dcde9",
     "assets/models/poi-v4/rover-convoy-wreck/README.md": "c1e402a82bc75d9d20d121bc6cbd0b5abfa9b642b4f13487b8708fe26df60205",
     "assets/models/poi-v4/rover-convoy-wreck/RoverConvoyWreck.fbx": "97728621f47c11d59c7c3c9a83724d968fed10d9220366a9b17532334e43b842",
+    "assets/models/poi-v4/rover-convoy-wreck/markers.json": "2d9c1f2254b709e0107af035fd4bddd009bb8ee08da4d89d074a035e2ce4456e",
+    "assets/models/poi-v4/rover-convoy-wreck/mesh-report.json": "915a5a9429f43d63936aa970f8e44d8d8e6c3aac58c1a7f7c7be428abe6dcde9",
     "assets/models/shield-generator/palette.json": "359dafa376d0e8acfd43a01f634f87575e5898778094ec679bdf39b56343d8b1",
     "src/shared/Config/GameConfig.luau": "94026d15cb1ad28ab88ea173271a7552b6e9d0e4a13955b95b0466c4a052fbbb"
   },
-  "specId": "e47d2dfaadacc933a229a23e37e3603905a96d91bb842707377bed01877ac723"
+  "specId": "b81a483aacf197195f16d621a9e5e77e9e84a72f2eedc578146687920d90b9e4"
 }

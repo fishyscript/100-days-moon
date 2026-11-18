@@ -67,6 +67,7 @@ local SITE_NAMES = {
 	"BrokenRidgeRelay_V3",
 	"BrokenMassDriver_V3",
 	"CrimsonContainmentSite_V3",
+	"CrashedProbe_V3",
 }
 local SOCKET_FOLDERS = {
 	"Entrances",

@@ -1,0 +1,1532 @@
+{
+  "object_count": 28,
+  "triangles": 3832,
+  "bounds_min": [
+    -5.803890228271484,
+    -3.4742579460144043,
+    -0.6513850092887878
+  ],
+  "bounds_max": [
+    4.107317924499512,
+    6.070752143859863,
+    4.361164093017578
+  ],
+  "dimensions": [
+    9.911208,
+    9.54501,
+    5.012549
+  ],
+  "objects": [
+    {
+      "name": "PRB_AntennaTip_Orange",
+      "triangles": 28,
+      "vertices": 16,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -3.081160068511963,
+        1.2063030004501343,
+        4.164233207702637
+      ],
+      "bounds_max": [
+        -2.8810200691223145,
+        1.420341968536377,
+        4.361164093017578
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Antenna_Steel",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -2.9980199337005615,
+        0.9364809989929199,
+        2.523106098175049
+      ],
+      "bounds_max": [
+        -1.620576024055481,
+        1.3564579486846924,
+        4.301924228668213
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Bands_Charcoal",
+      "triangles": 440,
+      "vertices": 224,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -3.9020400047302246,
+        -0.28432801365852356,
+        -0.6243280172348022
+      ],
+      "bounds_max": [
+        0.3843289911746979,
+        4.002039909362793,
+        2.7817940711975098
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_BeaconBase_Charcoal",
+      "triangles": 36,
+      "vertices": 20,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -1.2797939777374268,
+        1.492226004600525,
+        2.385063886642456
+      ],
+      "bounds_max": [
+        -0.7558299899101257,
+        2.016191005706787,
+        2.5937509536743164
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Beacon_Cyan",
+      "triangles": 56,
+      "vertices": 30,
+      "materials": [
+        "Neon_Cyan"
+      ],
+      "bounds_min": [
+        -1.219581961631775,
+        1.5651639699935913,
+        2.4855940341949463
+      ],
+      "bounds_max": [
+        -0.8287680149078369,
+        1.9559780359268188,
+        2.7238759994506836
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_BellInner_Recess",
+      "triangles": 60,
+      "vertices": 32,
+      "materials": [
+        "SmoothPlastic_Recess"
+      ],
+      "bounds_min": [
+        -0.14789900183677673,
+        -0.390394002199173,
+        1.2947659492492676
+      ],
+      "bounds_max": [
+        0.4884980022907257,
+        0.2497970014810562,
+        2.122425079345703
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Bell_Steel",
+      "triangles": 120,
+      "vertices": 80,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -0.18889300525188446,
+        -0.9448919892311096,
+        1.169746994972229
+      ],
+      "bounds_max": [
+        1.0448930263519287,
+        0.28889501094818115,
+        2.494889974594116
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Bolts_Bolts",
+      "triangles": 256,
+      "vertices": 144,
+      "materials": [
+        "Metal_Bolts"
+      ],
+      "bounds_min": [
+        -2.6654679775238037,
+        1.0914900302886963,
+        2.2247018814086914
+      ],
+      "bounds_max": [
+        -0.9914900064468384,
+        2.765467882156372,
+        2.573256015777588
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Dent_Sand",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -3.890233039855957,
+        1.9188109636306763,
+        1.7988840341567993
+      ],
+      "bounds_max": [
+        -2.5204219818115234,
+        3.277630090713501,
+        2.1901469230651855
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_DishFeed_Charcoal",
+      "triangles": 48,
+      "vertices": 28,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -3.266592025756836,
+        -3.09478497505188,
+        0.7628160119056702
+      ],
+      "bounds_max": [
+        -2.779733896255493,
+        -2.2835190296173096,
+        1.3262419700622559
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_DishMount_Charcoal",
+      "triangles": 88,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -3.8768858909606934,
+        -2.976886034011841,
+        0.0
+      ],
+      "bounds_max": [
+        -2.723114013671875,
+        -1.823114037513733,
+        1.0499999523162842
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Dish_Steel",
+      "triangles": 280,
+      "vertices": 140,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -3.9823999404907227,
+        -3.4742579460144043,
+        -0.03033200092613697
+      ],
+      "bounds_max": [
+        -1.910851001739502,
+        -2.1136999130249023,
+        1.9471299648284912
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Engine_Charcoal",
+      "triangles": 220,
+      "vertices": 112,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -0.8953869938850403,
+        -0.6192470192909241,
+        0.6966919898986816
+      ],
+      "bounds_max": [
+        0.7192469835281372,
+        0.9953879714012146,
+        2.551785945892334
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Eye_Glass",
+      "triangles": 48,
+      "vertices": 33,
+      "materials": [
+        "Glass_Glass"
+      ],
+      "bounds_min": [
+        -4.308253765106201,
+        3.8330600261688232,
+        -0.048854000866413116
+      ],
+      "bounds_max": [
+        -3.7330620288848877,
+        4.408251762390137,
+        0.7306420207023621
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Handles_Yellow",
+      "triangles": 264,
+      "vertices": 144,
+      "materials": [
+        "SmoothPlastic_Yellow"
+      ],
+      "bounds_min": [
+        -2.4002480506896973,
+        1.3702839612960815,
+        2.274566888809204
+      ],
+      "bounds_max": [
+        -1.2702840566635132,
+        2.5002479553222656,
+        2.6220409870147705
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Hatch_Sage",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -2.708048105239868,
+        1.0317310094833374,
+        2.131002902984619
+      ],
+      "bounds_max": [
+        -0.9317309856414795,
+        2.8080480098724365,
+        2.5523691177368164
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Head_Sage",
+      "triangles": 440,
+      "vertices": 224,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -4.542888164520264,
+        2.532093048095703,
+        -0.6513850092887878
+      ],
+      "bounds_max": [
+        -2.432094097137451,
+        4.642708778381348,
+        1.7515809535980225
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Hull_Sand",
+      "triangles": 220,
+      "vertices": 112,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -4.187833786010742,
+        -0.5150039792060852,
+        -0.6438660025596619
+      ],
+      "bounds_max": [
+        0.6150040030479431,
+        4.287834167480469,
+        2.783334970474243
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Mound_Basalt",
+      "triangles": 80,
+      "vertices": 42,
+      "materials": [
+        "Slate_Basalt"
+      ],
+      "bounds_min": [
+        -5.803890228271484,
+        1.726701021194458,
+        -0.05000000074505806
+      ],
+      "bounds_max": [
+        -1.5063849687576294,
+        6.070752143859863,
+        0.6000000238418579
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Nozzles_Steel",
+      "triangles": 112,
+      "vertices": 64,
+      "materials": [
+        "Metal_Steel"
+      ],
+      "bounds_min": [
+        -1.7687569856643677,
+        -0.2868950068950653,
+        0.22666800022125244
+      ],
+      "bounds_max": [
+        0.386896014213562,
+        1.868757963180542,
+        2.6281449794769287
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Plates_Sage",
+      "triangles": 88,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Sage"
+      ],
+      "bounds_min": [
+        -4.349918842315674,
+        -0.026979999616742134,
+        -0.010276000015437603
+      ],
+      "bounds_max": [
+        2.9995980262756348,
+        0.9085829854011536,
+        0.21027599275112152
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Plates_Sand",
+      "triangles": 88,
+      "vertices": 48,
+      "materials": [
+        "SmoothPlastic_Sand"
+      ],
+      "bounds_min": [
+        -0.9456250071525574,
+        0.6877930164337158,
+        0.02500299923121929
+      ],
+      "bounds_max": [
+        1.4308439493179321,
+        4.549724102020264,
+        0.1749970018863678
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Scorch_Basalt",
+      "triangles": 188,
+      "vertices": 96,
+      "materials": [
+        "Slate_Basalt"
+      ],
+      "bounds_min": [
+        -5.429623126983643,
+        -3.1031529903411865,
+        0.0
+      ],
+      "bounds_max": [
+        4.107317924499512,
+        5.525571823120117,
+        0.03999999910593033
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Stripe_Orange",
+      "triangles": 56,
+      "vertices": 56,
+      "materials": [
+        "SmoothPlastic_Orange"
+      ],
+      "bounds_min": [
+        -3.420154094696045,
+        1.4652869701385498,
+        -0.4042859971523285
+      ],
+      "bounds_max": [
+        -1.3652880191802979,
+        3.5201539993286133,
+        2.1478419303894043
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_Thrusters_Charcoal",
+      "triangles": 176,
+      "vertices": 96,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -1.7975670099258423,
+        -0.31570500135421753,
+        0.27618300914764404
+      ],
+      "bounds_max": [
+        0.41570600867271423,
+        1.8975679874420166,
+        2.5786309242248535
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_WingArm_Charcoal",
+      "triangles": 44,
+      "vertices": 24,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -0.9295539855957031,
+        2.524775981903076,
+        0.271140992641449
+      ],
+      "bounds_max": [
+        1.3442250490188599,
+        3.001739978790283,
+        1.37055504322052
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_WingCells_Solar",
+      "triangles": 132,
+      "vertices": 88,
+      "materials": [
+        "Glass_Solar"
+      ],
+      "bounds_min": [
+        -1.2576149702072144,
+        0.8235520124435425,
+        0.16500000655651093
+      ],
+      "bounds_max": [
+        3.975064992904663,
+        5.88831090927124,
+        1.4182260036468506
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "PRB_WingFrame_Charcoal",
+      "triangles": 132,
+      "vertices": 72,
+      "materials": [
+        "SmoothPlastic_Charcoal"
+      ],
+      "bounds_min": [
+        -1.3189970254898071,
+        0.7351830005645752,
+        0.06278599798679352
+      ],
+      "bounds_max": [
+        4.0642218589782715,
+        5.985241889953613,
+        1.542773962020874
+      ],
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "zero_area_triangles": 0,
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "MODEL_SCALE": 1.0,
+  "units": "studs",
+  "family_materials": {
+    "Sage": {
+      "material_name": "SmoothPlastic_Sage",
+      "srgb_hex": "#737A65",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Sand": {
+      "material_name": "SmoothPlastic_Sand",
+      "srgb_hex": "#B4A186",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Charcoal": {
+      "material_name": "SmoothPlastic_Charcoal",
+      "srgb_hex": "#3B3F42",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Yellow": {
+      "material_name": "SmoothPlastic_Yellow",
+      "srgb_hex": "#D2992D",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Orange": {
+      "material_name": "SmoothPlastic_Orange",
+      "srgb_hex": "#BC6E3F",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Bolts": {
+      "material_name": "Metal_Bolts",
+      "srgb_hex": "#787776",
+      "RobloxMaterial": "Metal"
+    },
+    "PanelFasteners": {
+      "material_name": "Metal_PanelFasteners",
+      "srgb_hex": "#4D4F50",
+      "RobloxMaterial": "Metal"
+    },
+    "Collars": {
+      "material_name": "Metal_Collars",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Steel": {
+      "material_name": "Metal_Steel",
+      "srgb_hex": "#747372",
+      "RobloxMaterial": "Metal"
+    },
+    "Cyan": {
+      "material_name": "Neon_Cyan",
+      "srgb_hex": "#5BF2FA",
+      "RobloxMaterial": "Neon"
+    },
+    "Recess": {
+      "material_name": "SmoothPlastic_Recess",
+      "srgb_hex": "#090908",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Crimson": {
+      "material_name": "Neon_Crimson",
+      "srgb_hex": "#FF2A34",
+      "RobloxMaterial": "Neon"
+    },
+    "CrimsonDark": {
+      "material_name": "SmoothPlastic_CrimsonDark",
+      "srgb_hex": "#5A0C14",
+      "RobloxMaterial": "SmoothPlastic"
+    },
+    "Rubber": {
+      "material_name": "Rubber_Rubber",
+      "srgb_hex": "#1E1F20",
+      "RobloxMaterial": "Rubber"
+    },
+    "Basalt": {
+      "material_name": "Slate_Basalt",
+      "srgb_hex": "#4A4B4E",
+      "RobloxMaterial": "Slate"
+    },
+    "Solar": {
+      "material_name": "Glass_Solar",
+      "srgb_hex": "#1F2B48",
+      "RobloxMaterial": "Glass"
+    },
+    "Glass": {
+      "material_name": "Glass_Glass",
+      "srgb_hex": "#1B2A30",
+      "RobloxMaterial": "Glass"
+    },
+    "Bone": {
+      "material_name": "SmoothPlastic_Bone",
+      "srgb_hex": "#C9BBA6",
+      "RobloxMaterial": "SmoothPlastic"
+    }
+  },
+  "optionalCaveObjects": [],
+  "neon_objects": [
+    "PRB_Beacon_Cyan"
+  ],
+  "source_sha256": {
+    "build.py": "583ae6e847cfe08b1890b43a4a985cd1683de9284d939903a0dde617b714453f",
+    "poi_kit.py": "d87d5ce4b35101e9d67a87c1b9a25ac08c47ac8d4f60c3f5873a610c25af1245",
+    "build_common.py": "6b5c58e9d5886c675f791b613db5c95bc0168e81ccfd8d1c2c8f54e76aaaf391",
+    "palette.json": "8aec5acc1be07274b5ce54ba01fb6bdced454f8cc3b4e495f2e617b25b09d7ee"
+  },
+  "export_roundtrip_fbx": {
+    "object_count": true,
+    "names": true,
+    "triangles": true,
+    "single_material": true
+  }
+}

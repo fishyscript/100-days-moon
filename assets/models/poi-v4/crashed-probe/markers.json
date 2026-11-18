@@ -1,0 +1,79 @@
+{
+  "schema": "poi-markers-1",
+  "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+  "poiId": "CrashedProbe",
+  "variantId": "V3",
+  "footprint": [
+    10.0,
+    10.0
+  ],
+  "collision": [
+    {
+      "name": "Collision_Hull",
+      "center": [
+        -1.65,
+        1.75,
+        1.1
+      ],
+      "size": [
+        2.6,
+        6.4,
+        2.4
+      ],
+      "yaw_degrees": 45.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    },
+    {
+      "name": "Collision_DishMount",
+      "center": [
+        -3.3,
+        -2.4,
+        0.5
+      ],
+      "size": [
+        1.4,
+        1.4,
+        1.0
+      ],
+      "yaw_degrees": 25.0,
+      "pitch_degrees": 0.0,
+      "optionalCave": false
+    }
+  ],
+  "sockets": {
+    "Entrances": [
+      {
+        "name": "Entrance_01",
+        "position": [
+          0.0,
+          -6.0,
+          0.5
+        ],
+        "yaw_degrees": 180.0
+      }
+    ],
+    "EnemySpawns": [],
+    "LootSpawns": [
+      {
+        "name": "Loot_01",
+        "position": [
+          3.4,
+          -2.2,
+          1.0
+        ],
+        "yaw_degrees": 0.0
+      }
+    ],
+    "ConsumableSpawns": [],
+    "AstronautSpawns": [],
+    "OreRegions": [],
+    "NarrativeProps": [],
+    "GameplaySockets": []
+  },
+  "optionalCaveObjects": [],
+  "neon": [
+    "PRB_Beacon_Cyan"
+  ],
+  "_run": "assets/models/poi-v4/crashed-probe/run.py"
+}

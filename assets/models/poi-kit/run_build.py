@@ -1,4 +1,4 @@
-"""Run a site build script headless in Blender 4.4 with temp files kept beside it.
+"""Run a site build script headless in Blender with temp files kept beside it.
 
     python -B assets/models/poi-kit/run_build.py <build_script.py> [--quick] [--geometry-only] [--no-export]
 """
@@ -7,7 +7,13 @@ from pathlib import Path
 import subprocess
 import sys
 
-BLENDER = r"C:\Program Files\Blender Foundation\Blender 4.4\blender.exe"
+# $env:BLENDER wins; otherwise the first installed of these. Blender 4.4's executable went when
+# 5.3 was installed (2026-11-18); the kit builds in 5.3 too.
+CANDIDATES = (
+    r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe",
+    r"C:\Program Files\Blender Foundation\Blender 4.4\blender.exe",
+)
+BLENDER = os.environ.get("BLENDER") or next((p for p in CANDIDATES if Path(p).is_file()), CANDIDATES[0])
 
 
 def main() -> int:

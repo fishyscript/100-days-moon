@@ -23,6 +23,8 @@ SITES = (
     ("broken-ridge-relay", "BrokenRidgeRelay"),
     ("broken-mass-driver", "BrokenMassDriver"),
     ("crimson-containment-site", "CrimsonContainmentSite"),
+    # Phase 1 exploration content (docs/assets/crashed-probe.md), 2026-11-18.
+    ("crashed-probe", "CrashedProbe"),
 )
 REQUIRED_SOCKETS = ("Entrances", "EnemySpawns", "LootSpawns", "ConsumableSpawns", "AstronautSpawns", "OreRegions")
 OPTIONAL_SOCKETS = ("NarrativeProps", "GameplaySockets")

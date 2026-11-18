@@ -89,8 +89,9 @@ class POIBuilderTests(unittest.TestCase):
         with contextlib.redirect_stdout(output):
             spec = build.build_spec(self.repo)
         self.assertEqual(len(spec["sites"]), 1)
-        self.assertEqual(len(spec["missingSites"]), 7)
-        self.assertEqual(len(spec["siteNames"]), 8)
+        self.assertEqual(len(spec["missingSites"]), len(build.SITES) - 1)
+        self.assertEqual(len(spec["siteNames"]), len(build.SITES))
+        self.assertIn("CrashedProbe_V3", spec["siteNames"])
         self.assertIn("BrokenMassDriver", output.getvalue())
         self.assertIn("MISSING", output.getvalue())
         self.assertFalse(spec["sites"][0]["fbxExists"])

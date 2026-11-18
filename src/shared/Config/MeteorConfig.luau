@@ -139,12 +139,14 @@ local MeteorConfig = {
 	},
 
 	PRESENTATION = {
-		-- The raid landing template (RaidPresentationController), recoloured: each colour keeps
-		-- its brightness and moves toward this hue by TINT_BLEND.
-		TEMPLATE_NAME = "RaidLanding",
+		-- The meteor's own streak and impact (Shared.Assets.VFX.MeteorImpact, built 2026-11-18 from
+		-- the raid landing at 0.42 scale with its colours baked in; docs/assets/meteor-shower-vfx.md).
+		-- TINT_BLEND recolours a template at load (each colour keeps its brightness and moves toward
+		-- TINT_COLOR); 0 keeps the template's own colours. RaidLanding with blend 0.8 was the stand-in.
+		TEMPLATE_NAME = "MeteorImpact",
 		IMPACT_TIME_ATTRIBUTE = "ImpactTime",
 		TINT_COLOR = Color3.fromRGB(255, 132, 48),
-		TINT_BLEND = 0.8,
+		TINT_BLEND = 0,
 		-- The ground ring: a translucent disc of the damage radius, and a brighter disc that
 		-- grows to fill it at the impact.
 		RING_COLOR = Color3.fromRGB(255, 72, 40),
@@ -160,9 +162,18 @@ local MeteorConfig = {
 		RING_FOLDER_NAME = "MeteorRings",
 		-- A meteor whose impact is this far past is not drawn (late join).
 		LATE_TOLERANCE_SECONDS = 0.25,
-		-- SoundCueConfig cue reused for the impact. No meteor sound exists yet.
+		-- SoundCueConfig cue reused for the impact.
 		IMPACT_SOUND_CUE = "raid_drop_impact",
 		IMPACT_SOUND_PITCH = 1.15,
+		-- SoundCueConfig cue played at the ring as it appears, 2 s before the impact.
+		WARNING_SOUND_CUE = "meteor_whistle",
+		-- Ring textures (assets/vfx/MeteorRing): when set, the ring and its fill are textured
+		-- squares (a Decal on a hidden part, tinted RING_COLOR / FILL_COLOR) instead of Neon
+		-- discs. Empty keeps the discs.
+		RING_TEXTURE = "",
+		FILL_TEXTURE = "",
+		RING_DECAL_TRANSPARENCY = 0.1,
+		FILL_DECAL_TRANSPARENCY = 0.3,
 		-- Camera kick at the impact for a player within range, fading to 0 at the range.
 		CAMERA_IMPACT_STRENGTH = 0.45,
 		CAMERA_IMPACT_RANGE_STUDS = 80,

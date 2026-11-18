@@ -6,9 +6,10 @@
 -- position and normal, the facing, the impact time (server time) and the damage radius.
 --
 -- For each one this draws a ground ring of the damage radius with a fill that grows to the
--- impact, plays the raid landing effect recoloured warm through VFXEmit (which scales particles
--- for Performance Mode), and at the impact plays the reused raid impact cue and a camera kick for
--- a nearby player. Meteor nodes get a small glow, off in Performance Mode.
+-- impact and a falling whistle, plays the meteor effect (PRESENTATION.TEMPLATE_NAME, recoloured by
+-- TINT_BLEND) through VFXEmit (which scales particles for Performance Mode), and at the impact
+-- plays the reused raid impact cue and a camera kick for a nearby player. Meteor nodes get a
+-- small glow, off in Performance Mode.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -147,6 +148,36 @@ local function makeDisc(name: string, color: Color3, transparency: number, diame
 	return part
 end
 
+-- A textured square lying on the ground plane: a hidden part whose top face carries the texture,
+-- so tweening its Size scales the image.
+local function makeDecalDisc(
+	name: string,
+	texture: string,
+	color: Color3,
+	transparency: number,
+	diameter: number,
+	cframe: CFrame
+): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Transparency = 1
+	part.Size = Vector3.new(diameter, PRESENTATION.RING_THICKNESS_STUDS, diameter)
+	part.CFrame = cframe
+	local decal = Instance.new("Decal")
+	decal.Face = Enum.NormalId.Top
+	decal.Texture = texture
+	decal.Color3 = color
+	decal.Transparency = transparency
+	decal.Parent = part
+	part.Parent = getRingFolder()
+	return part
+end
+
 local function clearRing(meteor: Meteor): ()
 	for _, part in meteor.parts do
 		part:Destroy()
@@ -216,23 +247,47 @@ local function addMeteor(folder: Instance): ()
 
 	local secondsLeft = math.max(0, remaining)
 	if secondsLeft > 0 then
-		local ring =
-			makeDisc("MeteorRing", PRESENTATION.RING_COLOR, PRESENTATION.RING_TRANSPARENCY, diameter, ringFrame)
 		local startDiameter = diameter * PRESENTATION.FILL_START_SCALE
-		local fill = makeDisc(
-			"MeteorRingFill",
-			PRESENTATION.FILL_COLOR,
-			PRESENTATION.FILL_TRANSPARENCY,
-			startDiameter,
-			fillFrame
-		)
+		local ring: Part
+		local fill: Part
+		local fillSize: Vector3
+		if PRESENTATION.RING_TEXTURE ~= "" and PRESENTATION.FILL_TEXTURE ~= "" then
+			-- Textured: the part's Y axis is the ground normal.
+			local flatRing = CFrame.fromMatrix(ringFrame.Position, side, normal)
+			local flatFill = CFrame.fromMatrix(fillFrame.Position, side, normal)
+			ring = makeDecalDisc(
+				"MeteorRing",
+				PRESENTATION.RING_TEXTURE,
+				PRESENTATION.RING_COLOR,
+				PRESENTATION.RING_DECAL_TRANSPARENCY,
+				diameter,
+				flatRing
+			)
+			fill = makeDecalDisc(
+				"MeteorRingFill",
+				PRESENTATION.FILL_TEXTURE,
+				PRESENTATION.FILL_COLOR,
+				PRESENTATION.FILL_DECAL_TRANSPARENCY,
+				startDiameter,
+				flatFill
+			)
+			fillSize = Vector3.new(diameter, PRESENTATION.RING_THICKNESS_STUDS, diameter)
+		else
+			ring = makeDisc("MeteorRing", PRESENTATION.RING_COLOR, PRESENTATION.RING_TRANSPARENCY, diameter, ringFrame)
+			fill = makeDisc(
+				"MeteorRingFill",
+				PRESENTATION.FILL_COLOR,
+				PRESENTATION.FILL_TRANSPARENCY,
+				startDiameter,
+				fillFrame
+			)
+			fillSize = Vector3.new(PRESENTATION.RING_THICKNESS_STUDS, diameter, diameter)
+		end
 		table.insert(meteor.parts, ring)
 		table.insert(meteor.parts, fill)
-		TweenService:Create(
-			fill,
-			TweenInfo.new(secondsLeft, PRESENTATION.FILL_EASING_STYLE),
-			{ Size = Vector3.new(PRESENTATION.RING_THICKNESS_STUDS, diameter, diameter) }
-		):Play()
+		TweenService:Create(fill, TweenInfo.new(secondsLeft, PRESENTATION.FILL_EASING_STYLE), { Size = fillSize })
+			:Play()
+		SoundCues.playAt(PRESENTATION.WARNING_SOUND_CUE, ground)
 	end
 
 	-- The streak starts ImpactTime before the impact; too late for that, the meteor lands without it.

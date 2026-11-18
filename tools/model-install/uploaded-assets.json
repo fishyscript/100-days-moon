@@ -110,7 +110,8 @@
   "sfx/medgel_heal": "4867907c8e474bc56a83bf4d76433ab79e9bf407eccdac76871d42be056adf47",
   "sfx/scanner_ping": "f2fa34c059b3ca39183d97d2970a816a2517153630c0e10c22be0b40604b2f4d",
   "sfx/sapper_drain": "7d4fa3f5723b4bec21492572a2835e737e02cff7978d3a18778e337bead43a72",
-  "CrashedProbe": "d381a4ced928add52587a10278284914b42fce4ca66b16128068ea3692f16dbb"
+  "CrashedProbe": "d381a4ced928add52587a10278284914b42fce4ca66b16128068ea3692f16dbb",
+  "SignalBeacon": "d6f466cd25dff37246f2367d2ecb97f49a1c56be7d4043066b501305172fde63"
  },
  "animations": {
   "Scythe/attack": "112208216679368",
@@ -202,5 +203,6 @@
  "FieldItem_MedGel": "92687599498617",
  "FieldItem_Scanner": "92291357143896",
  "FieldItem_DataTape": "84504348731695",
- "CrashedProbe": "73101057109547"
+ "CrashedProbe": "73101057109547",
+ "SignalBeacon": "125717614126686"
 }

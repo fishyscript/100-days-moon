@@ -97,7 +97,16 @@ texture from [meteor-shower-vfx](meteor-shower-vfx.md) exists, the code will reu
   mast with charcoal collars, two sand sleeves and orange stripes, six charge segments up the front
   on a charcoal rail, a sand emitter housing with the top light, and a small steel dish on an arm.
   16 objects, 2,832 triangles, 17.1 studs tall, 4.95 x 4.39 footprint, 2 colliders. FBX exported
-  with a round-trip check. **Waiting for the human's verdict** before upload.
+  with a round-trip check. **Approved** by the human ("Mast looks right", chat, 2026-11-18),
+  uploaded by the human as Open Cloud Model **125717614126686** (`uploaded-assets.json`
+  `SignalBeacon`) and **installed** by Claude with `install_signal_beacon.luau` as
+  `ServerStorage.Assets.Props.SignalBeacon` in the game dev place (the `Props` folder was
+  created). Fit residual 0.0000 studs. Contract check in Edit mode, all passing: Archivable Model,
+  `PrimaryPart = Root`, `Root` invisible and non-colliding at the origin, `Collision` with 2
+  invisible boxes, `Charge_1`..`Charge_6` with `ChargeIndex` (unlit Charcoal SmoothPlastic),
+  `TopLight` with `BeaconLight` (off, range 16), two dish parts with `AnimGroup = "Dish"`, the four
+  attachments, no scripts, prompts, sounds or GUIs, 16 MeshParts with Box collision. Not seen in a
+  Play.
 - **Install tools:** [build_beacon_install_spec.py](../../tools/model-install/build_beacon_install_spec.py)
   writes `beacon-install-spec.json` and the generated
   [install_signal_beacon.luau](../../tools/model-install/install_signal_beacon.luau); the uploader

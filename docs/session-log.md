@@ -5553,4 +5553,8 @@ controls spec decision, then the raid pacing measurement.
   was chosen against the edit tint and will read redder in game (verify).
 - **Status:** waiting for the human's mast verdict and six take picks; then the upload, install,
   and the sound IDs go to the main session (it owns the cue slots in `SoundCueConfig`).
+- **Update (same day):** the human approved the mast and uploaded it (Open Cloud 125717614126686);
+  installed as `ServerStorage.Assets.Props.SignalBeacon`, contract check all passing
+  ([brief](assets/signal-beacon.md#art-status-asset-side-session-2026-11-18)). Sounds still wait
+  for take picks.
 

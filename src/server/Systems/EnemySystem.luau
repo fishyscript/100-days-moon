@@ -21,6 +21,7 @@ local EnemyCombatRules = require(script.Parent.Parent.Modules.EnemyCombatRules)
 local EnemyCoordinationRules = require(script.Parent.Parent.Modules.EnemyCoordinationRules)
 local EnemyFactory = require(script.Parent.Parent.Modules.EnemyFactory)
 local EnemyGeneratorFocusRules = require(script.Parent.Parent.Modules.EnemyGeneratorFocusRules)
+local EnemyLatchRules = require(script.Parent.Parent.Modules.EnemyLatchRules)
 local EnemyStuckRules = require(script.Parent.Parent.Modules.EnemyStuckRules)
 local RagdollUtility = require(script.Parent.Parent.Modules.RagdollUtility)
 local EnemyProjectileSystem = require(script.Parent.EnemyProjectileSystem)
@@ -63,6 +64,10 @@ type EnemyDefinitionCommon = {
 	walkAnimationId: string,
 	jumpAnimationId: string,
 	fallAnimationId: string,
+	-- Playback speed of the walk clip, for a rig reused at another size or speed.
+	walkAnimationSpeed: number?,
+	-- Set on aliens that latch onto the generator and drain fuel instead of fighting (EnemyLatchRules).
+	generatorFuelDrainPerSecond: number?,
 }
 
 type MeleeEnemyDefinition = EnemyDefinitionCommon & {
@@ -139,6 +144,8 @@ type EnemyRecord = {
 	generatorFocusArrived: boolean,
 	forceShieldTarget: boolean,
 	canTargetShield: boolean,
+	isLatcher: boolean,
+	latched: boolean,
 	sourceId: string,
 	-- Scales the damage this enemy deals to players; health is scaled at spawn.
 	damageMultiplier: number,
@@ -181,6 +188,7 @@ local RANGED_WEAPON_CONFIG = GameConfig.RANGED_WEAPONS
 local COORDINATION = CONFIG.COORDINATION
 local GENERATOR_BREACH_FOCUS = CONFIG.GENERATOR_BREACH_FOCUS
 local HIT_REACTION = CONFIG.HIT_REACTION
+local LATCH = CONFIG.LATCH
 local STUCK_RECOVERY = CONFIG.STUCK_RECOVERY
 local PRESENTATION = CONFIG.PRESENTATION
 local Packets = Network.Packets
@@ -204,6 +212,8 @@ local lastPlayerAttackStartedAt: { [Player]: number } = {}
 local lastRangedPlayerAttackStartedAt: { [Player]: number } = {}
 local lastAnyPlayerAttackStartedAt: { [Player]: number } = {}
 local lastGeneratorAttackStartedAt = -math.huge
+local publishedLatchedCount = -1
+local publishedFuelDrainPerSecond = -1
 local rangedLineOfSightFilterReady = false
 local initialized = false
 local enemyDefeatedSignal = Instance.new("BindableEvent")
@@ -293,16 +303,32 @@ local function validateDefinition(enemyType: string, definition: EnemyDefinition
 		leashRadius = definition.leashRadius,
 		wanderRadius = definition.wanderRadius,
 		attackRange = definition.attackRange,
-		attackDamage = definition.attackDamage,
 		attackCooldownSeconds = definition.attackCooldownSeconds,
 		attackWindupSeconds = definition.attackWindupSeconds,
 		attackRecoverySeconds = definition.attackRecoverySeconds,
-		shieldDamageRawUnits = definition.shieldDamageRawUnits,
 		corpseFuelValue = definition.corpseFuelValue,
 		agentRadius = definition.agentRadius,
 		agentHeight = definition.agentHeight,
 		waypointSpacing = definition.waypointSpacing,
 	}
+	if EnemyLatchRules.IsLatcher(definition.generatorFuelDrainPerSecond) then
+		-- A latcher drains fuel and deals no damage, so its two damage values must be zero.
+		local latchError = EnemyLatchRules.GetDefinitionError(
+			definition.generatorFuelDrainPerSecond,
+			definition.attackMode,
+			definition.attackDamage,
+			definition.shieldDamageRawUnits
+		)
+		if latchError ~= nil then
+			error(`[EnemySystem] {enemyType}: {latchError}`, 2)
+		end
+	else
+		positiveValues.attackDamage = definition.attackDamage
+		positiveValues.shieldDamageRawUnits = definition.shieldDamageRawUnits
+	end
+	if definition.walkAnimationSpeed ~= nil then
+		positiveValues.walkAnimationSpeed = definition.walkAnimationSpeed
+	end
 	for label, value in positiveValues do
 		requirePositive(value, `{enemyType}.{label}`)
 	end
@@ -395,6 +421,12 @@ local function validateConfig()
 	end
 	if GENERATOR_BREACH_FOCUS.GENERATOR_HIT_RADIUS_STUDS >= GENERATOR_BREACH_FOCUS.STOP_RADIUS_STUDS then
 		error("[EnemySystem] GameConfig.ENEMIES.GENERATOR_BREACH_FOCUS hit radius must sit inside the stop ring", 2)
+	end
+	for _, key in { "COUNT_ATTRIBUTE_NAME", "STATE_NAME" } do
+		local name = (LATCH :: any)[key]
+		if type(name) ~= "string" or name == "" then
+			error(`[EnemySystem] GameConfig.ENEMIES.LATCH.{key} must be a non-empty string`, 2)
+		end
 	end
 	requirePositive(STUCK_RECOVERY.SAMPLE_SECONDS, "GameConfig.ENEMIES.STUCK_RECOVERY.SAMPLE_SECONDS")
 	requirePositive(STUCK_RECOVERY.MIN_PROGRESS_STUDS, "GameConfig.ENEMIES.STUCK_RECOVERY.MIN_PROGRESS_STUDS")
@@ -693,6 +725,8 @@ local function createKnockbackAttachment(root: BasePart): Attachment
 	return attachment
 end
 
+local WALK_SPEED_TOLERANCE = 0.01
+
 local function playExclusive(record: EnemyRecord, desired: AnimationTrack?)
 	for key, track in record.animations :: any do
 		if key ~= "toolHold" and track ~= desired then
@@ -734,7 +768,14 @@ local function updateLocomotion(record: EnemyRecord)
 	else
 		local velocity = record.root.AssemblyLinearVelocity
 		local horizontalSpeed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
-		playExclusive(record, if horizontalSpeed > 0.5 then record.animations.walk else record.animations.idle)
+		local walking = horizontalSpeed > 0.5
+		playExclusive(record, if walking then record.animations.walk else record.animations.idle)
+		local walk = record.animations.walk
+		local walkSpeed = record.definition.walkAnimationSpeed
+		-- AnimationTrack.Speed is single precision, so an exact compare would re-apply every tick.
+		if walking and walk ~= nil and walkSpeed ~= nil and math.abs(walk.Speed - walkSpeed) > WALK_SPEED_TOLERANCE then
+			walk:AdjustSpeed(walkSpeed)
+		end
 	end
 end
 
@@ -870,6 +911,19 @@ local function refreshTarget(record: EnemyRecord)
 		and EnemyGeneratorFocusRules.ShouldCommit(record.canTargetShield, isGeneratorFocusActive())
 	then
 		commitGeneratorFocus(record)
+	end
+
+	if not EnemyLatchRules.CanTargetPlayers(record.isLatcher) then
+		setTargetPlayer(record, nil)
+		record.provokedPlayer = nil
+		record.provokedUntil = -math.huge
+		record.targetingGenerator = EnemyGeneratorFocusRules.ShouldTargetGenerator(
+			record.canTargetShield,
+			record.generatorFocusCommitted,
+			record.forceShieldTarget
+		)
+		record.model:SetAttribute("TargetUserId", 0)
+		return
 	end
 
 	local now = os.clock()
@@ -1942,6 +1996,9 @@ local function beginProjectileAttack(record: EnemyRecord, player: Player?, attac
 end
 
 local function beginAttack(record: EnemyRecord, player: Player?, attackGenerator: boolean): boolean
+	if record.isLatcher then
+		return false
+	end
 	if record.definition.attackMode == "Projectile" then
 		return beginProjectileAttack(record, player, attackGenerator)
 	end
@@ -1954,6 +2011,42 @@ local function tryAttackGenerator(record: EnemyRecord, now: number): boolean
 		return false
 	end
 	return beginAttack(record, nil, true)
+end
+
+-- The first latch plays the rig's windup cue as its tell. EnemyState and the Workspace latched
+-- count that publishLatches sets are replicated for a HUD cue, which is not built yet.
+local function setLatched(record: EnemyRecord, latched: boolean)
+	if record.latched == latched then
+		return
+	end
+	record.latched = latched
+	if latched then
+		facePosition(record, ShieldGenerator.GetShieldCenter())
+		playOptionalSound(record, PRESENTATION.WINDUP_SOUND_NAME, nil)
+		emitOptionalParticles(record, PRESENTATION.WINDUP_PARTICLE_NAME, PRESENTATION.WINDUP_EMIT_COUNT)
+	end
+end
+
+-- Counts latched aliens and hands their total drain to the generator, which applies it with its
+-- own passive drain. Recounted every update so a death, cleanup or run end can never leave a
+-- stale drain behind.
+local function publishLatches()
+	local latchedCount = 0
+	local fuelDrainPerSecond = 0
+	for _, record in recordsByModel do
+		if record.latched and not record.dead then
+			latchedCount += 1
+			fuelDrainPerSecond += record.definition.generatorFuelDrainPerSecond or 0
+		end
+	end
+	if latchedCount ~= publishedLatchedCount then
+		publishedLatchedCount = latchedCount
+		Workspace:SetAttribute(LATCH.COUNT_ATTRIBUTE_NAME, latchedCount)
+	end
+	if fuelDrainPerSecond ~= publishedFuelDrainPerSecond then
+		publishedFuelDrainPerSecond = fuelDrainPerSecond
+		ShieldGenerator.SetEnemyFuelDrain(fuelDrainPerSecond)
+	end
 end
 
 local function getRandomWanderPoint(record: EnemyRecord): Vector3
@@ -1985,12 +2078,15 @@ local function updateAliveRecord(record: EnemyRecord)
 		record.provokedPlayer = nil
 		record.provokedUntil = -math.huge
 		record.targetingGenerator = false
+		setLatched(record, false)
 		record.model:SetAttribute("TargetUserId", 0)
 		setState(record, "Idle")
 		updateLocomotion(record)
 		return
 	end
 	if os.clock() < record.knockbackUntil then
+		-- A hit knocks a latched alien off the generator until it walks back.
+		setLatched(record, false)
 		setState(record, "Staggered")
 		if record.attacking then
 			updateLocomotion(record)
@@ -2095,12 +2191,27 @@ local function updateAliveRecord(record: EnemyRecord)
 		-- In reach but blocked (the fabricator in the way, a rifle's line): close in to the stop
 		-- ring instead of idling, which would also hold the raid open and the day paused.
 		local blocked = powered and holding and not record.attacking and not canHitGenerator(record)
+		local critical = ShieldGenerator.IsCritical()
+		if blocked and record.isLatcher and critical then
+			-- Nothing to drain while the generator is destroyed: a latcher waits where it stands.
+			blocked = false
+		end
+		local latched = EnemyLatchRules.ShouldLatch(
+			record.isLatcher,
+			true,
+			record.generatorFocusCommitted,
+			critical,
+			holding,
+			powered and not blocked,
+			false
+		)
+		setLatched(record, latched)
 		if blocked then
 			holding = false
 		end
 		if holding then
-			if not tryAttackGenerator(record, now) then
-				setState(record, "HoldingGenerator")
+			if record.isLatcher or not tryAttackGenerator(record, now) then
+				setState(record, if latched then LATCH.STATE_NAME else "HoldingGenerator")
 				if record.pathRunning or record.pathComputing then
 					cancelPath(record)
 				else
@@ -2126,6 +2237,7 @@ local function updateAliveRecord(record: EnemyRecord)
 		return
 	end
 
+	setLatched(record, false)
 	resetMovementRecovery(record, os.clock())
 	local spawnPosition = record.spawnCFrame.Position
 	if (record.root.Position - spawnPosition).Magnitude > record.definition.wanderRadius * 1.5 then
@@ -2294,6 +2406,7 @@ local function handleDeath(record: EnemyRecord)
 		return
 	end
 	record.dead = true
+	record.latched = false
 	record.attacking = false
 	record.attackingGenerator = false
 	record.attackTargetPlayer = nil
@@ -2483,6 +2596,8 @@ local function spawnEnemy(
 		forceShieldTarget = forceShieldTarget,
 		damageMultiplier = statMultiplier,
 		canTargetShield = canTargetShield,
+		isLatcher = EnemyLatchRules.IsLatcher(definition.generatorFuelDrainPerSecond),
+		latched = false,
 		sourceId = sourceId,
 		nextWanderAt = os.clock(),
 		pathRevision = 0,
@@ -2588,7 +2703,12 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 			end
 		else
 			-- Generator-focused aliens fight back too, on the way in as well as at the generator.
-			if sourcePlayer and isLivingRunPlayer(sourcePlayer) then
+			-- Latchers never do.
+			if
+				sourcePlayer
+				and isLivingRunPlayer(sourcePlayer)
+				and EnemyLatchRules.CanTargetPlayers(record.isLatcher)
+			then
 				record.provokedPlayer = sourcePlayer
 				record.provokedUntil = os.clock() + CONFIG.DAMAGE_AGGRO_SECONDS
 				setTargetPlayer(record, sourcePlayer)
@@ -2652,6 +2772,7 @@ function EnemySystem.Init()
 			end
 		end
 	end)
+	publishLatches()
 	EnemyFactory.InitCollisionGroups()
 	getStoredCorpseFolder()
 	if not SackSystem.RegisterRestorer("EnemyCorpse", restoreStoredCorpse) then
@@ -2705,6 +2826,7 @@ function EnemySystem.Start()
 				updateAliveRecord(record)
 			end
 		end
+		publishLatches()
 	end
 end
 

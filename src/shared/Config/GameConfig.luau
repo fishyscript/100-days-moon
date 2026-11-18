@@ -22,6 +22,15 @@ type ResourceDefinition = {
 	},
 }
 
+-- A raid wave maps enemy types to counts. Typed so waves in one tier can hold different types.
+type RaidTierConfig = {
+	day: number,
+	id: string,
+	presentationId: string,
+	maxAlive: number,
+	waves: { { [string]: number } },
+}
+
 type CraftingMaterialConfig = {
 	displayName: string,
 	startingCount: number,
@@ -1296,7 +1305,7 @@ local GameConfig = {
 		SHIELD_PATH_LABEL = "ActiveShield",
 		AUTO_SPAWN_TEST_ENEMY = false,
 		TEST_ENEMY_TYPE = "SwordAlien",
-		TYPES = { "SwordAlien", "RifleAlien", "BruteAlien" },
+		TYPES = { "SwordAlien", "RifleAlien", "BruteAlien", "SapperAlien" },
 		GLOBAL_LIVING_CAP = 16,
 		DAMAGE_AGGRO_SECONDS = 8,
 		UPDATE_INTERVAL_SECONDS = 0.1,
@@ -1322,6 +1331,15 @@ local GameConfig = {
 			-- A generator-focused alien turns on an unprovoked player only this close. One that a
 			-- player attacks fights back as usual.
 			PLAYER_ENGAGE_RADIUS_STUDS = 12,
+		},
+		-- Aliens with generatorFuelDrainPerSecond (the Sapper) ignore players, walk to the generator
+		-- and latch on: while latched and alive they drain its fuel and never strike it
+		-- (docs/specs/exploration-content.md, phase 1).
+		LATCH = {
+			-- Workspace attribute: how many aliens are latched right now, for the client's tell.
+			COUNT_ATTRIBUTE_NAME = "GeneratorLatchedSapperCount",
+			-- EnemyState on a latched alien.
+			STATE_NAME = "Latched",
 		},
 		STUCK_RECOVERY = {
 			SAMPLE_SECONDS = 0.6,
@@ -1569,6 +1587,55 @@ local GameConfig = {
 			jumpAnimationId = "rbxassetid://98844561695762",
 			fallAnimationId = "rbxassetid://99897369333634",
 		},
+		-- The Scythe rig and clips, smaller and with a green core; no new asset.
+		SapperAlien = {
+			attackMode = "Melee",
+			displayName = "SAPPER ALIEN",
+			templateName = "SwordAlien",
+			modelScale = 0.7,
+			-- Replaces the colour of the rig's Neon parts (its crimson eyes and cores).
+			coreTintColor = Color3.fromRGB(96, 255, 122),
+			equipment = {
+				kind = "AuthoredPart",
+				handleName = "SwordHandle",
+				limbName = "RightLowerArm",
+			},
+			maxHealth = 40,
+			walkSpeed = 16,
+			-- The Scythe run is matched to speed 12 at full size: 16 / (12 * 0.7).
+			walkAnimationSpeed = 1.9,
+			-- Raw generator fuel per second while latched, the unit the fuel intake credits.
+			generatorFuelDrainPerSecond = 3,
+			playerAcquireRadius = 40,
+			playerLoseRadius = 55,
+			shieldAcquireRadius = 90,
+			shieldLoseRadius = 110,
+			leashRadius = 100,
+			wanderRadius = 8,
+			wanderPauseMinSeconds = 1,
+			wanderPauseMaxSeconds = 3,
+			-- Its reach to the generator body when it latches; it never swings.
+			attackRange = 4.5,
+			attackDamage = 0,
+			attackCooldownSeconds = 1.6,
+			attackWindupSeconds = 0.5,
+			attackRecoverySeconds = 0.7,
+			attackConeDegrees = 100,
+			shieldDamageRawUnits = 0,
+			corpseFuelValue = 20,
+			corpseExpires = true,
+			agentRadius = 1.4,
+			agentHeight = 3.5,
+			agentCanJump = true,
+			agentCanClimb = false,
+			waypointSpacing = 4,
+			idleAnimationId = "rbxassetid://79576327891423",
+			attackAnimationId = "rbxassetid://112208216679368",
+			attackAnimationMarker = "Strike",
+			walkAnimationId = "rbxassetid://83376480029221",
+			jumpAnimationId = "rbxassetid://93426427170207",
+			fallAnimationId = "rbxassetid://124398676887659",
+		},
 	},
 
 	RAIDS = {
@@ -1692,6 +1759,9 @@ local GameConfig = {
 			[5] = 1.8,
 			[6] = 2,
 		},
+		-- Enemy types that keep their configured count in a wave at every party size; the other
+		-- types fill the rest of the scaled wave. Keeps "one Sapper per raid" true for six players.
+		UNSCALED_ENEMY_TYPES = { SapperAlien = true },
 		GAME_MAP_NAME = "GameMap",
 		SPAWN_ROOT_FOLDER_NAME = "RaidSpawns",
 		SPAWN_GROUP_NAME = "Perimeter",
@@ -1929,6 +1999,19 @@ local GameConfig = {
 					{ SwordAlien = 3, RifleAlien = 1 },
 				},
 			},
+			-- Sappers (docs/specs/exploration-content.md): one per raid from day 25 and two from
+			-- day 50, each in place of one Sword Alien, so wave totals are unchanged. Two Sappers
+			-- go in the first two waves. SappersArrive is OuterPressure with that one swap.
+			{
+				day = 25,
+				id = "SappersArrive",
+				presentationId = "RaidDrop",
+				maxAlive = 4,
+				waves = {
+					{ SwordAlien = 2, RifleAlien = 1 },
+					{ SwordAlien = 2, RifleAlien = 1, SapperAlien = 1 },
+				},
+			},
 			{
 				day = 35,
 				id = "Escalation",
@@ -1936,7 +2019,7 @@ local GameConfig = {
 				maxAlive = 5,
 				waves = {
 					{ SwordAlien = 2, RifleAlien = 1 },
-					{ SwordAlien = 3, RifleAlien = 1 },
+					{ SwordAlien = 2, RifleAlien = 1, SapperAlien = 1 },
 					{ SwordAlien = 2, RifleAlien = 1, BruteAlien = 1 },
 				},
 			},
@@ -1946,8 +2029,8 @@ local GameConfig = {
 				presentationId = "RaidDrop",
 				maxAlive = 6,
 				waves = {
-					{ SwordAlien = 3, RifleAlien = 1 },
-					{ SwordAlien = 3, RifleAlien = 1 },
+					{ SwordAlien = 2, RifleAlien = 1, SapperAlien = 1 },
+					{ SwordAlien = 2, RifleAlien = 1, SapperAlien = 1 },
 					{ SwordAlien = 3, RifleAlien = 1, BruteAlien = 1 },
 				},
 			},
@@ -1957,8 +2040,8 @@ local GameConfig = {
 				presentationId = "RaidDrop",
 				maxAlive = 7,
 				waves = {
-					{ SwordAlien = 3, RifleAlien = 1 },
-					{ SwordAlien = 4, RifleAlien = 1 },
+					{ SwordAlien = 2, RifleAlien = 1, SapperAlien = 1 },
+					{ SwordAlien = 3, RifleAlien = 1, SapperAlien = 1 },
 					{ SwordAlien = 3, RifleAlien = 2, BruteAlien = 1 },
 				},
 			},
@@ -1968,8 +2051,8 @@ local GameConfig = {
 				presentationId = "RaidDrop",
 				maxAlive = 8,
 				waves = {
-					{ SwordAlien = 4, RifleAlien = 1 },
-					{ SwordAlien = 4, RifleAlien = 2 },
+					{ SwordAlien = 3, RifleAlien = 1, SapperAlien = 1 },
+					{ SwordAlien = 3, RifleAlien = 2, SapperAlien = 1 },
 					{ SwordAlien = 4, RifleAlien = 2, BruteAlien = 1 },
 				},
 			},
@@ -1979,12 +2062,12 @@ local GameConfig = {
 				presentationId = "RaidDrop",
 				maxAlive = 8,
 				waves = {
-					{ SwordAlien = 4, RifleAlien = 2 },
-					{ SwordAlien = 4, RifleAlien = 2, BruteAlien = 1 },
+					{ SwordAlien = 3, RifleAlien = 2, SapperAlien = 1 },
+					{ SwordAlien = 3, RifleAlien = 2, BruteAlien = 1, SapperAlien = 1 },
 					{ SwordAlien = 4, RifleAlien = 3, BruteAlien = 1 },
 				},
 			},
-		},
+		} :: { RaidTierConfig },
 	},
 
 	WORLD_ITEMS = {

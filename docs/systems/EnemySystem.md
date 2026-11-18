@@ -86,3 +86,54 @@ spec. Built by a subagent and checked in Studio; the hold fix below came from th
   `SHIELD_REPOSITION_DISTANCE_STUDS`.
 - **(verify)** Rifle and Brute raids against the generator. Also check bolts aimed at
   players that hit the generator on the way.
+
+## Sapper alien: latches on and drains fuel (2026-11-17)
+
+From the [exploration-content](../specs/exploration-content.md) spec, phase 1, Sapper only.
+Nothing was run in Studio.
+- **Type:** `GameConfig.ENEMIES.SapperAlien` is the fourth entry in `ENEMIES.TYPES`: 40
+  health, walk speed 16, `generatorFuelDrainPerSecond` 3, `attackDamage` 0,
+  `shieldDamageRawUnits` 0, corpse fuel 20 (as a Sword Alien's).
+  [Config](../../src/shared/Config/GameConfig.luau).
+- **Latcher:** a definition with `generatorFuelDrainPerSecond` is a latcher. The pure rules
+  are in [EnemyLatchRules](../../src/server/Modules/EnemyLatchRules.luau) (`IsLatcher`,
+  `CanTargetPlayers`, `ShouldLatch`, `GetDefinitionError`).
+  - **Never a player:** `refreshTarget` clears the target and returns before any player
+    search; `Damage` does not provoke it; `beginAttack` refuses. So it is not lured, does not
+    hunt during Life Support Critical, and never damages players or generator health.
+    [Server](../../src/server/Systems/EnemySystem.luau).
+  - **Latch:** it walks in as other committed aliens do. In reach of the generator body
+    with a clear line (`canHitGenerator`) it latches: `EnemyState` is `ENEMIES.LATCH.STATE_NAME`
+    (`Latched`), and the rig's windup sound and particles play once.
+  - **Unlatch:** death, cleanup, the run ending, Life Support Critical (it waits where it
+    stands) and a knockback (it walks back).
+  - **No strike slot:** `hasAttackSlot` counts only records with `attacking` set, which a
+    latcher never has, so `MAX_SHIELD_ATTACKERS` is untouched. It counts toward
+    `GLOBAL_LIVING_CAP` and the raid's living count like any alien.
+- **Drain:** `publishLatches` recounts latched aliens every update (0.1 s). It sets the
+  Workspace attribute `ENEMIES.LATCH.COUNT_ATTRIBUTE_NAME` (`GeneratorLatchedSapperCount`)
+  and calls `ShieldGenerator.SetEnemyFuelDrain` with the total. The
+  [generator](ShieldGenerator.md) applies it with the passive drain.
+- **Art, no new asset:** [EnemyFactory](../../src/server/Modules/EnemyFactory.luau) reads two
+  optional definition keys. `modelScale` (0.7) calls `Model:ScaleTo` on the clone and scales
+  `HipHeight` if the engine left it alone. `coreTintColor` (green) recolours the rig's Neon
+  parts. The Sapper uses the `SwordAlien` template and clips; `walkAnimationSpeed` (1.9)
+  speeds the run to match the smaller, faster body.
+- **Client:** the enemy health bar and the Index pick it up from the `Enemy` tag and
+  `EnemyType`. No fuel-bar marker was built: the generator panel is the artist's layout, so
+  the attribute is published and nothing reads it yet.
+- **Index:** `IndexConfig` gains the `SapperAlien` entry (34 entries, 4 aliens); its stats
+  line reads "Drains fuel" (`COPY.ATTACK_MODE_FUEL_DRAIN`). There is no
+  `ReplicatedStorage.IndexModels.SapperAlien`, so its viewport is empty, as for the Repair
+  Hammer ([IndexSystem](IndexSystem.md)).
+- **Tests:** `SapperRulesTests` (1,283 checks, in the default rules run): definition,
+  targeting, latch truth table, config validation, drain by generator level, and the raid
+  schedule at every party size. `EnemyCombatTests` now expects 4 types, 11 tiers and 162
+  scaling cases; offline it passed in a scratch copy of the runner without its aim rules.
+- **(verify) in Studio:**
+  - the 0.7 rig stands on the ground, walks without sliding, and ragdolls and carries as a
+    corpse;
+  - the Neon recolour turns the eyes and core green (it assumes they use the Neon material);
+  - a Sapper walks past players, latches, drains the bar, is knocked off by a hit and dies
+    to two knife hits;
+  - it lets go during Life Support Critical and latches again after the repair.

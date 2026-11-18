@@ -49,6 +49,35 @@ function ShieldFuelRules.ResolveRestartAddition(
 	return nextCharge, if restarted then restoredFuelPercent else 0, restarted
 end
 
+-- A drain given in raw fuel units (a latched Sapper), as the bar's next percent. It follows the
+-- passive drain's limits: nothing below the first active level, nothing at the max level (which
+-- has no fuel requirement and neither drains nor takes fuel), and never below the minimum.
+function ShieldFuelRules.ResolveRawDrain(
+	currentLevel: number,
+	currentFuelPercent: number,
+	rawUnits: number,
+	fuelRequirement: number,
+	firstActiveLevel: number,
+	maxLevel: number,
+	minFuelPercent: number,
+	maxFuelPercent: number
+): number
+	if
+		currentLevel < firstActiveLevel
+		or currentLevel >= maxLevel
+		or currentFuelPercent <= minFuelPercent
+		or rawUnits ~= rawUnits
+		or rawUnits <= 0
+		or rawUnits == math.huge
+		or fuelRequirement ~= fuelRequirement
+		or fuelRequirement <= 0
+		or fuelRequirement == math.huge
+	then
+		return currentFuelPercent
+	end
+	return math.max(minFuelPercent, currentFuelPercent - rawUnits / fuelRequirement * maxFuelPercent)
+end
+
 function ShieldFuelRules.IsActive(currentLevel: number, currentFuelPercent: number, firstActiveLevel: number): boolean
 	return currentLevel >= firstActiveLevel and currentFuelPercent > 0
 end

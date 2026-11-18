@@ -125,6 +125,8 @@ local lastRevealWaitHintAt = -math.huge
 local lastRevealWaitHintLevel = 0
 local hasEverActivated = false
 local hasAcceptedFuel = false
+-- Raw fuel per second taken by latched aliens (EnemySystem keeps it current).
+local enemyFuelDrainPerSecond = 0
 local lastPublishedIsActive: boolean? = nil
 local warnedFuelBurstSendFailure = false
 local levelChanged = Instance.new("BindableEvent")
@@ -1275,6 +1277,12 @@ function ShieldGenerator.RepairGenerator(player: Player, seconds: number): numbe
 	return added
 end
 
+-- The total raw fuel per second that latched aliens take. It is applied with the passive drain,
+-- under the same limits: an active level below the maximum, fuel left, and a normal run.
+function ShieldGenerator.SetEnemyFuelDrain(rawUnitsPerSecond: number)
+	enemyFuelDrainPerSecond = if isFinite(rawUnitsPerSecond) then math.max(0, rawUnitsPerSecond) else 0
+end
+
 function ShieldGenerator.GetHealth(): number
 	return generatorHealth
 end
@@ -1410,6 +1418,7 @@ function ShieldGenerator.Init()
 	Workspace:SetAttribute(HEALTH_ATTRIBUTES.RUN_END_REASON, nil)
 	hasEverActivated = false
 	hasAcceptedFuel = false
+	enemyFuelDrainPerSecond = 0
 	lastPublishedIsActive = nil
 	applyReplicatedState(true)
 
@@ -1462,7 +1471,16 @@ function ShieldGenerator.Start()
 				)
 			then
 				local drain = getLevelConfig(currentLevel).drainPercentPerSecond * DRAIN_INTERVAL_SECONDS
-				fuelPercent = math.max(MIN_FUEL_PERCENT, fuelPercent - drain)
+				fuelPercent = ShieldFuelRules.ResolveRawDrain(
+					currentLevel,
+					math.max(MIN_FUEL_PERCENT, fuelPercent - drain),
+					enemyFuelDrainPerSecond * DRAIN_INTERVAL_SECONDS,
+					getFuelRequirement(currentLevel),
+					FIRST_ACTIVE_LEVEL,
+					MAX_LEVEL,
+					MIN_FUEL_PERCENT,
+					MAX_FUEL_PERCENT
+				)
 				applyReplicatedState(false)
 			end
 			-- Level 5 regenerates generator health after a quiet spell (it used to regenerate fuel).

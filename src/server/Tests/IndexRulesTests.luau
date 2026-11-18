@@ -42,10 +42,10 @@ local function testCatalog()
 			expect(validKinds[definition.kind] == true, `{definition.id} has a known kind`)
 		end
 	end
-	expectEqual(total, 33, "catalog size")
+	expectEqual(total, 34, "catalog size")
 	expectEqual(#tabEntries.Ores, 9, "ore count")
 	expectEqual(#tabEntries.Items, 21, "item count")
-	expectEqual(#tabEntries.Aliens, 3, "alien count")
+	expectEqual(#tabEntries.Aliens, 4, "alien count")
 	for entryId, count in seen do
 		expectEqual(count, 1, `{entryId} appears once`)
 	end
@@ -165,6 +165,7 @@ local function testRangeLevels()
 	expectEqual(appearance("SwordAlien"), "2/2", "sword alien appearance")
 	expectEqual(appearance("RifleAlien"), "20/4", "rifle alien appearance")
 	expectEqual(appearance("BruteAlien"), "35/5", "brute alien appearance")
+	expectEqual(appearance("SapperAlien"), "25/nil", "sapper alien appearance")
 end
 
 local function testDescribe()
@@ -237,6 +238,9 @@ local function testDescribe()
 	local brute = IndexRules.Describe("BruteAlien", 1) :: IndexRules.EntryView
 	expectEqual(brute.sourceText, "Health 150 · Melee", "brute stats")
 	expectEqual(brute.rangeText, "Raids from day 35 · sites from Shield Level 5", "brute where")
+	local sapper = IndexRules.Describe("SapperAlien", 1) :: IndexRules.EntryView
+	expectEqual(sapper.sourceText, "Health 40 · Drains fuel", "a fuel-draining alien reads as that, not melee")
+	expectEqual(sapper.rangeText, "Raids from day 25", "sapper where")
 
 	expectEqual(IndexRules.GetNoticeName("SwordAlien"), "Sword Alien", "notice name is title case")
 	expectEqual(IndexRules.GetNoticeName("Coal"), "Coal", "ore notice name")
@@ -353,7 +357,7 @@ local function testCounts()
 	end
 	expectEqual(progress("Ores"), "2/9", "ore progress")
 	expectEqual(progress("Items"), "1/21", "item progress")
-	expectEqual(progress("Aliens"), "1/3", "alien progress")
+	expectEqual(progress("Aliens"), "1/4", "alien progress")
 	expectEqual(progress("Unknown"), "0/0", "unknown tab")
 
 	local snapshot = IndexRules.BuildSnapshot(index)

@@ -5288,3 +5288,35 @@ controls spec decision, then the raid pacing measurement.
 - **Status:** spec written and committed; waiting for approval. Nothing is built.
 - **Open:** the five questions at the end of the spec (which phases; Sapper's first day;
   blueprints per run or per account; who writes the tape text; UI artist time).
+
+### Exploration content, phase 1: Sapper built (2026-11-17, same session)
+
+- **Asked:** "Approve phase 1" of [exploration-content](specs/exploration-content.md). The
+  open questions got no answer, so the spec's defaults apply.
+- **Changed:** the Sapper alien, built by a Claude subagent and reviewed by a second one
+  ([EnemySystem](systems/EnemySystem.md), [RaidDirector](systems/RaidDirector.md),
+  [ShieldGenerator](systems/ShieldGenerator.md)).
+  - `ENEMIES.SapperAlien` (40 health, speed 16, the Scythe rig at 0.7 scale with a green
+    core through new `modelScale` and `coreTintColor` options in EnemyFactory).
+  - `EnemyLatchRules`: it never targets players and latches on the generator.
+    `ShieldGenerator.SetEnemyFuelDrain` applies 3 raw fuel a second per latched Sapper in
+    the passive drain step.
+  - A new day-25 raid tier (`SappersArrive`) and Sapper swaps in later tiers; Sappers are
+    not scaled by party size (`RAIDS.UNSCALED_ENEMY_TYPES`). Raid totals are unchanged.
+  - Index entry (34 entries, 4 aliens), no lobby model.
+- **Checks:**
+  - **Offline:** `SapperRulesTests` 1,283 checks; Index tests updated; all 72 runners pass;
+    `stylua --check src` clean; strict luau-lsp shows no errors from the change.
+    `EnemyCombatTests` is Studio-only and was not run there.
+  - **Review:** no blockers. Fixed: the walk-speed compare re-applied every tick; a stale
+    comment; the `StartRaid` index in the alien-rigs spec. Left and recorded in the spec:
+    the client tell, the lobby Index model, and that a Sapper is harmless at generator
+    level 5.
+  - **Studio: not run.** No Studio was connected.
+- **Status:** done and committed (not pushed). Acceptance check 3 is unverified.
+- **Next steps:** hand playtest (`StudioFastMode`, `SkipOpening`, `StartRaid:6`): the rig's
+  grounding and clips at 0.7 scale, the tint, latch, drain, knock-off, two knife hits,
+  letting go in Critical. Then the rest of phase 1: recipes and blueprints, Data Tapes,
+  meteor showers, the Crashed Probe, the Signal Beacon.
+- **Open:** what a Sapper should do at generator level 5; whether 3 fuel a second is
+  noticeable at level 4 (about 0.2% of the bar a second).

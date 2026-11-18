@@ -106,6 +106,12 @@ local IndexConfig = {
 				specialty = "A slow, heavy alien with a club. Its smash hits players and the shield harder than any other alien.",
 				counter = "Its overhead smash has a long wind-up. Back off when it lifts the club, hit it after the smash, or wear it down from range.",
 			},
+			{
+				id = "SapperAlien",
+				kind = "Alien",
+				specialty = "Small and fast. It ignores the crew, runs to the generator and latches on, draining fuel until it is killed.",
+				counter = "Kill it first. It never fights back and two knife hits finish it; a hit also knocks it off the generator.",
+			},
 		}),
 	}),
 
@@ -130,6 +136,8 @@ local IndexConfig = {
 		TYPE_ALIEN = "ALIEN",
 		ALIEN_STATS = "Health %d · %s",
 		ATTACK_MODES = table.freeze({ Melee = "Melee", Projectile = "Ranged" }),
+		-- Shown in place of the attack mode for an alien that drains the generator's fuel.
+		ATTACK_MODE_FUEL_DRAIN = "Drains fuel",
 		ALIEN_WHERE_BOTH = "Raids from day %d · sites from Shield Level %d",
 		ALIEN_WHERE_RAIDS = "Raids from day %d",
 		ALIEN_WHERE_SITES = "Sites from Shield Level %d",
@@ -395,6 +403,7 @@ local IndexConfig = {
 			SwordAlien = 180,
 			RifleAlien = 180,
 			BruteAlien = 180,
+			SapperAlien = 180,
 			Pickaxe = 90,
 			SpaceKnife = 90,
 			EnergyRifle = 90,

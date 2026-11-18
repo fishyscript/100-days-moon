@@ -36,6 +36,9 @@ type EnemyDefinition = {
 	walkSpeed: number,
 	attackMode: "Melee" | "Projectile",
 	equipment: AuthoredPartEquipment | ToolEquipment,
+	-- A uniform scale and a glow colour, so one template can serve a second enemy type.
+	modelScale: number?,
+	coreTintColor: Color3?,
 }
 
 local CONFIG = GameConfig.ENEMIES
@@ -80,6 +83,8 @@ local function getDefinition(enemyType: string): EnemyDefinition?
 		or (definition.attackMode ~= "Melee" and definition.attackMode ~= "Projectile")
 		or not hasValidEquipment(definition)
 		or (definition.attackMode == "Melee" and definition.equipment.kind ~= "AuthoredPart")
+		or (definition.modelScale ~= nil and (type(definition.modelScale) ~= "number" or definition.modelScale ~= definition.modelScale or definition.modelScale <= 0 or definition.modelScale == math.huge))
+		or (definition.coreTintColor ~= nil and typeof(definition.coreTintColor) ~= "Color3")
 	then
 		return nil
 	end
@@ -281,6 +286,25 @@ local function configureEquipment(
 	return configureTool(model, humanoid, equipment)
 end
 
+-- ScaleTo resizes the parts, joints and attachments. HipHeight is scaled here only when the engine
+-- left it alone, so the rig stands on the ground either way.
+local function applyModelScale(model: Model, humanoid: Humanoid, scale: number)
+	local hipHeight = humanoid.HipHeight
+	model:ScaleTo(model:GetScale() * scale)
+	if not humanoid.AutomaticScalingEnabled and humanoid.HipHeight == hipHeight then
+		humanoid.HipHeight = hipHeight * scale
+	end
+end
+
+-- The alien rigs' eyes and cores are their Neon parts (docs/assets/aliens.md).
+local function applyCoreTint(model: Model, color: Color3)
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant.Material == Enum.Material.Neon then
+			descendant.Color = color
+		end
+	end
+end
+
 local function configurePhysics(model: Model)
 	for _, descendant in model:GetDescendants() do
 		if not descendant:IsA("BasePart") then
@@ -322,6 +346,14 @@ function EnemyFactory.Create(enemyType: string, enemyId: string, spawnCFrame: CF
 	end
 
 	clone.PrimaryPart = root
+	local modelScale = definition.modelScale
+	if modelScale ~= nil and modelScale ~= 1 then
+		applyModelScale(clone, humanoid, modelScale)
+	end
+	local coreTintColor = definition.coreTintColor
+	if coreTintColor ~= nil then
+		applyCoreTint(clone, coreTintColor)
+	end
 	humanoid.MaxHealth = definition.maxHealth
 	humanoid.Health = definition.maxHealth
 	humanoid.WalkSpeed = definition.walkSpeed

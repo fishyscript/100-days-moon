@@ -47,6 +47,7 @@ local RaidDirector = {
 local CONFIG = GameConfig.RAIDS
 local ATTRIBUTES = CONFIG.ATTRIBUTES
 local STATES = CONFIG.STATES
+local UNSCALED_ENEMY_TYPES: { [string]: boolean } = CONFIG.UNSCALED_ENEMY_TYPES
 local raidDefinitions: { RaidDefinition } = {}
 local resolvedRaidIds: { [string]: boolean } = {}
 local trackedEnemies: { [Model]: boolean } = {}
@@ -317,6 +318,9 @@ local function copyAndValidateSchedule(): { RaidDefinition }
 			if enemyTypeCount > maxAlive then
 				error(`[RaidDirector] Raid {id} wave {waveIndex} has more enemy types than its base maxAlive`, 3)
 			end
+			if RaidWaveScaling.GetMinimumTotal(wave, UNSCALED_ENEMY_TYPES) > maxAlive then
+				error(`[RaidDirector] Raid {id} wave {waveIndex} has more unscaled enemies than its base maxAlive`, 3)
+			end
 			table.insert(waves, wave)
 		end
 
@@ -435,6 +439,14 @@ local function validateConfig()
 		local multiplier = CONFIG.PARTY_MULTIPLIERS[partySize]
 		validatePositiveNumber(`RAIDS.PARTY_MULTIPLIERS[{partySize}]`, multiplier)
 	end
+	for enemyType, unscaled in UNSCALED_ENEMY_TYPES do
+		if not EnemySystem.IsKnownType(enemyType) or unscaled ~= true then
+			error(
+				`[RaidDirector] RAIDS.UNSCALED_ENEMY_TYPES.{tostring(enemyType)} must be a known enemy type set to true`,
+				2
+			)
+		end
+	end
 end
 
 local function initializePresentation()
@@ -536,7 +548,7 @@ end
 local function getScaledWaveEnemies(raid: RaidDefinition, wave: RaidWave, partySize: number): (RaidWave, number)
 	local multiplier = CONFIG.PARTY_MULTIPLIERS[partySize]
 	local effectiveCap = math.min(CONFIG.GLOBAL_LIVING_ENEMY_CAP, raid.maxAlive + partySize - 1)
-	return RaidWaveScaling.Scale(wave, multiplier, effectiveCap)
+	return RaidWaveScaling.Scale(wave, multiplier, effectiveCap, UNSCALED_ENEMY_TYPES)
 end
 
 local function deployWave(

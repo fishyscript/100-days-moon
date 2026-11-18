@@ -441,7 +441,9 @@ local function describeAlien(entryId: string): (string, string)
 	if enemy == nil then
 		return "", ""
 	end
-	local attackMode = (COPY.ATTACK_MODES :: { [string]: string })[enemy.attackMode] or tostring(enemy.attackMode)
+	local attackMode = if enemy.generatorFuelDrainPerSecond ~= nil
+		then COPY.ATTACK_MODE_FUEL_DRAIN
+		else (COPY.ATTACK_MODES :: { [string]: string })[enemy.attackMode] or tostring(enemy.attackMode)
 	local stats = string.format(COPY.ALIEN_STATS, enemy.maxHealth, attackMode)
 	local raidDay, siteLevel = IndexRules.GetAlienAppearance(entryId)
 	local where = ""

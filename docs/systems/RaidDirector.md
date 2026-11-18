@@ -274,3 +274,36 @@ From the approved [astronaut-tutorial-and-raid-warning](../specs/astronaut-tutor
 - **Change from the spec:** the "RAID IN 2 DAYS" line under the clock on other days was not
   built, because it would add a label to the artist's clock frame. The day banner on the
   day before a raid says "Raid When This Day Ends" instead.
+
+## Sappers in raids (2026-11-17)
+
+From the [exploration-content](../specs/exploration-content.md) spec. The Sapper itself is
+in [EnemySystem](EnemySystem.md).
+- **Schedule:** a new tier, `SappersArrive` on day 25, copies `OuterPressure` (day 20) with
+  one Sword Alien in the last wave swapped for a Sapper. Day 35 has one Sapper (wave 2).
+  Days 50, 70, 85 and 95 have two (waves 1 and 2). Each takes one Sword Alien's place, so
+  every wave total is unchanged. [Config](../../src/shared/Config/GameConfig.luau).
+- **Why a new tier:** the spec asks for day 25 and no tier started there. The schedule's
+  rules (strictly increasing days, unique ids, types no more than `maxAlive`) allow it.
+- **Not scaled by party size:** `RAIDS.UNSCALED_ENEMY_TYPES` lists `SapperAlien`.
+  [RaidWaveScaling](../../src/server/Modules/RaidWaveScaling.luau)`.Scale` keeps an unscaled
+  type at its configured count and shares the rest of the scaled total among the other
+  types. Without it, six players would get two Sappers in a wave configured for one.
+
+| Sappers per raid | 1 player | 2 | 4 | 6 |
+|---|---|---|---|---|
+| Days 25-49 | 1 | 1 | 1 | 1 |
+| Days 50-99 | 2 | 2 | 2 | 2 |
+
+- **Validation:** `copyAndValidateSchedule` rejects a wave whose unscaled enemies plus one
+  of each other type exceed the tier's `maxAlive`; `validateConfig` rejects an unknown type
+  in `UNSCALED_ENEMY_TYPES`. [Director](../../src/server/Systems/RaidDirector.luau).
+- **Schedule type:** `SCHEDULE` is now typed `{ RaidTierConfig }` in `GameConfig`, because
+  waves in one tier no longer share a key set.
+- **Studio hook:** `StartRaid:<index>` indexes `SCHEDULE`, so indexes from 6 up moved by
+  one (6 is `SappersArrive`, 7 is `Escalation`).
+- **Tests:** `SapperRulesTests` checks the Sapper count and that each wave total equals the
+  same wave with the Sword Alien put back, for party sizes 1 to 6, and the raid totals in
+  the [threat audit](../direction/research-notes/audit-threat-death-coop.md) for 1, 2, 4
+  and 6 players.
+- **(verify)** A played raid at days 25 and 50: the fuel lost while a Sapper is ignored.

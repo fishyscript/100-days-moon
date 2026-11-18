@@ -284,3 +284,6 @@ pixel metrics. The screen labels (`TITLE`, `CLOSE`, `BACK`, `NEW_BADGE`,
 - **No lobby model yet:** `ReplicatedStorage.IndexModels.RepairHammer` isn't mapped in
   `lobby.project.json`, and `IndexController` leaves the viewport empty when the model is missing.
   Export it with the dump tools above once the game place has the hammer's Tool template (verify).
+- **Sapper (2026-11-17):** `IndexConfig` gains `{ id = "SapperAlien", kind = "Alien" }`, so the
+  catalog is 34 entries (4 aliens). It also has no lobby model yet; a 0.7-scale, green-core copy
+  of the `SwordAlien` index model would do (verify). [EnemySystem](EnemySystem.md).

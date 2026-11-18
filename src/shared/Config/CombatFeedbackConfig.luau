@@ -8,6 +8,7 @@ local PITCH_BY_ENEMY_TYPE: { [string]: number } = {
 	SwordAlien = 1.15,
 	BruteAlien = 0.75,
 	RifleAlien = 1,
+	SapperAlien = 1.4,
 }
 
 return table.freeze({

@@ -1,6 +1,32 @@
 # Exploration content: new aliens, sites and finds
 
-**Status:** proposed 2026-11-17, waiting for approval. Nothing is built.
+**Status:** phase 1 approved 2026-11-17 ("Approve phase 1"); phases 2 and 3 are still
+proposals. With no answer to the open questions, the defaults as written apply: Sapper
+from day 25, blueprints per run, tape text drafted by the agent for the human's edit.
+
+**Built so far**
+
+- **Sapper, 2026-11-17** ([EnemySystem](../systems/EnemySystem.md),
+  [RaidDirector](../systems/RaidDirector.md), [ShieldGenerator](../systems/ShieldGenerator.md)).
+  Differences from this spec and things left open:
+  - A day-25 raid tier was added for it. Sappers are **not** multiplied by party size:
+    one per raid from day 25, two from day 50, for any crew.
+  - **At generator level 5 a Sapper drains nothing**, because the generator neither
+    drains nor accepts fuel there. A crew at level 5 by day 50 meets two harmless
+    Sappers. This needs the fuel rebalance in the direction report (C1), or a different
+    effect at level 5 (verify with the human).
+  - **The tell is partial.** The server replicates `EnemyState = "Latched"` and the
+    Workspace attribute `GeneratorLatchedSapperCount`, and plays the rig's windup cue
+    once on latching. The green pulse, the looped whine and the fuel-bar marker are not
+    built; the bar belongs to the UI artist's layout.
+  - **No lobby Index model:** the Sapper's card shows an empty viewport, like the Repair
+    Hammer's.
+  - A latched Sapper lets go while the generator is Critical and when knocked back.
+  - Its corpse gives the same fuel as a Scythe's, so a Sapper killed quickly is a net
+    gain of fuel.
+  - `StartRaid:<index>` moved by one from index 6.
+  - Not run in Studio: the 0.7-scale rig's grounding, clips and ragdoll, the green tint,
+    and the whole latch loop need a hand playtest.
 
 **Asked:** "can you work on more content (new aliens, pois, more explorational stuff in
 general?" (chat, 2026-11-17).

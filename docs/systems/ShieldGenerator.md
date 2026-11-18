@@ -369,3 +369,18 @@ From [repair-hammer](../specs/repair-hammer.md):
 - **Tests:** `node tools/bug-reports/run-generator-repair-tests.mjs` (28 checks: grant, one per
   player, refusals for the dead, non-participants and departed players, clearing on death and on
   leaving, players bound at Init).
+
+## Fuel drain from latched aliens (2026-11-17)
+
+For the Sapper ([EnemySystem](EnemySystem.md)).
+- `ShieldGenerator.SetEnemyFuelDrain(rawUnitsPerSecond)` stores the total drain of latched
+  aliens. `Start` applies it in the same step as the passive drain, through
+  `ShieldFuelRules.ResolveRawDrain`: raw fuel divided by the level's `fuelRequirement`.
+  One Sapper (3 per second) costs 3%, 1%, 0.4% and 0.2% of the bar per second at levels 1
+  to 4. [Server](../../src/server/Systems/ShieldGenerator.luau),
+  [rules](../../src/shared/Modules/ShieldFuelRules.luau).
+- **Same limits as the passive drain:** nothing before the first active level, outside a
+  normal run, at level 5 (which has no fuel requirement and takes no fuel), or below zero.
+  At zero the generator needs a restart as usual; the restart charge is not drained.
+- It never changes generator health.
+- **Tests:** `SapperRulesTests`.

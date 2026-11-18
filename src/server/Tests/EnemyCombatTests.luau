@@ -76,11 +76,20 @@ local EXPECTED_RAIDS: { [number]: ExpectedRaid } = {
 		},
 		originalWaveTotals = { 3, 4 },
 	},
+	-- From day 25 a Sapper takes one Sword Alien's place (two from day 50); totals are unchanged.
+	[25] = {
+		maxAlive = 4,
+		waves = {
+			{ SwordAlien = 2, RifleAlien = 1 },
+			{ SwordAlien = 2, RifleAlien = 1, SapperAlien = 1 },
+		},
+		originalWaveTotals = { 3, 4 },
+	},
 	[35] = {
 		maxAlive = 5,
 		waves = {
 			{ SwordAlien = 2, RifleAlien = 1 },
-			{ SwordAlien = 3, RifleAlien = 1 },
+			{ SwordAlien = 2, RifleAlien = 1, SapperAlien = 1 },
 			{ SwordAlien = 2, RifleAlien = 1, BruteAlien = 1 },
 		},
 		originalWaveTotals = { 3, 4, 4 },
@@ -88,8 +97,8 @@ local EXPECTED_RAIDS: { [number]: ExpectedRaid } = {
 	[50] = {
 		maxAlive = 6,
 		waves = {
-			{ SwordAlien = 3, RifleAlien = 1 },
-			{ SwordAlien = 3, RifleAlien = 1 },
+			{ SwordAlien = 2, RifleAlien = 1, SapperAlien = 1 },
+			{ SwordAlien = 2, RifleAlien = 1, SapperAlien = 1 },
 			{ SwordAlien = 3, RifleAlien = 1, BruteAlien = 1 },
 		},
 		originalWaveTotals = { 4, 4, 5 },
@@ -97,8 +106,8 @@ local EXPECTED_RAIDS: { [number]: ExpectedRaid } = {
 	[70] = {
 		maxAlive = 7,
 		waves = {
-			{ SwordAlien = 3, RifleAlien = 1 },
-			{ SwordAlien = 4, RifleAlien = 1 },
+			{ SwordAlien = 2, RifleAlien = 1, SapperAlien = 1 },
+			{ SwordAlien = 3, RifleAlien = 1, SapperAlien = 1 },
 			{ SwordAlien = 3, RifleAlien = 2, BruteAlien = 1 },
 		},
 		originalWaveTotals = { 4, 5, 6 },
@@ -106,8 +115,8 @@ local EXPECTED_RAIDS: { [number]: ExpectedRaid } = {
 	[85] = {
 		maxAlive = 8,
 		waves = {
-			{ SwordAlien = 4, RifleAlien = 1 },
-			{ SwordAlien = 4, RifleAlien = 2 },
+			{ SwordAlien = 3, RifleAlien = 1, SapperAlien = 1 },
+			{ SwordAlien = 3, RifleAlien = 2, SapperAlien = 1 },
 			{ SwordAlien = 4, RifleAlien = 2, BruteAlien = 1 },
 		},
 		originalWaveTotals = { 5, 6, 7 },
@@ -115,8 +124,8 @@ local EXPECTED_RAIDS: { [number]: ExpectedRaid } = {
 	[95] = {
 		maxAlive = 8,
 		waves = {
-			{ SwordAlien = 4, RifleAlien = 2 },
-			{ SwordAlien = 4, RifleAlien = 2, BruteAlien = 1 },
+			{ SwordAlien = 3, RifleAlien = 2, SapperAlien = 1 },
+			{ SwordAlien = 3, RifleAlien = 2, BruteAlien = 1, SapperAlien = 1 },
 			{ SwordAlien = 4, RifleAlien = 3, BruteAlien = 1 },
 		},
 		originalWaveTotals = { 6, 7, 8 },
@@ -208,10 +217,11 @@ end
 
 local function testEnemyDefinitions()
 	local enemyTypes = GameConfig.ENEMIES.TYPES
-	expect(#enemyTypes == 3, "registered enemy type count changed")
+	expect(#enemyTypes == 4, "registered enemy type count changed")
 	expect(enemyTypes[1] == "SwordAlien", "SwordAlien must remain the first registered enemy type")
 	expect(enemyTypes[2] == "RifleAlien", "RifleAlien is not registered")
 	expect(enemyTypes[3] == "BruteAlien", "BruteAlien is not registered")
+	expect(enemyTypes[4] == "SapperAlien", "SapperAlien is not registered")
 
 	local brute = GameConfig.ENEMIES.BruteAlien
 	expect(brute.attackMode == "Melee", "BruteAlien must be melee")
@@ -711,7 +721,8 @@ local function testRaidSchedule(): (number, number, number)
 					for partySize, multiplier in GameConfig.RAIDS.PARTY_MULTIPLIERS do
 						local effectiveCap =
 							math.min(GameConfig.RAIDS.GLOBAL_LIVING_ENEMY_CAP, raid.maxAlive + partySize - 1)
-						local scaledWave, scaledTotal = RaidWaveScaling.Scale(wave, multiplier, effectiveCap)
+						local scaledWave, scaledTotal =
+							RaidWaveScaling.Scale(wave, multiplier, effectiveCap, GameConfig.RAIDS.UNSCALED_ENEMY_TYPES)
 						local expectedTotal =
 							math.min(effectiveCap, math.round(expected.originalWaveTotals[waveIndex] * multiplier))
 						expect(
@@ -738,7 +749,7 @@ local function testRaidSchedule(): (number, number, number)
 	end
 
 	expect(raidsTested == countEntries(EXPECTED_RAIDS), "raid schedule is missing an expected day")
-	expect(scalingCasesTested == 150, "party-scaling coverage changed")
+	expect(scalingCasesTested == 162, "party-scaling coverage changed")
 	for day in EXPECTED_RAIDS do
 		expect(seenDays[day] == true, `expected raid day {day} is missing`)
 	end

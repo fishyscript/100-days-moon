@@ -435,6 +435,14 @@ local IndexConfig = {
 			Pickaxe = 90,
 			SpaceKnife = 90,
 			EnergyRifle = 90,
+			-- The tape's label is on its +Z half; turned so the tilt below brings it to the top.
+			DataTape = 180,
+		} :: { [string]: number }),
+		-- Optional per-entry (or shared model name) tilt toward the camera, in degrees, applied
+		-- after the turn: the Scanner's screen and the tape's label face up as they lie.
+		PITCH_DEGREES = table.freeze({
+			Scanner = 55,
+			DataTape = 70,
 		} :: { [string]: number }),
 		COLLIDER_PART_NAME = "GameplayCollider",
 		-- Entries that show a shared model under another name (all the tapes).

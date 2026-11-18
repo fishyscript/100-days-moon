@@ -12,12 +12,12 @@ side session, 2026-11-18 (task from the main session's chat).
 
 | Piece | State |
 | --- | --- |
-| Flare, Med Gel, Scanner, Data Tape models | Built in Blender 5.3 through the live MCP; **approved** by the human ("yes they look good", chat, 2026-11-18; [sample sheet](../../assets/models/field-items/field-items-sample.png)). Exported to `assets/models/field-items/<Item>.fbx` with [install-spec.json](../../assets/models/field-items/install-spec.json) and `FieldItems.blend`. Upload pending (the human runs it). |
+| Flare, Med Gel, Scanner, Data Tape models | Built in Blender 5.3 through the live MCP; **approved** by the human ("yes they look good", chat, 2026-11-18; [sample sheet](../../assets/models/field-items/field-items-sample.png)). Exported to `assets/models/field-items/<Item>.fbx` with [install-spec.json](../../assets/models/field-items/install-spec.json) and `FieldItems.blend`; uploaded by the human and **installed** by Claude in the game dev place (see [Installed](#installed-2026-11-18)). |
 | Colour icons (3 items, Data Tape, Silver, Rosalite, Veridite) | **Approved and uploaded** through Studio's `upload_image` (chat, 2026-11-18); IDs in [Icons](#icons). Wired into `HUDConfig` item icons and the fabricator's material icons. |
 | Effects `FlareFX`, `MedGelHealFX`, `SapperLatchFX` | Built in the game dev place, `ReplicatedStorage.Shared.Assets.VFX`. Seen only in edit-mode Studio captures, which didn't frame them well: the look in game is `(verify)`. |
 | Presentation code | [FieldItemPresentationController](../../src/client/Controllers/FieldItemPresentationController.luau), [SapperTellController](../../src/client/Controllers/SapperTellController.luau). Offline type check only; not run in a playtest. |
-| Sounds | The human picked flare_throw 1, flare_burn 2, medgel_heal 1, scanner_ping 1, sapper_drain 3 (chat, 2026-11-18; [sound-effects](sound-effects.md)). Upload pending; the slots stay blank (silent) until then. |
-| Lobby Index models | Sapper done ([SapperAlien.rbxmx](../../assets/models/index/SapperAlien.rbxmx)); the items and the tape wait for the installed models. |
+| Sounds | The human picked flare_throw 1, flare_burn 2, medgel_heal 1, scanner_ping 1, sapper_drain 3 (chat, 2026-11-18), uploaded them, and the IDs are in `SoundCueConfig`; all five load in Studio ([sound-effects](sound-effects.md)). |
+| Lobby Index models | All five built and mapped in `lobby.project.json`: [SapperAlien](../../assets/models/index/SapperAlien.rbxmx), [Flare](../../assets/models/index/Flare.rbxmx), [MedGel](../../assets/models/index/MedGel.rbxmx), [Scanner](../../assets/models/index/Scanner.rbxmx), [DataTape](../../assets/models/index/DataTape.rbxmx) (every tape shows it). Not seen in the lobby yet `(verify)`. |
 
 ## Models
 
@@ -46,7 +46,36 @@ live Blender MCP (`exec(open(...).read(), {"__name__": "__main__"})`) or headles
 Sizes are the Blender bounding boxes (the build prints them). For scale: Battery 1.65 × 1.05 × 2.0,
 Ration Bar 2.2 × 0.46 × 0.70 (game place, 2026-11-18).
 
-## Install (after approval)
+## Installed (2026-11-18)
+
+Uploaded by the human (`upload_fbx_open_cloud.py --audio --only FieldItem_...`), installed by Claude
+through the Studio MCP with [install_field_items.luau](../../tools/model-install/install_field_items.luau)
+in the Team Create game dev place (114300851838412). Open Cloud imported at centimetre scale; the
+installer scaled each model to its Blender size (× 0.01) and coloured each part from the spec.
+
+| Item | Open Cloud Model asset | Installed at | Size in place (studs, world X × Y × Z) |
+| --- | --- | --- | --- |
+| Flare | 95238285664736 | `ServerStorage.Assets.ItemModels.WorldItems.Flare` | 1.646 × 0.272 × 0.272 |
+| Med Gel | 92687599498617 | `...WorldItems.MedGel` | 1.215 × 0.344 × 0.352 |
+| Scanner | 92291357143896 | `...WorldItems.Scanner` | 0.998 × 0.605 × 0.520 |
+| Data Tape | 84504348731695 | `ServerStorage.Assets.IndexOnly.DataTape` (the game never spawns it) | 1.100 × 0.178 × 0.720 |
+
+- Each is a Model of flat-coloured MeshParts; `Handle` is anchored and colliding (the PrimaryPart),
+  the rest are unanchored, massless, non-colliding and welded to it (`VisualWeld`), like
+  `Lunar_MRE`. CollisionFidelity Box. Attributes `SourceAssetId`, `Brief`. No SurfaceAppearance
+  came with the import.
+- Blender's Z-up came through as Roblox Y-up: the Scanner's screen faces up, the tape lies flat.
+- **Check (Edit mode):** the place's own `ItemModelFactory.CreateWorldItem` builds all three from
+  the templates (Model, `Handle`, 6–8 parts) and prints no warning, so the placeholder warnings
+  should be gone in Play; a Play wasn't run (Studio is shared with the main session) `(verify)`.
+- **Lobby Index:** dumped with the dump tool's field-item sources and built with
+  `build_index_models.py`. The Index camera looks from the front, so `IndexConfig.MODELS` tilts the
+  Scanner 55° and the tape 70° toward it (`PITCH_DEGREES`, after a 180° turn for the tape so its
+  label ends up on top).
+
+## Install steps
+
+For a re-export:
 
 1. `exec` the build script with `export_all()` in the live Blender (or headless `--export`): writes
    `assets/models/field-items/<Item>.fbx` and `install-spec.json` (part name to palette colour and
@@ -57,9 +86,10 @@ Ration Bar 2.2 × 0.46 × 0.70 (game place, 2026-11-18).
    [install_field_items.luau](../../tools/model-install/install_field_items.luau) and runs it in the game
    dev place's Edit DataModel: `ServerStorage.Assets.ItemModels.WorldItems.Flare / MedGel / Scanner`
    and `ServerStorage.Assets.IndexOnly.DataTape`.
-4. Index models: add the four to [dump_index_models.luau](../../tools/index-models/dump_index_models.luau),
-   dump, build, and map them in `lobby.project.json`. Every tape entry shows `DataTape`
-   (`IndexConfig.MODELS.MODEL_NAMES`).
+4. Index models: run [dump_index_models.luau](../../tools/index-models/dump_index_models.luau) with
+   `ONLY` set to the four ids (they are optional sources), save the output, then
+   `python -B tools/index-models/build_index_models.py <dump>`. The mapping in `lobby.project.json`
+   is already there.
 
 ## Icons
 

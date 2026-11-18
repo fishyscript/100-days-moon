@@ -5462,3 +5462,29 @@ controls spec decision, then the raid pacing measurement.
 - **Learned:** the Blender 5.3 MCP (add-on 2.0, protocol 16) builds and renders fine; `look` angles
   and EEVEE renders work, there was no driver crash. Edit-mode `screen_capture` ignored scripted
   camera moves for close-ups after the first few frames (verify why).
+
+### Phase 1 assets: approved, uploaded, installed (2026-11-18, same side session)
+
+- **Asked:** the human approved the models ("yes they look good"), the icon and ring uploads
+  ("yes"), dropped the whistle ("I don't like the whistle it's so loud and long, I don't think
+  it's necessary to include") and picked flare_throw 1, flare_burn 2, medgel_heal 1, scanner_ping
+  1, sapper_drain 3. Then "Upload done" after running the uploader.
+- **Changed:**
+  - Whistle removed everywhere (takes, manifest, cue, config key, controller call).
+  - 7 icons and 2 ring textures uploaded through Studio's `upload_image` (all Image assets) and
+    wired: `HUDConfig` item icons, the fabricator's material icons, `MeteorConfig` ring textures.
+  - The four models exported, uploaded by the human (Open Cloud Models 95238285664736,
+    92687599498617, 92291357143896, 84504348731695) and installed in the game dev place
+    ([brief](assets/field-items.md#installed-2026-11-18)). The five sounds' IDs are in
+    `SoundCueConfig`.
+  - Lobby Index models for Flare, MedGel, Scanner and DataTape, mapped in `lobby.project.json`;
+    a per-entry tilt (`IndexConfig.MODELS.PITCH_DEGREES`) so the Scanner and tape face the camera.
+- **Checks:** rules runners (53 suites) and the fabricator menu runners pass; both places build
+  with Rojo; strict luau-lsp clean on the changed files; uploader tests pass (fixture gained the
+  field-item FBXs). Studio Edit mode: all five sounds preload (`Success`); `ItemModelFactory`
+  builds the three world items from the templates with no warning. **No Play run** (shared Studio).
+- **Status:** done apart from the playtest. **Next steps** (human or main session): merge this
+  branch, then a Play in the game place to see the effects, hear the loops and confirm no
+  placeholder warning; open the lobby Index (Sapper, items, tapes). The Crashed Probe and Signal
+  Beacon models come when the main session sends the probe brief.
+

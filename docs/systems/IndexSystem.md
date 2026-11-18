@@ -290,8 +290,11 @@ pixel metrics. The screen labels (`TITLE`, `CLOSE`, `BACK`, `NEW_BADGE`,
   [derive_index_model.py](../../tools/index-models/derive_index_model.py) and mapped in
   `lobby.project.json`. Not seen in the lobby yet (verify). [EnemySystem](EnemySystem.md).
 - **Shared models (2026-11-18):** `MODELS.MODEL_NAMES` lets an entry show a model under another
-  name; every Data Tape shows `DataTape`, so a new tape needs no new model mapping. The model
-  itself waits for its upload ([brief](../assets/field-items.md)).
+  name; every Data Tape shows `DataTape`, so a new tape needs no new model mapping.
+  `MODELS.PITCH_DEGREES` tilts a model toward the camera after its turn (Scanner 55°, DataTape
+  70°). The Flare, MedGel, Scanner and DataTape models are built from the game place's installed
+  templates and mapped in `lobby.project.json` (2026-11-18, [brief](../assets/field-items.md)).
+  Not seen in the lobby yet (verify).
 - **Field items (2026-11-17):** `IndexConfig` gains `Flare`, `MedGel` and `Scanner` as `Item`
   entries, so the catalog is 37 entries (24 items). Crafting one discovers it, like any recipe
   output. None has a lobby model or icon yet (verify). [FieldItemSystem](FieldItemSystem.md).

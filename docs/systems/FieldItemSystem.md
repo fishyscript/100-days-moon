@@ -89,7 +89,7 @@ from replicated state only ([brief](../assets/field-items.md)):
 - The Flare flies in a straight line to its landing point, as a Neon block; the trail, burn and
   sounds are client effects (above), not seen in a playtest yet (verify). The client throws
   straight ahead of the camera at full range; there is no aiming.
-- Models and icons are sampled but not installed (2026-11-18,
-  [brief](../assets/field-items.md#status-2026-11-18)): until then the three items use generated
-  placeholder blocks (one warning each from ItemModelFactory) and the fallback menu icon.
+- Models and icons are installed (2026-11-18, [brief](../assets/field-items.md#installed-2026-11-18)):
+  `ItemModelFactory` builds all three from their templates in Edit mode with no warning; not yet
+  seen in a Play (verify), including how they settle on the ground as physics items.
 - A Scanner passed between players gives each their own cooldown.

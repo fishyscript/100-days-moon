@@ -290,14 +290,20 @@ local function mountModel(viewport: Instance?, entryId: string): PVInstance?
 	local model = source:Clone() :: PVInstance
 	prepareModel(model)
 	local center, size = getBounds(model)
-	local yawDegrees = (MODELS.YAW_DEGREES :: { [string]: number })[entryId] or 0
-	if yawDegrees ~= 0 then
+	local yaws = MODELS.YAW_DEGREES :: { [string]: number }
+	local pitches = MODELS.PITCH_DEGREES :: { [string]: number }
+	local yawDegrees = yaws[entryId] or yaws[modelName] or 0
+	local pitchDegrees = pitches[entryId] or pitches[modelName] or 0
+	if yawDegrees ~= 0 or pitchDegrees ~= 0 then
 		-- Turn the model about its centre rather than moving the camera: the
 		-- viewport's light is fixed in world space, so a camera moved round to
-		-- the far side would see the unlit face.
+		-- the far side would see the unlit face. The tilt comes after the turn.
 		local turnCentre = CFrame.new(center.Position)
 		model:PivotTo(
-			turnCentre * CFrame.Angles(0, math.rad(-yawDegrees), 0) * turnCentre:ToObjectSpace(model:GetPivot())
+			turnCentre
+				* CFrame.Angles(math.rad(pitchDegrees), 0, 0)
+				* CFrame.Angles(0, math.rad(-yawDegrees), 0)
+				* turnCentre:ToObjectSpace(model:GetPivot())
 		)
 	end
 	local radius = math.max(size.Magnitude * 0.5, 0.1) * UI.CAMERA_PADDING

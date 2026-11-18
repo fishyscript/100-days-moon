@@ -517,7 +517,7 @@ local function validateDemandModel()
 	-- Coal includes the Repair Hammer (2); Silver, Rosalite and Veridite are the Scanner,
 	-- Flare and Med Gel.
 	for materialId, perPlayerCost in
-		{ Coal = 18, Iron = 10, Lunacite = 7, Crimsonite = 2, Silver = 2, Rosalite = 1, Veridite = 1 }
+		{ Coal = 18, Iron = 10, Lunacite = 7, Crimsonite = 2, Silver = 2, Rosalite = 1, Veridite = 1 } :: { [string]: number }
 	do
 		expect(solo.perPlayerRecipeDemand[materialId] == perPlayerCost, `{materialId} recipe demand changed`)
 		expect(

@@ -17,6 +17,8 @@ local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 local RunSettlementRules = require(ReplicatedStorage.Shared.Modules.RunSettlementRules)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
 local ProfileStore = require(ServerScriptService.ServerShared.Vendor.ProfileStore)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local CoinFlowAnalytics = require(script.Parent.Parent.Analytics.CoinFlowAnalytics)
 local ProfileMutationRules = require(script.Parent.ProfileMutationRules)
 local ProfileTemplate = require(script.Parent.ProfileTemplate)
 
@@ -667,6 +669,13 @@ function PlayerDataService.ApplyFirstContactCompletion(player: Player): (boolean
 		return false, false
 	end
 	local changed, rewardGranted = applyFirstContactToData(data)
+	if rewardGranted then
+		CoinFlowAnalytics.Tag(
+			player,
+			AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gameplay,
+			AnalyticsConfig.ECONOMY.SKUS.TutorialReward
+		)
+	end
 	if changed then
 		PlayerDataService.PublishSnapshot(player)
 	end
@@ -681,6 +690,11 @@ function PlayerDataService.ApplySettlementReceipt(player: Player, receipt: Settl
 	if data == nil or not applyReceiptToData(data, receipt) then
 		return false
 	end
+	CoinFlowAnalytics.Tag(
+		player,
+		AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gameplay,
+		AnalyticsConfig.ECONOMY.SKUS.RunSettlement
+	)
 	PlayerDataService.PublishSnapshot(player)
 	return true
 end
@@ -878,20 +892,7 @@ local function logConfirmedMessageSettlement(player: Player, receipt: Settlement
 	if RunService:IsStudio() or player.Parent ~= Players then
 		return
 	end
-	local snapshot = PlayerDataService.GetSnapshot(player)
 	pcall(function()
-		if receipt.version == 1 and receipt.starDust > 0 then
-			AnalyticsService:LogEconomyEvent(
-				player,
-				Enum.AnalyticsEconomyFlowType.Source,
-				"StarDust",
-				receipt.starDust,
-				snapshot.starDust,
-				"RunSettlement",
-				receipt.runId,
-				{}
-			)
-		end
 		AnalyticsService:LogCustomEvent(player, "RunMessageSaveConfirmed", 1, {
 			result = receipt.result,
 		})
@@ -1027,6 +1028,8 @@ local function loadPlayer(player: Player)
 	profiles[player] = profile
 	nextProfileSessionId += 1
 	profileSessionIds[player] = nextProfileSessionId
+	-- Messages waiting for the player are applied below, before the first snapshot.
+	CoinFlowAnalytics.Baseline(player, (profile.Data :: PlayerProfileData).Currencies.StarDust)
 	profile:MessageHandler(function(message: any, processed: () -> ())
 		if validReceipt(message) then
 			local receipt = message :: SettlementReceipt
@@ -1041,13 +1044,25 @@ local function loadPlayer(player: Player)
 			-- Its removal and the profile mutation are committed by the same save.
 			processed()
 			if applied and player.Parent == Players then
+				CoinFlowAnalytics.Tag(
+					player,
+					AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gameplay,
+					AnalyticsConfig.ECONOMY.SKUS.RunSettlement
+				)
 				PlayerDataService.PublishSnapshot(player)
 			end
 			confirmSettlementMessage(player, profile, receipt)
 			return
 		end
 		if validFirstContactReceipt(message) then
-			local applied = applyFirstContactToData(profile.Data :: PlayerProfileData)
+			local applied, rewardGranted = applyFirstContactToData(profile.Data :: PlayerProfileData)
+			if rewardGranted then
+				CoinFlowAnalytics.Tag(
+					player,
+					AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gameplay,
+					AnalyticsConfig.ECONOMY.SKUS.TutorialReward
+				)
+			end
 			local tutorial = (profile.Data :: PlayerProfileData).Tutorial
 			if not applied and tutorial.FirstContactComplete ~= true then
 				return

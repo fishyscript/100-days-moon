@@ -338,6 +338,7 @@ function RunAnalyticsSystem.Init()
 		return
 	end
 	initialized = true
+	local CoinFlowAnalytics = require(ServerScriptService.ServerShared.Analytics.CoinFlowAnalytics)
 	local GameAnalytics = require(ServerScriptService.ServerShared.Analytics.GameAnalytics)
 	local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 	local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
@@ -351,6 +352,8 @@ function RunAnalyticsSystem.Init()
 	local RunState = require(script.Parent.RunState)
 	local ShieldGenerator = require(script.Parent.ShieldGenerator)
 	local fallbackRunId = if game.JobId ~= "" then game.JobId else "StudioRun"
+	-- Coins also change here: the opening reward and the run's settlement.
+	CoinFlowAnalytics.Start(PlayerDataService.OnSnapshotChanged)
 
 	RunAnalyticsSystem.Bind({
 		onRunStateChanged = function(callback)

@@ -74,6 +74,11 @@ local PartyQueueSystem = {
 	Priority = 10,
 }
 
+-- For analytics only (LobbyAnalyticsSystem): "ZoneEntered", "SizeChosen",
+-- "CountdownStarted", "TeleportStarted" or "TeleportFailed", the player, and the party
+-- size at that moment.
+local queueEvent = Instance.new("BindableEvent")
+
 local zones: { ZoneState } = {}
 local queueCenter = Vector3.zero
 local zoneByPlayer: { [Player]: ZoneState } = {}
@@ -463,6 +468,10 @@ local function addPlayer(state: ZoneState, player: Player): boolean
 		createContainmentProxy(player, character)
 	end
 	centerPlayer(state, player)
+	queueEvent:Fire("ZoneEntered", player, state.memberCount)
+	if state.phase == "Open" then
+		queueEvent:Fire("CountdownStarted", player, state.memberCount)
+	end
 	return true
 end
 
@@ -501,6 +510,7 @@ local function failPendingTeleportPlayer(state: ZoneState, player: Player, reaso
 	end
 
 	warn(`[PartyQueueSystem] Teleport failed for {player.Name}: {reason}`)
+	queueEvent:Fire("TeleportFailed", player, state.memberCount)
 	state.pendingTeleportMembers[player] = nil
 	state.teleportAttempts[player] = nil
 	state.teleportRetryScheduled[player] = nil
@@ -700,6 +710,7 @@ local function beginPartyTeleport(state: ZoneState)
 		participantClasses[tostring(player.UserId)] = PlayerDataService.GetEquippedClassId(player)
 		state.pendingTeleportMembers[player] = true
 		state.teleportAttempts[player] = 1
+		queueEvent:Fire("TeleportStarted", player, #members)
 	end
 
 	task.spawn(function()
@@ -931,6 +942,8 @@ local function handleConfirm(player: Player, partySize: number)
 	updateBillboard(state)
 	publishRoster(state)
 	startCountdown(state)
+	queueEvent:Fire("SizeChosen", player, partySize)
+	queueEvent:Fire("CountdownStarted", player, partySize)
 end
 
 local function handleCancel(player: Player)
@@ -1275,6 +1288,10 @@ local function resolveZones()
 end
 
 -- Read-only: RejoinSystem treats a Reserved route as in transit only while this lobby still owns the teleport.
+function PartyQueueSystem.OnQueueEvent(callback: (string, Player, number) -> ()): RBXScriptConnection
+	return queueEvent.Event:Connect(callback)
+end
+
 function PartyQueueSystem.IsTeleportPending(player: Player): boolean
 	local state = zoneByPlayer[player]
 	return state ~= nil and state.phase == "Teleporting" and state.pendingTeleportMembers[player] == true

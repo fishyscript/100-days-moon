@@ -77,7 +77,6 @@ local AnalyticsConfig = {
 				SizeChosen = step(2, "Size Chosen"),
 				CountdownStarted = step(3, "Countdown Started"),
 				TeleportStarted = step(4, "Teleport Started"),
-				Arrived = step(5, "Arrived"),
 			}),
 		}),
 		Shop = table.freeze({
@@ -114,12 +113,17 @@ local AnalyticsConfig = {
 
 	ECONOMY = table.freeze({
 		CURRENCY = "Coins",
+		-- How long a balance change waits for its reason (and a reason for its change)
+		-- before it is logged as Other.
+		REASON_GRACE_SECONDS = 5,
+		FLUSH_MARGIN_SECONDS = 0.5,
 		TRANSACTION_TYPES = table.freeze({
 			Gameplay = "Gameplay",
 			IAP = "IAP",
 			Code = "Code",
 			Gift = "Gift",
 			Shop = "Shop",
+			Other = "Other",
 		}),
 		SKUS = table.freeze({
 			RunSettlement = "RunSettlement",
@@ -127,6 +131,9 @@ local AnalyticsConfig = {
 			DailyReward = "DailyReward",
 			Quest = "Quest",
 			ClassReroll = "ClassReroll",
+			Code = "Code",
+			Gift = "Gift",
+			Other = "Other",
 		}),
 	}),
 }

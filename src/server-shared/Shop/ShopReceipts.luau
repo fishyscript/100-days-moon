@@ -15,6 +15,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ShopConfig = require(ReplicatedStorage.Shared.Config.ShopConfig)
 local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local CoinFlowAnalytics = require(script.Parent.Parent.Analytics.CoinFlowAnalytics)
 
 export type Decision = "Granted" | "NotProcessedYet"
 
@@ -126,6 +128,9 @@ function ShopReceipts.Handle(receipt: any, deps: Deps): Decision
 	if bought and (grant.coins < bought.coins or grant.lucky < bought.lucky) then
 		deps.report(`[ShopReceipts] {productKey} for {receipt.PlayerId} was cut by a balance ceiling`)
 	end
+	if grant.coins > 0 then
+		CoinFlowAnalytics.Tag(player, AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.IAP, productKey)
+	end
 	deps.publishProfile(player)
 	if not deps.saveAndConfirm(player, marker) then
 		return "NotProcessedYet"
@@ -214,6 +219,9 @@ function ShopReceipts.HandleGift(
 		return "NotProcessedYet"
 	end
 	deps.report(`[ShopReceipts] Gift {giftKey} from {player.UserId} had no saved recipient; given to the buyer`)
+	if outcome.coins > 0 then
+		CoinFlowAnalytics.Tag(player, AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gift, AnalyticsConfig.ECONOMY.SKUS.Gift)
+	end
 	deps.publishProfile(player)
 	if not deps.saveAndConfirm(player, marker) then
 		return "NotProcessedYet"

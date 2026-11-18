@@ -16,6 +16,8 @@ local DailyRewardNetwork = require(ReplicatedStorage.Shared.Modules.DailyRewardN
 local DailyRewardRules = require(ReplicatedStorage.Shared.Modules.DailyRewardRules)
 local UtcDay = require(ReplicatedStorage.Shared.Modules.UtcDay)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local CoinFlowAnalytics = require(ServerScriptService.ServerShared.Analytics.CoinFlowAnalytics)
 local ShopPolicy = require(ServerScriptService.ServerShared.Shop.ShopPolicy)
 
 type Limits = {
@@ -130,6 +132,13 @@ local function claim(player: Player, requestId: number)
 		sendResult(player, requestId, (ResultCode :: any)[result] or ResultCode.Invalid)
 		DailyRewardSystem.Publish(player)
 		return
+	end
+	if payout ~= nil and payout.coins > 0 then
+		CoinFlowAnalytics.Tag(
+			player,
+			AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gameplay,
+			AnalyticsConfig.ECONOMY.SKUS.DailyReward
+		)
 	end
 	-- The HUD coins, the class menu and the shop's Lucky count follow profile snapshots.
 	PlayerDataService.PublishSnapshot(player)

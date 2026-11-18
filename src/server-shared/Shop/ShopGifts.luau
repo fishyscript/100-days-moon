@@ -13,6 +13,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ShopConfig = require(ReplicatedStorage.Shared.Config.ShopConfig)
 local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local CoinFlowAnalytics = require(script.Parent.Parent.Analytics.CoinFlowAnalytics)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 local PassOwnership = require(script.Parent.PassOwnership)
 local ShopPolicy = require(script.Parent.ShopPolicy)
@@ -67,6 +69,13 @@ function ShopGifts.Apply(player: Player, message: any, processed: (() -> ())?): 
 		processed()
 	end
 	if applied and outcome ~= nil then
+		if outcome.coins > 0 then
+			CoinFlowAnalytics.Tag(
+				player,
+				AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gift,
+				AnalyticsConfig.ECONOMY.SKUS.Gift
+			)
+		end
 		PlayerDataService.PublishSnapshot(player)
 		local current = callbacks
 		if current then

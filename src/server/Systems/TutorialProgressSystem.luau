@@ -249,21 +249,6 @@ local function requireCriticalSave(player: Player, marker: string)
 
 				if pendingRewardEconomyEvent[player] then
 					pendingRewardEconomyEvent[player] = nil
-					if not RunService:IsStudio() then
-						local snapshot = PlayerDataService.GetSnapshot(player)
-						pcall(function()
-							AnalyticsService:LogEconomyEvent(
-								player,
-								Enum.AnalyticsEconomyFlowType.Source,
-								"StarDust",
-								TUTORIAL.COMPLETION_REWARD_STAR_DUST,
-								snapshot.starDust,
-								"TutorialReward",
-								TUTORIAL.REWARD_GRANT_ID,
-								{}
-							)
-						end)
-					end
 				end
 
 				local onboardingExitReason = pendingOnboardingExitReason[player]

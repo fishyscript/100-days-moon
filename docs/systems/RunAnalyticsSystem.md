@@ -1,8 +1,8 @@
 # RunAnalyticsSystem and GameAnalytics
 
 The analytics funnel from [specs/analytics-funnel.md](../specs/analytics-funnel.md)
-(approved 2026-11-17). Increment 1, built 2026-11-17, covers the game place. The lobby,
-shop and economy events are not built yet (see "Not built").
+(approved 2026-11-17). Both increments were built 2026-11-17: the game place first,
+then the lobby, shop and economy.
 
 ## What it owns
 
@@ -93,20 +93,74 @@ participant with the lowest user id, so each happens once.
 - The intro's `Watched` value also covers a run where no landing site was found and the
   intro ended at once.
 
+## Lobby and economy (increment 2, built 2026-11-17)
+
+- **`LobbyAnalyticsSystem`** ([src/lobby/server/Systems/LobbyAnalyticsSystem.luau](../../src/lobby/server/Systems/LobbyAnalyticsSystem.luau)),
+  with the same `Bind(sources)` shape. It sends:
+
+| Kind | Event | When |
+|---|---|---|
+| Onboarding 1 | Lobby Loaded | A player with 0 runs gets their first loaded profile snapshot |
+| Onboarding 2 | Entered Launch Zone | A player with 0 runs is admitted to a queue zone |
+| Onboarding 3 | Queue Confirmed | Their zone's countdown starts (or they join a zone already counting down) |
+| Funnel `Queue` | Zone Entered, Size Chosen, Countdown Started, Teleport Started (field: party size) | From `PartyQueueSystem.OnQueueEvent`; each zone entry is a new session id |
+| Custom | `TeleportFailed` | A player's teleport to the run fails for good |
+| Funnel `Shop` | Purchase Prompted (step 3; fields: `Lobby`, `Product` or `Pass`), Purchase Granted (step 4) | A purchase prompt closes; a product's grant is saved |
+| Funnel `ClassShop` | Bought (step 3; field: class) | A class is unlocked |
+
+- **`CoinFlowAnalytics`** ([src/server-shared/Analytics/CoinFlowAnalytics.luau](../../src/server-shared/Analytics/CoinFlowAnalytics.luau)):
+  logs every change in a player's Coins once, in both places, as an economy event
+  with currency `Coins`.
+  - It watches the balance in every profile snapshot
+    (`PlayerDataService.OnSnapshotChanged`), so no path can be missed.
+  - The code that changes the balance says why with `Tag(player, type, sku)` just
+    before it publishes, or with `Explain` just after (class shop). A change nobody
+    explains within `ECONOMY.REASON_GRACE_SECONDS` (5 s) is logged as `Other`.
+  - `Baseline` records a loading profile's balance before waiting messages are
+    applied, so coins that arrive that way are logged.
+  - Reasons: `Gameplay` / `RunSettlement`, `TutorialReward`, `DailyReward`, `Quest`;
+    `IAP` / the product key; `Code` / `Code`; `Gift` / `Gift`; `Shop` / the class id or
+    `ClassReroll`.
+  - The three older direct economy calls (currency `StarDust`) were removed.
+
+Hooks added: `PartyQueueSystem.OnQueueEvent`, `ShopSystem.OnPurchaseGranted`,
+`ClassShopSystem.OnClassBought`.
+
+Differences from the spec:
+
+- **Queue step 5, "Arrived", is not sent.** It needs a session id carried in the run
+  route; onboarding step 4 covers arrival for new players.
+- **The `Shop` funnel starts at step 3 and `ClassShop` at step 3.** The shop opens on
+  the client and the spec adds no remote for analytics, so "Opened" and "Viewed" are
+  not sent.
+- **Economy events are logged when the new balance is published, not after the save
+  is confirmed.** A change whose save later fails stays in memory and is saved by the
+  autosave.
+- **Code and gift SKUs are the constants `Code` and `Gift`,** not the code text or
+  pack, to stay under the SKU limit.
+- **The leader's Queue steps carry the chosen party size;** a joiner's carry the member
+  count at that moment.
+
+Review (a fresh Claude subagent): no blockers, and nothing that changes gameplay,
+purchases or saved data. Fixed: coins applied from a waiting profile message were never
+logged; the purchase reason was set after the save and could miss the 5 s window;
+game-place purchases and gifts had no reason; reasons could be left waiting when no coins
+moved (class or Lucky-only rewards, a free class); quest rollover pay had no reason.
+Left: `TutorialProgressSystem`'s `pendingRewardEconomyEvent` flag no longer does
+anything.
+
 ## Not built
 
-- Lobby onboarding steps 1–3 and the `Queue` funnel.
-- The `Shop` and `ClassShop` funnels.
-- Economy events through `GameAnalytics` (the two existing `StarDust` source calls
-  are unchanged; no sinks are logged).
-- `TeleportFailed`.
+- Queue step 5 and the `Shop` and `ClassShop` "Opened" and "Viewed" steps (see above).
 - The older `MoonRun` and `MoonRunOpeningV4` funnels and `MoonOpening*` events are
   unchanged.
 
 ## Tests
 
 [AnalyticsFunnelTests](../../src/server/Tests/AnalyticsFunnelTests.luau), run by
-`node tools/expedition-integration/run-rules-tests.mjs AnalyticsFunnelTests`: buckets,
+`node tools/expedition-integration/run-rules-tests.mjs AnalyticsFunnelTests AnalyticsLobbyTests`
+(the second is [AnalyticsLobbyTests](../../src/lobby/server/Tests/AnalyticsLobbyTests.luau):
+the coin tracker's rules and the lobby system): buckets,
 day-mark crossing with rescue skips, the two step tables agreeing, the sender with a
 fake service (Studio skip, left player, throwing service, rate limit), and the run
 system across three fake runs.

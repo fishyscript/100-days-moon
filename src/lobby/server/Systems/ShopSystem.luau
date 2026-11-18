@@ -13,6 +13,8 @@ local ShopConfig = require(ReplicatedStorage.Shared.Config.ShopConfig)
 local ShopNetwork = require(ReplicatedStorage.Shared.Modules.ShopNetwork)
 local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local CoinFlowAnalytics = require(ServerScriptService.ServerShared.Analytics.CoinFlowAnalytics)
 local PassOwnership = require(ServerScriptService.ServerShared.Shop.PassOwnership)
 local ShopCodes = require(ServerScriptService.ServerShared.Shop.ShopCodes)
 local ShopGifts = require(ServerScriptService.ServerShared.Shop.ShopGifts)
@@ -53,6 +55,8 @@ local REFUSALS: { [string]: number } = {
 
 local limitsByPlayer: { [Player]: Limits } = {}
 local initialized = false
+
+local purchaseGranted = Instance.new("BindableEvent")
 
 local function limits(player: Player): Limits
 	local current = limitsByPlayer[player]
@@ -332,6 +336,9 @@ local function redeem(player: Player, requestId: number, rawCode: any)
 		sendResult(player, requestId, if outcome == "Expired" then ResultCode.Expired else ResultCode.Invalid)
 		return
 	end
+	if grant ~= nil and grant.coins > 0 then
+		CoinFlowAnalytics.Tag(player, AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Code, AnalyticsConfig.ECONOMY.SKUS.Code)
+	end
 	PlayerDataService.PublishSnapshot(player)
 	state.redeeming = true
 	local saved = PlayerDataService.SaveAndConfirm(player, marker)
@@ -340,6 +347,11 @@ local function redeem(player: Player, requestId: number, rawCode: any)
 	-- the autosave or the next redeem attempt saves it.
 	sendResult(player, requestId, if saved then ResultCode.Granted else ResultCode.SaveFailed, code, grant)
 	ShopSystem.Publish(player)
+end
+
+-- For analytics only (LobbyAnalyticsSystem): a product's grant was saved.
+function ShopSystem.OnPurchaseGranted(callback: (Player, string) -> ()): RBXScriptConnection
+	return purchaseGranted.Event:Connect(callback)
 end
 
 function ShopSystem.Init()
@@ -354,6 +366,7 @@ function ShopSystem.Init()
 	PassOwnership.Start({ keepAfterLeave = false })
 	ShopReceipts.Start({
 		onGrant = function(player: Player, productKey: string, grant: ShopRules.Grant)
+			purchaseGranted:Fire(player, productKey)
 			sendResult(player, 0, ResultCode.Granted, productKey, grant)
 			ShopSystem.Publish(player)
 		end,
@@ -378,8 +391,8 @@ function ShopSystem.Init()
 	})
 	-- The server's view of a gift prompt closing. A cancelled one frees the
 	-- buyer's intent; a purchased one holds it until the receipt uses it.
-	game:GetService("MarketplaceService").PromptProductPurchaseFinished:Connect(
-		function(userId: number, productId: number, isPurchased: boolean)
+	game:GetService("MarketplaceService").PromptProductPurchaseFinished
+		:Connect(function(userId: number, productId: number, isPurchased: boolean)
 			local key = ShopRules.FindGiftKey(productId)
 			local player = Players:GetPlayerByUserId(userId)
 			if key == nil or player == nil then
@@ -397,8 +410,7 @@ function ShopSystem.Init()
 			PlayerDataService.UpdateShop(player, function(data): boolean
 				return ShopRules.ClearPendingGift(data, key)
 			end)
-		end
-	)
+		end)
 	if not ShopConfig.ENABLED then
 		return
 	end

@@ -9,6 +9,8 @@ local ClassNetwork = require(ReplicatedStorage.Shared.Modules.ClassNetwork)
 local ClassRules = require(ReplicatedStorage.Shared.Modules.ClassRules)
 local StockRules = require(ReplicatedStorage.Shared.Modules.ClassStockRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local CoinFlowAnalytics = require(ServerScriptService.ServerShared.Analytics.CoinFlowAnalytics)
 local ShopPolicy = require(ServerScriptService.ServerShared.Shop.ShopPolicy)
 local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
 local CLASS_CONFIG = GameConfig.CLASSES
@@ -229,6 +231,7 @@ local function reject(player: Player, state: State, requestId: number, code: str
 	state.resultCode = code
 	publish(player, state, requestId, code)
 end
+local classBought = Instance.new("BindableEvent")
 local refreshIfDue: (Player, State, number?) -> boolean
 local scheduleMidnight: (Player, State) -> ()
 local function beginMutation(
@@ -263,6 +266,18 @@ local function beginMutation(
 		end
 		scheduleMidnight(player, state)
 		return
+	end
+	-- MutateClassShop has already published the new balance; this says why it changed
+	-- (and does nothing for a class that cost nothing).
+	if action == "Unlock" then
+		CoinFlowAnalytics.Explain(player, AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Shop, classId)
+		classBought:Fire(player, classId)
+	elseif action == "Reroll" then
+		CoinFlowAnalytics.Explain(
+			player,
+			AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Shop,
+			AnalyticsConfig.ECONOMY.SKUS.ClassReroll
+		)
 	end
 	local pending: Pending =
 		{ sessionId = session, revision = revision, requestId = requestId, code = terminalCode or code }
@@ -453,6 +468,11 @@ local function handleCommand(request: any, player: Player?)
 	end
 	beginMutation(player, state, action, request.classId, request.expectedRevision, request.requestId, nil)
 end
+-- For analytics only (LobbyAnalyticsSystem): a class was bought with Coins.
+function ClassShopSystem.OnClassBought(callback: (Player, string) -> ()): RBXScriptConnection
+	return classBought.Event:Connect(callback)
+end
+
 function ClassShopSystem.Init()
 	if initialized then
 		return

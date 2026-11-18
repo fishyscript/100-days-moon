@@ -182,6 +182,8 @@ local function fixture(options)
 			SetTeleportData = function(self, value)
 				self.data = value
 			end,
+			-- PartyQueueSystem's analytics event; nothing here listens to it.
+			Fire = function() end,
 		}
 	end
 	local network = {

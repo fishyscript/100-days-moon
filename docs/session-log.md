@@ -5240,3 +5240,38 @@ controls spec decision, then the raid pacing measurement.
      existing calls).
 - **Open:** a solo quit may log no `RunEnded` (the leaver is gone); whether to retire the
   older `MoonRun` and `MoonOpening*` events.
+
+### Analytics funnel, increment 2 built (2026-11-17, same session)
+
+- **Asked:** "Yes, build them": the lobby, shop and economy events.
+- **Changed** ([note](systems/RunAnalyticsSystem.md#lobby-and-economy-increment-2-built-2026-11-17)):
+  - **New:** `LobbyAnalyticsSystem` (onboarding steps 1-3, the `Queue` funnel,
+    `TeleportFailed`, `Shop` steps 3-4, `ClassShop` Bought) and `CoinFlowAnalytics`, which
+    logs every change in Coins once in both places from the profile snapshot, with a
+    reason given by `Tag`, `Explain` or `Baseline`.
+  - **Reasons added** in DailyRewardSystem, QuestSystem, QuestProgress, ClassShopSystem,
+    ShopSystem (codes), ShopReceipts, ShopGifts and PlayerDataService (settlement and
+    the opening reward, direct and by profile message).
+  - **Removed:** the three direct `StarDust` economy calls (RunSettlementSystem,
+    PlayerDataService, TutorialProgressSystem).
+  - **Hooks:** `PartyQueueSystem.OnQueueEvent`, `ShopSystem.OnPurchaseGranted`,
+    `ClassShopSystem.OnClassBought`.
+  - `ShopSystem.luau` carried a formatting-only change from before this session; it is in
+    this commit.
+- **Checks:**
+  - **Offline:** new `AnalyticsLobbyTests`, 45 checks; `AnalyticsFunnelTests` 146;
+    `ShopReceiptsTests` 93; all 72 runners pass; `stylua --check src` clean; strict
+    luau-lsp clean in the changed files (TutorialProgressSystem's three older errors
+    remain).
+  - **Review:** a fresh Claude subagent found no blockers. Fixed four should-fixes and
+    the quest-rollover minor (listed in the note).
+  - **Studio: not run.** No Studio was connected; no purchase was made.
+- **Status:** done and committed (not pushed). Every acceptance check in the spec is
+  unverified.
+- **Next steps:**
+  1. Human: a published test universe, then the spec's acceptance checks, including one
+     real coin-pack purchase (check 6).
+  2. Check the `AnalyticsService` signatures against the API reference.
+  3. Remove the dead `pendingRewardEconomyEvent` flag in TutorialProgressSystem.
+- **Open:** whether to add a client signal for shop "Opened" and "Viewed"; whether to
+  carry a queue session id in the run route for step 5.

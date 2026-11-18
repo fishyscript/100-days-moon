@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local QuestRules = require(ReplicatedStorage.Shared.Modules.QuestRules)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local CoinFlowAnalytics = require(script.Parent.Parent.Analytics.CoinFlowAnalytics)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 
 local QuestProgress = {}
@@ -21,6 +23,11 @@ function QuestProgress.Add(player: Player, kind: string, amount: number?)
 	end)
 	if paid > 0 then
 		-- The rollover paid coins: show the new balance.
+		CoinFlowAnalytics.Tag(
+			player,
+			AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gameplay,
+			AnalyticsConfig.ECONOMY.SKUS.Quest
+		)
 		PlayerDataService.PublishSnapshot(player)
 	end
 end

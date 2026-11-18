@@ -16,6 +16,9 @@ files.ResourceAllocator = 'src/server/Modules/ResourceAllocator.luau';
 // The analytics sender and run-side system, tested with fakes in AnalyticsFunnelTests.
 files.GameAnalytics = 'src/server-shared/Analytics/GameAnalytics.luau';
 files.RunAnalyticsSystem = 'src/server/Systems/RunAnalyticsSystem.luau';
+files.CoinFlowAnalytics = 'src/server-shared/Analytics/CoinFlowAnalytics.luau';
+files.LobbyAnalyticsSystem = 'src/lobby/server/Systems/LobbyAnalyticsSystem.luau';
+files.AnalyticsLobbyTests = 'src/lobby/server/Tests/AnalyticsLobbyTests.luau';
 // The shop's receipt handler, tested with a fake profile store.
 files.ShopReceipts = 'src/server-shared/Shop/ShopReceipts.luau';
 // Daily quest tracking, bound to fake event sources in QuestTrackingTests.
@@ -197,7 +200,7 @@ fs.mkdirSync('tmp/expedition-integration', { recursive: true });
 const file = path.join(root, 'tmp/expedition-integration/rules-bundle.luau');
 fs.writeFileSync(file, bundle);
 const tests = process.argv.slice(2);
-if (!tests.length) tests.push('AnalyticsFunnelTests', 'ShieldCollapseRulesTests', 'RunModeRulesTests', 'EnemyHealthBarRulesTests', 'IndexRulesTests', 'IndexControllerTests', 'RaidPresentationRuntimeTests', 'RaidCutsceneRuntimeTests', 'RaidCutsceneTimelineTests', 'RaidCutsceneShotRulesTests', 'RaidLandingRulesTests', 'RunIntroTimelineTests', 'RunIntroCaptionTests', 'DayClockRulesTests', 'RunIntroShotRulesTests', 'RunIntroRequestTests', 'FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'CacheLootRulesTests', 'ScreenEdgeRulesTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests', 'ShopRulesTests', 'ShopReceiptsTests', 'ShopPresentationTests', 'QuestRulesTests', 'QuestTrackingTests', 'DailyRewardRulesTests', 'DayOneLessonRulesTests', 'GoalLadderRulesTests', 'RaidWarningRulesTests', 'GeneratorHealthRulesTests');
+if (!tests.length) tests.push('AnalyticsFunnelTests', 'AnalyticsLobbyTests', 'ShieldCollapseRulesTests', 'RunModeRulesTests', 'EnemyHealthBarRulesTests', 'IndexRulesTests', 'IndexControllerTests', 'RaidPresentationRuntimeTests', 'RaidCutsceneRuntimeTests', 'RaidCutsceneTimelineTests', 'RaidCutsceneShotRulesTests', 'RaidLandingRulesTests', 'RunIntroTimelineTests', 'RunIntroCaptionTests', 'DayClockRulesTests', 'RunIntroShotRulesTests', 'RunIntroRequestTests', 'FabricatorMenuCameraTests', 'FabricatorMenuRulesTests', 'FabricatorArmRigTests', 'StudioDebugCommandRulesTests', 'RifleBatteryCraftingTests', 'ExpeditionIntegrationTests', 'CacheLootRulesTests', 'ScreenEdgeRulesTests', 'ExpeditionLootTests', 'POIExpansionTests', 'UpgradeCatalogTests', 'OutcropRulesTests', 'OutcropRewardTests', 'OutcropFoodTests', 'OutcropPlacementTests', 'OutcropManifestTests', 'POILODRulesTests', 'ShopRulesTests', 'ShopReceiptsTests', 'ShopPresentationTests', 'QuestRulesTests', 'QuestTrackingTests', 'DailyRewardRulesTests', 'DayOneLessonRulesTests', 'GoalLadderRulesTests', 'RaidWarningRulesTests', 'GeneratorHealthRulesTests');
 const result = spawnSync(path.join(root, 'tmp/class-integration/luau-cli/luau.exe'), [file, '-a', ...tests], { encoding: 'utf8' });
 process.stdout.write(result.stdout || ''); process.stderr.write(result.stderr || '');
 process.exitCode = result.status ?? 1;

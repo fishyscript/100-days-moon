@@ -135,20 +135,7 @@ local function logConfirmedSettlement(player: Player, receipt: SettlementReceipt
 	if RunService:IsStudio() then
 		return
 	end
-	local snapshot = PlayerDataService.GetSnapshot(player)
 	pcall(function()
-		if receipt.starDust > 0 then
-			AnalyticsService:LogEconomyEvent(
-				player,
-				Enum.AnalyticsEconomyFlowType.Source,
-				"StarDust",
-				receipt.starDust,
-				snapshot.starDust,
-				"RunSettlement",
-				receipt.runId,
-				{}
-			)
-		end
 		AnalyticsService:LogCustomEvent(player, "RunSaveConfirmedMilliseconds", elapsedSeconds * 1000, {
 			result = receipt.result,
 		})

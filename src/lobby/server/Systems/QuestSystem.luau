@@ -13,6 +13,8 @@ local QuestConfig = require(ReplicatedStorage.Shared.Config.QuestConfig)
 local QuestNetwork = require(ReplicatedStorage.Shared.Modules.QuestNetwork)
 local QuestRules = require(ReplicatedStorage.Shared.Modules.QuestRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local CoinFlowAnalytics = require(ServerScriptService.ServerShared.Analytics.CoinFlowAnalytics)
 
 type Limits = {
 	lastSync: number,
@@ -75,6 +77,11 @@ function QuestSystem.Publish(player: Player)
 	}, player)
 	if paid > 0 then
 		-- Republishing reaches this function again with nothing left to pay.
+		CoinFlowAnalytics.Tag(
+			player,
+			AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gameplay,
+			AnalyticsConfig.ECONOMY.SKUS.Quest
+		)
 		PlayerDataService.PublishSnapshot(player)
 	end
 end
@@ -109,6 +116,11 @@ local function claim(player: Player, requestId: number, questId: any)
 	end)
 	if result == "Expired" and rolloverPaid > 0 then
 		-- Yesterday's finished quest: the rollover just paid it, so answer as paid.
+		CoinFlowAnalytics.Tag(
+			player,
+			AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gameplay,
+			AnalyticsConfig.ECONOMY.SKUS.Quest
+		)
 		PlayerDataService.PublishSnapshot(player)
 		sendResult(player, requestId, ResultCode.Claimed, rolloverPaid)
 		QuestSystem.Publish(player)
@@ -120,6 +132,11 @@ local function claim(player: Player, requestId: number, questId: any)
 		QuestSystem.Publish(player)
 		return
 	end
+	CoinFlowAnalytics.Tag(
+		player,
+		AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gameplay,
+		AnalyticsConfig.ECONOMY.SKUS.Quest
+	)
 	PlayerDataService.PublishSnapshot(player)
 	local saved = PlayerDataService.SaveAndConfirm(player, PlayerDataService.GetQuestClaimMarker(day, questId))
 	-- On a failed save the claim stays in memory, so it can't pay twice; the

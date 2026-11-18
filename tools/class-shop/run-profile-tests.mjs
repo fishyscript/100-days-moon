@@ -20,6 +20,8 @@ const files = {
   TutorialRules: 'src/shared/Modules/TutorialRules.luau',
   RunSettlementRules: 'src/shared/Modules/RunSettlementRules.luau',
   ProfileMutationRules: 'src/server-shared/Data/ProfileMutationRules.luau',
+  AnalyticsConfig: 'src/shared/Config/AnalyticsConfig.luau',
+  CoinFlowAnalytics: 'src/server-shared/Analytics/CoinFlowAnalytics.luau',
   ProfileTemplate: 'src/server-shared/Data/ProfileTemplate.luau',
   ShopConfig: 'src/shared/Config/ShopConfig.luau',
   ShopRules: 'src/shared/Modules/ShopRules.luau',

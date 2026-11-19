@@ -5,9 +5,10 @@ Run in Blender with burrower.blend open:
 
 Source: the image-to-3D mesh `output_unwrapped` (kept hidden, never edited).
 Steps: weld UV-split vertices, scale to 8 studs long with feet on the ground,
-decimate to about 4,900 triangles, then cut along CUTS in order.
+decimate by half, then cut along CUTS in order (tools in ../creature-kit).
 """
 import importlib
+import os
 import sys
 
 import bmesh
@@ -16,8 +17,9 @@ import numpy as np
 from mathutils import Matrix
 
 HERE = r"C:\Users\sreek\100-days-moon\assets\models\burrower"
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
+KIT = os.path.join(os.path.dirname(HERE), "creature-kit")
+if KIT not in sys.path:
+    sys.path.insert(0, KIT)
 import segment_lib as S  # noqa: E402
 
 importlib.reload(S)
@@ -130,7 +132,7 @@ def run(cuts=None):
         except RuntimeError as err:
             failed.append(str(err))
             print("CUT FAILED:", err)
-    S.report()
+    S.report("BUR_")
     return failed
 
 

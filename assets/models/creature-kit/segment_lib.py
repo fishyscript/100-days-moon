@@ -1,4 +1,4 @@
-"""Plane cuts that split the generated Burrower mesh into rigid segments.
+"""Plane cuts that split a generated creature mesh into rigid segments (shared kit).
 
 Run inside Blender (live MCP or background). Units: 1 BU = 1 stud, +X is the
 creature's right, -Y front, +Z up, origin on the ground (same as the alien kit).
@@ -132,6 +132,13 @@ def cut(src_name, new_name, plane_co, plane_no, seed, box=None, keep=None, margi
     for f in region:
         geom.update(f.edges)
         geom.update(f.verts)
+    # A vertex lying on the plane can leave a straddling face unsplit (seen on the
+    # Stalker's thumb), so slide the plane a hair off any vertex that's on it.
+    for _ in range(5):
+        near = min((abs(plane_no.dot(v.co - plane_co)) for v in geom if isinstance(v, bmesh.types.BMVert)), default=1)
+        if near > 5e-4:
+            break
+        plane_co = plane_co + plane_no * 1e-3
     res = bmesh.ops.bisect_plane(bm, geom=list(geom), dist=1e-6, plane_co=plane_co, plane_no=plane_no)
     cut_edges = {g for g in res["geom_cut"] if isinstance(g, bmesh.types.BMEdge)}
     bm.faces.ensure_lookup_table()
@@ -148,8 +155,10 @@ def cut(src_name, new_name, plane_co, plane_no, seed, box=None, keep=None, margi
         grown = [(b[0] - margin, b[1] + margin) if b is not None else None for b in keep]
         leaked = [f for f in comp if not all(_in_box(v.co, grown) for v in f.verts)]
         if leaked:
+            co = np.array([v.co[:] for f in leaked for v in f.verts])
             bm.free()
-            raise RuntimeError(f"{new_name}: flood left the box through {len(leaked)} faces (cut loop not closed)")
+            raise RuntimeError(f"{new_name}: flood left the box through {len(leaked)} faces (cut loop not closed); "
+                               f"leaked area {np.round(co.min(0), 2).tolist()}..{np.round(co.max(0), 2).tolist()}")
     if len(comp) >= len(bm.faces) * 0.9:
         bm.free()
         raise RuntimeError(f"{new_name}: component is the whole mesh")
@@ -238,9 +247,9 @@ def islands(obj):
     return sorted(out, key=lambda t: -t[0])
 
 
-def report():
+def report(prefix):
     out = []
-    for o in sorted((o for o in bpy.data.objects if o.name.startswith("BUR_") and o.type == "MESH"), key=lambda o: o.name):
+    for o in sorted((o for o in bpy.data.objects if o.name.startswith(prefix) and o.type == "MESH"), key=lambda o: o.name):
         co = np.array([v.co[:] for v in o.data.vertices])
         o.data.calc_loop_triangles()
         isl = islands(o)

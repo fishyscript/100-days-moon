@@ -5622,3 +5622,27 @@ controls spec decision, then the raid pacing measurement.
   too easy, bring the Sapper in at 6 s instead of 12.
 - **Open question:** a player who keeps hitting a Sword Alien can still lead it anywhere (each hit
   restarts the 8 s chase), as in the first Beacon commit.
+
+### Burrower and Stalker: models cut, rigged and animated (2026-11-18, Claude)
+
+- **Asked:** ideas for new aliens and items (answered in chat); then reference prompts, then
+  rigging and animating the two creatures from [exploration-content](specs/exploration-content.md)
+  (Burrower phase 2, Stalker phase 3, neither approved) after the human generated and imported
+  each mesh. "Animations all look good. Leave them in blender for now."
+- **Changed:** [assets/models/burrower/](../assets/models/burrower/) (27 rigid parts, 26 joints,
+  seven clips, 5,958 tris) and [assets/models/stalker/](../assets/models/stalker/) (24 parts,
+  24 joints, six clips, 6,335 tris), each rebuilt from its untouched import by scripts; shared
+  tools moved to [assets/models/creature-kit/](../assets/models/creature-kit/). Briefs:
+  [burrower](assets/burrower.md), [stalker](assets/stalker.md). Reference prompts in
+  `assets/concepts/burrower-stalker-2026-11-18/`.
+- **Checks:** frame strips of every clip; a numeric pass for claws below the ground and
+  planted-foot slip (Stalker walks); preview videos rendered for both. The human approved
+  the Burrower clips by eye.
+- **Status:** committed, not pushed. Art only: no Roblox export, nothing in Studio or the game.
+- **Next steps:** spec phase 2/3 before any game work; a Motor6D + KeyframeSequence exporter for
+  these non-R15 rigs (the alien kit's `anim.py` XML writer is the model); decide root motion vs
+  server-moved model; set walk speeds.
+- **Tooling notes:** the Blender MCP timed out on a long render and stayed failed for the
+  session; work continued over the add-on's socket (localhost:9876) and headless Blender. The
+  add-on survives opening another .blend (persistent timer and load handler). Headless Blender
+  takes about 84 s to start on this machine.

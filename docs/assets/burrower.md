@@ -26,7 +26,7 @@ exec(open(r"C:\Users\sreek\100-days-moon\assets\models\burrower\author_anims.py"
 - [build_segments.py](../../assets/models/burrower/build_segments.py) welds the
   UV-split vertices, scales the mesh to 8 studs long with its feet on the ground
   (2.97 studs tall, 4.86 wide including claws), decimates by half and runs the cut list.
-- [segment_lib.py](../../assets/models/burrower/segment_lib.py) does each plane cut,
+- [segment_lib.py](../../assets/models/creature-kit/segment_lib.py) (shared creature kit) does each plane cut,
   refuses a cut whose loop doesn't close, and caps the cut faces. Caps use a
   flat, matte near-black texel of the baked texture (the jaw cap uses the
   inner-mouth red), so every part keeps one material.

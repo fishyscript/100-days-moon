@@ -45,6 +45,8 @@ note for the area they are touching.
 - [RAID_TEMPORARY_ASSETS.md](RAID_TEMPORARY_ASSETS.md) — temporary raid assets to replace.
 - [assets/poi-v4.md](assets/poi-v4.md) — the eight V4 POI site models (2026-10-21).
 - [assets/aliens.md](assets/aliens.md) — Scythe, Brute and Lancer enemy rigs and animations (remade 2026-10-25).
+- [assets/burrower.md](assets/burrower.md) — Burrower model, 27-part rig and seven clips (2026-11-18; spec phase 2 not approved).
+- [assets/stalker.md](assets/stalker.md) — Stalker model, 24-part rig and six clips (2026-11-18; spec phase 3 not approved).
 - [assets/supply-cache.md](assets/supply-cache.md) — the POI loot chest.
 - [assets/test-raid-drop-landing.md](assets/test-raid-drop-landing.md) — the once-per-raid alien landing effect and its 11 textures (2026-10-25).
 - [assets/shield-collapse.md](assets/shield-collapse.md) — the shield failure effect: stutter, crack, shatter, smoke (2026-10-25).

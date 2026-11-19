@@ -146,8 +146,9 @@ holds one sealed supply cache at its `Loot_01` socket
 ([poi-supply-caches spec](specs/poi-supply-caches.md)): a player holds the
 prompt for 0.6 seconds, the lid opens, a guaranteed item plus two pool draws
 land in an arc in front of the chest, and the whole party is paid 15, 30 or
-50 StarDust (field, expedition and Crimson caches). Caches require generator
-level 2 like the rest of POI loot and are one-shot per run.
+50 StarDust (field, expedition and Crimson caches). Caches open with their site's
+generator level: the level-1 [Crashed Probe](systems/MapGenerationSystem.md)'s at Shield
+Level 1 (Studio, 2026-11-18), every other site's at level 2 or later. They are one-shot per run.
 
 ### Oxygen
 - Each player has a personal O2 tank; depletes at a universal rate outside

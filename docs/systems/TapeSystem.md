@@ -98,10 +98,11 @@ fakes (crew-wide grant, a late joiner, a non-participant, a second cache, the ne
 
 ## The ninth tape (2026-11-18)
 
-- **Off by default.** `CRASHED_PROBE.ENABLED` ([CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau)) is false until level 1's
-  starter rock core is reserved before the Probe is placed ([MapGenerationSystem](MapGenerationSystem.md#the-crashed-probe-2026-11-18)).
-  While it is false, [TapeCatalog](../../src/shared/Config/TapeCatalog.luau) drops
-  `TapeCrashedProbe` before it freezes, so the game ships eight tapes and a 45-entry Index.
+- **On since 2026-11-18.** `CRASHED_PROBE.ENABLED`
+  ([CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau)) is true, so the game has
+  nine tapes and a 46-entry Index; in Studio, 2026-11-18 (seed 104729) `IndexStatus` showed
+  `TapeCrashedProbe` saved after the Probe's cache was opened. With the flag false,
+  [TapeCatalog](../../src/shared/Config/TapeCatalog.luau) drops the tape (eight tapes, 45 entries).
 - `TapeCrashedProbe` ("Probe Report"), site type `CrashedProbe`, is first in story order: the
   Crashed Probe is the nearest site and comes into range at Shield Level 1. It is the log of
   the unmanned probe that first heard the signal from the basin, before Selene 11 came, so it

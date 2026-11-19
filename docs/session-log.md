@@ -5646,3 +5646,40 @@ controls spec decision, then the raid pacing measurement.
   session; work continued over the add-on's socket (localhost:9876) and headless Blender. The
   add-on survives opening another .blend (persistent timer and load handler). Headless Blender
   takes about 84 s to start on this machine.
+
+### Exploration content, phase 1: Crashed Probe switched on (2026-11-18/19, same session)
+
+- **Asked:** "keep going with the probe", then "Quick finish, on".
+- **Changed:** `CrashedProbeConfig.ENABLED = true` (generation 16 / asset set 9). Placement fixed by a
+  Claude subagent ([MapGenerationSystem](systems/MapGenerationSystem.md)): level 1's starter rock
+  core is planned before the Probe (Natural, then CoreFirst, ProbeFirst, Repair), so decor is built
+  once and the camp area keeps its decor; core rocks are measured by their publish category;
+  checkpoints during placement; a per-build allocation-check cap with cached results; the lattice's
+  edge rings sit 0.05 studs inside the 80-110 band (Roblox's float32 `Vector2` put seed 46's Probe
+  7.6e-6 past 110). The offline sweep now emulates float32 vectors. Seed 23's golden digest in
+  `MapGenerationTests` is `30597b8a`. Docs that said "off by default" are updated.
+- **Review** (fresh subagent, then a re-review): no blockers; flag-off generation traced
+  byte-identical. Fixed the core-clearance build failure, the missing checkpoints, the per-search
+  cap, and the decor change on every seed. Remaining nits (validator's own copy of the allocation
+  options, over-constrained optional rocks, the observer's repair count) are minor.
+- **Checks:**
+  - **Offline:** seeds 1-100 x party 1 and 6 with float32 vectors: 180 of 200 pass with the flag
+    off and on, 0 new failures, Probe 80.05-109.95 studs; flag-off digests match HEAD. Rules suite
+    55/55 on and off; all 72 runners pass with the flag on; `ResourceAllocationTests` passes with
+    it on; stylua clean.
+  - **Studio** (Play server, Roblox RNG): seeds 1-50 x party 1 and 6 before the edge fix: flag off
+    11 failures, flag on the same 11 plus seed 46. After the fix (party 1): failures 9, 19, 27, 36,
+    37, the same as flag off; seed 46 passes; no Probe on an edge.
+  - **Studio Play** (fast mode, seed 104729): 17 sites with `CrashedProbe_V3` installed; its cache
+    spawned at Shield Level 1 and spilled three foods and a Rosalite Fragment; `BlueprintFound_Flare`
+    went true; `TapeCrashedProbe` saved to the Index. The Sword Alien aggro took a player beside it
+    and dropped them past its 14-stud leash.
+- **Status:** committed, not pushed. Phase 1 of the exploration spec is complete.
+- **Known, not fixed:** about 1 in 10 seeds fails to build with or without the Probe (Studio: 9,
+  19, 27, 36, 37, and 23 at party 6); the game picks another seed. `MapGenerationTests` (100
+  seeds) hasn't run in Studio since 2026-10-01 and froze Studio's MCP connection when tried; its
+  other seed-23 expectations are unverified. Each lander's own guard hurts players during a
+  beacon. A Sword Alien once chased a player at 4 studs without striking for 15 s (likely melee
+  pathing on uneven ground).
+- **Lesson:** full 100-seed sweeps were re-run after every small fix and took about five hours in
+  all; targeted checks of the affected seeds would have been enough after the first proof.

@@ -56,22 +56,18 @@ the level-1 region, with one supply cache and no astronaut. Spec:
 [exploration-content](../specs/exploration-content.md), phase 1. Contract details:
 [MAP_GENERATION](../MAP_GENERATION.md#the-crashed-probe-one-unhosted-ungraded-level-1-site-2026-11-18).
 
-- **Off by default.** `ENABLED = false` in
+- **On since 2026-11-18.** `ENABLED = true` in
   [CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau). That one flag switches
   the catalog entry (`enabled`, `minCount` and `maxCount` 1 or 0), the ninth tape, the Flare's
   blueprint site and recipe level, and the generation and asset-set versions (16 / 9 on,
-  15 / 8 off). Off, placement does nothing and the world is generation 15's. It stays off
-  because of the sweep below.
+  15 / 8 off). In Studio, 2026-11-18 (Play server, fast mode, solo, seed 104729) the live world built with 17 sites, versions 16 / 9, using the installed `CrashedProbe_V3`.
 - **Where it goes in `Build`.** After the six-crew deposit allocation, before decor and buried
   supplies (`placeCampRingPOIs` in
   [WorldManifestBuilderV3](../../src/server/Modules/WorldManifestBuilderV3.luau); rules in
   [CrashedProbePlacement](../../src/server/Modules/CrashedProbePlacement.luau), numbers in
-  `CrashedProbeConfig.PLACEMENT`). Decor and supplies then keep clear of it. If the decor built
-  around it has no starter rock core, the builder tries up to two other sites (rebuilding the
-  decor each time), and failing that builds the decor as if the Probe were absent and places it
-  into the finished decor, trimming only optional rocks beside it; the starter-core repair only
-  ever runs without the Probe. If no site is found the build fails and seed recovery picks
-  another seed.
+  `CrashedProbeConfig.PLACEMENT`). The Probe is placed without taking level 1's starter rock
+  core, and decor and supplies then keep clear of it (below). If no site is found the build
+  fails and seed recovery picks another seed.
 - **No pad.** `gradesTerrain = false`: no heights change, so deposits, decor, corridors and
   caves validated before it stay valid. The publisher tilts the model to the ground's average
   slope and sinks it 0.2 studs ([POIRuntimePublisher](../../src/server/Modules/POIRuntimePublisher.luau)).
@@ -79,7 +75,7 @@ the level-1 region, with one supply cache and no astronaut. Spec:
   gets the same site (checked by the sweep below).
 - **Model.** `POIAssetRegistry` builds a code placeholder when no `CrashedProbe_*` Model is
   installed and the site is enabled ([brief](../assets/crashed-probe.md)); an installed one
-  always wins.
+  always wins, and the game has `CrashedProbe_V3`.
 - **Validator.** `validatePOICatalogConfig`, `validateManifestPOIs` and the new
   `validateCampRingPOIs` in [MapGenerationValidator](../../src/server/Modules/MapGenerationValidator.luau).
 
@@ -88,7 +84,8 @@ the level-1 region, with one supply cache and no astronaut. Spec:
 New tool: [manifest-sweep.mjs](../../tools/world-generation/manifest-sweep.mjs) runs the real
 `WorldManifestBuilderV3` and `MapGenerationValidator` (`POIContentValidator.ValidateManifest`
 and `ValidateSampler`, as `MapGenerationSystem.Init` does) in luau-cli with engine doubles:
-real Vector2/Vector3/CFrame math, but a mulberry32 `Random` instead of Roblox's generator, so a
+real Vector2/Vector3/CFrame math (single-precision vectors since the edge fix below), but a
+mulberry32 `Random` instead of Roblox's generator, so a
 seed builds a representative world, **not the world Studio builds** for it, and digests differ
 from Studio. Raid directions are six evenly spaced unit vectors; POI asset metadata comes from
 `tools/model-install/poi-install-spec.json` and the placeholder layout. Terrain writing,
@@ -119,7 +116,8 @@ rerun the command above to reproduce them.
   of a build (max 0.5 %). Build times with the Probe were a median 0.94x the baseline's, which
   is noise from the parallel jobs. Studio is faster than luau-cli, so this is an upper bound on
   the share, not a Studio time (verify).
-- **What turning it on needs.** Reserve level 1's starter rock core before the Probe is placed
+- **What turning it on needs** (done the same day: next section). Reserve level 1's starter
+  rock core before the Probe is placed
   (as `reserveStarterRockCore` pins it today), so the Probe avoids the core rather than decor
   losing it, and build decor once; then rerun this sweep and require zero new failures. If a
   seed still fails, widen `MAXIMUM_DISTANCE_STUDS` (110 is the spec's) or allow the Probe in
@@ -130,6 +128,151 @@ rerun the command above to reproduce them.
   `crashedProbeDistance`) should be run in the dev place with the flag on, and a fixed-seed
   Play should show the wreck sitting on the ground, its cache, and `WorldPlayableSeconds`
   against the last measurement.
+
+### Starter core pinned first (2026-11-18)
+
+The fix the first sweep called for, revised the same day after review. Source: `Build`,
+`placeCampRingPOIs`, `newCampRingSearch`, `buildCampRingStarterCores` and
+`trimCampRingCoreToSites` in [WorldManifestBuilderV3](../../src/server/Modules/WorldManifestBuilderV3.luau);
+`PlanStarterCore` and `NewSiteConfirmer` in
+[CrashedProbePlacement](../../src/server/Modules/CrashedProbePlacement.luau). Every change runs
+only while a camp-ring site is enabled (`hasEnabledCampRingPOI`, one rule shared with
+`placeCampRingPOIs`).
+
+- **Cores.** After deposits are allocated, every level-1 rock cluster that could hold the
+  starter rock core (the repair's CompactRidge formations first, then the other level-1
+  formations' rock families: `hasStarterRockCore` takes any complete rock-assembly core, and
+  natural decor often uses a crater or basin) builds the cluster its decor would, against the
+  existing deposits, so no deposit moves. A core's required rocks are measured with the rock
+  category each will publish with (its formation's assembly recipe, or the sightline landmark's
+  if the formation could host it and that is larger), as the validator measures them.
+- **Plan** (`PlanStarterCore`), in order:
+  - **Natural:** the Probe keeps clear of every complete core, and decor is built as usual with
+    the Probe in place, so the camp area keeps its natural decor. Only if that decor has no
+    complete core is the first core pinned and decor built again.
+  - **CoreFirst:** the first core that leaves the Probe a site is pinned.
+  - **ProbeFirst:** the Probe on its own, then the first complete core built around it.
+  - **Repair:** no complete core clears the deposits (seeds whose natural decor has none, which
+    run the same repair with the Probe off; checked on seeds 7, 9, 12 and 13), or nothing above
+    worked: the core is pinned the starter-core repair's way (`reserveStarterRockCore`, which
+    moves deposits) and the Probe placed around it; the build fails if that finds no site.
+- **Pinned decor.** A core pinned for the Probe keeps its optional density-fill rocks up to the
+  first that would break the POI decor rule with the Probe, and the starter formation keeps its
+  other decor families for the density fill (`keepStarterFormationDecor`). The flag-off repair
+  still pins only the core, as before.
+- **Unused resource sockets.** `ResourceAllocator` drops any socket inside a POI's clearance from
+  its pool, so a Probe beside an unused socket can change the six-crew allocation the validator
+  re-runs with the Probe in place (`buildMaximumPartyDecorBlockers`); seed 56 failed validation
+  that way. The Probe prefers to keep clear of every formation resource socket (kind
+  `ResourceSocket`, a soft rule). A relaxed-pass site inside that clearance (or within
+  `ALLOCATION_CHECK_EPSILON_STUDS` of it) stands only if the validator's allocation, re-run with
+  the site in place, keeps exactly the same deposits. Results are cached per site, at most
+  `MAXIMUM_ALLOCATION_CHECKS` (6) allocations run per build, and once those are spent such sites
+  are refused before their terrain is sampled. As a hard rule it left seed 47 no site.
+- **Yields.** The build checkpoints before each core, each placement search and each allocation.
+- **Removed.** The first version's retry loop, its after-decor placement that trimmed optional
+  rocks (`GetDecorTrims`) and `STARTER_CORE_RETRIES` / `RETRY_EXCLUSION_STUDS`.
+- **Flag off is unchanged.** With `ENABLED = false` the builder makes the same calls in the same
+  order (the repair block is now a shared local function). Offline digests of seeds 1-100 at
+  party sizes 1 and 6 match HEAD (`3c4d2bc`) on all 180 passing builds, and the 20
+  failing builds fail with the same error.
+- **Tests.** `CrashedProbeTests` covers the plan order (`PlanStarterCore`), the per-build
+  allocation cache and cap and the early refusal (`NewSiteConfirmer`, `Surface.admit`), and the
+  category-measured core rocks. The builder paths (plan taken, allocation checks, decor builds)
+  are recorded per build by the sweep tool through `BuildOptions.campRingObserver`.
+
+Sweep: seeds 1-100, party sizes 1 and 6, Probe on and Probe off at the same time on 5 jobs each,
+final code (offline tool above; not the worlds Studio builds for these seeds):
+
+| | Probe off | Probe on |
+|---|---:|---:|
+| Builds that pass | 180 of 200 | 180 of 200 |
+| New failures | | 0 |
+| Probe placed, in passing builds | | 180 of 180 |
+| Distance from the generator | | 80-110 studs, median 95 |
+| Natural / CoreFirst / ProbeFirst / Repair | | 160 / 0 / 0 / 20 builds |
+| Decor built twice (natural decor lost its core) | | 0 builds |
+| Relaxed pass / allocation checks run | | 26 builds / 28 checks |
+| Same site for party sizes 1 and 6 | | all 90 seeds |
+| Total build time | 10161 s | 10172 s (1.00x) |
+
+- The 20 builds that fail without the Probe (seeds 5, 27, 28, 40, 50, 65, 83, 90, 93, 100; "Resource allocation is
+  invalid" in this tool) fail with the same error with it. No seed passes only with the Probe.
+- The repair path ran on seeds 7, 9, 12, 13, 32, 47, 69, 70, 74 and 77; no build needed CoreFirst or
+  ProbeFirst, and natural decor never lost its core. In a test copy with the natural step
+  switched off, seeds 2, 3, 4 and 6 took CoreFirst, seed 1 ProbeFirst and seed 8 the repair at
+  both party sizes, and all 12 builds passed, so the pinned-decor paths work in a real build.
+- **Cost.** Per build, Probe on over off: median 1.01x (range 0.83-1.19x;
+  mostly parallel-job noise). The Probe search takes a median 0.09 s (max 3.73 s).
+  These are luau-cli times, not Studio times (verify).
+- **Distance band.** The spec's 80-110 studs gives zero new failures, so
+  `MAXIMUM_DISTANCE_STUDS` stays 110.
+- Switched on 2026-11-18 after the Studio checks below.
+
+### Single-precision edges (2026-11-18)
+
+Studio found what the offline tool could not (coordinator's Studio sweep, seeds 1-50 at party
+sizes 1 and 6, Roblox's own RNG): with the flag on, seed 46 failed at both party sizes with "POI
+CrashedProbe_01 lies outside its camp ring". The lattice's outermost ring sat exactly on the
+band's 110-stud edge; the builder measures in double precision, but `validateManifestPOIs`
+re-measures with single-precision `Vector2`s and a 1e-6 epsilon, and read 110.0000076. 22 of
+Studio's 87 placements sat exactly on 80 or 110 studs.
+
+- **Fix.** The lattice's innermost and outermost rings now sit `RING_EDGE_INSET_STUDS` (0.05)
+  inside the band (`CrashedProbePlacement.GetCandidates`); interior rings do not move. The
+  validator's epsilon is unchanged.
+- **Audit** of the Probe's other limits against the validator's single-precision re-checks:
+  - Reveal boundary and First Contact ring: part of the band, so covered by the inset; the
+    reveal-band check also has the 6-stud `REVEAL_BOUNDARY_MARGIN_STUDS`.
+  - Raid corridors: the validator allows `RAID_ROUTE_POSITION_TOLERANCE_STUDS` (0.01), far above
+    single-precision error.
+  - Spacing from other sites: no margin before; the Probe now keeps `RULE_MARGIN_STUDS` (0.25)
+    here too, like deposits, protected sockets and decor already did.
+  - Decor habitats: builder and validator evaluate the same `Vector2` expression from the same
+    stored position, so they agree exactly. `validateCampRingPOIs` re-runs the builder's own
+    double-precision rules (raid landings, deposits, sockets), so those agree too.
+  - Unused sockets: checked by re-running the allocator itself; the near-socket test errs
+    towards checking by `ALLOCATION_CHECK_EPSILON_STUDS`.
+- **Offline tool.** The sweep shim's `Vector2` and `Vector3` now keep single-precision components
+  and compute `Magnitude`, `Unit`, `Dot` and `Cross` in single precision
+  ([manifest-sweep-prelude](../../tools/world-generation/manifest-sweep-prelude.luau)). With the
+  inset set to 0 it reproduces the failure (seed 34: "lies outside its camp ring"). Flag-off
+  digests are compared with HEAD under the same shim. `CrashedProbeTests` also checks every
+  lattice candidate in emulated single precision.
+
+Sweep with the single-precision shim (seeds 1-100, party sizes 1 and 6, Probe on and off at the
+same time on 5 jobs each):
+
+| | Probe off | Probe on |
+|---|---:|---:|
+| Builds that pass | 180 of 200 | 180 of 200 |
+| New failures | | 0 |
+| Distance from the generator | | 80.05-109.95 studs, median 95 |
+| Natural / CoreFirst / ProbeFirst / Repair | | 160 / 0 / 0 / 20 builds |
+| Total build time | 17199 s | 17285 s (1.00x) |
+
+- Flag-off digests match HEAD (`c4f7ae9`, same shim) on all 180 passing builds; the
+  20 failing builds (seeds 5, 27, 28, 40, 50, 65, 83, 90, 93, 100) fail with the same error with the Probe on and off.
+- No placement sits exactly on the band edge any more; natural decor never lost its core
+  (decor built once in every build), and the repair ran on seeds 9, 12, 13, 32, 47, 61, 69, 70,
+  74 and 77.
+
+Switched on (2026-11-18):
+
+- `ENABLED = true` in [CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau);
+  the default offline runs now test the Probe on, and `--probe off` (rules runner, crafting
+  harness, sweep tool) tests the old state.
+- **Studio seed sweep** (Studio, 2026-11-18; fresh Play server, seeds 1-50 at party sizes 1 and 6,
+  `Build` then both validators, before the edge inset): flag off, 11 failures (seeds 9, 19, 27,
+  36 and 37 at both party sizes, seed 23 at party size 6); flag on, the same 11 plus seed 46,
+  the single-precision ring-edge failure fixed below. The Probe sat 80-110 studs out (median
+  92.5), on the same site at both party sizes. (verify) A Studio check of the inset is pending.
+- **Live check** (Studio, 2026-11-18, seed 104729): 17 sites, versions 16 / 9, `CrashedProbe_V3`
+  installed; the Probe's `ProbeCache` spawned Sealed at Shield Level 1; `OpenCache` spilled
+  CrackerPack, DriedFruitPouch, RationBar and Rosalite_Fragment; `BlueprintFound_Flare` went
+  true; `IndexStatus` showed `TapeCrashedProbe` saved.
+- Seed 23's golden digest in `MapGenerationTests` is the human's to update; it has been stale
+  since 2026-10-01 for flag-off worlds too (Studio, 2026-11-18).
 
 ## Known issues
 

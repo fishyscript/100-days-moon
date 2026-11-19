@@ -60,21 +60,19 @@ run) and the blueprint cases in
 - (verify) Nothing here has run in Studio. Check with two clients that one player's cache unlocks
   the recipe for both, that the notice shows, and that a new run starts locked. `OpenCache`
   ([StudioDebugHook](StudioDebugHook.md)) opens the nearest sealed cache through the real path.
-- The Flare's blueprint stays at the Crashed Cargo Lander (level 2) while the Crashed Probe is
-  off, the default; it moves to the Probe when `CRASHED_PROBE.ENABLED` is turned on (below).
+- The Flare's blueprint is at the Crashed Probe (level 1) since the Probe was switched on
+  (2026-11-18, below); with `CRASHED_PROBE.ENABLED` false it goes back to the Crashed Cargo
+  Lander (level 2).
 
 ## The Flare moves to the Crashed Probe (2026-11-18)
 
-- **Off by default.** `CRASHED_PROBE.ENABLED` ([CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau)) is false until level 1's
-  starter rock core is reserved before the Probe is placed ([MapGenerationSystem](MapGenerationSystem.md#the-crashed-probe-2026-11-18)).
-  With it false, [CacheCatalog](../../src/shared/Config/CacheCatalog.luau) keeps the Flare at the
-  Crashed Cargo Lander, and the Flare recipe's literal in
-  [GameConfig](../../src/shared/Config/GameConfig.luau) stays level 2 (the flag sets it to 1 just
-  before the table freezes), so the game plays as before. The rest of this section is what
-  turning it on does. The tests below check both states: the default run and
-  `node tools/expedition-integration/run-rules-tests.mjs --probe on` (the stock fixture in
-  `run-crafting-tests.mjs` takes `--probe on` too), which turn the flag on in their bundles
-  only.
+- **On since 2026-11-18.** `CRASHED_PROBE.ENABLED`
+  ([CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau)) is true. In Studio, 2026-11-18
+  (seed 104729) opening the Probe's cache set `BlueprintFound_Flare`. With the flag false,
+  [CacheCatalog](../../src/shared/Config/CacheCatalog.luau) keeps the Flare at the Crashed Cargo
+  Lander and the recipe's literal in [GameConfig](../../src/shared/Config/GameConfig.luau) stays
+  level 2. The default test runs now cover the flag on; `--probe off` on the rules runner and
+  the crafting harness covers it off.
 - `CACHES.BLUEPRINTS.DEFINITIONS.Flare.siteType` is `CrashedProbe` (site name "the Crashed
   Probe"), the new level-1 site ([MapGenerationSystem](MapGenerationSystem.md)). The Crashed
   Cargo Lander holds no blueprint now.

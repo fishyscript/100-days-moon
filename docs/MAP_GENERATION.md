@@ -1202,12 +1202,10 @@ four ways. Sources: [POICatalog](../src/shared/Config/POICatalog.luau),
 [WorldManifestBuilderV3](../src/server/Modules/WorldManifestBuilderV3.luau),
 [MapGenerationValidator](../src/server/Modules/MapGenerationValidator.luau).
 
-- **Off by default.** `CRASHED_PROBE.ENABLED` is false: the catalog entry is disabled with
-  `minCount` 0, placement does nothing, and `GENERATION_VERSION` / `ASSET_SET_VERSION` stay 15 / 8,
-  so worlds are unchanged. In the offline sweep the Probe placed on 82 of the 90 seeds that
-  build without it, and the other 8 then failed to build (below), so it waits until level 1's
-  starter rock core is reserved before the Probe is placed. Everything below is what it does
-  when on.
+- **On since 2026-11-18.** `CRASHED_PROBE.ENABLED` is true, so `GENERATION_VERSION` /
+  `ASSET_SET_VERSION` are 16 / 9 (15 / 8 with it off, when the catalog entry is disabled and
+  placement does nothing). In Studio, 2026-11-18 (Play server, fast mode, solo, seed 104729) the live world built with 17 sites, versions 16 / 9, using the installed `CrashedProbe_V3`. Sweeps and Studio results:
+  [MapGenerationSystem](systems/MapGenerationSystem.md#starter-core-pinned-first-2026-11-18).
 - **No host formation.** `placementRule = "CampRing"`, `hostFormationIdsByOrdinal = {}`, one
   per run, reveal level 1, no rescue. `POIAllocationRules.GetPlacementRule` tells the two kinds
   apart. `POICatalog.MAX_TOTAL` is 17. The manifest entry has no `formationId` or
@@ -1218,7 +1216,9 @@ four ways. Sources: [POICatalog](../src/shared/Config/POICatalog.luau),
   the ring (narrowed so the footprint stays 6 studs inside the level-1 reveal and 8 studs
   outside First Contact's 40-stud deployment ring); clear of every raid corridor (footprint +
   half width + 2) and every raid group's landing lane at all five levels (footprint + 18 + 4);
-  clear of deposits and protected recovery sockets (footprint + 12), other sites (both
+  clear of deposits and protected recovery sockets (footprint + 12), and preferably of every
+  other formation resource socket too (a relaxed site there must leave the six-crew allocation
+  unchanged, since the allocator drops sockets near a POI), other sites (both
   footprints + 20) and decor habitats (the validator's blanket rule); the walk to the nearest
   Coal for every crew size; a footprint, sockets and entrance at most 15 degrees steep on the
   validator's base surface; a writable ring (35 degrees, writer and centred lattices); and a
@@ -1227,16 +1227,18 @@ four ways. Sources: [POICatalog](../src/shared/Config/POICatalog.luau),
   drops them if the first finds nothing. Decor and buried supplies then keep clear of the
   Probe like any site. A candidate's five footprint-slope samples are tried before the
   48-candidate cap on full terrain sweeps.
-- **Starter rock core.** Level 1 must get a complete starter rock core
-  ([decision](terrain-rework-starter-coverage-decision.md)). If the decor built around the
-  Probe has none, the builder tries up to two other sites, each at least 40 studs from those
-  tried, rebuilding the decor each time (`STARTER_CORE_RETRIES`, `RETRY_EXCLUSION_STUDS`). If
-  none keeps the core it builds the decor exactly as without the Probe (the existing repair may
-  then run, never with the Probe) and places the Probe into the finished decor: every terrain
-  stamp, decor-omission witness and each cluster's required placements (family minimum and
-  rock-assembly core) block it, and optional density-fill rocks within its decor clearance are
-  trimmed from the end of their cluster with their decoration sockets, so recipes stay whole.
-  If that finds no site either, the build fails and seed recovery takes over.
+- **Starter rock core, pinned first** (revised 2026-11-18). Level 1 must get a complete
+  starter rock core ([decision](terrain-rework-starter-coverage-decision.md)). Before the Probe
+  is placed, the builder builds every complete core the level-1 rock clusters could hold,
+  against the existing deposits, and measures their rocks with the categories they will publish
+  with. If the Probe fits clear of all of them, decor is built as usual around the Probe (a core
+  is pinned and decor rebuilt only if that decor has none); otherwise the first core that leaves
+  room is pinned, or the Probe goes first and a core is built around it, and decor is built once
+  with the core pinned, keeping its optional rocks and the formation's other families. If no
+  core clears the deposits at all (seeds whose natural decor has none, which run the same repair
+  with the Probe off), the core is pinned the repair's way (`reserveStarterRockCore`, which moves
+  deposits) and the Probe placed around it; if that finds no site, the build fails and seed
+  recovery takes over. This replaced the first version's retries and after-decor placement.
 - **Ungraded.** `POIManifestEntry.gradesTerrain = false`: `TerrainHeightmap` gives it no pad,
   so placing it changes no height anything else was validated on. `POIRuntimePublisher` tilts
   the model to the ground's average slope across its footprint and sinks it
@@ -1247,13 +1249,15 @@ four ways. Sources: [POICatalog](../src/shared/Config/POICatalog.luau),
   studs). `validateCampRingPOIs` re-checks corridors, landing lanes, deposits, protected
   sockets, buried supplies, sites and habitats with no margins; decor is checked exactly by
   the existing decor rules.
-- **Model.** No authored asset yet: `POIAssetRegistry` builds a code placeholder
-  (`CrashedProbe_Placeholder`, [brief](assets/crashed-probe.md)) only while no
+- **Model.** The installed model is `CrashedProbe_V3` ([brief](assets/crashed-probe.md));
+  `POIAssetRegistry` builds a code placeholder (`CrashedProbe_Placeholder`) only while no
   `CrashedProbe_*` Model is installed. With the Probe on, `GENERATION_VERSION` 15 to 16 and
   `ASSET_SET_VERSION` 8 to 9.
-- **Evidence:** offline sweep in
+- **Evidence:** offline sweeps in
   [MapGenerationSystem](systems/MapGenerationSystem.md#offline-seed-sweep-2026-11-18)
-  (2026-11-18). Studio checks: `MapGenerationTests` and
+  (first version: 8 seeds broken) and
+  [after the fix](systems/MapGenerationSystem.md#starter-core-pinned-first-2026-11-18)
+  (2026-11-18: 0 new failures; flag-off digests match HEAD). Studio checks: `MapGenerationTests` and
   `tools/terrain-rework/chunk5-seed-sweep.luau` now cover the Probe (verify: not run).
 
 Related system notes: [MapGenerationSystem](systems/MapGenerationSystem.md), [MapRevealSystem](systems/MapRevealSystem.md), [POIEncounterSystem](systems/POIEncounterSystem.md), [POILootSystem](systems/POILootSystem.md), [OreSpawner](systems/OreSpawner.md), [OutcropSystem](systems/OutcropSystem.md), [RescueSystem](systems/RescueSystem.md).

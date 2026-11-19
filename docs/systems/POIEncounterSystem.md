@@ -43,8 +43,8 @@ No direct remote in these modules. Encounters replicate their `EncounterState` M
   [CrashedProbeTests](../../src/server/Tests/CrashedProbeTests.luau).
 - The visited set clears when the run leaves Active, like blueprints and tapes.
 - The Crashed Probe's profile has no enemies, so its record starts `Cleared` and never
-  triggers an encounter ([MapGenerationSystem](MapGenerationSystem.md)). The Probe is off by
-  default (`CRASHED_PROBE.ENABLED`); `SiteVisited` covers the other sixteen sites either way.
+  triggers an encounter ([MapGenerationSystem](MapGenerationSystem.md)). The Probe is on since
+  2026-11-18 (`CRASHED_PROBE.ENABLED`); `SiteVisited` covers every site either way.
 - (verify) Not run in Studio: walk up to a site and check the event in the analytics debug
   output.
 

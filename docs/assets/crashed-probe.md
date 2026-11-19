@@ -4,15 +4,14 @@ An unmanned survey probe that crashed in the Landing Basin before Selene 11 came
 the first site a new player walks to: one small wreck 80-110 studs from the generator,
 inside the level-1 region, with a supply cache and no guards. Spec:
 [exploration-content](../specs/exploration-content.md) (phase 1, "Crashed Probe").
-Built 2026-11-18 by the agent; **no authored model exists yet**. The site itself is off by
-default (`CRASHED_PROBE.ENABLED` in
-[CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau); why:
-[MapGenerationSystem](../systems/MapGenerationSystem.md#the-crashed-probe-2026-11-18)), so the
-placeholder appears in a world only once it is turned on.
+Built 2026-11-18. The game uses the installed model, `CrashedProbe_V3` (end of this note); the
+site is on (`CRASHED_PROBE.ENABLED` in
+[CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau)), and in Studio, 2026-11-18
+(seed 104729) the live world built with `CrashedProbe_V3`.
 
-## What is in the game now
+## Code-built placeholder (fallback only)
 
-A code-built placeholder,
+Built only when no `CrashedProbe_*` Model is installed: a code-built placeholder,
 [CrashedProbeModelFactory](../../src/server/Modules/CrashedProbeModelFactory.luau), from
 the part list in [CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau)
 `PLACEHOLDER` (geometry helpers and checks in
@@ -112,6 +111,8 @@ installed template.
   the installer's own validation passed. The POI install spec lists it as a ninth site.
 - **Data Tape:** `TapeCrashedProbe` shows the shared `DataTape` Index model
   (`IndexConfig.MODELS.MODEL_NAMES`), so its card is no longer empty.
-- **Not checked:** the site in a Play (it ships switched off), standing on a real 15° slope, the
-  buried mound and skirt against curved ground, the cache opening in place, phone frame rate.
+- **Checked in a Play** (Studio, 2026-11-18, seed 104729): the world built with
+  `CrashedProbe_V3`, and its `ProbeCache` spawned Sealed at Shield Level 1 and opened.
+- **Not checked:** standing on a real 15° slope, the buried mound and skirt against curved
+  ground, phone frame rate.
 

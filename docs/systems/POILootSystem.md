@@ -44,10 +44,11 @@ profiles retain their separate content. Source:
 
 ## The Crashed Probe's cache (2026-11-18)
 
-- **Off by default.** `CRASHED_PROBE.ENABLED` ([CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau)) is false until level 1's
-  starter rock core is reserved before the Probe is placed ([MapGenerationSystem](MapGenerationSystem.md#the-crashed-probe-2026-11-18)).
-  `ProbeCache` stays in `CACHES`, but no world has a Probe to hold it, and the Index keeps
-  Battery and Rosalite at Shield Level 2.
+- **On since 2026-11-18.** `CRASHED_PROBE.ENABLED`
+  ([CrashedProbeConfig](../../src/shared/Config/CrashedProbeConfig.luau)) is true. In Studio, 2026-11-18
+  (seed 104729) the Probe's `ProbeCache` spawned Sealed at Shield Level 1, and `OpenCache`
+  spilled CrackerPack, DriedFruitPouch, RationBar and Rosalite_Fragment. With the flag false no
+  world has a Probe, and the Index keeps Battery and Rosalite at Shield Level 2.
 - The Crashed Probe (level 1, [MapGenerationSystem](MapGenerationSystem.md)) uses the loot
   profile `ProbeCache`: a supply cache at `Loot_01`, cache id `ProbeCache`. Its band is ready at
   startup, so its cache spawns at generator level 1, before any other site's.

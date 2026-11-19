@@ -47,6 +47,8 @@ export type BuildOptions = {
 	raidDirections: { Vector2 },
 	partySize: number?,
 	coverageRepairObserver: ((depth: number, formationId: string) -> ())?,
+	-- Test hook: the Crashed Probe's placement plan, allocation checks and decor builds (flag on).
+	campRingObserver: ((event: string, detail: string?) -> ())?,
 	levelOneRandomAttemptLimitForTest: number?,
 	computationCheckpoint: (() -> ())?,
 }
@@ -3556,6 +3558,18 @@ local function buildTerrainStampFallbackCandidate(
 	}
 end
 
+-- Whether a formation can host the sightline landmark (a SIGHTLINE_CATEGORY rock) at publication.
+local function canHostSightline(formation: FormationEntry): boolean
+	if formation.scaleClass ~= "Major" then
+		return false
+	end
+	local profileKind = FORMATIONS.ARCHETYPES[formation.archetype].profileKind
+	return profileKind == "Crater"
+		or profileKind == "AnomalyCrater"
+		or profileKind == "Ridge"
+		or profileKind == "Escarpment"
+end
+
 type SightlineWitness = {
 	candidate: DecorClusterCandidate,
 	placementIndex: number,
@@ -3575,7 +3589,8 @@ local function buildDecorationClusters(
 	resources: { DecorClearancePoint },
 	sampler: TerrainHeightmap.Sampler,
 	coverageRepairObserver: ((depth: number, formationId: string) -> ())?,
-	starterReservation: DecorClusterCandidate?
+	starterReservation: DecorClusterCandidate?,
+	keepStarterFormationDecor: boolean?
 ): { DecorationCluster }
 	local formationPlans: { DecorFormationPlan } = {}
 	local candidates: { DecorClusterCandidate } = {}
@@ -3585,6 +3600,33 @@ local function buildDecorationClusters(
 		local formationCandidates: { DecorClusterCandidate } = {}
 		if starterReservation ~= nil and starterReservation.formation == formation then
 			table.insert(candidates, starterReservation)
+			-- A core pinned for the camp-ring sites (flag on only) leaves the formation's other
+			-- decor families to the density fill, as natural decor does; the repair's does not.
+			if keepStarterFormationDecor == true then
+				for _, family in formationDefinition.decorFamilies do
+					if family == starterReservation.assetFamily then
+						continue
+					end
+					local candidate = buildDecorClusterCandidate(
+						worldSeed,
+						formation,
+						family,
+						center,
+						routes,
+						pois,
+						resources,
+						sampler,
+						nil,
+						starterReservation
+					)
+					if candidate ~= nil then
+						table.insert(candidates, candidate)
+						if candidate.primitivePartBudget == 0 then
+							table.insert(terrainStampCandidates, candidate)
+						end
+					end
+				end
+			end
 			-- This exact core is selected below and cannot be displaced by coverage repair.
 			continue
 		end
@@ -4541,18 +4583,9 @@ local function buildDecorationClusters(
 		local formation = candidate.formation
 		if
 			formation == nil
-			or formation.scaleClass ~= "Major"
+			or not canHostSightline(formation)
 			or selectedCount < 3
 			or candidate.primitivePartBudget <= 0
-		then
-			continue
-		end
-		local profileKind = FORMATIONS.ARCHETYPES[formation.archetype].profileKind
-		if
-			profileKind ~= "Crater"
-			and profileKind ~= "AnomalyCrater"
-			and profileKind ~= "Ridge"
-			and profileKind ~= "Escarpment"
 		then
 			continue
 		end
@@ -5355,14 +5388,15 @@ local function makeRequiredResourceSocketLayoutOptions(
 	}
 end
 
-local function makeResourceAllocationOptions(
+-- The ResourceAllocator options MapGenerationValidator re-runs for decor blockers: the build's
+-- options without a surface sampler (formation sockets already carry their sampled slopes).
+local function makeValidatorAllocationOptions(
 	worldSeed: number,
 	partySize: number,
 	center: Vector2,
 	formations: { FormationEntry },
 	routes: { RaidRoute },
-	pois: { POIManifestEntry },
-	sampler: TerrainHeightmap.Sampler
+	pois: { any }
 ): ResourceAllocator.AllocationOptions
 	local maximumGuaranteedRadiusByLevel: { [number]: number } = {}
 	for level = 1, MAX_LEVEL do
@@ -5377,19 +5411,32 @@ local function makeResourceAllocationOptions(
 		raidRoutes = routes,
 		pois = pois,
 		maximumGuaranteedRadiusByLevel = maximumGuaranteedRadiusByLevel,
-		sampleSurface = function(x: number, z: number)
-			local height = sampler:GetSurfaceHeight(x, z)
-			if height == nil then
-				return nil
-			end
-			local slope = sampler:GetSlopeDegrees(x, z)
-			return {
-				slopeDegrees = slope,
-				standingRadiusStuds = MAP.RESOURCES.ACCESSIBILITY.MINIMUM_STANDING_RADIUS_STUDS,
-				accessible = slope <= MAP.RESOURCES.ACCESSIBILITY.MAX_SLOPE_DEGREES,
-			}
-		end,
 	}
+end
+
+local function makeResourceAllocationOptions(
+	worldSeed: number,
+	partySize: number,
+	center: Vector2,
+	formations: { FormationEntry },
+	routes: { RaidRoute },
+	pois: { POIManifestEntry },
+	sampler: TerrainHeightmap.Sampler
+): ResourceAllocator.AllocationOptions
+	local options = makeValidatorAllocationOptions(worldSeed, partySize, center, formations, routes, pois)
+	options.sampleSurface = function(x: number, z: number)
+		local height = sampler:GetSurfaceHeight(x, z)
+		if height == nil then
+			return nil
+		end
+		local slope = sampler:GetSlopeDegrees(x, z)
+		return {
+			slopeDegrees = slope,
+			standingRadiusStuds = MAP.RESOURCES.ACCESSIBILITY.MINIMUM_STANDING_RADIUS_STUDS,
+			accessible = slope <= MAP.RESOURCES.ACCESSIBILITY.MAX_SLOPE_DEGREES,
+		}
+	end
+	return options
 end
 
 local function isOutsideStarterReservation(point: Vector2, reservation: DecorClusterCandidate?): boolean
@@ -5995,31 +6042,142 @@ local function copyResourceSockets(sockets: { FormationSocket }): { FormationSoc
 	return result
 end
 
--- How many of a decoration cluster's leading placements must stay whatever happens: its family
--- minimum and its rock assembly's required core (the starter rock core among them). Terrain
--- stamps and clusters without a formation keep everything.
-local function getKeptDecorPlacementCount(
-	cluster: DecorationCluster,
-	formationById: { [string]: FormationEntry }
-): number
-	local familyDefinition = MAP.DECOR.FAMILIES[cluster.assetFamily]
-	local formation = if cluster.formationId ~= nil then formationById[cluster.formationId] else nil
-	if formation == nil or familyDefinition == nil or type(familyDefinition.terrainStamp) == "table" then
-		return #cluster.placements
+-- The one rule for an enabled camp-ring POI type (the Crashed Probe, CrashedProbeConfig.ENABLED).
+local function isEnabledCampRingPOI(poiId: string): boolean
+	local definition = POIS.DEFINITIONS[poiId]
+	return definition.enabled and definition.minCount > 0 and POIAllocationRules.GetPlacementRule(poiId) == "CampRing"
+end
+
+local function hasEnabledCampRingPOI(): boolean
+	for _, poiId in POIS.ORDER do
+		if isEnabledCampRingPOI(poiId) then
+			return true
+		end
 	end
-	return math.min(#cluster.placements, getRequiredDecorPlacementCount(formation, familyDefinition))
+	return false
+end
+
+-- The footprint radius a starter-core rock will publish with: its formation's default assembly
+-- recipe category (buildDecorationClusters), or the sightline landmark's when the formation could
+-- host it and that is larger. Candidates carry no category yet.
+local function getCampRingCoreRockRadius(formation: FormationEntry, ordinal: number): (number, string)
+	local categories = MAP.DECOR.ROCK_ASSETS.CATEGORIES
+	local category: string = getAssemblyRecipeEntry(getDefaultRockAssemblyType(formation), ordinal).category
+	local tall: string = MAP.DECOR.ROCK_ASSETS.ASSEMBLIES.SIGHTLINE_CATEGORY
+	if
+		canHostSightline(formation)
+		and categories[tall].maximumPlacementFootprintRadiusStuds
+			> categories[category].maximumPlacementFootprintRadiusStuds
+	then
+		category = tall
+	end
+	return categories[category].maximumPlacementFootprintRadiusStuds, category
+end
+
+-- The pinned cores' required rocks, as decor the camp-ring sites must keep clear of, each with
+-- the rock category it will publish with so the site is measured as the validator measures it.
+local function getCampRingBlockingDecor(reservedDecor: { DecorClusterCandidate }): { any }
+	local blocking: { any } = table.create(#reservedDecor)
+	for _, reserved in reservedDecor do
+		local formation = reserved.formation :: FormationEntry
+		local placements: { any } = table.create(reserved.minimumCount)
+		for ordinal = 1, reserved.minimumCount do
+			local placement = reserved.placements[ordinal]
+			local _, category = getCampRingCoreRockRadius(formation, ordinal)
+			placements[ordinal] = {
+				placementMode = placement.placementMode,
+				x = placement.x,
+				z = placement.z,
+				scale = placement.scale,
+				variantIndex = placement.variantIndex,
+				rockCategory = category,
+			}
+		end
+		table.insert(blocking, { assetFamily = reserved.assetFamily, placements = placements })
+	end
+	return blocking
+end
+
+type CampRingSearch = {
+	checkpoint: () -> (),
+	confirmer: CrashedProbePlacement.SiteConfirmer,
+}
+
+-- One deposit layout's state for placing camp-ring sites: the build's yield, and the gate for a
+-- site inside an unused resource socket's POI clearance. ResourceAllocator drops such a socket
+-- from its pool, which can change the six-crew allocation MapGenerationValidator re-runs with the
+-- site in place (buildMaximumPartyDecorBlockers), so such a site stands only if that allocation
+-- keeps exactly `maximumPartyResources`. Results and the MAXIMUM_ALLOCATION_CHECKS cap hold for
+-- every search on this layout.
+local function newCampRingSearch(
+	worldSeed: number,
+	center: Vector2,
+	formations: { FormationEntry },
+	routes: { RaidRoute },
+	pois: { POIManifestEntry },
+	maximumPartyResources: { ResourceEntry },
+	checkpoint: () -> ()
+): CampRingSearch
+	local keptSocketIds: { [string]: boolean } = {}
+	for _, resource in maximumPartyResources do
+		keptSocketIds[resource.sourceSocketId] = true
+	end
+	local function isNearSocket(site: CrashedProbePlacement.Site): boolean
+		-- The allocator compares single-precision Vector2 distances; err towards checking.
+		local clearance = site.footprintRadius
+			+ MAP.RESOURCES.ACCESSIBILITY.POI_CLEARANCE_STUDS
+			+ CRASHED_PROBE_PLACEMENT.ALLOCATION_CHECK_EPSILON_STUDS
+		for _, formation in formations do
+			for _, socket in formation.resourceSockets do
+				if math.sqrt((socket.x - site.x) ^ 2 + (socket.z - site.z) ^ 2) < clearance then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	local function allocationUnchanged(site: CrashedProbePlacement.Site): boolean
+		local withSite: { any } = table.clone(pois)
+		table.insert(withSite, { x = site.x, z = site.z, footprintRadius = site.footprintRadius })
+		local allocation = ResourceAllocator.Allocate(
+			makeValidatorAllocationOptions(
+				worldSeed,
+				MAP.RESOURCES.ALLOCATION.MAX_PARTY_SIZE,
+				center,
+				formations,
+				routes,
+				withSite
+			)
+		)
+		if not allocation.validation.valid or #allocation.resources ~= #maximumPartyResources then
+			return false
+		end
+		for _, resource in allocation.resources do
+			if not keptSocketIds[resource.sourceSocketId] then
+				return false
+			end
+		end
+		return true
+	end
+	return {
+		checkpoint = checkpoint,
+		confirmer = CrashedProbePlacement.NewSiteConfirmer(
+			CRASHED_PROBE_PLACEMENT.MAXIMUM_ALLOCATION_CHECKS,
+			isNearSocket,
+			allocationUnchanged,
+			checkpoint
+		),
+	}
 end
 
 -- POIs with placementRule "CampRing" (the Crashed Probe) have no host formation. Build places
--- them once the deposits are fixed, normally before decor and buried supplies, which then keep
--- clear of them like any site. The site must clear the formations, corridors, raid landings,
--- sites and deposits, and `excludedSites` (circles it may not reach into). `finalDecor`, when
--- given, is finished decor: each cluster's required placements block the site, and its optional
--- density-fill rocks within the site's decor clearance are trimmed from the end of the cluster
--- (with their decoration sockets) so it keeps its recipe prefix. The sites grade no terrain, so
--- no height changes. The six-crew allocation is used for every party size, so a site does not
--- move with the crew (smaller crews' deposits are a prefix of it). Appends to `pois` and
--- returns nil, or a message naming the site it found no room for (nothing appended for it).
+-- them once the deposits are fixed and before decor and buried supplies, which then keep clear
+-- of them like any site. The site must clear the formations, corridors, raid landings, sites,
+-- deposits and the required rocks of `reservedDecor` (starter rock cores, measured as they will
+-- publish). The sites grade no terrain, so no height changes. The six-crew allocation is used
+-- for every party size, so a site does not move with the crew (smaller crews' deposits are a
+-- prefix of it). Appends to `pois` and returns nil, or a message naming the site it found no
+-- room for (nothing appended for it).
 local function placeCampRingPOIs(
 	worldSeed: number,
 	center: Vector2,
@@ -6032,29 +6190,16 @@ local function placeCampRingPOIs(
 	protectedResourceSockets: { FormationSocket },
 	baseSampler: TerrainHeightmap.Sampler,
 	placementSampler: TerrainHeightmap.Sampler,
-	excludedSites: { CrashedProbePlacement.Circle }?,
-	finalDecor: { DecorationCluster }?
+	reservedDecor: { DecorClusterCandidate },
+	search: CampRingSearch
 ): string?
 	for _, poiId in POIS.ORDER do
-		local definition = POIS.DEFINITIONS[poiId]
-		if not definition.enabled or POIAllocationRules.GetPlacementRule(poiId) ~= "CampRing" then
+		if not isEnabledCampRingPOI(poiId) then
 			continue
 		end
+		search.checkpoint()
+		local definition = POIS.DEFINITIONS[poiId]
 		local asset = choosePreferredAsset(assetsByPOIId[poiId] or {})
-		local formationById: { [string]: FormationEntry } = {}
-		for _, formation in formations do
-			formationById[formation.id] = formation
-		end
-		-- Only the placements a finished cluster must keep block the site; the rest can be trimmed.
-		local requiredDecor: { any } = {}
-		local finishedDecor: { DecorationCluster } = finalDecor or {}
-		for _, cluster in finishedDecor do
-			local kept = getKeptDecorPlacementCount(cluster, formationById)
-			table.insert(requiredDecor, {
-				assetFamily = cluster.assetFamily,
-				placements = table.move(cluster.placements, 1, kept, 1, {}),
-			})
-		end
 		local context = CrashedProbePlacement.BuildContext({
 			worldSeed = worldSeed,
 			center = center,
@@ -6065,15 +6210,10 @@ local function placeCampRingPOIs(
 			resources = maximumPartyResources,
 			protectedSockets = protectedResourceSockets,
 			outcrops = {},
-			decorationClusters = requiredDecor,
+			decorationClusters = getCampRingBlockingDecor(reservedDecor),
 		}, asset)
-		local excluded: { CrashedProbePlacement.Circle } = excludedSites or {}
-		for _, circle in excluded do
-			table.insert(context.circles, circle)
-		end
-		-- The Probe sits on natural ground (gradesTerrain = false). Before decor, terrain stamps
-		-- placed later keep clear of it; after decor they are in `placementSampler`. Either way
-		-- this is the ground it ends up on.
+		-- The Probe sits on natural ground (gradesTerrain = false); terrain stamps placed later
+		-- keep clear of it, so this is the ground it ends up on.
 		local surface: CrashedProbePlacement.Surface = {
 			baseSlope = function(x: number, z: number): number
 				return baseSampler:GetSlopeDegrees(x, z)
@@ -6096,30 +6236,14 @@ local function placeCampRingPOIs(
 				local _, centeredSafe = TerrainHeightmap.VisitPOIApronWriterSamples(site, visitor, center)
 				return centeredSafe
 			end,
+			admit = search.confirmer.admit,
+			confirm = search.confirmer.confirm,
 		}
 		local site, report = CrashedProbePlacement.Find(context, surface)
 		if site == nil then
 			return `Seed {worldSeed} found no safe site for {poiId} after {report.candidates} candidates ({report.reason})`
 		end
 		local placed = site :: CrashedProbePlacement.Site
-		for _, trim in
-			CrashedProbePlacement.GetDecorTrims(placed, finishedDecor, function(cluster: any): number
-				return getKeptDecorPlacementCount(cluster, formationById)
-			end)
-		do
-			local cluster = trim.cluster :: DecorationCluster
-			local formation = formationById[cluster.formationId :: string]
-			local removedIds: { [string]: boolean } = {}
-			for index = #cluster.placements, trim.keep + 1, -1 do
-				table.remove(cluster.placements, index)
-				removedIds[`{formation.id}:Decor:{cluster.assetFamily}:{string.format("%02d", index)}`] = true
-			end
-			for index = #formation.decorationSockets, 1, -1 do
-				if removedIds[formation.decorationSockets[index].id] then
-					table.remove(formation.decorationSockets, index)
-				end
-			end
-		end
 		local ordinal = 1
 		table.insert(pois, {
 			instanceId = `{poiId}_{string.format("%02d", ordinal)}`,
@@ -6141,26 +6265,144 @@ local function placeCampRingPOIs(
 	return nil
 end
 
-local function countCampRingPOIs(pois: { POIManifestEntry }): number
-	local count = 0
-	for _, poi in pois do
-		if POIAllocationRules.GetPlacementRule(poi.poiId) == "CampRing" then
-			count += 1
+-- The formations and rock families the starter-core repair can pin (reserveStarterRockCore):
+-- level-1 formations whose default rock assembly is CompactRidge, in formation order.
+local function getStarterCoreChoices(formations: { FormationEntry }): { { formation: FormationEntry, family: string } }
+	local choices: { { formation: FormationEntry, family: string } } = {}
+	for _, formation in formations do
+		if formation.revealLevel == 1 and getDefaultRockAssemblyType(formation) == "CompactRidge" then
+			for _, family in FORMATIONS.ARCHETYPES[formation.archetype].decorFamilies do
+				if MAP.DECOR.ROCK_ASSETS.FAMILY_CATEGORY_WEIGHTS[family] ~= nil then
+					table.insert(choices, { formation = formation, family = family })
+				end
+			end
 		end
 	end
-	return count
+	return choices
 end
 
--- Takes the camp-ring sites back out of `pois` and returns how many were removed.
-local function removeCampRingPOIs(pois: { POIManifestEntry }): number
-	local removed = 0
+-- Every level-1 rock cluster that could hold the starter rock core (hasStarterRockCore takes any
+-- complete rock-assembly core, not only CompactRidge): the repair's choices first, then the other
+-- level-1 formations' rock families, in formation order.
+local function getCampRingStarterCoreChoices(
+	formations: { FormationEntry }
+): { { formation: FormationEntry, family: string } }
+	local choices = getStarterCoreChoices(formations)
+	for _, formation in formations do
+		if formation.revealLevel == 1 and getDefaultRockAssemblyType(formation) ~= "CompactRidge" then
+			for _, family in FORMATIONS.ARCHETYPES[formation.archetype].decorFamilies do
+				if MAP.DECOR.ROCK_ASSETS.FAMILY_CATEGORY_WEIGHTS[family] ~= nil then
+					table.insert(choices, { formation = formation, family = family })
+				end
+			end
+		end
+	end
+	return choices
+end
+
+-- The cluster a choice's decor would build against `pois` and the existing deposits (so no
+-- deposit moves), optional density-fill rocks included; nil unless its required prefix
+-- (minimumCount) is a complete rock-assembly core on the surface, the hasStarterRockCore test.
+-- Candidates carry no assembly yet: publication gives each rock its formation's default one.
+local function buildCampRingStarterCore(
+	worldSeed: number,
+	choice: { formation: FormationEntry, family: string },
+	center: Vector2,
+	routes: { RaidRoute },
+	pois: { POIManifestEntry },
+	decorClearancePoints: { DecorClearancePoint },
+	placementSampler: TerrainHeightmap.Sampler
+): DecorClusterCandidate?
+	local core = buildDecorClusterCandidate(
+		worldSeed,
+		choice.formation,
+		choice.family,
+		center,
+		routes,
+		pois,
+		decorClearancePoints,
+		placementSampler
+	)
+	if core == nil then
+		return nil
+	end
+	local first = core.placements[1]
+	if first == nil or first.placementMode ~= "Surface" then
+		return nil
+	end
+	local requiredCount = getAssemblyRequiredCoreCount(getDefaultRockAssemblyType(choice.formation))
+	if requiredCount <= 0 or core.minimumCount < requiredCount then
+		return nil
+	end
+	return core
+end
+
+-- Every complete starter core (buildCampRingStarterCore) in choice order, yielding between them.
+local function buildCampRingStarterCores(
+	worldSeed: number,
+	center: Vector2,
+	formations: { FormationEntry },
+	routes: { RaidRoute },
+	pois: { POIManifestEntry },
+	decorClearancePoints: { DecorClearancePoint },
+	placementSampler: TerrainHeightmap.Sampler,
+	checkpoint: () -> (),
+	firstOnly: boolean
+): { DecorClusterCandidate }
+	local cores: { DecorClusterCandidate } = {}
+	for _, choice in getCampRingStarterCoreChoices(formations) do
+		checkpoint()
+		local core =
+			buildCampRingStarterCore(worldSeed, choice, center, routes, pois, decorClearancePoints, placementSampler)
+		if core ~= nil then
+			table.insert(cores, core)
+			if firstOnly then
+				break
+			end
+		end
+	end
+	return cores
+end
+
+-- A core to pin once the camp-ring sites are placed: its optional density-fill rocks are kept, as
+-- natural decor keeps them, up to the first that would break the POI decor rule with a site.
+local function trimCampRingCoreToSites(core: DecorClusterCandidate, pois: { POIManifestEntry }): DecorClusterCandidate
+	local formation = core.formation :: FormationEntry
+	local trimmed = table.clone(core)
+	trimmed.placements = table.clone(core.placements)
+	for ordinal = core.minimumCount + 1, #core.placements do
+		local placement = core.placements[ordinal]
+		local radius = getCampRingCoreRockRadius(formation, ordinal)
+		local clear = true
+		for _, poi in pois do
+			if POIAllocationRules.GetPlacementRule(poi.poiId) == "CampRing" then
+				local reach = poi.footprintRadius
+					+ MAP.DECOR.PLACEMENT.POI_CLEARANCE_STUDS
+					+ radius
+					+ CRASHED_PROBE_PLACEMENT.RULE_MARGIN_STUDS
+				if math.sqrt((placement.x - poi.x) ^ 2 + (placement.z - poi.z) ^ 2) < reach then
+					clear = false
+					break
+				end
+			end
+		end
+		if not clear then
+			for index = #trimmed.placements, ordinal, -1 do
+				table.remove(trimmed.placements, index)
+			end
+			break
+		end
+	end
+	return trimmed
+end
+
+-- Takes the camp-ring sites back out of `pois`.
+local function removeCampRingPOIs(pois: { POIManifestEntry })
 	for index = #pois, 1, -1 do
 		if POIAllocationRules.GetPlacementRule(pois[index].poiId) == "CampRing" then
 			table.remove(pois, index)
-			removed += 1
 		end
 	end
-	return removed
 end
 
 local function hasStarterRockCore(clusters: { DecorationCluster }): boolean
@@ -6261,16 +6503,7 @@ local function reserveStarterRockCore(
 	originalSockets: { [string]: { FormationSocket } },
 	checkpoint: () -> ()
 ): (DecorClusterCandidate, { FormationSocket }, ResourceAllocator.AllocationResult)
-	local choices: { { formation: FormationEntry, family: string } } = {}
-	for _, formation in formations do
-		if formation.revealLevel == 1 and getDefaultRockAssemblyType(formation) == "CompactRidge" then
-			for _, family in FORMATIONS.ARCHETYPES[formation.archetype].decorFamilies do
-				if MAP.DECOR.ROCK_ASSETS.FAMILY_CATEGORY_WEIGHTS[family] ~= nil then
-					table.insert(choices, { formation = formation, family = family })
-				end
-			end
-		end
-	end
+	local choices = getStarterCoreChoices(formations)
 	assert(#choices > 0, "Starter rock reservation has no eligible formation")
 	local lastFailure = "No complete starter core passed terrain and clearance checks"
 	for attempt = 1, MAP.DECOR.PLACEMENT.STARTER_RESERVATION_MAX_ATTEMPTS do
@@ -6503,23 +6736,6 @@ function WorldManifestBuilderV3.Build(options: BuildOptions): WorldManifest
 		)
 	end
 	checkpoint()
-	-- The Crashed Probe goes in once deposits are fixed and before decor and buried supplies,
-	-- which then keep clear of it like any site. The six-crew deposits keep it party-independent.
-	-- With no room before decor, it is fitted into the finished decor at the end instead.
-	local placeCampRingAfterDecor = placeCampRingPOIs(
-		worldSeed,
-		options.center,
-		options.assetsByPOIId,
-		raidDirections,
-		routes,
-		formations,
-		pois,
-		decorExclusionResources,
-		protectedResourceSockets,
-		baseSampler,
-		placementSampler
-	) ~= nil
-	checkpoint()
 	local decorClearancePoints: { DecorClearancePoint } =
 		table.create(#decorExclusionResources + #protectedResourceSockets)
 	for _, resource in decorExclusionResources do
@@ -6536,85 +6752,10 @@ function WorldManifestBuilderV3.Build(options: BuildOptions): WorldManifest
 			sourceSocketId = socket.id,
 		})
 	end
-	local decorationClusters = buildDecorationClusters(
-		worldSeed,
-		options.center,
-		sectors,
-		formations,
-		routes,
-		pois,
-		decorClearancePoints,
-		placementSampler,
-		options.coverageRepairObserver
-	)
-	-- Level 1 needs a complete starter rock core. If the decor built around the Crashed Probe has
-	-- none, the Probe took ground the core needed: try other sites, away from the ones already
-	-- tried, rebuilding the decor each time. If none keeps the core, build the decor without the
-	-- Probe and fit it into the finished decor at the end instead.
-	if not hasStarterRockCore(decorationClusters) and countCampRingPOIs(pois) > 0 then
-		local function rebuildDecor(): { DecorationCluster }
-			for _, formation in formations do
-				formation.surfaceDecorOmission = nil
-				formation.decorationSockets = {}
-			end
-			return buildDecorationClusters(
-				worldSeed,
-				options.center,
-				sectors,
-				formations,
-				routes,
-				pois,
-				decorClearancePoints,
-				placementSampler,
-				options.coverageRepairObserver
-			)
-		end
-		local triedSites: { CrashedProbePlacement.Circle } = {}
-		local keptCore = false
-		for _ = 1, CRASHED_PROBE_PLACEMENT.STARTER_CORE_RETRIES do
-			for _, poi in pois do
-				if POIAllocationRules.GetPlacementRule(poi.poiId) == "CampRing" then
-					table.insert(triedSites, {
-						x = poi.x,
-						z = poi.z,
-						radius = CRASHED_PROBE_PLACEMENT.RETRY_EXCLUSION_STUDS,
-						kind = "TriedSite",
-					})
-				end
-			end
-			removeCampRingPOIs(pois)
-			local failure = placeCampRingPOIs(
-				worldSeed,
-				options.center,
-				options.assetsByPOIId,
-				raidDirections,
-				routes,
-				formations,
-				pois,
-				decorExclusionResources,
-				protectedResourceSockets,
-				baseSampler,
-				placementSampler,
-				triedSites
-			)
-			if failure ~= nil then
-				break
-			end
-			decorationClusters = rebuildDecor()
-			if hasStarterRockCore(decorationClusters) then
-				keptCore = true
-				break
-			end
-		end
-		if not keptCore then
-			removeCampRingPOIs(pois)
-			decorationClusters = rebuildDecor()
-			placeCampRingAfterDecor = true
-		end
-	end
-	if not hasStarterRockCore(decorationClusters) then
-		-- Preserve established layouts; only a bare starter region redoes final ore
-		-- placement around an exact, pinned physical core.
+	-- The starter-core repair: pin an exact core and redo final ore placement around it (it moves
+	-- deposits). The flag-off path runs it only for a bare starter region; the camp-ring path when
+	-- no complete core clears the deposits.
+	local function pinStarterCoreByRepair(): DecorClusterCandidate
 		local reservation: DecorClusterCandidate
 		reservation, protectedResourceSockets, maximumAllocation = reserveStarterRockCore(
 			worldSeed,
@@ -6647,6 +6788,150 @@ function WorldManifestBuilderV3.Build(options: BuildOptions): WorldManifest
 		for _, socket in protectedResourceSockets do
 			table.insert(decorClearancePoints, { x = socket.x, z = socket.z, sourceSocketId = socket.id })
 		end
+		return reservation
+	end
+	local campRingObserver = options.campRingObserver
+	local function observeCampRing(event: string, detail: string?)
+		if campRingObserver ~= nil then
+			campRingObserver(event, detail)
+		end
+	end
+	-- The Crashed Probe (camp-ring sites) goes in once deposits are fixed and before decor and
+	-- buried supplies, which then keep clear of it like any site, without taking level 1's
+	-- starter rock core (CrashedProbePlacement.PlanStarterCore). "Natural": the Probe keeps clear
+	-- of every complete core and decor is built as usual; a core is pinned only if that decor
+	-- ends up without one. Otherwise one core is pinned before decor is built. With the Probe
+	-- disabled none of this runs and the world is unchanged.
+	local campRingStarterCore: DecorClusterCandidate? = nil
+	local campRingNaturalCores: { DecorClusterCandidate }? = nil
+	if hasEnabledCampRingPOI() then
+		local search =
+			newCampRingSearch(worldSeed, options.center, formations, routes, pois, decorExclusionResources, checkpoint)
+		local function placeAround(reserved: { DecorClusterCandidate }): boolean
+			return placeCampRingPOIs(
+				worldSeed,
+				options.center,
+				options.assetsByPOIId,
+				raidDirections,
+				routes,
+				formations,
+				pois,
+				decorExclusionResources,
+				protectedResourceSockets,
+				baseSampler,
+				placementSampler,
+				reserved,
+				search
+			) == nil
+		end
+		local cores = buildCampRingStarterCores(
+			worldSeed,
+			options.center,
+			formations,
+			routes,
+			pois,
+			decorClearancePoints,
+			placementSampler,
+			checkpoint,
+			false
+		)
+		local plan, core = CrashedProbePlacement.PlanStarterCore(cores, placeAround, function()
+			return buildCampRingStarterCores(
+				worldSeed,
+				options.center,
+				formations,
+				routes,
+				pois,
+				decorClearancePoints,
+				placementSampler,
+				checkpoint,
+				true
+			)[1]
+		end, function()
+			removeCampRingPOIs(pois)
+		end)
+		observeCampRing("Plan", plan)
+		observeCampRing("AllocationChecks", tostring(search.confirmer.getChecks()))
+		if plan == "Natural" then
+			campRingNaturalCores = cores
+		elseif plan == "Repair" then
+			local reservation = pinStarterCoreByRepair()
+			local failure = placeCampRingPOIs(
+				worldSeed,
+				options.center,
+				options.assetsByPOIId,
+				raidDirections,
+				routes,
+				formations,
+				pois,
+				maximumAllocation.resources,
+				protectedResourceSockets,
+				baseSampler,
+				placementSampler,
+				{ reservation },
+				newCampRingSearch(
+					worldSeed,
+					options.center,
+					formations,
+					routes,
+					pois,
+					maximumAllocation.resources,
+					checkpoint
+				)
+			)
+			if failure ~= nil then
+				error(`[WorldManifestBuilderV3] {failure}`, 2)
+			end
+			campRingStarterCore = reservation
+		else
+			campRingStarterCore = trimCampRingCoreToSites(core :: DecorClusterCandidate, pois)
+		end
+	end
+	checkpoint()
+	local decorationClusters = buildDecorationClusters(
+		worldSeed,
+		options.center,
+		sectors,
+		formations,
+		routes,
+		pois,
+		decorClearancePoints,
+		placementSampler,
+		options.coverageRepairObserver,
+		campRingStarterCore,
+		campRingStarterCore ~= nil
+	)
+	observeCampRing("DecorBuild", nil)
+	if campRingNaturalCores ~= nil and not hasStarterRockCore(decorationClusters) then
+		-- Decor built around the Probe chose no complete core; every core in the list was kept
+		-- clear of the Probe, so pin the first.
+		campRingStarterCore = trimCampRingCoreToSites(campRingNaturalCores[1], pois)
+		for _, formation in formations do
+			formation.surfaceDecorOmission = nil
+			formation.decorationSockets = {}
+		end
+		decorationClusters = buildDecorationClusters(
+			worldSeed,
+			options.center,
+			sectors,
+			formations,
+			routes,
+			pois,
+			decorClearancePoints,
+			placementSampler,
+			options.coverageRepairObserver,
+			campRingStarterCore,
+			true
+		)
+		observeCampRing("DecorBuild", "NaturalLostCore")
+	end
+	if campRingStarterCore ~= nil and not hasStarterRockCore(decorationClusters) then
+		error(`[WorldManifestBuilderV3] Seed {worldSeed} lost its pinned starter rock core`, 2)
+	end
+	if not hasStarterRockCore(decorationClusters) then
+		-- Preserve established layouts; only a bare starter region redoes final ore
+		-- placement around an exact, pinned physical core.
+		local reservation = pinStarterCoreByRepair()
 		for _, formation in formations do
 			formation.surfaceDecorOmission = nil
 			formation.decorationSockets = {}
@@ -6667,28 +6952,6 @@ function WorldManifestBuilderV3.Build(options: BuildOptions): WorldManifest
 	checkpoint()
 	manifestWithPOIs.decorationClusters = decorationClusters
 	local finalSampler = TerrainHeightmap.new(manifestWithPOIs, true)
-	if placeCampRingAfterDecor then
-		-- Into the finished decor: deposits, decor and the starter rock core stay as they are,
-		-- apart from optional rocks trimmed beside the site. Buried supplies still come after.
-		local failure = placeCampRingPOIs(
-			worldSeed,
-			options.center,
-			options.assetsByPOIId,
-			raidDirections,
-			routes,
-			formations,
-			pois,
-			maximumAllocation.resources,
-			protectedResourceSockets,
-			baseSampler,
-			finalSampler,
-			nil,
-			decorationClusters
-		)
-		if failure ~= nil then
-			error(`[WorldManifestBuilderV3] {failure}`, 2)
-		end
-	end
 	validateProtectedResourceSocketsAfterDecor(
 		protectedResourceSockets,
 		options.center,

@@ -141,7 +141,10 @@ local DECOR_FAMILY_TARGET_EXCEPTION_TOTALS: { [number]: number } = {
 local DECOR_FAMILY_REGOLITH_OVERAGE_WITNESS_SEED = 54
 local DECOR_FAMILY_REGOLITH_OVERAGE_WITNESS_PARTS = 180
 local PRE_RESOURCE_CLUSTER_WITNESS_REGRESSION_SEED = 23
-local PRE_RESOURCE_CLUSTER_WITNESS_REGRESSION_DIGEST = "0d738634"
+-- Seed 23, party 1, generation 16 / asset set 9 (the Crashed Probe on), from a Studio Play-server
+-- build on 2026-11-18. The old value (0d738634) had been stale since 2026-10-01; the rest of this
+-- suite has not been run in Studio since then (docs/systems/MapGenerationSystem.md).
+local PRE_RESOURCE_CLUSTER_WITNESS_REGRESSION_DIGEST = "30597b8a"
 local PRE_RESOURCE_CLUSTER_WITNESS_FORMATION_ID = "L1_LowRidge_04"
 local PRE_RESOURCE_CLUSTER_WITNESS_TRANSFORM = {
 	x = 66.58182525634766,

@@ -5,9 +5,9 @@
 -- once the deposits are fixed and before decor and buried supplies, on a seeded lattice over the
 -- level-1 ring 80-110 studs from the generator, in a spot the formations, raid corridors, raid
 -- landings, other sites and deposits leave clear. Decor and supplies then keep clear of it like
--- any site. If that costs level 1 its starter rock core, the builder retries elsewhere and at
--- last places it into finished decor, trimming optional rocks (GetDecorTrims). It sits on
--- natural ground (no graded pad, POIManifestEntry.gradesTerrain = false), so no height changes.
+-- any site. Level 1's starter rock core is pinned first and passed in as decor, so the Probe can
+-- never take it. It sits on natural ground (no graded pad, POIManifestEntry.gradesTerrain =
+-- false), so no height changes.
 -- MapGenerationValidator re-checks the hard rules with CheckGeometry.
 -- Numbers: CrashedProbeConfig.PLACEMENT.
 --
@@ -63,7 +63,21 @@ export type Surface = {
 	finalSlope: (x: number, z: number) -> number,
 	-- Visits the terrain-writer lattice around the footprint (TerrainHeightmap's apron sweep).
 	visitApron: (site: Site, visitor: (x: number, z: number) -> boolean) -> boolean,
+	-- Optional cheap gate before any terrain is sampled, and the last word on a site that passed
+	-- every other rule (the builder proves the deposit allocation is unchanged with the site in
+	-- place; see NewSiteConfirmer). False from either refuses the site as "Allocation".
+	admit: ((site: Site) -> boolean)?,
+	confirm: ((site: Site) -> boolean)?,
 }
+-- The builder's gate for sites inside an unused resource socket's clearance (NewSiteConfirmer).
+export type SiteConfirmer = {
+	admit: (site: Site) -> boolean,
+	confirm: (site: Site) -> boolean,
+	-- Allocation runs so far.
+	getChecks: () -> number,
+}
+-- How the builder fits the starter rock core and the camp-ring sites together (PlanStarterCore).
+export type StarterCorePlan = "Natural" | "CoreFirst" | "ProbeFirst" | "Repair"
 export type Report = {
 	candidates: number,
 	surfaceChecks: number,
@@ -100,9 +114,10 @@ local EPSILON = 1e-6
 
 local CrashedProbePlacement = {}
 
--- Placement preferences, not world rules: the lesson walk and the extra margins from corridors
--- and raid landings. Find drops them only when no lattice site passes with them.
-local SOFT_RULES = { LessonPath = true }
+-- Placement preferences, not world rules: the lesson walk, clearance from unused resource sockets
+-- and the extra margins from corridors and raid landings. Find drops them only when no lattice
+-- site passes with them. A relaxed site near a resource socket still needs Surface.confirm.
+local SOFT_RULES = { LessonPath = true, ResourceSocket = true }
 CrashedProbePlacement.SOFT_RULES = table.freeze(SOFT_RULES)
 
 local function distance(ax: number, az: number, bx: number, bz: number): number
@@ -178,10 +193,14 @@ function CrashedProbePlacement.GetCandidates(
 	end
 	local random = SeedUtil.NewRandom(worldSeed, PLACEMENT.SEED_NAMESPACE)
 	local angleOffset = random:NextNumber(0, math.pi * 2)
+	-- The first and last rings sit just inside the band: MapGenerationValidator re-measures the
+	-- site with single-precision Vector2s, which can read a centre exactly on the edge as past it.
+	local inset = math.min(PLACEMENT.RING_EDGE_INSET_STUDS, (maximum - minimum) * 0.5)
 	for ring = 0, PLACEMENT.RADIAL_STEPS - 1 do
 		local radius = if PLACEMENT.RADIAL_STEPS == 1
 			then (minimum + maximum) * 0.5
 			else minimum + (maximum - minimum) * ring / (PLACEMENT.RADIAL_STEPS - 1)
+		radius = math.clamp(radius, minimum + inset, maximum - inset)
 		for step = 0, PLACEMENT.ANGLE_STEPS - 1 do
 			local angle = angleOffset + step * math.pi * 2 / PLACEMENT.ANGLE_STEPS
 			table.insert(result, {
@@ -285,6 +304,17 @@ function CrashedProbePlacement.BuildContext(inputs: ManifestInputs, asset: any, 
 	for _, socket in inputs.protectedSockets do
 		add(socket.x, socket.z, depositClearance, "ProtectedSocket")
 	end
+	-- Every formation resource socket, allocated or not (a preference). ResourceAllocator drops any
+	-- socket within a POI's clearance from its pool, so a Probe near an unused socket can change
+	-- the allocation the validator re-runs with the Probe in place (buildMaximumPartyDecorBlockers);
+	-- a relaxed site there needs Surface.confirm. The validator checks that allocation itself.
+	if not forValidation then
+		for _, formation in inputs.formations do
+			for _, socket in formation.resourceSockets or {} do
+				add(socket.x, socket.z, depositClearance, "ResourceSocket")
+			end
+		end
+	end
 	for _, outcrop in inputs.outcrops do
 		add(outcrop.x, outcrop.z, getOutcropRadius(outcrop) + PLACEMENT.OUTCROP_CLEARANCE_STUDS, "Outcrop")
 	end
@@ -318,8 +348,9 @@ function CrashedProbePlacement.BuildContext(inputs: ManifestInputs, asset: any, 
 			end
 		end
 	end
+	-- The validator re-measures this spacing with single-precision Vector2s and a 1e-6 epsilon.
 	for _, poi in inputs.pois do
-		add(poi.x, poi.z, poi.footprintRadius + pad * 2, "POI")
+		add(poi.x, poi.z, poi.footprintRadius + pad * 2 + ruleMargin, "POI")
 	end
 	-- Raid groups land within SPAWN_OFFSET_MAX of their front, projected along the marker
 	-- direction to each level's spawn distance (RaidDirector).
@@ -423,6 +454,9 @@ function CrashedProbePlacement.CheckGeometry(
 		end
 	end
 	for _, circle in context.circles do
+		if relaxed == true and SOFT_RULES[circle.kind] then
+			continue
+		end
 		if distance(x, z, circle.x, circle.z) < circle.radius + footprintRadius then
 			return false, circle.kind
 		end
@@ -526,37 +560,6 @@ function CrashedProbePlacement.CheckSurface(context: Context, site: Site, surfac
 	return true, nil
 end
 
--- The decoration clusters whose optional placements sit inside a placed site's decor clearance
--- (MapGenerationValidator's POI rule for decor): each with the count to keep, from the first such
--- placement on, never below `keepCount(cluster)`. Trimming from the end keeps each cluster's
--- recipe prefix intact. Terrain stamps are never trimmed (they blocked the site instead).
-function CrashedProbePlacement.GetDecorTrims(
-	site: Site,
-	clusters: { any },
-	keepCount: (cluster: any) -> number
-): { { cluster: any, keep: number } }
-	local trims: { { cluster: any, keep: number } } = {}
-	for _, cluster in clusters do
-		local kept = keepCount(cluster)
-		for index = kept + 1, #cluster.placements do
-			local placement = cluster.placements[index]
-			if placement.placementMode ~= "Surface" then
-				continue
-			end
-			local radius, isStamp = getDecorRadius(cluster, placement)
-			if
-				not isStamp
-				and distance(site.x, site.z, placement.x, placement.z)
-					< site.footprintRadius + DECOR.PLACEMENT.POI_CLEARANCE_STUDS + radius + PLACEMENT.RULE_MARGIN_STUDS
-			then
-				table.insert(trims, { cluster = cluster, keep = index - 1 })
-				break
-			end
-		end
-	end
-	return trims
-end
-
 -- Searches the ring and returns the first lattice site that passes every rule, or nil. A
 -- second pass drops the preferences (SOFT_RULES) if the first finds nothing.
 function CrashedProbePlacement.Find(context: Context, surface: Surface): (Site?, Report)
@@ -586,6 +589,12 @@ function CrashedProbePlacement.Find(context: Context, surface: Surface): (Site?,
 				footprintSize = context.footprintSize,
 				footprintRadius = context.footprintRadius,
 			}
+			-- A site the builder can no longer afford to confirm is refused before its terrain
+			-- is sampled, so it does not use up the terrain-sweep cap.
+			if surface.admit ~= nil and not surface.admit(site) then
+				reject("Allocation")
+				continue
+			end
 			-- Steep ground is common on the ring; refusing it costs five samples, so only sites
 			-- with a gentle footprint count toward the terrain-sweep cap.
 			if not CrashedProbePlacement.CheckFootprint(site, surface) then
@@ -599,6 +608,9 @@ function CrashedProbePlacement.Find(context: Context, surface: Surface): (Site?,
 			end
 			report.surfaceChecks += 1
 			local surfaceOk, surfaceReason = CrashedProbePlacement.CheckSurface(context, site, surface)
+			if surfaceOk and surface.confirm ~= nil and not surface.confirm(site) then
+				surfaceOk, surfaceReason = false, "Allocation"
+			end
 			if surfaceOk then
 				report.relaxed = relaxed
 				return site, report
@@ -615,6 +627,99 @@ function CrashedProbePlacement.Find(context: Context, surface: Surface): (Site?,
 	end
 	report.reason = worst
 	return nil, report
+end
+
+-- The builder's gate for a site inside an unused resource socket's clearance: such a site stands
+-- only if `allocationUnchanged(site)` holds (the deposit allocation re-run with the site in place
+-- keeps every deposit). Results are cached by site for the whole build, at most `maximumChecks`
+-- allocations run, and once they are used up `admit` refuses uncached sites near a socket before
+-- their terrain is sampled. `beforeAllocation` runs before each allocation (the build's yield).
+function CrashedProbePlacement.NewSiteConfirmer(
+	maximumChecks: number,
+	isNearSocket: (site: Site) -> boolean,
+	allocationUnchanged: (site: Site) -> boolean,
+	beforeAllocation: (() -> ())?
+): SiteConfirmer
+	local results: { [string]: boolean } = {}
+	local checks = 0
+	local function key(site: Site): string
+		return string.format("%.17g,%.17g", site.x, site.z)
+	end
+	local function admit(site: Site): boolean
+		if not isNearSocket(site) then
+			return true
+		end
+		local known = results[key(site)]
+		if known ~= nil then
+			return known
+		end
+		return checks < maximumChecks
+	end
+	local function confirm(site: Site): boolean
+		if not isNearSocket(site) then
+			return true
+		end
+		local siteKey = key(site)
+		local known = results[siteKey]
+		if known ~= nil then
+			return known
+		end
+		if checks >= maximumChecks then
+			return false
+		end
+		checks += 1
+		if beforeAllocation ~= nil then
+			beforeAllocation()
+		end
+		local unchanged = allocationUnchanged(site)
+		results[siteKey] = unchanged
+		return unchanged
+	end
+	return {
+		admit = admit,
+		confirm = confirm,
+		getChecks = function(): number
+			return checks
+		end,
+	}
+end
+
+-- Fits level 1's starter rock core and the camp-ring sites together, in this order:
+-- "Natural": `placeAround(cores)` keeps the sites clear of every complete core, so decor can be
+--   built as usual around them (the builder pins a core only if that decor ends up without one).
+-- "CoreFirst": the first core `placeAround({ core })` leaves a site for; that core is pinned.
+-- "ProbeFirst": the sites on their own (`placeAround({})`), then `buildCoreAroundSites()` must
+--   give a complete core around them (pinned); if it cannot, `removeSites()` undoes the sites.
+-- "Repair": no complete core clears the deposits (none tried), or nothing above worked; the
+--   builder pins a core the starter-core repair's way and places the sites around it.
+-- Returns the plan and, for CoreFirst and ProbeFirst, the core to pin.
+function CrashedProbePlacement.PlanStarterCore<Core>(
+	cores: { Core },
+	placeAround: (reserved: { Core }) -> boolean,
+	buildCoreAroundSites: () -> Core?,
+	removeSites: () -> ()
+): (StarterCorePlan, Core?)
+	if #cores == 0 then
+		return "Repair" :: StarterCorePlan, nil
+	end
+	if placeAround(cores) then
+		return "Natural" :: StarterCorePlan, nil
+	end
+	if #cores > 1 then
+		for _, core in cores do
+			if placeAround({ core }) then
+				return "CoreFirst" :: StarterCorePlan, core
+			end
+		end
+	end
+	if placeAround({}) then
+		local core = buildCoreAroundSites()
+		if core ~= nil then
+			return "ProbeFirst" :: StarterCorePlan, core
+		end
+		removeSites()
+	end
+	return "Repair" :: StarterCorePlan, nil
 end
 
 return table.freeze(CrashedProbePlacement)

@@ -2,25 +2,38 @@
 -- CFrame are real rigid-transform math, so the real WorldManifestBuilderV3, TerrainHeightmap
 -- and MapGenerationValidator run unchanged. Random is a seeded mulberry32, not Roblox's
 -- generator, so a seed builds a representative world, not the same world Studio builds.
+-- Vector2 and Vector3 keep single-precision components and compute Magnitude, Unit, Dot and
+-- Cross in single precision, as Roblox does, so a double-precision limit the validator re-checks
+-- with vectors fails here too (a Probe exactly 110 studs out reads 110.0000076 in Studio).
 local host = getfenv()
 
 local V2 = {}
 local V3 = {}
 local CF = {}
 
+-- Rounds to the nearest single-precision value (Luau's native vector has float32 lanes).
+local function f32(value: number): number
+	return (vector.create(value, 0, 0) :: any).x
+end
 local function v2(x, y)
-	return setmetatable({ X = x or 0, Y = y or 0 }, V2)
+	return setmetatable({ X = f32(x or 0), Y = f32(y or 0) }, V2)
 end
 local function v3(x, y, z)
-	return setmetatable({ X = x or 0, Y = y or 0, Z = z or 0 }, V3)
+	return setmetatable({ X = f32(x or 0), Y = f32(y or 0), Z = f32(z or 0) }, V3)
+end
+local function length2(x: number, y: number): number
+	return f32(math.sqrt(f32(f32(x * x) + f32(y * y))))
+end
+local function length3(x: number, y: number, z: number): number
+	return f32(math.sqrt(f32(f32(f32(x * x) + f32(y * y)) + f32(z * z))))
 end
 
 local v2Methods = {}
 function v2Methods.Dot(a, b)
-	return a.X * b.X + a.Y * b.Y
+	return f32(f32(a.X * b.X) + f32(a.Y * b.Y))
 end
 function v2Methods.Cross(a, b)
-	return a.X * b.Y - a.Y * b.X
+	return f32(f32(a.X * b.Y) - f32(a.Y * b.X))
 end
 function v2Methods.Lerp(a, b, t)
 	return v2(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t)
@@ -33,9 +46,9 @@ function v2Methods.Max(a, b)
 end
 V2.__index = function(a, key)
 	if key == "Magnitude" then
-		return math.sqrt(a.X * a.X + a.Y * a.Y)
+		return length2(a.X, a.Y)
 	elseif key == "Unit" then
-		local m = math.sqrt(a.X * a.X + a.Y * a.Y)
+		local m = length2(a.X, a.Y)
 		return v2(a.X / m, a.Y / m)
 	end
 	return v2Methods[key]
@@ -72,10 +85,10 @@ end
 
 local v3Methods = {}
 function v3Methods.Dot(a, b)
-	return a.X * b.X + a.Y * b.Y + a.Z * b.Z
+	return f32(f32(f32(a.X * b.X) + f32(a.Y * b.Y)) + f32(a.Z * b.Z))
 end
 function v3Methods.Cross(a, b)
-	return v3(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X)
+	return v3(f32(a.Y * b.Z) - f32(a.Z * b.Y), f32(a.Z * b.X) - f32(a.X * b.Z), f32(a.X * b.Y) - f32(a.Y * b.X))
 end
 function v3Methods.Lerp(a, b, t)
 	return v3(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t)
@@ -91,9 +104,9 @@ function v3Methods.Abs(a)
 end
 V3.__index = function(a, key)
 	if key == "Magnitude" then
-		return math.sqrt(a.X * a.X + a.Y * a.Y + a.Z * a.Z)
+		return length3(a.X, a.Y, a.Z)
 	elseif key == "Unit" then
-		local m = math.sqrt(a.X * a.X + a.Y * a.Y + a.Z * a.Z)
+		local m = length3(a.X, a.Y, a.Z)
 		return v3(a.X / m, a.Y / m, a.Z / m)
 	end
 	return v3Methods[key]

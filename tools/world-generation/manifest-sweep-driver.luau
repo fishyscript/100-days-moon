@@ -171,6 +171,10 @@ for _, seed in sweepInput.seeds do
 		probeReport = nil
 		probeDiagnosis = nil
 		probeFindCalls = 0
+		-- The builder's Crashed Probe test hook: its plan, allocation checks and decor builds.
+		local probePlan = "none"
+		local allocationChecks = 0
+		local decorBuilds = 0
 		local buildStartedAt = os.clock()
 		local okBuild, manifestOrError = pcall(Builder.Build, {
 			worldSeed = seed,
@@ -178,7 +182,20 @@ for _, seed in sweepInput.seeds do
 			assetsByPOIId = assetsByPOIId,
 			raidDirections = directions,
 			partySize = partySize,
+			campRingObserver = function(event: string, detail: string?)
+				if event == "Plan" then
+					probePlan = detail or "none"
+				elseif event == "AllocationChecks" then
+					allocationChecks = tonumber(detail) or 0
+				elseif event == "DecorBuild" then
+					decorBuilds += 1
+				end
+			end,
 		})
+		table.insert(
+			fields,
+			`"probePlan":"{probePlan}","allocationChecks":{allocationChecks},"decorBuilds":{decorBuilds}`
+		)
 		table.insert(fields, `"buildSeconds":{os.clock() - buildStartedAt}`)
 		if probeDiagnosis ~= nil then
 			local parts = {}

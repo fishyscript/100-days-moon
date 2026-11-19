@@ -135,7 +135,7 @@ for (const row of results) {
 // The Probe is placed from six-crew data, so every party size of a seed must agree.
 const bySeed = new Map();
 summary.partyMismatches = [];
-// Builds that needed more than one Probe search: starter-core retries, then the after-decor fallback.
+// Builds that needed more than one Probe search: the first starter-core choice left it no site.
 summary.probeRetried = 0;
 summary.probeRelaxed = 0;
 for (const row of results) {

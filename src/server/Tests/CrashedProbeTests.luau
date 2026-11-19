@@ -327,6 +327,28 @@ function CrashedProbeTests.Run(): { casesTested: number }
 		minimum - radius >= GameConfig.RAIDS.FIRST_CONTACT.COMBAT.SPAWN_MAX_DISTANCE_STUDS,
 		"the footprint stays outside First Contact's deployment ring"
 	)
+	-- The lattice's edge rings sit RING_EDGE_INSET_STUDS inside the band, so the validator's
+	-- single-precision Vector2 distance (Roblox reads a centre exactly 110 out as 110.0000076)
+	-- never falls outside it. Single precision is emulated with string.pack.
+	local function single(value: number): number
+		return (string.unpack("f", string.pack("f", value)))
+	end
+	local latticeCenter = Vector2.new(-24.5, 0)
+	local innermost, outermost, singleWorst = math.huge, 0, -math.huge
+	for _, candidate in CrashedProbePlacement.GetCandidates(46, latticeCenter, radius) do
+		innermost = math.min(innermost, candidate.radius)
+		outermost = math.max(outermost, candidate.radius)
+		local dx = single(single(candidate.x) - single(latticeCenter.X))
+		local dz = single(single(candidate.z) - single(latticeCenter.Y))
+		local distance = single(math.sqrt(single(single(dx * dx) + single(dz * dz))))
+		singleWorst = math.max(singleWorst, distance - maximum, minimum - distance)
+	end
+	check(
+		math.abs(innermost - (minimum + PLACEMENT.RING_EDGE_INSET_STUDS)) < 1e-9
+			and math.abs(outermost - (maximum - PLACEMENT.RING_EDGE_INSET_STUDS)) < 1e-9,
+		"the lattice's edge rings sit just inside the band"
+	)
+	check(singleWorst < -0.01, "every candidate stays inside the band in single precision")
 	check(
 		CrashedProbePlacement.GetRoundTripAirSeconds(maximum, radius) <= CrashedProbePlacement.GetAirBudgetSeconds(),
 		"a base tank reaches the farthest cache and back with half its air left"
@@ -418,49 +440,6 @@ function CrashedProbeTests.Run(): { casesTested: number }
 	}
 	local lessonSite, lessonReport = CrashedProbePlacement.Find(lessonOnlyContext, flatSurface())
 	check(lessonSite ~= nil and lessonReport.relaxed, "with nowhere else, the relaxed pass places it")
-	-- A site placed into finished decor trims only optional rocks, from the end of each cluster.
-	local trimSite: CrashedProbePlacement.Site = {
-		x = probeX,
-		z = 0,
-		yawRadians = 0,
-		footprintSize = metadata.footprintSize,
-		footprintRadius = radius,
-	}
-	local function rock(x: number): any
-		return { placementMode = "Surface", x = x, z = 0, scale = 1, variantIndex = 1, rockCategory = "Loose_Small" }
-	end
-	local nearCluster = {
-		assetFamily = "RegolithBoulders",
-		placements = {
-			rock(probeX + 200),
-			rock(probeX + 210),
-			rock(probeX + 220),
-			rock(probeX + 3),
-			rock(probeX + 230),
-		},
-	}
-	local farCluster = { assetFamily = "RegolithBoulders", placements = { rock(probeX + 300), rock(probeX + 310) } }
-	local requiredNear = { assetFamily = "RegolithBoulders", placements = { rock(probeX + 2), rock(probeX + 240) } }
-	local trims = CrashedProbePlacement.GetDecorTrims(
-		trimSite,
-		{ nearCluster, farCluster, requiredNear },
-		function(cluster)
-			return if cluster == requiredNear then 2 else 3
-		end
-	)
-	check(#trims == 1 and trims[1].cluster == nearCluster, "only the cluster with an optional rock in reach is trimmed")
-	check(trims[1].keep == 3, "it keeps everything before that rock, so its recipe prefix stays whole")
-	check(#nearCluster.placements == 5, "trimming is reported, not applied, by the rules")
-	local stampCluster = {
-		assetFamily = "Craterlets",
-		placements = { rock(probeX + 200), rock(probeX + 1) },
-	}
-	local stampTrims = CrashedProbePlacement.GetDecorTrims(trimSite, { stampCluster }, function(): number
-		return 1
-	end)
-	local isStampFamily = GameConfig.MAP_GENERATION.DECOR.FAMILIES.Craterlets ~= nil
-		and type(GameConfig.MAP_GENERATION.DECOR.FAMILIES.Craterlets.terrainStamp) == "table"
-	check(not isStampFamily or #stampTrims == 0, "terrain stamps are never trimmed")
 	check(not report.relaxed, "an empty world never needs the relaxed pass")
 
 	-- Deposits, buried supplies, decor, other sites and the bracelet lesson's coal walk.
@@ -488,6 +467,126 @@ function CrashedProbeTests.Run(): { casesTested: number }
 		world.protectedSockets = { { x = probeX, z = 10 } }
 	end, "ProtectedSocket", "a protected recovery socket is refused")
 	refusedBy(function(world)
+		world.formations = { { x = 900, z = 0, resourceSockets = { { x = probeX, z = 10 } } } }
+	end, "ResourceSocket", "an unused resource socket is refused (the allocator would drop it from its pool)")
+	-- That clearance is a preference: the relaxed pass may stand there if the builder confirms the
+	-- deposit allocation is unchanged, and the validator checks that allocation itself.
+	local socketWorld = makeInputs()
+	socketWorld.formations = { { x = 900, z = 0, resourceSockets = { { x = probeX, z = 10 } } } }
+	local relaxedOk, relaxedWhy =
+		CrashedProbePlacement.CheckGeometry(CrashedProbePlacement.BuildContext(socketWorld, metadata), probeX, 0, true)
+	check(relaxedOk == true and relaxedWhy == nil, "the relaxed pass may stand near an unused socket")
+	check(
+		#CrashedProbePlacement.BuildContext(socketWorld, metadata, { forValidation = true }).circles == 0,
+		"the validator leaves unused sockets to its allocation check"
+	)
+	local openWorld = makeInputs()
+	openWorld.routes = {}
+	openWorld.raidDirections = {}
+	local confirmCalls = 0
+	local confirmingSurface = flatSurface()
+	confirmingSurface.confirm = function(): boolean
+		confirmCalls += 1
+		return confirmCalls > 1
+	end
+	local confirmed, confirmReport =
+		CrashedProbePlacement.Find(CrashedProbePlacement.BuildContext(openWorld, metadata), confirmingSurface)
+	check(
+		confirmed ~= nil and confirmCalls == 2 and confirmReport.rejections.Allocation == 1,
+		"a site the builder cannot confirm is refused and the search moves on"
+	)
+	local admitCalls, admitConfirms = 0, 0
+	local admittingSurface = flatSurface()
+	admittingSurface.admit = function(): boolean
+		admitCalls += 1
+		return admitCalls > 3
+	end
+	admittingSurface.confirm = function(): boolean
+		admitConfirms += 1
+		return true
+	end
+	local admitted, admitReport =
+		CrashedProbePlacement.Find(CrashedProbePlacement.BuildContext(openWorld, metadata), admittingSurface)
+	check(
+		admitted ~= nil and admitReport.rejections.Allocation == 3 and admitReport.surfaceChecks == 1,
+		"sites the builder will not admit are refused before any terrain sweep"
+	)
+	check(admitConfirms == 1, "only the admitted site is confirmed")
+
+	-- The builder's gate (NewSiteConfirmer): a cache per site for the whole build and a cap on
+	-- allocation runs; once the cap is spent, uncached sites near a socket are not admitted.
+	local function siteAt(x: number): CrashedProbePlacement.Site
+		return { x = x, z = 0, yawRadians = 0, footprintSize = metadata.footprintSize, footprintRadius = radius }
+	end
+	local allocations, yields = 0, 0
+	local confirmer = CrashedProbePlacement.NewSiteConfirmer(2, function(candidate): boolean
+		return candidate.x >= 100
+	end, function(candidate): boolean
+		allocations += 1
+		return candidate.x == 101
+	end, function()
+		yields += 1
+	end)
+	check(confirmer.admit(siteAt(50)) and confirmer.confirm(siteAt(50)), "a site clear of sockets needs no allocation")
+	check(allocations == 0 and yields == 0, "and runs none")
+	check(confirmer.admit(siteAt(100)) and not confirmer.confirm(siteAt(100)), "a changed allocation refuses the site")
+	check(confirmer.confirm(siteAt(101)), "an unchanged allocation keeps it")
+	check(allocations == 2 and yields == 2 and confirmer.getChecks() == 2, "one allocation per site, after a yield")
+	check(not confirmer.confirm(siteAt(100)) and confirmer.confirm(siteAt(101)), "results are cached")
+	check(allocations == 2, "cached results run no allocation")
+	check(
+		not confirmer.admit(siteAt(102)) and not confirmer.confirm(siteAt(102)),
+		"past the cap, new sites are refused"
+	)
+	check(confirmer.admit(siteAt(101)) and confirmer.admit(siteAt(60)), "cached and socket-free sites still pass")
+	check(allocations == 2, "the cap holds for the whole build")
+
+	-- PlanStarterCore: natural decor around every core, then one core, then the Probe first, then
+	-- the repair; the Probe-first and repair steps only when they can help.
+	local function plan(
+		coreCount: number,
+		fits: (reserved: { number }) -> boolean,
+		aroundSites: number?
+	): (string, number?, number, boolean)
+		local cores: { number } = {}
+		for index = 1, coreCount do
+			table.insert(cores, index)
+		end
+		local removed, attempts = false, 0
+		local kind, core = CrashedProbePlacement.PlanStarterCore(cores, function(reserved: { number }): boolean
+			attempts += 1
+			return fits(reserved)
+		end, function(): number?
+			return aroundSites
+		end, function()
+			removed = true
+		end)
+		return kind, core, attempts, removed
+	end
+	local function always(): boolean
+		return true
+	end
+	local function never(): boolean
+		return false
+	end
+	local function onlyAlone(reserved: { number }): boolean
+		return #reserved == 0
+	end
+	local kind, chosen, attempts, removed = plan(0, always, nil)
+	check(kind == "Repair" and attempts == 0, "no complete core: straight to the repair, no search")
+	kind, chosen, attempts = plan(3, always, nil)
+	check(kind == "Natural" and chosen == nil and attempts == 1, "room around every core: natural decor")
+	kind, chosen, attempts = plan(3, function(reserved: { number }): boolean
+		return #reserved == 1 and reserved[1] == 2
+	end, nil)
+	check(kind == "CoreFirst" and chosen == 2 and attempts == 3, "else the first core that leaves room")
+	kind, chosen, attempts = plan(1, onlyAlone, 7)
+	check(kind == "ProbeFirst" and chosen == 7 and attempts == 2, "else the Probe first, then a core around it")
+	kind, chosen, attempts, removed = plan(2, onlyAlone, nil)
+	check(kind == "Repair" and removed and attempts == 4, "no core around the Probe: it is removed for the repair")
+	kind, chosen, attempts, removed = plan(2, never, 7)
+	check(kind == "Repair" and not removed and attempts == 4, "no room at all: the repair")
+	refusedBy(function(world)
 		world.outcrops = { { biome = "LandingBasin", x = probeX, z = 14 } }
 	end, "Outcrop", "buried supplies are refused")
 	refusedBy(function(world)
@@ -498,9 +597,54 @@ function CrashedProbeTests.Run(): { casesTested: number }
 			},
 		}
 	end, "Decor", "a boulder is refused")
+	-- The builder passes level 1's starter rock core in as decor, each rock with the recipe
+	-- category it will publish with, so it keeps the POI decor rule with that footprint.
+	local rockAssets: any = GameConfig.MAP_GENERATION.DECOR.ROCK_ASSETS
+	local coreCategory: string = rockAssets.ASSEMBLIES.DEFINITIONS.CompactRidge[1].category
+	local coreRock = rockAssets.CATEGORIES[coreCategory]
+	local coreReach = radius
+		+ GameConfig.MAP_GENERATION.DECOR.PLACEMENT.POI_CLEARANCE_STUDS
+		+ coreRock.maximumPlacementFootprintRadiusStuds
+		+ PLACEMENT.RULE_MARGIN_STUDS
+	for _, offset in { -0.5, 0.5 } do
+		local coreWorld = makeInputs()
+		coreWorld.decorationClusters = {
+			{
+				assetFamily = "RegolithBoulders",
+				placements = {
+					{
+						placementMode = "Surface",
+						x = probeX + coreReach + offset,
+						z = 0,
+						scale = 1,
+						variantIndex = 1,
+						rockCategory = coreCategory,
+					},
+				},
+			},
+		}
+		local _, why =
+			CrashedProbePlacement.CheckGeometry(CrashedProbePlacement.BuildContext(coreWorld, metadata), probeX, 0)
+		check(
+			(why == "Decor") == (offset < 0),
+			`a pinned core rock {if offset < 0 then "inside" else "just outside"} its decor clearance`
+		)
+	end
 	refusedBy(function(world)
 		world.pois = { { x = probeX + 30, z = 0, footprintRadius = 20 } }
 	end, "POI", "another site's apron is refused")
+	-- Spacing keeps a margin, since the validator re-measures it in single precision.
+	local apronSpacing = radius + 20 + GameConfig.MAP_GENERATION.TERRAIN.POI_PAD_BLEND_STUDS * 2
+	for _, extra in { 0, PLACEMENT.RULE_MARGIN_STUDS + 0.01 } do
+		local spaced = makeInputs()
+		spaced.pois = { { x = probeX + apronSpacing + extra, z = 0, footprintRadius = 20 } }
+		local _, why =
+			CrashedProbePlacement.CheckGeometry(CrashedProbePlacement.BuildContext(spaced, metadata), probeX, 0)
+		check(
+			(why == "POI") == (extra == 0),
+			`a site exactly at the apron spacing {if extra == 0 then "is" else "past the margin is not"} refused`
+		)
+	end
 	local habitatArchetype: string? = nil
 	for archetypeId, archetype in GameConfig.MAP_GENERATION.FORMATIONS.ARCHETYPES :: any do
 		if string.find(string.lower(archetypeId), "crater", 1, true) ~= nil then

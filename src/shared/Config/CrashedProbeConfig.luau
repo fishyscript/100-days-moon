@@ -25,13 +25,11 @@ export type SocketSpec = { name: string, position: { number }, yawDegrees: numbe
 
 local CrashedProbeConfig = {
 	POI_ID = "CrashedProbe",
-	-- OFF until level 1's starter rock core is reserved before the Probe is placed. The offline
-	-- seed sweep (docs/systems/MapGenerationSystem.md, 2026-11-18) placed it on 82 of the 90
-	-- seeds that build without it, but the other 8 then fail to build (no site keeps the core),
-	-- which seed recovery would have to absorb. Turning this on enables the site, its cache, the
-	-- ninth tape, the Flare's blueprint there and the level-1 Flare recipe together, and moves
-	-- MAP_GENERATION's versions to 16 / 9.
-	ENABLED = false,
+	-- On since 2026-11-18 (Studio, 2026-11-18: 17 sites, versions 16 / 9, CrashedProbe_V3 installed;
+	-- docs/systems/MapGenerationSystem.md). This flag switches the site, its cache, the ninth tape,
+	-- the Flare's blueprint there and the level-1 Flare recipe together, and MAP_GENERATION's
+	-- versions (16 / 9 on, 15 / 8 off).
+	ENABLED = true,
 
 	PLACEMENT = {
 		REVEAL_LEVEL = 1,
@@ -46,7 +44,7 @@ local CrashedProbeConfig = {
 		-- Added to the validator's raid-corridor rule for an ungraded site (footprint + half
 		-- width). A preference, like RAID_SPAWN_MARGIN_STUDS.
 		ROUTE_MARGIN_STUDS = 2,
-		-- Added to the validator's clearance from deposits, protected sockets and decor.
+		-- Added to the validator's clearance from deposits, protected sockets, decor and other sites.
 		RULE_MARGIN_STUDS = 0.25,
 		-- Clear of every raid group's landing disc (RAIDS.SPAWN_OFFSET_MAX_RADIUS_STUDS around the
 		-- projected front) at every generator level, by this much.
@@ -57,11 +55,16 @@ local CrashedProbeConfig = {
 		-- Clear of the straight walk from the air to the nearest Coal (the bracelet lesson's
 		-- target, for every crew size) by this much beyond the footprint. A preference.
 		LESSON_PATH_CLEARANCE_STUDS = 6,
-		-- If the decor built around the Probe loses level 1's starter rock core, the builder tries
-		-- other sites, each at least this far from those already tried, at most this many times,
-		-- and then fits the Probe into decor built without it.
-		STARTER_CORE_RETRIES = 2,
-		RETRY_EXCLUSION_STUDS = 40,
+		-- A relaxed-pass site within an unused resource socket's clearance stands only if the
+		-- six-crew deposit allocation re-run with it in place is unchanged; at most this many such
+		-- allocations are run per build (each is a full ResourceAllocator run).
+		MAXIMUM_ALLOCATION_CHECKS = 6,
+		-- A site this close to that clearance's edge counts as inside it (the allocator measures
+		-- with single-precision vectors).
+		ALLOCATION_CHECK_EPSILON_STUDS = 0.01,
+		-- The lattice's innermost and outermost rings sit this far inside the band, well above
+		-- single-precision error at ~110 studs (the validator re-measures with Vector2s).
+		RING_EDGE_INSET_STUDS = 0.05,
 		-- Candidate lattice over the ring: radial rings x angles (2.5 studs x 2.5 degrees),
 		-- visited in a seeded order; a second pass drops the preferences.
 		RADIAL_STEPS = 13,

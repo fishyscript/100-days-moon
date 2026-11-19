@@ -162,3 +162,72 @@ Nothing was run in Studio.
 [MeteorShowerSystem](MeteorShowerSystem.md) applies its own circle and then calls
 `EnemySystem.Damage(model, 35, nil, { applyKnockback = false })`, so a meteor gives no kill
 credit and no shove. Source: [EnemySystem](../../src/server/Systems/EnemySystem.luau).
+
+## Objective targets (2026-11-18)
+
+Added for the [Signal Beacon](SignalBeaconSystem.md). It lets a system send aliens at something
+other than the generator. Sources: [EnemySystem](../../src/server/Systems/EnemySystem.luau),
+[EnemyObjectiveRules](../../src/server/Modules/EnemyObjectiveRules.luau).
+
+- **API:**
+  - `SpawnOptions.objective = { id, position, hitRadius, model?, onStrike(enemyType) }`.
+    `position` is the objective's ground centre; reach is measured horizontally to it less
+    `hitRadius`. `model` is what a strike's line of sight must reach.
+  - `EnemySystem.CountObjectiveLiving(id)`, `EnemySystem.CountObjectiveLatched(id, enemyType?)`
+    and `EnemySystem.EndObjective(id)`.
+- **Spawn checks:** the spawn refuses a malformed objective, a ranged alien, or one also told
+  `forceShieldTarget` or `canTargetShield = true` (`GetObjectiveError`, `GetSpawnError`). With an
+  objective, `canTargetShield` is forced false. Every generator branch (focus commit on spawn or
+  power-up, `ShouldTargetGenerator`, Critical hunting) keys off it, so an objective alien never
+  goes for the generator. The model carries `EnemyObjectiveId`.
+- **Targeting** (`refreshObjectiveTarget`, via `EnemyObjectiveRules.ChooseTarget`):
+  - A fighter keeps the player who last hit it while `DAMAGE_AGGRO_SECONDS` lasts, using the
+    existing provoke path in `Damage` and the existing player-chase code.
+  - Otherwise it goes for the objective. It never acquires an unprovoked player.
+  - A latcher (the Sapper) only ever goes for the objective.
+- **At the objective** (`updateObjectiveApproach`): the alien walks to `hitRadius` plus 60% of its
+  reach (`GENERATOR_BREACH_FOCUS.APPROACH_REACH_SHARE`), or closes to a stud outside the body when
+  in reach but blocked.
+  - In reach with a clear level line at head height to `model`, a fighter strikes on its own
+    cooldown: `beginAttack(..., attackObjective = true)`. There is no player or generator slot;
+    range and line are re-checked when the strike lands, then `onStrike` runs inside `pcall`, and
+    a failure warns once per objective.
+  - A latcher sets `latched` (state `Latched`, so the Sapper tell shows on the mast) and faces the
+    objective. `EnemyObjectiveRules.ShouldLatch(isLatcher, inReach, clearLine)` decides; the knockback
+    and run-end branches unlatch it first, as for the generator Sapper.
+- **Drain:** objective latchers are left out of `publishLatches`, so they never count in
+  `GeneratorLatchedSapperCount` and never feed `ShieldGenerator.SetEnemyFuelDrain`. The owner
+  drains through `CountObjectiveLatched`. Knockback, Flare stuns and death unlatch them as for the
+  generator Sapper.
+- **`EndObjective`** destroys the objective's living aliens (no corpse); there is no retreat or
+  despawn presentation to reuse.
+- **No kill rewards (review fix, 2026-11-18):** `EnemyObjectiveRules.GrantsKillRewards(hasObjective)`
+  is false for objective aliens, so repeated beacon attempts can't farm fuel or kills.
+  - `handleDeath` ragdolls them and keeps the corpse tag, so the death presentation plays. It
+    doesn't register a carryable fuel corpse; `Debris` removes the body after
+    `ENEMIES.OBJECTIVE_CORPSE_SECONDS`.
+  - `Damage` doesn't fire `OnEnemyDefeated`, which feeds daily quests and the settlement kill count.
+  - The new `OnEnemyKilled` fires for every player-credited kill. IndexSystem moved to it, so the
+    Index's Defeated stage still counts a beacon kill.
+  - With no objective the gate is true, and both signals and the corpse behave as before.
+- **The old path is unchanged without an objective:**
+  - Every new branch is guarded by `record.objective ~= nil` or `attackObjective == true`.
+  - Every old caller of `beginAttack` / `beginMeleeAttack` / `prepareAttack` passes nothing for
+    the new argument.
+  - The only edits to old lines:
+    - those three signatures gained the optional `attackObjective`;
+    - `prepareAttack`'s slot check became `attackObjective ~= true and not hasAttackSlot(...)`,
+      which is the same test when it is nil;
+    - the facing target gained an `elseif` that nil skips;
+    - `resolveStrike` gained an `elseif attackObjective == true` between the generator and player
+      branches;
+    - `setLatched` faces `objective.position` only when an objective exists;
+    - `publishLatches` added `and record.objective == nil`.
+
+  The git diff removes 10 lines, all of them these.
+- **(verify)** In Studio: pathing to the mast at a real lander; strikes landing through the
+  installed mast's colliders; the Sapper latching and the tell showing on the mast; a provoked
+  Sword Alien returning to the mast after its 8 s aggro; raids, POI guards and the generator
+  Sapper behaving as before.
+- **Living cap:** `ENEMIES.GLOBAL_LIVING_CAP` went from 16 to 19 for the beacon's own budget of 3
+  (raid 12 + POI 4 + beacon 3).

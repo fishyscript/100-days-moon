@@ -29,6 +29,7 @@ local RunIntroSystem = require(script.Parent.RunIntroSystem)
 local RunOpeningSystem = require(script.Parent.RunOpeningSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
+local SignalBeaconSystem = require(script.Parent.SignalBeaconSystem)
 local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
@@ -920,6 +921,35 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 			error(`ShowerRefused:{detail}`, 0)
 		end
 		return `ShowerStarted:{detail}`
+	elseif command.verb == "StartBeacon" then
+		-- The Signal Beacon nearest the first living participant, switched on without the
+		-- reachability and range checks (its mast is spawned if the site isn't shown yet), with that
+		-- player stood inside the ring so a locked screen can test the hold. Progress is on the mast's
+		-- attributes and Workspace.Runtime.SignalBeacons.
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		local player = firstLivingParticipant()
+		if player == nil then
+			error("NoLivingParticipant", 0)
+		end
+		local started, detail = SignalBeaconSystem.StudioStartBeacon(player)
+		if not started then
+			error(`BeaconRefused:{detail}`, 0)
+		end
+		return `BeaconStarted:{detail}`
+	elseif command.verb == "CompleteBeacon" then
+		-- The active beacon succeeds now through the real success path (Coins, site mark, pod).
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		local completed, detail = SignalBeaconSystem.StudioCompleteBeacon()
+		if not completed then
+			error(`BeaconRefused:{detail}`, 0)
+		end
+		return `BeaconCompleted:{detail}`
 	elseif command.verb == "IndexStatus" then
 		-- Read-only: the first player's saved Items & Aliens Index.
 		local player = Players:GetPlayers()[1]

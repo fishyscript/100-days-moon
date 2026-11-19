@@ -47,3 +47,12 @@ No direct remote in these modules. Encounters replicate their `EncounterState` M
   default (`CRASHED_PROBE.ENABLED`); `SiteVisited` covers the other sixteen sites either way.
 - (verify) Not run in Studio: walk up to a site and check the event in the analytics debug
   output.
+
+## Signal Beacon hooks (2026-11-18)
+
+- `POIEncounterSystem.HasVisited(instanceId)` returns the `SiteVisited` scan's state.
+  [SignalBeaconSystem](SignalBeaconSystem.md) marks only unvisited sites and clears a site's beam
+  once it is visited. [POIEncounterSystem.luau](../../src/server/Systems/POIEncounterSystem.luau)
+- The cap check at `Init` is now raid (`RAIDS.GLOBAL_LIVING_ENEMY_CAP` 12) + POI guards
+  (`MAX_LIVING_POI_ENEMIES` 4) + the beacon's own budget (`BEACON.ATTACKERS.ENEMY_BUDGET` 3) <=
+  `ENEMIES.GLOBAL_LIVING_CAP`, which went from 16 to 19 so that no source can starve another.

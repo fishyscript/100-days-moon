@@ -123,6 +123,20 @@ local CacheCatalog = {
 				},
 			},
 		},
+		-- The Signal Beacon's supply pod (SignalBeaconConfig.POD), landed at camp at the day change
+		-- after a success: 2 Coal Chunks and 1 food, no draws. The beacon pays its own Coins, so
+		-- the pod pays none.
+		SupplyPod = {
+			displayName = "Supply Pod",
+			templateName = "SupplyCache",
+			starDust = 0,
+			guaranteed = {
+				{ spawnKind = "WorldItem", itemType = "Coal_Chunk" },
+				{ spawnKind = "WorldItem", itemType = "Coal_Chunk" },
+				{ spawnKind = "Consumable", itemType = "RationBar" },
+			},
+			rolls = { count = 0, pool = {} },
+		},
 		CrimsonCache = {
 			displayName = "Crimson Cache",
 			templateName = "SupplyCache",

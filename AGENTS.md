@@ -94,7 +94,9 @@ before Play. Then, from the server context, set `StudioDebugCommand`:
 generator: Life Support Critical), `RepairGenerator:<seconds>`, `CraftAndUse:<recipe index>`
 (crafts and uses an upgrade output, e.g. `12` for the Repair Hammer), `OpenFabricator` (opens a
 real fabricator session; prompts never show on a locked screen), `OpenCache`, `MeteorShower`
-(starts a meteor shower now, skipping the schedule), `SkipIntro` or `IndexStatus`. Poll `StudioDebugRevision`,
+(starts a meteor shower now, skipping the schedule), `StartBeacon` (switches on the Signal Beacon
+nearest the first player, skipping reachability, and stands them in its ring), `CompleteBeacon`
+(forces the active beacon's success), `SkipIntro` or `IndexStatus`. Poll `StudioDebugRevision`,
 `StudioDebugStatus` and `StudioDebugDetail` for the result.
 
 ## How work flows

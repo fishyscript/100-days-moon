@@ -531,3 +531,31 @@ Added with [meteor showers](MeteorShowerSystem.md).
   `LastReason`).
 - **Tests:** `StudioDebugCommandRulesTests` (parse and validation, 166 cases) and the offline hook
   runtime (582).
+
+## StartBeacon and CompleteBeacon (2026-11-18)
+
+Added with the [Signal Beacon](SignalBeaconSystem.md). Both take no argument. The normal-run gates
+apply as for `OpenCache`: NormalRun, no cinematic, no day banner. Raids don't block them.
+Sources: [hook](../../src/server/Systems/StudioDebugHook.luau),
+[command rules](../../src/shared/Modules/StudioDebugCommandRules.luau),
+[system](../../src/server/Systems/SignalBeaconSystem.luau).
+
+- **`StartBeacon`** goes through `SignalBeaconSystem.StudioStartBeacon` for the first living
+  participant:
+  - It picks the mast nearest them. If that site isn't shown yet (level 1), the mast is spawned
+    now.
+  - It switches the mast on without the reachability and range checks. It still needs the mast
+    Dormant and no other beacon Active.
+  - It stands the player 8 studs in front of the mast, inside the ring, so a locked screen can
+    test the hold. The attackers come at 2 s and 12 s.
+  - Done is `BeaconStarted:<siteId>`; `BeaconRefused:<reason>` otherwise (`State:<state>`,
+    `AnotherActive:<id>`, `NoMastSite`, ...).
+  - Follow the attempt on the mast's attributes (`BeaconState`, `BeaconProgress`,
+    `BeaconHealth`) and `Workspace.Runtime.SignalBeacons` (`Status`, `ActiveSite`, `LastReason`).
+- **`CompleteBeacon`** forces the active beacon's success through the real success path, via
+  `SignalBeaconSystem.StudioCompleteBeacon`: Coins, site mark, a pod owed for the next day change.
+  - Done is `BeaconCompleted:<siteId>:Marked=<id|None>:PendingPods=<n>`;
+    `BeaconRefused:NoActiveBeacon` without one.
+  - Follow with `EndDay` to land the pod.
+- **Tests:** `StudioDebugCommandRulesTests` (parse and validation, 179 cases) and the offline hook
+  runtime (596), with the gates for both verbs.

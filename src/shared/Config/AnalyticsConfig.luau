@@ -121,6 +121,13 @@ local AnalyticsConfig = {
 		-- Once per site per run, the first time a crew member comes within its visit radius,
 		-- against that player: value 1; fields are the site type and day band (SiteVisitRules).
 		SiteVisited = "SiteVisited",
+		-- A Signal Beacon switched on, against the crew member who did it: value is the day; fields
+		-- are the day band and party size.
+		BeaconStarted = "BeaconStarted",
+		-- A Signal Beacon attempt's end, against the crew member who switched it on: value is the
+		-- seconds since switch-on; fields are the result (Success, LeftRing or MastDestroyed), day
+		-- band and party size.
+		BeaconResult = "BeaconResult",
 	}),
 
 	ECONOMY = table.freeze({

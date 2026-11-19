@@ -7,6 +7,7 @@ local CacheCatalog = require(script.Parent:WaitForChild("CacheCatalog"))
 local TapeCatalog = require(script.Parent:WaitForChild("TapeCatalog"))
 local MeteorConfig = require(script.Parent:WaitForChild("MeteorConfig"))
 local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
+local SignalBeaconConfig = require(script.Parent:WaitForChild("SignalBeaconConfig"))
 local FoundationConfig = require(script.Parent:WaitForChild("FoundationConfig"))
 local WorldLightingConfig = require(script.Parent:WaitForChild("WorldLightingConfig"))
 local ClassConfig = require(script.Parent:WaitForChild("ClassConfig"))
@@ -1309,7 +1310,10 @@ local GameConfig = {
 		AUTO_SPAWN_TEST_ENEMY = false,
 		TEST_ENEMY_TYPE = "SwordAlien",
 		TYPES = { "SwordAlien", "RifleAlien", "BruteAlien", "SapperAlien" },
-		GLOBAL_LIVING_CAP = 16,
+		-- Raids (RAIDS.GLOBAL_LIVING_ENEMY_CAP 12) + POI guards (MAP_GENERATION.CONTENT
+		-- .MAX_LIVING_POI_ENEMIES 4) + the Signal Beacon's attackers (BEACON.ATTACKERS.ENEMY_BUDGET 3),
+		-- so no source can starve another. Was 16 before the beacon (2026-11-18).
+		GLOBAL_LIVING_CAP = 19,
 		DAMAGE_AGGRO_SECONDS = 8,
 		UPDATE_INTERVAL_SECONDS = 0.1,
 		PATH_RECOMPUTE_SECONDS = 0.75,
@@ -1364,6 +1368,10 @@ local GameConfig = {
 				ROLL_OFF_MAX_STUDS = 160,
 			},
 		},
+		-- Aliens sent at an objective (SpawnOptions.objective: the Signal Beacon's attackers) give no
+		-- kill rewards (EnemyObjectiveRules.GrantsKillRewards): no fuel corpse, no quest or kill
+		-- count. Their ragdoll is removed this long after death.
+		OBJECTIVE_CORPSE_SECONDS = 4,
 		STUCK_RECOVERY = {
 			SAMPLE_SECONDS = 0.6,
 			MIN_PROGRESS_STUDS = 0.75,
@@ -3686,6 +3694,8 @@ local GameConfig = {
 	METEOR = MeteorConfig,
 	-- The Crashed Probe site (docs/specs/exploration-content.md); see CrashedProbeConfig.
 	CRASHED_PROBE = CrashedProbeConfig,
+	-- The Signal Beacon (docs/specs/exploration-content.md); see SignalBeaconConfig.
+	BEACON = SignalBeaconConfig,
 	POI_VISUALS = {
 		CRIMSON_PULSE = {
 			TAG = "CrimsonCenterVein",

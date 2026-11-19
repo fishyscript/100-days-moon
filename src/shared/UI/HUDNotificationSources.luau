@@ -341,6 +341,20 @@ function Sources.MeteorShower(text: string): Message?
 	return message("meteor-shower", TitleCase.Convert(text), "Problem", CONFIG.HINT_SECONDS)
 end
 
+-- A Signal Beacon notice from the server (SignalBeaconSystem): switched on, signal sent, beacon
+-- lost, supply pod landed. Its own key, so a field-item or meteor notice can't replace it. The
+-- server names the kind; anything else shows as a tip.
+function Sources.SignalBeacon(text: string, kind: string?): Message?
+	if text == "" then
+		return nil
+	end
+	local resolved: "Tip" | "Good" | "Problem" = if kind == "Good"
+		then "Good"
+		elseif kind == "Problem" then "Problem"
+		else "Tip"
+	return message("signal-beacon", TitleCase.Convert(text), resolved, CONFIG.HINT_SECONDS)
+end
+
 function Sources.MapExpanded(): Message
 	return message("map-expansion", COPY.MAP_EXPANDED, "Good", CONFIG.GOOD_SECONDS)
 end

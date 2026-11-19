@@ -257,7 +257,8 @@ function IndexSystem.Init()
 	end)
 	HungerSystem.OnEaten(discoverItem)
 	RangedWeaponSystem.OnBatteryUsed(discoverItem)
-	EnemySystem.OnEnemyDefeated(onEnemyDefeated)
+	-- Every kill, a Signal Beacon attacker's included: discovery isn't a payout.
+	EnemySystem.OnEnemyKilled(onEnemyDefeated)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		knownStages[player] = nil
 		-- EndSession on leave saves whatever the throttle had not.

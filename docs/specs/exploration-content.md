@@ -150,6 +150,52 @@ from day 25, blueprints per run, tape text drafted by the agent for the human's 
     switched-on config is tested offline; all 54 rules suites pass in both states.
   - **Studio, flag off:** seed 104729, party 1 gave the same world as before (digest
     `6deb699c`, generation 15/8, 16 sites), no new errors. Not run with the flag on.
+- **Signal Beacon, 2026-11-18** ([SignalBeaconSystem](../systems/SignalBeaconSystem.md),
+  [EnemySystem objective targets](../systems/EnemySystem.md#objective-targets-2026-11-18); numbers
+  and text in [SignalBeaconConfig](../../src/shared/Config/SignalBeaconConfig.luau)). Differences
+  from this spec and things left open:
+  - **The beam goes out once its site is visited** (`REWARD.CLEAR_BEAM_ON_VISIT = true`), not
+    "for the rest of the run", so beams don't pile up on sites already found.
+  - **The attackers come in two steps:** the two Sword Aliens (the spec's "Scythes") 2 s after
+    switch-on, and the Sapper at 12 s.
+    - They spawn 40-50 studs out on open terrain.
+    - A Sword Alien goes for the mast and turns only on a player who hits it (8 s aggro), so the
+      crew defends by drawing attackers off.
+    - The Sapper latches onto the mast and drains its health, never generator fuel.
+    - Survivors are removed outright when the attempt ends; there is no retreat animation.
+    - Beacon attackers give no kill rewards: no fuel corpse, no "Defeat" quest progress, no kill
+      count. Otherwise failed attempts could be repeated to farm fuel (review, 2026-11-18). The
+      Index still records them as Defeated.
+  - **A dedicated enemy budget of 3:** `ENEMIES.GLOBAL_LIVING_CAP` went from 16 to 19 (raid 12 +
+    POI 4 + beacon 3), so a beacon fight never leaves a raid or POI guard short.
+  - **The pod reuses the supply cache:** a new `SupplyPod` cache (2 Coal Chunks, 1 Ration Bar, no
+    draws, no Coins) through LootCacheSystem, at a deterministic clear spot 16-24 studs from the
+    generator.
+    - It lands after the day banner and any cinematic, with a 1.5 s streak first.
+    - It counts for the daily "Open a supply cache" quest and the Scanner pings it.
+    - A pod with no free spot waits for the next day change.
+  - **The mast appears once its site is shown** (`WorldBandReady`). It is spawned at run time,
+    outside the world manifest, so world digests are unchanged.
+    - The prompt shows only when the site is reachable and no other beacon is charging (one at a
+      time).
+    - A done mast stays done for the run, so three successes at most.
+    - The installed mast (`ServerStorage.Assets.Props.SignalBeacon`) is used when it meets the
+      contract; otherwise a 26-part code placeholder.
+  - **Damage is a first guess:** two unattended Sword Aliens destroy a full mast in 20 s, a
+    latched Sapper alone in 30 s. A modelled solo fight ends with 33-71% of the mast. Playtest it.
+  - **Two analytics events,** `BeaconStarted` and `BeaconResult` (the spec named one).
+  - **New debug commands** `StartBeacon` and `CompleteBeacon` (listed in AGENTS.md).
+  - **Art and sound:** the code takes the installed mast and VFX templates. The six sounds were
+    uploaded 2026-11-18 and are wired with first-guess volumes. Each effect has a code fallback.
+  - **Studio, 2026-11-18** (game place, fast mode, solo, server-driven; details in the
+    [system note](../systems/SignalBeaconSystem.md#studio-check-2026-11-18)): three installed
+    masts at the landers; leaving the ring and an undefended mast (lost at 22 s) both fail into
+    the 60 s cooldown with the attackers removed; a forced success paid 30 Coins (60 with the 2x
+    pass), marked the nearest unvisited site and queued a pod, which landed at camp at the next day
+    change with 2 Coal Chunks and 1 Ration Bar; raid aliens and a day-25 raid Sapper still went for
+    the generator. No console errors. Not checked: anything on a rendering client, the sounds, a
+    defended or full 45 s hold, a phone, two players. "A base tank cannot finish it" is untimed
+    **(verify)**.
 
 **Asked:** "can you work on more content (new aliens, pois, more explorational stuff in
 general?" (chat, 2026-11-17).

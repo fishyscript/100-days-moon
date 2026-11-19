@@ -110,3 +110,18 @@ missing or invalid. Source:
 - [TapeSystem](TapeSystem.md) is a second listener on `OnOpened(player, poiId)`: the first cache
   opened at a site type gives the crew that site's Data Tape. The cache's loot, StarDust and the
   blueprint grant are unchanged. [TapeSystem.luau](../../src/server/Systems/TapeSystem.luau)
+
+## Supply pods (2026-11-18)
+
+- [SignalBeaconSystem](SignalBeaconSystem.md) lands a supply pod at camp after a beacon success:
+  `LootCacheSystem.Spawn("SupplyPod", socket, { poiInstanceId = "SupplyPod_<n>", socketName =
+  "SupplyPod" })` with an unparented socket part at the chosen spot, facing the generator.
+- `CacheCatalog.DEFINITIONS.SupplyPod` is the one cache with no draws: 2 Coal Chunks and a Ration
+  Bar, 0 StarDust. [CacheCatalog](../../src/shared/Config/CacheCatalog.luau)
+- The system stamps the pod's Root with `SupplyPodLandedAt`.
+- It opens like any cache:
+  - the Scanner pings it;
+  - it counts for the daily "Open a supply cache" quest;
+  - `OnOpened` fires with no `poiId`, so no blueprint or tape;
+  - it is cleared with the other caches when the run leaves Active.
+- `CacheLootRulesTests` checks that the pod is the one cache with no draws.

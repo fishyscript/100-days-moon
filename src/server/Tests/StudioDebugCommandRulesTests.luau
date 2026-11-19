@@ -45,6 +45,8 @@ function Tests.Run(): TestReport
 			"IndexStatus",
 			"OpenFabricator",
 			"MeteorShower",
+			"StartBeacon",
+			"CompleteBeacon",
 		}
 	do
 		local command, reason = Rules.Parse(raw, limit)
@@ -113,6 +115,11 @@ function Tests.Run(): TestReport
 		"MeteorShower:",
 		"MeteorShower:1",
 		"MeteorShower:Now",
+		"StartBeacon:",
+		"StartBeacon:1",
+		"CompleteBeacon:Now",
+		"startbeacon",
+		"Start Beacon",
 		"meteorshower",
 		"Meteor Shower",
 		string.rep("x", limit + 1),
@@ -166,6 +173,11 @@ function Tests.Run(): TestReport
 		Rules.Validate({ verb = "MeteorShower", argument = 1 }, context) == "BadArgument",
 		"a forged meteor shower argument is refused"
 	)
+	for _, verb in { "StartBeacon", "CompleteBeacon" } do
+		expect(Rules.Validate({ verb = verb, argument = 1 }, context) == "BadArgument", `a forged {verb} argument`)
+		local parsed = Rules.Parse(verb, limit)
+		expect(parsed ~= nil and parsed.verb == verb and parsed.argument == nil, `{verb} parses bare`)
+	end
 	local shower = Rules.Parse("MeteorShower", limit)
 	expect(shower ~= nil and shower.verb == "MeteorShower" and shower.argument == nil, "meteor shower parses bare")
 	local repair = Rules.Parse("RepairGenerator:30", 64)
@@ -618,6 +630,23 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				return true, "Meteors=4"
 			end,
 		}
+		f.modules.SignalBeaconSystem = {
+			StudioStartBeacon = function(player: any): (boolean, string)
+				f.beaconStartCalls = (f.beaconStartCalls or 0) + 1
+				f.beaconPlayer = player
+				if f.beaconRefusal then
+					return false, f.beaconRefusal
+				end
+				return true, "POI_Lander_1"
+			end,
+			StudioCompleteBeacon = function(): (boolean, string)
+				f.beaconCompleteCalls = (f.beaconCompleteCalls or 0) + 1
+				if f.beaconRefusal then
+					return false, f.beaconRefusal
+				end
+				return true, "POI_Lander_1:Marked=POI_Drill_2:PendingPods=1"
+			end,
+		}
 		local services: any = {
 			ReplicatedStorage = node("ReplicatedStorage"),
 			RunService = {
@@ -907,6 +936,67 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			f.attrs.StudioDebugStatus == "Rejected" and (f.showerCalls or 0) == 0,
 			`meteor shower respects the {gate} gate`
 		)
+	end
+	do
+		local f = fixture()
+		f.hook.Init()
+		f.command("StartBeacon")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed"
+				and f.attrs.StudioDebugDetail == "NoLivingParticipant"
+				and (f.beaconStartCalls or 0) == 0,
+			"start beacon needs a living participant"
+		)
+		local player = f.participant()
+		f.command("StartBeacon")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Done"
+				and f.attrs.StudioDebugDetail == "BeaconStarted:POI_Lander_1"
+				and f.beaconPlayer == player,
+			`start beacon goes through the system for that player ({f.attrs.StudioDebugStatus} {f.attrs.StudioDebugDetail})`
+		)
+		f.command("CompleteBeacon")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Done"
+				and f.attrs.StudioDebugDetail == "BeaconCompleted:POI_Lander_1:Marked=POI_Drill_2:PendingPods=1",
+			`complete beacon uses the real success path ({f.attrs.StudioDebugStatus} {f.attrs.StudioDebugDetail})`
+		)
+		f.beaconRefusal = "NoActiveBeacon"
+		f.command("CompleteBeacon")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and f.attrs.StudioDebugDetail == "BeaconRefused:NoActiveBeacon",
+			"the beacon's own refusal is reported"
+		)
+	end
+	for _, gate in { "FastMode", "Run", "Opening", "Cinematic", "Banner" } do
+		for _, verb in { "StartBeacon", "CompleteBeacon" } do
+			local f = fixture()
+			f.hook.Init()
+			f.participant()
+			if gate == "FastMode" then
+				f.attrs.StudioFastMode = false
+			elseif gate == "Run" then
+				f.active = false
+			elseif gate == "Opening" then
+				f.phase = "RestoreGenerator"
+			elseif gate == "Cinematic" then
+				f.cinematic = true
+			else
+				f.attrs.OpeningDayOneStartedAt = f.now
+			end
+			f.command(verb)
+			f.step(0)
+			expect(
+				f.attrs.StudioDebugStatus == "Rejected"
+					and (f.beaconStartCalls or 0) == 0
+					and (f.beaconCompleteCalls or 0) == 0,
+				`{verb} respects the {gate} gate`
+			)
+		end
 	end
 	do
 		local f = fixture()

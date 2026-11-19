@@ -320,3 +320,12 @@ pixel metrics. The screen labels (`TITLE`, `CLOSE`, `BACK`, `NEW_BADGE`,
   tapes loads unchanged, and a build without tapes keeps the ids as unknown entries
   ([TapeRulesTests](../../src/server/Tests/TapeRulesTests.luau)).
 - No tape has a lobby model or icon yet; the card's viewport is empty (verify).
+
+## Defeated stage from every kill (2026-11-18)
+
+- The Defeated stage now listens to `EnemySystem.OnEnemyKilled`, which fires for every
+  player-credited kill. It used to listen to `OnEnemyDefeated`, which no longer fires for the
+  Signal Beacon's attackers: they give no kill rewards
+  ([EnemySystem](EnemySystem.md#objective-targets-2026-11-18)).
+- A beacon Sapper or Sword Alien therefore still counts as Defeated in the Index. Raid and POI kills
+  fire both signals, as before. [IndexSystem.luau](../../src/server/Systems/IndexSystem.luau)

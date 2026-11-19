@@ -5561,3 +5561,41 @@ controls spec decision, then the raid pacing measurement.
   and the IDs went to the main session (it owns the cue slots). The Signal Beacon art, sounds and
   effects are done apart from a playtest.
 
+
+### Exploration content, phase 1: Signal Beacon (2026-11-18, same session)
+
+- **Asked:** "Yes, keep building" (the rest of phase 1); "keep in mind you have the sound effect
+  and vfx creation skills".
+- **Changed:** the Signal Beacon, built by a Claude subagent and reviewed by a second one
+  ([SignalBeaconSystem](systems/SignalBeaconSystem.md), [art brief](assets/signal-beacon.md)).
+  - New: `SignalBeaconConfig`, `SignalBeaconRules`, `EnemyObjectiveRules`,
+    `SignalBeaconModelFactory` (placeholder), `SignalBeaconSystem`, `SignalBeaconController`,
+    `SignalBeaconRulesTests`.
+  - EnemySystem: an optional `objective` on `SpawnOptions` (attack a mast instead of the
+    generator), `EndObjective`, `OnEnemyKilled`; objective aliens give no kill rewards.
+  - `ENEMIES.GLOBAL_LIVING_CAP` 16 → 19 (a dedicated beacon budget of 3).
+  - A `SupplyPod` cache, `POIEncounterSystem.HasVisited`, two analytics events, a notice key,
+    six sound cues (IDs from the asset session), debug commands `StartBeacon` and
+    `CompleteBeacon`.
+  - The asset session built and installed the mast (`ServerStorage.Assets.Props.SignalBeacon`),
+    five VFX templates and six sounds; the human approved the mast and picked the takes.
+- **Checks:**
+  - **Offline:** all 72 runners pass; the rules suite passes (`SignalBeaconRulesTests` 304
+    checks); `ResourceAllocationTests` passed before the review fixes; `stylua --check` clean on
+    the changed files; no new luau-lsp errors.
+  - **Review:** no blockers; every EnemySystem hunk verified unchanged without an objective.
+    Fixed: failed attempts could be repeated to farm fuel corpses and kill credit; the site beam
+    clone skipped anchoring and could sit half underground; one tick error could stop beacons
+    for the server; a done mast could pay twice if its model was removed; pods could land on a
+    player or be dropped; interrupted attempts weren't logged.
+  - **Studio** (game place, fast mode, solo): see the system note's "Studio check". Both fail
+    paths, a forced success (Coins, site mark, beam, pod with the right items) and the raid and
+    generator Sapper paths behaved as designed; no console errors.
+- **Status:** done and committed (not pushed). Not checked: anything on a rendering client, the
+  sounds by ear, a defended full hold, a phone, two players.
+- **Open questions for the human:** should a Sword Alien also attack an unprovoking player
+  standing beside it; should the pod count for the daily cache quest (it does); is three
+  beacons per run the right cap; confirm the beam clearing once its site is visited; the meteor
+  ring texture failed to load in Play (`MeteorRing` 122861700809480).
+- **Next steps:** finish the Crashed Probe placement fix (running), then its Studio check with the
+  flag on, the seed-23 golden digest update, and switching it on. That ends phase 1.

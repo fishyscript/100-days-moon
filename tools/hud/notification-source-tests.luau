@@ -229,6 +229,38 @@ do
 		"A field-item notice can't replace the meteor warning"
 	)
 end
+check(
+	Sources.SignalBeacon("BEACON LOST: TRY AGAIN IN 60 SECONDS", "Problem"),
+	"signal-beacon",
+	"Problem",
+	"Beacon Lost: Try Again in 60 Seconds",
+	CONFIG.HINT_SECONDS
+)
+for _, case in
+	{
+		{ kind = "Good", expected = "Good" },
+		{ kind = "Weird", expected = "Tip" },
+		{ kind = nil, expected = "Tip" },
+	} :: { { kind: string?, expected: string } }
+do
+	check(
+		Sources.SignalBeacon("SUPPLY POD LANDED AT CAMP", case.kind),
+		"signal-beacon",
+		case.expected,
+		"Supply Pod Landed at Camp",
+		CONFIG.HINT_SECONDS
+	)
+end
+expect(Sources.SignalBeacon("", "Good") == nil, "An empty beacon notice shows nothing")
+do
+	local beacon = Sources.SignalBeacon("BEACON ON: STAY NEAR IT FOR 45 SECONDS", "Tip")
+	local meteor = Sources.MeteorShower("METEOR SHOWER TOMORROW")
+	local fieldItem = Sources.FieldItem("BLUEPRINT FOUND: FLARE")
+	expect(
+		beacon ~= nil and meteor ~= nil and fieldItem ~= nil and beacon.key ~= meteor.key and beacon.key ~= fieldItem.key,
+		"Meteor and field-item notices can't replace a beacon notice"
+	)
+end
 check(Sources.Raid(7), "raid", "Problem", "7 Enemies Left", nil)
 check(Sources.Raid(1), "raid", "Problem", "1 Enemy Left", nil)
 check(Sources.RaidSurvived(), "raid-survived", "Good", "Raid Survived!", CONFIG.GOOD_SECONDS)

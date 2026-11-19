@@ -145,6 +145,29 @@ local CUES: { [string]: Cue } = {
 		0.54,
 		{ assetId = "rbxassetid://103803185583563", pitchJitter = 0.1, voices = 1, minInterval = 10, preload = false }
 	),
+	-- Signal Beacon (docs/assets/signal-beacon.md, section 2), uploaded 2026-11-18. Volumes are
+	-- first guesses next to similar cues; not yet heard in Play. The hit cue is played often, so
+	-- it is quiet and rate-limited here and in SignalBeaconController.
+	beacon_activate = world(0.6, 10, 140, { assetId = "rbxassetid://139219084211522", voices = 2, minInterval = 0.5 }),
+	beacon_hit = world(
+		0.45,
+		8,
+		110,
+		{ assetId = "rbxassetid://122224284927979", voices = 2, minInterval = 0.3, pitchJitter = 0.08 }
+	),
+	beacon_fail = world(0.6, 10, 140, { assetId = "rbxassetid://109619447869362", voices = 2, minInterval = 0.5 }),
+	beacon_complete = world(
+		0.6,
+		20,
+		300,
+		{ assetId = "rbxassetid://90713584347264", pitchJitter = 0, voices = 1, minInterval = 1 }
+	),
+	supply_pod_land = world(
+		0.55,
+		30,
+		400,
+		{ assetId = "rbxassetid://73847381216495", pitchJitter = 0.04, voices = 2, minInterval = 0.5 }
+	),
 }
 
 -- Looping beds owned by their controller (not pooled one-shots); asset IDs live here
@@ -156,6 +179,9 @@ local LOOPS: { [string]: Loop } = {
 	-- 2026-11-18. Roll-off is in their controllers' config.
 	flare_burn = { assetId = "rbxassetid://136998694388566", volume = 0.35 },
 	sapper_drain = { assetId = "rbxassetid://123923530492132", volume = 0.5 },
+	-- The Signal Beacon's charge hum on its mast while it charges (SignalBeaconController, which
+	-- raises its pitch with the hold), uploaded 2026-11-18. Not yet heard in Play.
+	beacon_charge = { assetId = "rbxassetid://71457428155884", volume = 0.4 },
 }
 
 return table.freeze({

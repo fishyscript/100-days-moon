@@ -22,6 +22,7 @@ local EnemyCoordinationRules = require(script.Parent.Parent.Modules.EnemyCoordin
 local EnemyFactory = require(script.Parent.Parent.Modules.EnemyFactory)
 local EnemyGeneratorFocusRules = require(script.Parent.Parent.Modules.EnemyGeneratorFocusRules)
 local EnemyLatchRules = require(script.Parent.Parent.Modules.EnemyLatchRules)
+local EnemyObjectiveRules = require(script.Parent.Parent.Modules.EnemyObjectiveRules)
 local EnemyStuckRules = require(script.Parent.Parent.Modules.EnemyStuckRules)
 local RagdollUtility = require(script.Parent.Parent.Modules.RagdollUtility)
 local EnemyProjectileSystem = require(script.Parent.EnemyProjectileSystem)
@@ -33,6 +34,8 @@ local WorldItemSystem = require(script.Parent.WorldItemSystem)
 local openingCorpseRegistered = Instance.new("BindableEvent")
 
 type StoredItem = GameTypes.StoredItem
+-- An objective other than the generator (the Signal Beacon's mast); see EnemyObjectiveRules.
+export type Objective = EnemyObjectiveRules.Objective
 
 type EnemyDefinitionCommon = {
 	displayName: string,
@@ -147,6 +150,8 @@ type EnemyRecord = {
 	canTargetShield: boolean,
 	isLatcher: boolean,
 	latched: boolean,
+	-- Set only for aliens spawned with SpawnOptions.objective; nil keeps every old code path.
+	objective: Objective?,
 	sourceId: string,
 	-- Scales the damage this enemy deals to players; health is scaled at spawn.
 	damageMultiplier: number,
@@ -182,6 +187,9 @@ export type SpawnOptions = {
 	openingRaid: boolean?,
 	-- Health and damage multiplier, at least 1 (infinite runs past day 100).
 	statMultiplier: number?,
+	-- Sends the alien at this objective instead of the generator (melee only; it never commits
+	-- to the generator). EndObjective removes the survivors.
+	objective: Objective?,
 }
 
 local CONFIG = GameConfig.ENEMIES
@@ -218,7 +226,11 @@ local publishedFuelDrainPerSecond = -1
 local rangedLineOfSightFilterReady = false
 local initialized = false
 local enemyDefeatedSignal = Instance.new("BindableEvent")
+-- Every player-credited kill, objective aliens included (the Index's Defeated stage).
+local enemyKilledSignal = Instance.new("BindableEvent")
 local nextBehaviorIndex = 0
+-- Objective ids whose strike callback has already failed once, so the warning isn't repeated.
+local objectiveStrikeWarned: { [string]: boolean } = {}
 
 local lineOfSightParams = RaycastParams.new()
 lineOfSightParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -395,6 +407,7 @@ local function validateConfig()
 	requirePositive(UPDATE_INTERVAL_SECONDS, "GameConfig.ENEMIES.UPDATE_INTERVAL_SECONDS")
 	requirePositive(CONFIG.GLOBAL_LIVING_CAP, "GameConfig.ENEMIES.GLOBAL_LIVING_CAP")
 	requirePositive(CONFIG.DAMAGE_AGGRO_SECONDS, "GameConfig.ENEMIES.DAMAGE_AGGRO_SECONDS")
+	requirePositive(CONFIG.OBJECTIVE_CORPSE_SECONDS, "GameConfig.ENEMIES.OBJECTIVE_CORPSE_SECONDS")
 	requirePositive(CONFIG.PATH_RECOMPUTE_SECONDS, "GameConfig.ENEMIES.PATH_RECOMPUTE_SECONDS")
 	requirePositive(CONFIG.PATH_GOAL_MOVE_THRESHOLD_STUDS, "GameConfig.ENEMIES.PATH_GOAL_MOVE_THRESHOLD_STUDS")
 	requirePositive(CONFIG.WAYPOINT_REACHED_DISTANCE_STUDS, "GameConfig.ENEMIES.WAYPOINT_REACHED_DISTANCE_STUDS")
@@ -907,7 +920,36 @@ local function isGeneratorFocusActive(): boolean
 	return EnemyGeneratorFocusRules.IsFocusActive(ShieldGenerator.HasEverActivated(), RunState.IsActive())
 end
 
+-- Objective aliens never commit to the generator (they spawn with canTargetShield false). A
+-- fighter keeps a player who hit it while the aggro lasts, else goes for the objective; a latcher
+-- only ever goes for the objective (EnemyObjectiveRules.ChooseTarget). No unprovoked player is
+-- acquired, so the crew defends by drawing attackers off.
+local function refreshObjectiveTarget(record: EnemyRecord)
+	local provokedPlayer = record.provokedPlayer
+	local provokedActive = provokedPlayer ~= nil
+		and os.clock() < record.provokedUntil
+		and isLivingRunPlayer(provokedPlayer)
+	record.targetingGenerator = false
+	if
+		provokedPlayer ~= nil
+		and EnemyObjectiveRules.ChooseTarget(EnemyLatchRules.CanTargetPlayers(record.isLatcher), provokedActive)
+			== "Player"
+	then
+		setTargetPlayer(record, provokedPlayer)
+		record.model:SetAttribute("TargetUserId", provokedPlayer.UserId)
+		return
+	end
+	record.provokedPlayer = nil
+	record.provokedUntil = -math.huge
+	setTargetPlayer(record, nil)
+	record.model:SetAttribute("TargetUserId", 0)
+end
+
 local function refreshTarget(record: EnemyRecord)
+	if record.objective ~= nil then
+		refreshObjectiveTarget(record)
+		return
+	end
 	if
 		not record.generatorFocusCommitted
 		and EnemyGeneratorFocusRules.ShouldCommit(record.canTargetShield, isGeneratorFocusActive())
@@ -1268,6 +1310,57 @@ local function canHitGenerator(record: EnemyRecord): boolean
 	refreshAttackLineOfSightFilter(record)
 	local result = Workspace:Raycast(origin, direction, lineOfSightParams)
 	return result == nil or isGeneratorContact(result, center)
+end
+
+-- Objective aliens: melee reach is measured horizontally to the objective body, like the
+-- generator's.
+local function isWithinObjectiveReach(record: EnemyRecord, objective: Objective): boolean
+	return EnemyGeneratorFocusRules.IsWithinStrikeReach(
+		record.root.Position,
+		objective.position,
+		objective.hitRadius,
+		record.definition.attackRange + CONFIG.ATTACK_RANGE_PADDING_STUDS
+	)
+end
+
+-- A level ray at head height toward the objective's axis must reach its model (or nothing).
+local function hasObjectiveLine(record: EnemyRecord, objective: Objective): boolean
+	local head = record.model:FindFirstChild("Head")
+	local origin = if head and head:IsA("BasePart") then head.Position else record.root.Position
+	local target = Vector3.new(objective.position.X, origin.Y, objective.position.Z)
+	local direction = target - origin
+	if direction.Magnitude <= ZERO_VECTOR_EPSILON then
+		return true
+	end
+	refreshAttackLineOfSightFilter(record)
+	local result = Workspace:Raycast(origin, direction, lineOfSightParams)
+	local model = objective.model
+	return result == nil or (model ~= nil and result.Instance:IsDescendantOf(model))
+end
+
+-- Range and a clear line, checked before a strike and again when it lands.
+local function canHitObjective(record: EnemyRecord): boolean
+	local objective = record.objective
+	return objective ~= nil
+		and RunState.IsActive()
+		and isWithinObjectiveReach(record, objective)
+		and hasObjectiveLine(record, objective)
+end
+
+-- The objective's owner applies the damage; a failing callback is reported once, never thrown.
+local function strikeObjective(record: EnemyRecord)
+	local objective = record.objective
+	if objective == nil then
+		return
+	end
+	local ok, failure = pcall(function(): string?
+		objective.onStrike(record.enemyType)
+		return nil
+	end)
+	if not ok and not objectiveStrikeWarned[objective.id] then
+		objectiveStrikeWarned[objective.id] = true
+		warn(`[EnemySystem] Objective {objective.id} strike callback failed: {failure}`)
+	end
 end
 
 local function cancelPath(record: EnemyRecord)
@@ -1753,13 +1846,20 @@ local function finishAttack(record: EnemyRecord, revision: number, shouldReposit
 	end
 end
 
-local function prepareAttack(record: EnemyRecord, player: Player?, attackGenerator: boolean): (number?, number?)
+-- attackObjective (objective aliens only) strikes record.objective: no player or generator slot,
+-- just the alien's own cooldown. Every other caller leaves it nil.
+local function prepareAttack(
+	record: EnemyRecord,
+	player: Player?,
+	attackGenerator: boolean,
+	attackObjective: boolean?
+): (number?, number?)
 	local now = os.clock()
 	if
 		(attackGenerator and not canAttackGenerator(record))
 		or record.attacking
 		or now < record.nextAttackAt
-		or not hasAttackSlot(record, player, attackGenerator, now)
+		or (attackObjective ~= true and not hasAttackSlot(record, player, attackGenerator, now))
 	then
 		return nil, nil
 	end
@@ -1791,20 +1891,27 @@ local function prepareAttack(record: EnemyRecord, player: Player?, attackGenerat
 	playOptionalSound(record, PRESENTATION.WINDUP_SOUND_NAME, nil)
 	emitOptionalParticles(record, PRESENTATION.WINDUP_PARTICLE_NAME, PRESENTATION.WINDUP_EMIT_COUNT)
 
-	-- A generator attack faces the generator's centre.
+	-- A generator attack faces the generator's centre; an objective strike, the objective's.
+	local objective = record.objective
 	local targetPosition = if attackGenerator
 		then ShieldGenerator.GetShieldCenter()
+		elseif attackObjective == true and objective ~= nil then objective.position
 		else if player then (getPlayerRoot(player) or record.root).Position else record.root.Position
 	commitAttackFacing(record, targetPosition)
 	return revision, now
 end
 
-local function beginMeleeAttack(record: EnemyRecord, player: Player?, attackGenerator: boolean): boolean
+local function beginMeleeAttack(
+	record: EnemyRecord,
+	player: Player?,
+	attackGenerator: boolean,
+	attackObjective: boolean?
+): boolean
 	local definition = record.definition
 	if definition.attackMode ~= "Melee" then
 		return false
 	end
-	local revision, startedAt = prepareAttack(record, player, attackGenerator)
+	local revision, startedAt = prepareAttack(record, player, attackGenerator, attackObjective)
 	if revision == nil or startedAt == nil then
 		return false
 	end
@@ -1847,6 +1954,11 @@ local function beginMeleeAttack(record: EnemyRecord, player: Player?, attackGene
 			-- Re-checks range, line and Life Support Critical at the strike; removes generator health.
 			if canHitGenerator(record) then
 				ShieldGenerator.DamageShield(record.definition.shieldDamageRawUnits)
+			end
+		elseif attackObjective == true then
+			-- Re-checks range and line at the strike; the objective's owner applies the damage.
+			if canHitObjective(record) then
+				strikeObjective(record)
 			end
 		elseif player then
 			local targetHumanoid = canHitPlayer(record, player)
@@ -1998,14 +2110,23 @@ local function beginProjectileAttack(record: EnemyRecord, player: Player?, attac
 	return true
 end
 
-local function beginAttack(record: EnemyRecord, player: Player?, attackGenerator: boolean): boolean
+local function beginAttack(
+	record: EnemyRecord,
+	player: Player?,
+	attackGenerator: boolean,
+	attackObjective: boolean?
+): boolean
 	if record.isLatcher then
 		return false
 	end
 	if record.definition.attackMode == "Projectile" then
+		-- Objective aliens are melee only (spawn refuses ranged ones).
+		if attackObjective == true then
+			return false
+		end
 		return beginProjectileAttack(record, player, attackGenerator)
 	end
-	return beginMeleeAttack(record, player, attackGenerator)
+	return beginMeleeAttack(record, player, attackGenerator, attackObjective)
 end
 
 -- A holding alien strikes the generator on its normal cooldown, within the generator-attacker limits.
@@ -2024,7 +2145,9 @@ local function setLatched(record: EnemyRecord, latched: boolean)
 	end
 	record.latched = latched
 	if latched then
-		facePosition(record, ShieldGenerator.GetShieldCenter())
+		-- An objective latcher holds on to its objective, not the generator.
+		local objective = record.objective
+		facePosition(record, if objective ~= nil then objective.position else ShieldGenerator.GetShieldCenter())
 		playOptionalSound(record, PRESENTATION.WINDUP_SOUND_NAME, nil)
 		emitOptionalParticles(record, PRESENTATION.WINDUP_PARTICLE_NAME, PRESENTATION.WINDUP_EMIT_COUNT)
 	end
@@ -2032,12 +2155,13 @@ end
 
 -- Counts latched aliens and hands their total drain to the generator, which applies it with its
 -- own passive drain. Recounted every update so a death, cleanup or run end can never leave a
--- stale drain behind.
+-- stale drain behind. An objective latcher holds on to its objective, so it never counts here
+-- and never drains generator fuel (its owner reads CountObjectiveLatched instead).
 local function publishLatches()
 	local latchedCount = 0
 	local fuelDrainPerSecond = 0
 	for _, record in recordsByModel do
-		if record.latched and not record.dead then
+		if record.latched and not record.dead and record.objective == nil then
 			latchedCount += 1
 			fuelDrainPerSecond += record.definition.generatorFuelDrainPerSecond or 0
 		end
@@ -2063,6 +2187,41 @@ local function scheduleNextWander(record: EnemyRecord)
 	local minimum = record.definition.wanderPauseMinSeconds
 	local maximum = record.definition.wanderPauseMaxSeconds
 	record.nextWanderAt = os.clock() + minimum + math.random() * (maximum - minimum)
+end
+
+-- An objective alien with no player to fight walks to the objective. In reach with a clear line,
+-- a fighter strikes it on its own cooldown and a latcher holds on (its owner drains the objective
+-- per latched alien). In reach but blocked, it closes in to the body.
+local function updateObjectiveApproach(record: EnemyRecord, objective: Objective, now: number)
+	local reach = record.definition.attackRange + CONFIG.ATTACK_RANGE_PADDING_STUDS
+	local inReach = isWithinObjectiveReach(record, objective)
+	local clearLine = inReach and hasObjectiveLine(record, objective)
+	local latched = EnemyObjectiveRules.ShouldLatch(record.isLatcher, inReach, clearLine)
+	setLatched(record, latched)
+	if inReach and clearLine then
+		local striking = EnemyObjectiveRules.ShouldStrike(record.isLatcher, inReach, clearLine)
+			and beginAttack(record, nil, false, true)
+		if not striking then
+			setState(record, if latched then LATCH.STATE_NAME else "HoldingObjective")
+			if record.pathRunning or record.pathComputing then
+				cancelPath(record)
+			else
+				record.humanoid:MoveTo(record.root.Position)
+			end
+			resetMovementRecovery(record, now)
+		end
+		return
+	end
+	setState(record, "ChasingObjective")
+	local approachRadius = EnemyObjectiveRules.GetApproachRadius(
+		objective.hitRadius,
+		reach,
+		GENERATOR_BREACH_FOCUS.APPROACH_REACH_SHARE,
+		inReach
+	)
+	local approachPosition =
+		EnemyGeneratorFocusRules.GetApproachPosition(record.root.Position, objective.position, approachRadius)
+	moveToward(record, projectToGround(record, approachPosition), objective.model)
 end
 
 local function updateAliveRecord(record: EnemyRecord)
@@ -2155,6 +2314,13 @@ local function updateAliveRecord(record: EnemyRecord)
 				moveToward(record, getPlayerEngagementGoal(record, targetRoot, not hasInnerSlot), player.Character)
 			end
 		end
+		updateLocomotion(record)
+		return
+	end
+
+	local objective = record.objective
+	if objective ~= nil then
+		updateObjectiveApproach(record, objective, now)
 		updateLocomotion(record)
 		return
 	end
@@ -2439,6 +2605,12 @@ local function handleDeath(record: EnemyRecord)
 		warn(`[EnemySystem] Could not ragdoll {record.model:GetFullName()}: {result}`)
 	end
 	setCollisionGroup(record.model, CORPSE_COLLISION_GROUP)
+	if not EnemyObjectiveRules.GrantsKillRewards(record.objective ~= nil) then
+		-- An objective alien leaves no fuel corpse: its ragdoll stays where it fell (still tagged, so
+		-- the death presentation plays) and is removed shortly (Destroying cleans up the record).
+		Debris:AddItem(record.model, CONFIG.OBJECTIVE_CORPSE_SECONDS)
+		return
+	end
 	record.model.Parent = WorldItemSystem.GetWorldItemsContainer()
 	if not registerCorpse(record, nil) then
 		warn(`[EnemySystem] Could not register {record.model.Name} as a carryable fuel corpse`)
@@ -2476,6 +2648,7 @@ local function spawnEnemy(
 	local sourceId = DEFAULT_SOURCE_ID
 	local openingRaid = false
 	local statMultiplier = 1
+	local objective: Objective? = nil
 	if options ~= nil then
 		local rawOptions = options :: any
 		if type(rawOptions) ~= "table" then
@@ -2517,6 +2690,20 @@ local function spawnEnemy(
 		sourceId = rawOptions.sourceId or DEFAULT_SOURCE_ID
 		openingRaid = rawOptions.openingRaid == true
 		statMultiplier = rawMultiplier or 1
+		if rawOptions.objective ~= nil then
+			local objectiveError = EnemyObjectiveRules.GetObjectiveError(rawOptions.objective)
+				or EnemyObjectiveRules.GetSpawnError(
+					definition.attackMode,
+					rawOptions.forceShieldTarget,
+					rawOptions.canTargetShield
+				)
+			if objectiveError ~= nil then
+				error(`[EnemySystem] {objectiveError}`, 2)
+			end
+			objective = rawOptions.objective
+			-- Never commits to the generator: every generator branch keys off canTargetShield.
+			canTargetShield = false
+		end
 	end
 	if forceShieldTarget and not canTargetShield then
 		error("[EnemySystem] forceShieldTarget cannot be true when canTargetShield is false", 2)
@@ -2538,6 +2725,9 @@ local function spawnEnemy(
 	rig.model:SetAttribute("Health", spawnMaxHealth)
 	rig.model:SetAttribute("EnemySourceId", sourceId)
 	rig.model:SetAttribute("CanTargetShield", canTargetShield)
+	if objective ~= nil then
+		rig.model:SetAttribute("EnemyObjectiveId", objective.id)
+	end
 	rig.model:SetAttribute("GeneratorFocusCommitted", false)
 	rig.model:SetAttribute("GeneratorFocusArrived", false)
 	local runtimeContainer = rig.model.Parent
@@ -2602,6 +2792,7 @@ local function spawnEnemy(
 		canTargetShield = canTargetShield,
 		isLatcher = EnemyLatchRules.IsLatcher(definition.generatorFuelDrainPerSecond),
 		latched = false,
+		objective = objective,
 		sourceId = sourceId,
 		nextWanderAt = os.clock(),
 		pathRevision = 0,
@@ -2703,7 +2894,11 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 			playOptionalSound(record, PRESENTATION.KILL_SOUND_NAME, nil)
 			emitOptionalParticles(record, PRESENTATION.KILL_PARTICLE_NAME, PRESENTATION.KILL_EMIT_COUNT)
 			if sourcePlayer and isLivingRunPlayer(sourcePlayer) then
-				enemyDefeatedSignal:Fire(sourcePlayer, record.model)
+				enemyKilledSignal:Fire(sourcePlayer, record.model)
+				-- Quests and the run's kill count: not for objective aliens (no farming).
+				if EnemyObjectiveRules.GrantsKillRewards(record.objective ~= nil) then
+					enemyDefeatedSignal:Fire(sourcePlayer, record.model)
+				end
 			end
 		else
 			-- Generator-focused aliens fight back too, on the way in as well as at the generator.
@@ -2817,8 +3012,70 @@ function EnemySystem.GetLivingNear(position: Vector3, radius: number): { NearbyE
 	return found
 end
 
+local function isLivingObjectiveRecord(record: EnemyRecord, objectiveId: string): boolean
+	local objective = record.objective
+	return objective ~= nil
+		and objective.id == objectiveId
+		and not record.dead
+		and record.humanoid.Health > 0
+		and record.model:IsDescendantOf(Workspace)
+end
+
+-- Living aliens sent at objective `objectiveId` (the Signal Beacon's own enemy budget).
+function EnemySystem.CountObjectiveLiving(objectiveId: string): number
+	local count = 0
+	for _, record in recordsByModel do
+		if isLivingObjectiveRecord(record, objectiveId) then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- Living aliens latched onto objective `objectiveId` right now, optionally of one enemy type.
+-- The objective's owner applies their drain; the generator never sees it.
+function EnemySystem.CountObjectiveLatched(objectiveId: string, enemyType: string?): number
+	local count = 0
+	for _, record in recordsByModel do
+		if
+			record.latched
+			and isLivingObjectiveRecord(record, objectiveId)
+			and (enemyType == nil or record.enemyType == enemyType)
+		then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- Removes every living alien sent at objective `objectiveId` (the beacon finished, was lost or the
+-- run reset). There is no retreat presentation to reuse, so they are destroyed outright (no
+-- corpse); corpses of aliens already killed stay. Returns how many were removed.
+function EnemySystem.EndObjective(objectiveId: string): number
+	objectiveStrikeWarned[objectiveId] = nil
+	local models: { Model } = {}
+	for model, record in recordsByModel do
+		local objective = record.objective
+		if objective ~= nil and objective.id == objectiveId and not record.dead then
+			table.insert(models, model)
+		end
+	end
+	for _, model in models do
+		model:Destroy()
+	end
+	return #models
+end
+
+-- A player-credited kill that pays out: daily quests and the run's kill count listen here.
+-- Objective aliens' kills don't fire it (EnemyObjectiveRules.GrantsKillRewards).
 function EnemySystem.OnEnemyDefeated(callback: (Player, Model) -> ()): RBXScriptConnection
 	return enemyDefeatedSignal.Event:Connect(callback)
+end
+
+-- Every player-credited kill, objective aliens included. For records that pay nothing (the
+-- Index's Defeated stage); a raid or POI kill fires both this and OnEnemyDefeated.
+function EnemySystem.OnEnemyKilled(callback: (Player, Model) -> ()): RBXScriptConnection
+	return enemyKilledSignal.Event:Connect(callback)
 end
 
 function EnemySystem.Init()

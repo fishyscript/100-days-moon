@@ -48,7 +48,12 @@ function Tests.Run(): { casesTested: number }
 	local definitions: { [string]: Rules.Definition } = GameConfig.CACHES.DEFINITIONS
 	for _, definition in definitions do
 		Rules.ValidateDefinition(definition, isRegistered)
-		expect(definition.rolls.count == 2 and definition.templateName == "SupplyCache", "catalog contract drifted")
+		-- The Signal Beacon's supply pod is the one cache with no draws (guaranteed items only).
+		local expectedRolls = if definition == definitions.SupplyPod then 0 else 2
+		expect(
+			definition.rolls.count == expectedRolls and definition.templateName == "SupplyCache",
+			"catalog contract drifted"
+		)
 		for seed = 1, 32 do
 			local first = Rules.Roll(definition, Random.new(seed))
 			local second = Rules.Roll(definition, Random.new(seed))

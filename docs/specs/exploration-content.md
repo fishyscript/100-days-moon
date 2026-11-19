@@ -1,7 +1,8 @@
 # Exploration content: new aliens, sites and finds
 
-**Status:** phase 1 approved 2026-11-17 ("Approve phase 1"); phases 2 and 3 are still
-proposals. With no answer to the open questions, the defaults as written apply: Sapper
+**Status:** phase 1 approved 2026-11-17 ("Approve phase 1") and built; phases 2 and 3
+are still proposals, with their design decisions being agreed first (see "Design
+decisions for phases 2 and 3"). With no answer to the open questions, the defaults as written apply: Sapper
 from day 25, blueprints per run, tape text drafted by the agent for the human's edit.
 
 **Built so far**
@@ -364,7 +365,33 @@ new ability, not more fuel.
   that only works if someone plans the air.
 - **Art:** a modular tunnel kit (hard-surface rock, three pieces).
 
-## Phase 3: the stalker
+## Phase 3: the night and the Stalker
+
+### Day and night
+
+Added at the human's request (chat, 2026-11-19: "just add it to phase 2 or 3"). Today
+the sky is always black with stars and a fixed sun (`WorldLightingConfig`, clock time
+15.25); a day is 120 s (`RUN.DAY_LENGTH_SECONDS`); its last 15 s darken toward dusk
+(`AmbienceConfig.MOOD.DUSK_SECONDS`); raids come every second day change and are already
+called `NightRaid` in config. So the raid already plays the genre's night.
+
+- **Moving sun and raid nights (first step).** The sun crosses the sky during each day,
+  so the world shows how much of the day is left. At a day change with no raid, a short
+  dusk and dawn, as the dusk grade does now. Before a raid day change the sun sets in
+  time with the raid callout, the raid is fought in the dark with the dome and the
+  generator as the light, and the sun rises when the raid is cleared (the day timer is
+  already paused during raids, so the night lasts exactly as long as the raid). No rule
+  changes: lighting and mood-grade work only. The dark must stay readable on a dim
+  phone (blue-dark, never black), the sun moves in steps rather than every frame
+  (shadow cost), and the human approves the look from screenshots.
+- **Lunar Nights (event).** Seeded like meteor showers and counted on the raid cadence,
+  so astronaut day skips don't add more. A whole day goes dark and light becomes
+  something to manage: Flares matter, ore veins glow and can be seen from far off, and
+  the Stalker hunts.
+- **Why here:** the Stalker is what gives the dark teeth. The moving sun needs nothing
+  else and can ship earlier.
+
+### The Stalker
 
 - **Verb:** get to air or light.
 - **What it does:** from day 2 one creature circles outside the air. It cannot be killed.
@@ -372,7 +399,64 @@ new ability, not more fuel.
   and it will not enter air. On day 1 it only watches from a ridge.
 - **Why:** it gives the oxygen tether a face and the game a mascot. It is last because
   it leans on Flares and, ideally, on the air relays in the direction report (B1).
-- **Art:** a hero creature. Needs a concept pass and a manual model.
+- **Art:** a hero creature. The model is cut, rigged and has six clips, in Blender only
+  ([brief](../assets/stalker.md)).
+
+## Design decisions for phases 2 and 3
+
+To agree with the human before the detailed spec (chat, 2026-11-19: "let's keep making
+decisions on phase 2 and 3 so that we both agree on the overall design choices before
+you write the spec"). Each line is the agent's recommendation; none is decided yet.
+
+**Burrower**
+
+1. **Only mining sets it off.** Walking past an occupied rock never does. The player
+   chooses to hit the rock; a proximity trigger would make every walk feel unsafe and
+   punish players who never saw the tell.
+2. **An occupied rock pays double ore** once its Burrower is dead or gone.
+3. **After digging away it moves into another rock nearby,** which starts shaking. It
+   stays until killed, and a kill gives the normal rewards (fuel corpse, Index, kill
+   quests).
+4. **Never in raids.** Exploration only; its tell needs a calm moment to read.
+5. **Tied to the Nest:** rocks are occupied only while the Nest lives; destroying it
+   empties every rock on the map.
+
+**Alien Nest**
+
+6. **As written:** core 300 health, guarded by two Burrowers and a Rifle Alien; pays a
+   Crimson cache, empties the rocks and makes the next raid one tier easier.
+
+**Lava Tube**
+
+7. **A self-contained model on the surface** (an entrance and a hollow rock shell), not
+   a cave carved into the generated terrain.
+8. **The dark is mood, not a lock.** Players already have a camera flashlight
+   (`CameraFlashlightController`), so no Flare is required; a Flare lights the whole
+   chamber. Its ore pocket always holds one occupied rock: in the dark you hear the
+   scrape before you see the shake.
+9. **The air pocket refills each player's oxygen once per run,** so one player can't
+   use it up for the crew.
+
+**Night and the Stalker**
+
+10. **The moving sun and raid nights ship first,** ahead of phase 2, once the human
+    approves the look.
+11. **The Stalker hunts only on Lunar Nights;** in daylight it watches from ridges. As
+    first written it hunts any player alone outside the air from day 2, but a solo
+    player is always alone, so solo runs would be hunted on every trip.
+12. **A catch is a pounce for half the player's health,** then it backs off for about
+    30 s. Never a one-hit kill.
+13. **Lunar Nights:** the first around day 10, then every 8–12 day changes, never on a
+    meteor-shower day.
+14. **Don't wait for air relays.** With night-only hunting, the dome and Flares are
+    enough.
+
+**Defaults unless the human objects:** the Nest and the Lava Tube each get a Data Tape
+(10 and 11, text drafted by the agent); both new sites go into one world-generation
+change so the seed sweep runs once, with its time cost stated before it starts; the
+Nest follows the Burrower's art route (the agent writes reference prompts, the human
+generates the mesh), and the tunnel kit is scripted in Blender and sampled before it
+is built in full.
 
 ## Server and client split
 

@@ -323,12 +323,31 @@ new ability, not more fuel.
 
 ### Burrower (new alien) and Alien Nest (new site)
 
-- **Verb:** step back, then strike.
-- **What it does:** it waits under rich ore nodes in the level-3 ring and beyond. Mining
-  the node past its first stage makes the ground bulge for `1.2 s`; the Burrower then
-  erupts, dealing 30 damage in a 6-stud circle, and is exposed for 3 s before it digs
-  away. It has 120 health and takes double damage while exposed.
-- **Tell:** a dust mound that shifts beside the node before any mining, and the bulge.
+- **Verb:** spot the shaking rock; step back, then strike.
+- **What it does:** it hides inside some ore nodes in the level-3 ring and beyond, not
+  all of them (a chance per node and a map cap, both in config). The first pickaxe hit
+  on an occupied node makes the rock shake hard for `1.2 s`; the Burrower then bursts out
+  at its base, dealing 30 damage in a 6-stud circle, and is exposed for 3 s before it
+  digs away. It has 120 health and takes double damage while exposed. Changed from
+  "waits under rich ore, erupts past the first mining stage" at the human's direction
+  (chat, 2026-11-19: "I want the burrower to sometimes jump out of ores").
+- **Tell:** an occupied rock gives a short, small shake every few seconds, jittered so
+  it is not a metronome, with a little dust at its base and a quiet scrape heard only up
+  close. Nothing on the HUD, no outline. The human's aim (chat, 2026-11-19): "New players
+  will get scared but include subtle effects like a rock vibrating every few seconds that
+  veteran players will spot." A veteran then chooses: leave the rock, or mine it ready
+  to dodge and punish.
+- **Worth fighting:** an occupied node pays extra ore (proposed: double) once its
+  Burrower is dead or gone, so spotting the tell is worth something besides avoiding
+  damage.
+- **Fair to a first-timer:** the windup always plays, and the eruption cannot kill a
+  player from full health.
+- **Cheap while hidden:** a hidden Burrower is only a mark on the node, not a living
+  enemy. It becomes one, and counts against the enemy cap, only when it erupts. If the
+  cap is full the rock keeps shaking and does not erupt that time.
+- **Art fit:** the rigged Burrower's erupt, exposed, bite, dig-away and death clips still
+  fit; the rock's shake and a crack-and-debris burst are node and effect work, not new
+  creature clips.
 - **Nest:** one per run in the level-4 ring. Burrowers only appear in sectors that still
   have a living Nest. Destroying the Nest core (300 health, guarded by two Burrowers
   and a Lancer) clears them from the map, pays a Crimson cache, and makes the next raid

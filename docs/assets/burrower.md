@@ -20,6 +20,7 @@ Run in Blender with `burrower.blend` open, in order:
 ```python
 exec(open(r"C:\Users\sreek\100-days-moon\assets\models\burrower\build_segments.py").read(), {"__name__": "__main__"})
 exec(open(r"C:\Users\sreek\100-days-moon\assets\models\burrower\build_rig.py").read(), {"__name__": "__main__"})
+exec(open(r"C:\Users\sreek\100-days-moon\assets\models\burrower\author_anims.py").read(), {"__name__": "__main__"})
 ```
 
 - [build_segments.py](../../assets/models/burrower/build_segments.py) welds the
@@ -53,6 +54,29 @@ The three claws on each arm move as one part.
 Previews: [exploded](../../assets/models/burrower/preview-exploded.png),
 [test pose](../../assets/models/burrower/preview-test-pose.png) (jaw open, spine and tail curled, arms raised).
 
+## Animations (2026-11-18)
+
+Authored in [author_anims.py](../../assets/models/burrower/author_anims.py) as keyed
+tracks plus additive wobble, sampled at 30 fps into
+[anims/](../../assets/models/burrower/anims/) (schema `creature-anim-1`) and baked
+into one Blender action per clip (`BUR_<clip>`). Timings follow the spec's
+encounter: a 1.2 s bulge, damage on the eruption, 3 s exposed.
+
+| Clip | Length | Loop | Marker | What it does |
+|---|---|---|---|---|
+| BuriedIdle | 3.0 s | yes | | Only the shell shows (top about 0.4 studs above the ground); slow breathing |
+| Bulge | 1.2 s | no | | Rises under the surface with a tremor that builds; the head stays under |
+| Erupt | 0.85 s | no | `Strike` 0.50 s | Squashes, bursts up at 35° with the jaw wide and claws forward, slams down, settles |
+| ExposedIdle | 1.5 s | yes | | Dazed: low head, slack jaw, swaying; play twice for the 3 s window |
+| Bite | 0.9 s | no | `Strike` 0.45 s | Rears back with the jaw wide, lunges low and snaps shut. Not in the spec; spare for later |
+| DigAway | 1.15 s | no | | Rears, dives head first with the claws scrabbling and a tail flick, ends fully under |
+| Death | 1.5 s | no | | Rears in pain, collapses rolling onto its right side, limbs splayed |
+
+Root motion is in the clips (`Root` `pos`): BuriedIdle sits at z −2.55 and
+DigAway ends at z −4.5. Whether the game moves the model or lets the clip do it
+is a phase-2 spec decision (verify). Preview: [preview-anims.mp4](../../assets/models/burrower/preview-anims.mp4), made by `render_preview.py` (headless), which
+renders an encounter with a label per clip.
+
 ## Open (verify)
 
 - Not this rig's job yet: the Roblox export. The alien kit's exporter is
@@ -62,5 +86,7 @@ Previews: [exploded](../../assets/models/burrower/preview-exploded.png),
   (`build_segments.py` comments).
 - The jaw cut runs through the sides of the mouth, so a thin red line shows
   on the cheeks when the jaw opens.
-- No animations yet. The spec's clips: buried idle, bulge, erupt, bite,
-  exposed idle (3 s), dig away.
+- The clips aren't exported to Roblox KeyframeSequences yet; that needs the
+  Motor6D export above. The alien kit's `anim.py` XML writer is the model for it.
+- Not checked: the clips on a phone or in Roblox, or how the Erupt `Strike`
+  timing feels against the server's damage timing.

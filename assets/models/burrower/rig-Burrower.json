@@ -1,0 +1,637 @@
+{
+ "schema": "creature-rig-1",
+ "body": "Burrower",
+ "axis_convention": "Right +X; front -Y; up +Z. One Blender unit = one stud.",
+ "rootPart": {
+  "position": [
+   0.0,
+   -0.1193,
+   1.6751
+  ]
+ },
+ "joints": {
+  "Root": {
+   "part0": "RootPart",
+   "part1": "Torso",
+   "position": [
+    0.0,
+    -0.1193,
+    1.6751
+   ]
+  },
+  "Spine1": {
+   "part0": "Torso",
+   "part1": "Chest",
+   "position": [
+    -0.0324,
+    -0.7518,
+    1.6751
+   ]
+  },
+  "Neck": {
+   "part0": "Chest",
+   "part1": "Head",
+   "position": [
+    -0.014,
+    -2.02,
+    2.076
+   ]
+  },
+  "JawHinge": {
+   "part0": "Head",
+   "part1": "Jaw",
+   "position": [
+    0.0,
+    -2.15,
+    1.7
+   ]
+  },
+  "Spine2": {
+   "part0": "Torso",
+   "part1": "Abdomen1",
+   "position": [
+    -0.0219,
+    0.3,
+    1.5353
+   ]
+  },
+  "Spine3": {
+   "part0": "Abdomen1",
+   "part1": "Abdomen2",
+   "position": [
+    -0.0344,
+    1.2,
+    1.4464
+   ]
+  },
+  "Spine4": {
+   "part0": "Abdomen2",
+   "part1": "Abdomen3",
+   "position": [
+    -0.0125,
+    1.85,
+    1.2594
+   ]
+  },
+  "Tail1": {
+   "part0": "Abdomen3",
+   "part1": "Tail1",
+   "position": [
+    -0.018,
+    2.55,
+    1.1017
+   ]
+  },
+  "Tail2": {
+   "part0": "Tail1",
+   "part1": "Tail2",
+   "position": [
+    -0.0185,
+    3.1,
+    0.9266
+   ]
+  },
+  "Shoulder_R": {
+   "part0": "Chest",
+   "part1": "ArmUpper_R",
+   "position": [
+    1.15,
+    -1.52,
+    1.2429
+   ]
+  },
+  "Elbow_R": {
+   "part0": "ArmUpper_R",
+   "part1": "ArmFore_R",
+   "position": [
+    1.5326,
+    -1.9,
+    0.8874
+   ]
+  },
+  "Wrist_R": {
+   "part0": "ArmFore_R",
+   "part1": "Claws_R",
+   "position": [
+    1.7168,
+    -3.16,
+    0.5188
+   ]
+  },
+  "MidHip_R": {
+   "part0": "Torso",
+   "part1": "MidThigh_R",
+   "position": [
+    1.0729,
+    0.313,
+    0.8729
+   ]
+  },
+  "MidKnee_R": {
+   "part0": "MidThigh_R",
+   "part1": "MidShin_R",
+   "position": [
+    1.2838,
+    0.1627,
+    0.52
+   ]
+  },
+  "MidAnkle_R": {
+   "part0": "MidShin_R",
+   "part1": "MidFoot_R",
+   "position": [
+    1.2196,
+    0.3215,
+    0.22
+   ]
+  },
+  "RearHip_R": {
+   "part0": "Abdomen3",
+   "part1": "RearThigh_R",
+   "position": [
+    0.8932,
+    1.8889,
+    0.7932
+   ]
+  },
+  "RearKnee_R": {
+   "part0": "RearThigh_R",
+   "part1": "RearShin_R",
+   "position": [
+    1.0429,
+    1.9064,
+    0.52
+   ]
+  },
+  "RearAnkle_R": {
+   "part0": "RearShin_R",
+   "part1": "RearFoot_R",
+   "position": [
+    1.0828,
+    2.186,
+    0.22
+   ]
+  },
+  "Shoulder_L": {
+   "part0": "Chest",
+   "part1": "ArmUpper_L",
+   "position": [
+    -1.15,
+    -1.4679,
+    1.3112
+   ]
+  },
+  "Elbow_L": {
+   "part0": "ArmUpper_L",
+   "part1": "ArmFore_L",
+   "position": [
+    -1.5078,
+    -1.85,
+    0.9607
+   ]
+  },
+  "Wrist_L": {
+   "part0": "ArmFore_L",
+   "part1": "Claws_L",
+   "position": [
+    -1.8263,
+    -3.1595,
+    0.5178
+   ]
+  },
+  "MidHip_L": {
+   "part0": "Torso",
+   "part1": "MidThigh_L",
+   "position": [
+    -1.1022,
+    0.343,
+    0.9022
+   ]
+  },
+  "MidKnee_L": {
+   "part0": "MidThigh_L",
+   "part1": "MidShin_L",
+   "position": [
+    -1.3122,
+    0.156,
+    0.52
+   ]
+  },
+  "MidAnkle_L": {
+   "part0": "MidShin_L",
+   "part1": "MidFoot_L",
+   "position": [
+    -1.2732,
+    0.3247,
+    0.22
+   ]
+  },
+  "RearHip_L": {
+   "part0": "Abdomen3",
+   "part1": "RearThigh_L",
+   "position": [
+    -0.9436,
+    1.9009,
+    0.8436
+   ]
+  },
+  "RearKnee_L": {
+   "part0": "RearThigh_L",
+   "part1": "RearShin_L",
+   "position": [
+    -1.1031,
+    1.9207,
+    0.52
+   ]
+  },
+  "RearAnkle_L": {
+   "part0": "RearShin_L",
+   "part1": "RearFoot_L",
+   "position": [
+    -1.1438,
+    2.1813,
+    0.22
+   ]
+  }
+ },
+ "parts": {
+  "Torso": {
+   "mesh": "BUR_Torso",
+   "triangles": 572,
+   "min": [
+    -1.312,
+    -0.758,
+    0.669
+   ],
+   "max": [
+    1.272,
+    0.3,
+    2.938
+   ]
+  },
+  "Chest": {
+   "mesh": "BUR_Chest",
+   "triangles": 638,
+   "min": [
+    -1.156,
+    -2.02,
+    0.872
+   ],
+   "max": [
+    1.15,
+    -0.75,
+    2.966
+   ]
+  },
+  "Head": {
+   "mesh": "BUR_Head",
+   "triangles": 337,
+   "min": [
+    -0.719,
+    -3.998,
+    1.569
+   ],
+   "max": [
+    0.656,
+    -2.02,
+    2.645
+   ]
+  },
+  "Jaw": {
+   "mesh": "BUR_Jaw",
+   "triangles": 300,
+   "min": [
+    -0.711,
+    -3.592,
+    1.027
+   ],
+   "max": [
+    0.648,
+    -2.02,
+    1.721
+   ]
+  },
+  "Abdomen1": {
+   "mesh": "BUR_Abdomen1",
+   "triangles": 518,
+   "min": [
+    -1.329,
+    0.3,
+    0.651
+   ],
+   "max": [
+    1.279,
+    1.2,
+    2.634
+   ]
+  },
+  "Abdomen2": {
+   "mesh": "BUR_Abdomen2",
+   "triangles": 481,
+   "min": [
+    -1.104,
+    1.2,
+    0.584
+   ],
+   "max": [
+    1.067,
+    1.85,
+    2.282
+   ]
+  },
+  "Abdomen3": {
+   "mesh": "BUR_Abdomen3",
+   "triangles": 446,
+   "min": [
+    -1.097,
+    1.85,
+    0.577
+   ],
+   "max": [
+    1.073,
+    2.55,
+    2.036
+   ]
+  },
+  "Tail1": {
+   "mesh": "BUR_Tail1",
+   "triangles": 264,
+   "min": [
+    -0.757,
+    2.55,
+    0.577
+   ],
+   "max": [
+    0.737,
+    3.1,
+    1.623
+   ]
+  },
+  "Tail2": {
+   "mesh": "BUR_Tail2",
+   "triangles": 209,
+   "min": [
+    -0.542,
+    3.1,
+    0.493
+   ],
+   "max": [
+    0.496,
+    4.002,
+    1.334
+   ]
+  },
+  "ArmUpper_R": {
+   "mesh": "BUR_ArmUpper_R",
+   "triangles": 130,
+   "min": [
+    1.15,
+    -1.9,
+    0.664
+   ],
+   "max": [
+    1.816,
+    -1.181,
+    1.587
+   ]
+  },
+  "ArmFore_R": {
+   "mesh": "BUR_ArmFore_R",
+   "triangles": 240,
+   "min": [
+    0.97,
+    -3.302,
+    0.327
+   ],
+   "max": [
+    2.343,
+    -1.9,
+    1.247
+   ]
+  },
+  "Claws_R": {
+   "mesh": "BUR_Claws_R",
+   "triangles": 152,
+   "min": [
+    1.237,
+    -3.909,
+    0.0
+   ],
+   "max": [
+    2.432,
+    -3.058,
+    0.785
+   ]
+  },
+  "MidThigh_R": {
+   "mesh": "BUR_MidThigh_R",
+   "triangles": 128,
+   "min": [
+    0.869,
+    -0.071,
+    0.52
+   ],
+   "max": [
+    1.546,
+    0.604,
+    1.073
+   ]
+  },
+  "MidShin_R": {
+   "mesh": "BUR_MidShin_R",
+   "triangles": 106,
+   "min": [
+    0.997,
+    -0.062,
+    0.22
+   ],
+   "max": [
+    1.547,
+    0.519,
+    0.52
+   ]
+  },
+  "MidFoot_R": {
+   "mesh": "BUR_MidFoot_R",
+   "triangles": 77,
+   "min": [
+    0.983,
+    0.007,
+    0.013
+   ],
+   "max": [
+    1.517,
+    0.516,
+    0.22
+   ]
+  },
+  "RearThigh_R": {
+   "mesh": "BUR_RearThigh_R",
+   "triangles": 90,
+   "min": [
+    0.708,
+    1.615,
+    0.52
+   ],
+   "max": [
+    1.32,
+    2.167,
+    0.973
+   ]
+  },
+  "RearShin_R": {
+   "mesh": "BUR_RearShin_R",
+   "triangles": 113,
+   "min": [
+    0.789,
+    1.665,
+    0.22
+   ],
+   "max": [
+    1.373,
+    2.362,
+    0.52
+   ]
+  },
+  "RearFoot_R": {
+   "mesh": "BUR_RearFoot_R",
+   "triangles": 68,
+   "min": [
+    0.923,
+    1.924,
+    0.017
+   ],
+   "max": [
+    1.337,
+    2.357,
+    0.22
+   ]
+  },
+  "ArmUpper_L": {
+   "mesh": "BUR_ArmUpper_L",
+   "triangles": 134,
+   "min": [
+    -1.801,
+    -1.85,
+    0.683
+   ],
+   "max": [
+    -1.15,
+    -1.05,
+    1.625
+   ]
+  },
+  "ArmFore_L": {
+   "mesh": "BUR_ArmFore_L",
+   "triangles": 248,
+   "min": [
+    -2.399,
+    -3.301,
+    0.319
+   ],
+   "max": [
+    -1.023,
+    -1.85,
+    1.365
+   ]
+  },
+  "Claws_L": {
+   "mesh": "BUR_Claws_L",
+   "triangles": 153,
+   "min": [
+    -2.424,
+    -3.79,
+    0.163
+   ],
+   "max": [
+    -1.286,
+    -3.054,
+    0.783
+   ]
+  },
+  "MidThigh_L": {
+   "mesh": "BUR_MidThigh_L",
+   "triangles": 138,
+   "min": [
+    -1.559,
+    -0.08,
+    0.52
+   ],
+   "max": [
+    -0.905,
+    0.642,
+    1.099
+   ]
+  },
+  "MidShin_L": {
+   "mesh": "BUR_MidShin_L",
+   "triangles": 85,
+   "min": [
+    -1.558,
+    -0.089,
+    0.22
+   ],
+   "max": [
+    -1.047,
+    0.528,
+    0.52
+   ]
+  },
+  "MidFoot_L": {
+   "mesh": "BUR_MidFoot_L",
+   "triangles": 68,
+   "min": [
+    -1.577,
+    0.006,
+    0.019
+   ],
+   "max": [
+    -1.043,
+    0.527,
+    0.22
+   ]
+  },
+  "RearThigh_L": {
+   "mesh": "BUR_RearThigh_L",
+   "triangles": 102,
+   "min": [
+    -1.381,
+    1.632,
+    0.52
+   ],
+   "max": [
+    -0.796,
+    2.172,
+    0.997
+   ]
+  },
+  "RearShin_L": {
+   "mesh": "BUR_RearShin_L",
+   "triangles": 103,
+   "min": [
+    -1.357,
+    1.717,
+    0.22
+   ],
+   "max": [
+    -0.836,
+    2.375,
+    0.52
+   ]
+  },
+  "RearFoot_L": {
+   "mesh": "BUR_RearFoot_L",
+   "triangles": 58,
+   "min": [
+    -1.397,
+    1.911,
+    0.011
+   ],
+   "max": [
+    -0.989,
+    2.357,
+    0.22
+   ]
+  }
+ }
+}

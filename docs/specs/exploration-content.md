@@ -344,8 +344,8 @@ numbers are first guesses for config.
 - **The fight:** once it is in contact with a player it dives into the ground and
   resurfaces near that player, once or twice per encounter (rolled), each time with a
   dust trail running toward the player and a bulge before it erupts, then exposed
-  again. After its last resurfacing it stays up and fights until killed **(verify with
-  the human)**.
+  again. After its last resurfacing it stays up and fights until killed (agreed
+  2026-11-19).
 - **If the player runs away** it digs into another rock nearby, which starts shaking,
   and keeps its extra ore. Otherwise it never leaves.
 - **Reward:** killing it drops the extra ore (proposed: as much again as the rock
@@ -365,7 +365,7 @@ numbers are first guesses for config.
   2026-11-19: "Killing the aliens there should spawn more using the raid vfx just without
   a cutscene"). Destroying the core empties every rock on the map, pays a Crimson cache
   and makes the next raid one tier easier.
-  - **Proposed limit (verify with the human):** reinforcements stop when the core dies
+  - **Limit (agreed 2026-11-19):** reinforcements stop when the core dies
     or when a total per Nest is reached, scaled by crew size like raid waves, so the
     fight can't be farmed for fuel. They are drawn from the current day's raid mix and
     have their own share of the enemy cap.
@@ -471,9 +471,9 @@ the sections above are written to match.
     meteor-shower day. **Yes.**
 14. **Don't wait for air relays.** **Yes.**
 
-**Still open (agent's proposals, marked verify above):** after its last resurfacing the
-Burrower stays up and fights until killed; Nest reinforcements stop when the core dies
-or a total per Nest (scaled by crew size) is reached, so the fight can't be farmed.
+**Two follow-ups, agreed:** after its last resurfacing the Burrower stays up and fights
+until killed; Nest reinforcements stop when the core dies or a total per Nest (scaled by
+crew size) is reached, so the fight can't be farmed. **Yes to both** (chat, 2026-11-19).
 
 **Defaults, not objected to:** the Nest and the Lava Tube each get a Data Tape
 (10 and 11, text drafted by the agent); both new sites go into one world-generation

@@ -324,46 +324,68 @@ new ability, not more fuel.
 
 ### Burrower (new alien) and Alien Nest (new site)
 
+Agreed with the human on 2026-11-19 (see "Design decisions for phases 2 and 3"); the
+numbers are first guesses for config.
+
 - **Verb:** spot the shaking rock; step back, then strike.
-- **What it does:** it hides inside some ore nodes in the level-3 ring and beyond, not
-  all of them (a chance per node and a map cap, both in config). The first pickaxe hit
-  on an occupied node makes the rock shake hard for `1.2 s`; the Burrower then bursts out
-  at its base, dealing 30 damage in a 6-stud circle, and is exposed for 3 s before it
-  digs away. It has 120 health and takes double damage while exposed. Changed from
-  "waits under rich ore, erupts past the first mining stage" at the human's direction
-  (chat, 2026-11-19: "I want the burrower to sometimes jump out of ores").
+- **Where:** inside some ore nodes in the level-3 ring and beyond (a chance per node and
+  a map cap), and only while the Alien Nest lives. Never in raids. Changed from "waits
+  under rich ore" at the human's direction (chat, 2026-11-19: "I want the burrower to
+  sometimes jump out of ores").
 - **Tell:** an occupied rock gives a short, small shake every few seconds, jittered so
   it is not a metronome, with a little dust at its base and a quiet scrape heard only up
   close. Nothing on the HUD, no outline. The human's aim (chat, 2026-11-19): "New players
   will get scared but include subtle effects like a rock vibrating every few seconds that
-  veteran players will spot." A veteran then chooses: leave the rock, or mine it ready
-  to dodge and punish.
-- **Worth fighting:** an occupied node pays extra ore (proposed: double) once its
-  Burrower is dead or gone, so spotting the tell is worth something besides avoiding
-  damage.
-- **Fair to a first-timer:** the windup always plays, and the eruption cannot kill a
-  player from full health.
+  veteran players will spot."
+- **The ambush:** only mining sets it off; walking past never does. The first pickaxe
+  hit on an occupied rock makes it shake hard for `1.2 s`; the Burrower then bursts out
+  at its base, dealing 30 damage in a 6-stud circle, and is exposed for 3 s. It has 120
+  health and takes double damage while exposed. The rock pays its normal ore when mined.
+- **The fight:** once it is in contact with a player it dives into the ground and
+  resurfaces near that player, once or twice per encounter (rolled), each time with a
+  dust trail running toward the player and a bulge before it erupts, then exposed
+  again. After its last resurfacing it stays up and fights until killed **(verify with
+  the human)**.
+- **If the player runs away** it digs into another rock nearby, which starts shaking,
+  and keeps its extra ore. Otherwise it never leaves.
+- **Reward:** killing it drops the extra ore (proposed: as much again as the rock
+  holds) plus the normal kill rewards: fuel corpse, Index entry, kill quests.
+- **Fair to a first-timer:** every eruption has its windup, and one eruption cannot kill
+  a player from full health.
 - **Cheap while hidden:** a hidden Burrower is only a mark on the node, not a living
   enemy. It becomes one, and counts against the enemy cap, only when it erupts. If the
   cap is full the rock keeps shaking and does not erupt that time.
-- **Art fit:** the rigged Burrower's erupt, exposed, bite, dig-away and death clips still
-  fit; the rock's shake and a crack-and-debris burst are node and effect work, not new
-  creature clips.
-- **Nest:** one per run in the level-4 ring. Burrowers only appear in sectors that still
-  have a living Nest. Destroying the Nest core (300 health, guarded by two Burrowers
-  and a Lancer) clears them from the map, pays a Crimson cache, and makes the next raid
-  one tier easier.
-- **Art:** a new low, wide rig with emerge, idle, bite and dig clips; a nest mound
-  model. This is organic work and needs a manual pass.
+- **Art fit:** all seven clips are used: buried and bulge for each resurfacing, then
+  erupt, exposed, bite, dig away and death. The rock's shake, the dust trail and a
+  crack-and-debris burst are node and effect work. The model is cut, rigged and
+  animated in Blender only ([brief](../assets/burrower.md)).
+- **Nest:** one per run in the level-4 ring. The core has 300 health and starts with
+  two Burrowers and a Rifle Alien on guard. Each guard killed calls in more aliens,
+  which land with the raid drop effect (streak and impact) but no cutscene (chat,
+  2026-11-19: "Killing the aliens there should spawn more using the raid vfx just without
+  a cutscene"). Destroying the core empties every rock on the map, pays a Crimson cache
+  and makes the next raid one tier easier.
+  - **Proposed limit (verify with the human):** reinforcements stop when the core dies
+    or when a total per Nest is reached, scaled by crew size like raid waves, so the
+    fight can't be farmed for fuel. They are drawn from the current day's raid mix and
+    have their own share of the enemy cap.
+  - **Art:** a nest mound; organic, so the human generates the mesh from the agent's
+    reference prompts.
 
 ### Lava Tube (new site)
 
-- **What:** an enclosed tunnel in the level-3 ring, one per run, dark inside.
-- **Holds:** a dense Veridite and Gold pocket, an Expedition cache, a Data Tape, and
-  a small air pocket at the far end that refills oxygen once.
-- **Why:** the first indoor space, the first place a Flare is needed to see, and a trip
-  that only works if someone plans the air.
-- **Art:** a modular tunnel kit (hard-surface rock, three pieces).
+- **What:** an enclosed tunnel in the level-3 ring, one per run: a self-contained model
+  on the surface (an entrance and a hollow rock shell), not a cave carved into the
+  generated terrain.
+- **Holds:** a dense Veridite and Gold pocket that always has one occupied rock, an
+  Expedition cache, a Data Tape, and an air pocket at the far end that refills each
+  player's oxygen once per run.
+- **Dark inside:** the camera flashlight (`CameraFlashlightController`) already lights
+  the way, so no Flare is needed; a Flare lights the whole chamber. In the dark the
+  Burrower's scrape is heard before the shake is seen.
+- **Why:** the first indoor space, and a trip that only works if someone plans the air.
+- **Art:** a modular tunnel kit (hard-surface rock, three pieces), scripted in Blender
+  and sampled before it is built in full.
 
 ## Phase 3: the night and the Stalker
 
@@ -385,73 +407,75 @@ called `NightRaid` in config. So the raid already plays the genre's night.
   phone (blue-dark, never black), the sun moves in steps rather than every frame
   (shadow cost), and the human approves the look from screenshots.
 - **Lunar Nights (event).** Seeded like meteor showers and counted on the raid cadence,
-  so astronaut day skips don't add more. A whole day goes dark and light becomes
+  so astronaut day skips don't add more: the first around day 10, then every 8–12 day
+  changes, never on a meteor-shower day. A whole day goes dark and light becomes
   something to manage: Flares matter, ore veins glow and can be seen from far off, and
   the Stalker hunts.
 - **Why here:** the Stalker is what gives the dark teeth. The moving sun needs nothing
-  else and can ship earlier.
+  else, so it ships first, ahead of phase 2 (agreed 2026-11-19).
 
 ### The Stalker
 
 - **Verb:** get to air or light.
-- **What it does:** from day 2 one creature circles outside the air. It cannot be killed.
-  It only approaches a player who is alone and outside air, it is stunned by a Flare,
-  and it will not enter air. On day 1 it only watches from a ridge.
-- **Why:** it gives the oxygen tether a face and the game a mascot. It is last because
-  it leans on Flares and, ideally, on the air relays in the direction report (B1).
+- **What it does:** one creature that cannot be killed. In daylight it only watches from
+  ridges outside the air. On a Lunar Night it hunts: it approaches a player who is alone
+  and outside air, is stunned by a Flare, and will not enter air. A catch is a pounce
+  for half the player's health, then it backs off for about 30 s; never a one-hit kill.
+  Changed from "hunts from day 2" because a solo player is always alone (agreed
+  2026-11-19).
+- **Why:** it gives the oxygen tether a face and the game a mascot. It doesn't wait for
+  the air relays in the direction report (B1); with night-only hunting, the dome and
+  Flares are enough.
 - **Art:** a hero creature. The model is cut, rigged and has six clips, in Blender only
   ([brief](../assets/stalker.md)).
 
 ## Design decisions for phases 2 and 3
 
-To agree with the human before the detailed spec (chat, 2026-11-19: "let's keep making
+Agreed with the human before the detailed spec (chat, 2026-11-19: "let's keep making
 decisions on phase 2 and 3 so that we both agree on the overall design choices before
-you write the spec"). Each line is the agent's recommendation; none is decided yet.
+you write the spec"). The agent proposed each line; the human's answer follows it, and
+the sections above are written to match.
 
 **Burrower**
 
-1. **Only mining sets it off.** Walking past an occupied rock never does. The player
-   chooses to hit the rock; a proximity trigger would make every walk feel unsafe and
-   punish players who never saw the tell.
-2. **An occupied rock pays double ore** once its Burrower is dead or gone.
-3. **After digging away it moves into another rock nearby,** which starts shaking. It
-   stays until killed, and a kill gives the normal rewards (fuel corpse, Index, kill
-   quests).
-4. **Never in raids.** Exploration only; its tell needs a calm moment to read.
-5. **Tied to the Nest:** rocks are occupied only while the Nest lives; destroying it
-   empties every rock on the map.
+1. **Only mining sets it off;** walking past never does. **Yes.**
+2. **An occupied rock pays double ore.** **Changed:** "mining gives same amount, if you
+   kill it then it drops the extra ore. Ensure it runs into the ground and the reappears
+   near the player once or twice once the player gets into contact with it."
+3. **After digging away it moves into another rock nearby.** **Changed:** "only if the
+   player runs away".
+4. **Never in raids.** **Yes.**
+5. **Tied to the Nest:** rocks are occupied only while the Nest lives. **Yes.**
 
 **Alien Nest**
 
-6. **As written:** core 300 health, guarded by two Burrowers and a Rifle Alien; pays a
-   Crimson cache, empties the rocks and makes the next raid one tier easier.
+6. **As written** (two Burrowers and a Rifle Alien on guard). **Changed:** "that's not a
+   lot of aliens. Killing the aliens there should spawn more using the raid vfx just
+   without a cutscene."
 
 **Lava Tube**
 
-7. **A self-contained model on the surface** (an entrance and a hollow rock shell), not
-   a cave carved into the generated terrain.
-8. **The dark is mood, not a lock.** Players already have a camera flashlight
-   (`CameraFlashlightController`), so no Flare is required; a Flare lights the whole
-   chamber. Its ore pocket always holds one occupied rock: in the dark you hear the
-   scrape before you see the shake.
-9. **The air pocket refills each player's oxygen once per run,** so one player can't
-   use it up for the crew.
+7. **A self-contained model on the surface,** not a carved cave. **Yes.**
+8. **The dark is mood, not a lock;** no Flare required; one occupied rock in the pocket.
+   **Yes.**
+9. **The air pocket refills each player's oxygen once per run.** **Yes.**
 
 **Night and the Stalker**
 
 10. **The moving sun and raid nights ship first,** ahead of phase 2, once the human
-    approves the look.
-11. **The Stalker hunts only on Lunar Nights;** in daylight it watches from ridges. As
-    first written it hunts any player alone outside the air from day 2, but a solo
-    player is always alone, so solo runs would be hunted on every trip.
+    approves the look. **Yes.**
+11. **The Stalker hunts only on Lunar Nights;** in daylight it watches. **Yes.**
 12. **A catch is a pounce for half the player's health,** then it backs off for about
-    30 s. Never a one-hit kill.
+    30 s. **Yes.**
 13. **Lunar Nights:** the first around day 10, then every 8–12 day changes, never on a
-    meteor-shower day.
-14. **Don't wait for air relays.** With night-only hunting, the dome and Flares are
-    enough.
+    meteor-shower day. **Yes.**
+14. **Don't wait for air relays.** **Yes.**
 
-**Defaults unless the human objects:** the Nest and the Lava Tube each get a Data Tape
+**Still open (agent's proposals, marked verify above):** after its last resurfacing the
+Burrower stays up and fights until killed; Nest reinforcements stop when the core dies
+or a total per Nest (scaled by crew size) is reached, so the fight can't be farmed.
+
+**Defaults, not objected to:** the Nest and the Lava Tube each get a Data Tape
 (10 and 11, text drafted by the agent); both new sites go into one world-generation
 change so the seed sweep runs once, with its time cost stated before it starts; the
 Nest follows the Burrower's art route (the agent writes reference prompts, the human

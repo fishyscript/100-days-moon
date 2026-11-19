@@ -121,10 +121,35 @@ Built 2026-11-18 from the [exploration-content spec](../specs/exploration-conten
 
   An attacker that can't spawn yet retries every tick.
 - **Behaviour:** they spawn with `SpawnOptions.objective` (the mast), so they never go for the
-  generator. A Sword Alien goes for the mast unless a player hit it in the last
-  `ENEMIES.DAMAGE_AGGRO_SECONDS` (8). It does not pick fights with unprovoked players, so the crew
-  defends by drawing attackers off. The Sapper latches onto the mast and drains its health. It
-  never touches generator fuel.
+  generator. A Sword Alien goes for the mast unless one of these holds:
+  - a player hit it in the last `ENEMIES.DAMAGE_AGGRO_SECONDS` (8);
+  - a living crew member is within `ATTACKERS.PLAYER_AGGRO_RADIUS_STUDS` (10) of it and within
+    `PLAYER_ANCHOR_RADIUS_STUDS` (30, the ring) of the mast.
+
+  It keeps chasing an unprovoked player while they stay within `PLAYER_LEASH_RADIUS_STUDS` (14) of
+  it and inside the anchor. The moment they leave the anchor, it goes back to the mast. When the 8 s
+  aggro from a hit runs out, the same rules take over, so a player who stops hitting it and walks
+  away from the mast loses it. The crew defends by drawing attackers off, but only within the ring.
+  The Sapper never targets players; it latches onto the mast and drains its health, and never
+  touches generator fuel.
+  - **Proximity aggro was confirmed by the human** (chat, 2026-11-18: "Yes to all four", to "should
+    a Sword Alien attack an unprovoked player standing next to it?").
+  - **Aggro 10:** a Sword Alien striking the mast stops as soon as it is in reach, which is up to
+    `MAST.HIT_RADIUS_STUDS` + its reach = 1.5 + 5.25 = 6.75 studs from the axis. A crew member
+    hugging the far side (1.5 + `PLAYER_HALF_WIDTH_STUDS` 1 from the axis) is 9.25 studs away.
+    `ValidateConfig` checks this (review fix, 2026-11-18).
+  - **Leash 14:** 4 studs more than the aggro, so the target doesn't flip at the edge.
+  - **Anchor 30, the ring (review fix, 2026-11-18):** without it, one crew member could walk both
+    Sword Aliens away (they walk at 12, a walking player at 10) while another held the ring. Past
+    100 studs from their spawn, every strike fails `canHitPlayer`'s spawn leash, so they would
+    follow and whiff and the mast would only take Sapper damage. The anchor must also fit inside
+    each attacker's spawn leash from every spawn point, so targeting and strikes agree.
+    `canHitPlayer` measures in 3D from the spawn point, which is lifted 4 studs. The farthest offset
+    (46.5) + 30 is about 76.6 studs, against a leash of 100. `ValidateConfig` checks this in 3D with
+    the lift, and `EnemySystem.Spawn` checks each real spawn point (`GetAnchorError`, 3D). Terrain
+    height inside the ring isn't counted; the margin is about 23 studs.
+  - [EnemySystem](EnemySystem.md#objective-targets-2026-11-18) applies the radii through the pure
+    `EnemyObjectiveRules.ChooseNearbyPlayer`; the beacon passes them in the objective.
 - **Strikes** call the objective's `onStrike(enemyType)`, which removes
   `MAST.STRIKE_DAMAGE[type]`.
 - **The Sapper's drain:** each tick removes
@@ -156,8 +181,9 @@ Built 2026-11-18 from the [exploration-content spec](../specs/exploration-conten
   It is published as a `Mark_<id>` Folder with the site's position, so every client draws a beam
   even when the site's parts haven't streamed in. With no site left, there is no beam and the
   notice says so.
-- **Beams clear once the site is visited** (`REWARD.CLEAR_BEAM_ON_VISIT = true`). This is a
-  deliberate change from the spec's "for the rest of the run".
+- **Beams clear once the site is visited** (`REWARD.CLEAR_BEAM_ON_VISIT = true`), a change from
+  the spec's "for the rest of the run". The human confirmed it (chat, 2026-11-18: "Yes to all
+  four").
 - **Supply pod:** one is owed per success. At the next `RaidDirector.OnDayChangeRecorded` (the
   listener doesn't yield; the work is deferred), the owed pods land:
   1. The landing waits for the day banner and any cinematic, up to 20 s.
@@ -176,7 +202,7 @@ Built 2026-11-18 from the [exploration-content spec](../specs/exploration-conten
   pays its own).
   - It is a supply cache, so the Scanner pings it and it counts for the daily "Open a supply
     cache" quest ([lobby-quests spec](../specs/lobby-quests.md) counts "caches opened", not site
-    caches).
+    caches). The human confirmed that it counts (chat, 2026-11-18).
   - Its opening carries no site id, so it grants no blueprint or tape (`BlueprintRules.Grant` and
     `TapeRules.Grant` return nil for nil).
 
@@ -195,13 +221,24 @@ Built 2026-11-18 from the [exploration-content spec](../specs/exploration-conten
 - **Unattended,** the modelled attempt loses the mast at about 21 s.
 - **A solo level-2 player who fights at once** has a knife (25 damage, 0.65 s cooldown;
   `GameConfig.MELEE`). A Sword Alien takes 3 hits and a Sapper 2.
-  - Drawing one Sword Alien off at once and killing it by 10 s, the other by 14 s, and the Sapper
-    4 s after it latches leaves about 71% of the mast.
-  - A slower fight (each kill taking about twice as long) leaves about 33%.
-  - A typical first attempt should land near half, which is the target.
-- `SignalBeaconRulesTests` runs these three scenarios on the real config. They are a model, not
-  the engine: pathing, knockback, missed swings and a provoked alien hitting the player are not in
-  it. **(verify) Playtest the hold solo and with two players.**
+- **With the proximity aggro (2026-11-18),** who gets pulled comes from `ChooseNearbyPlayer` and the
+  geometry above, not from an assumption. A player hugging the mast, even on the far side from the
+  first Sword Alien, pulls both off it as they arrive, so the mast's damage is mostly the Sapper's
+  drain:
+  - quick (both Sword Aliens dead by about 11 s, the Sapper 3 s after it latches): about 90% of the
+    mast left;
+  - slow (busy with the Sword Aliens until 17 s, the Sapper dead 8 s after that): about 66%.
+  - A crew member in the ring 20 studs from the mast pulls neither, and the mast is lost.
+- **The "about half" target no longer holds for a defender at the mast.** The danger moved to the
+  player: both Sword Aliens strike them, together about 25 damage a second (20 per strike every
+  ~1.6 s each). A player who dies leaves the ring empty and the attempt fails.
+  - Not retuned: a weaker mast would stack on that.
+  - If playtests find it too easy, bring the Sapper in earlier (`ATTACKERS.SPAWNS[3].delaySeconds`
+    6 instead of 12). It latches while the defender is still busy, without changing the unattended
+    rates or the player's damage.
+- `SignalBeaconRulesTests` runs these scenarios on the real config. They are a model, not the
+  engine: pathing, knockback, missed swings and the player's health are not in it. **(verify)
+  Playtest the hold solo and with two players.**
 
 ## Remotes and data
 
@@ -339,6 +376,8 @@ session's Studio run (session log, 2026-11-18).
 ## Known issues
 
 - **(verify) Still not checked:**
+  - the proximity aggro and its anchor (added after the Studio check above): a Sword Alien turning
+    on a player who stands by the mast, and dropping them outside the ring;
   - anything on a rendering client: segments, dish, ring, bar, effects, the beam from 400 studs;
   - the sounds and their volumes;
   - a player defending the mast (no input on a locked screen), and a full 45 s hold;
@@ -357,5 +396,11 @@ session's Studio run (session log, 2026-11-18).
 - **(verify) "A base tank can't finish it" is unchecked.** The spec relies on oxygen. The tank is
   45 s and the hold 45 s plus the walk, so it should hold, but nobody has timed it.
 - **A provoked Sword Alien chases its player** for 8 s at any distance (as POI guards and raid
-  aliens do). A player who kites it far away can leave the ring empty.
-- **Three landers make three successes per run at most:** 90 Coins and 3 pods (6 Coal Chunks).
+  aliens do). A player who kites it far away can leave the ring empty. One drawn by proximity lets
+  go past the 14-stud leash or outside the 30-stud anchor around the mast.
+- **Three landers make three successes per run at most:** 90 Coins and 3 pods (6 Coal Chunks). The
+  human confirmed this cap (chat, 2026-11-18).
+- **(verify)** The proximity aggro in Studio:
+  - a player standing beside a Sword Alien, or hugging the far side of the mast, is attacked;
+  - the alien returns to the mast past 14 studs or once the player leaves the ring;
+  - the Sapper still ignores players.

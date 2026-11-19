@@ -155,12 +155,17 @@ from day 25, blueprints per run, tape text drafted by the agent for the human's 
   and text in [SignalBeaconConfig](../../src/shared/Config/SignalBeaconConfig.luau)). Differences
   from this spec and things left open:
   - **The beam goes out once its site is visited** (`REWARD.CLEAR_BEAM_ON_VISIT = true`), not
-    "for the rest of the run", so beams don't pile up on sites already found.
+    "for the rest of the run", so beams don't pile up on sites already found. Confirmed by the
+    human (chat, 2026-11-18: "Yes to all four").
   - **The attackers come in two steps:** the two Sword Aliens (the spec's "Scythes") 2 s after
     switch-on, and the Sapper at 12 s.
     - They spawn 40-50 studs out on open terrain.
-    - A Sword Alien goes for the mast and turns only on a player who hits it (8 s aggro), so the
-      crew defends by drawing attackers off.
+    - A Sword Alien goes for the mast. It turns on a player who hits it (8 s aggro), or who stands
+      within 10 studs of it inside the ring. It keeps chasing them within 14 studs while they stay
+      in the ring, then goes back to the mast.
+      - The crew defends by drawing attackers off, but can't lure them away from the mast.
+      - The proximity aggro was added after the human's yes (chat, 2026-11-18). It is anchored to
+        the ring after review.
     - The Sapper latches onto the mast and drains its health, never generator fuel.
     - Survivors are removed outright when the attempt ends; there is no retreat animation.
     - Beacon attackers give no kill rewards: no fuel corpse, no "Defeat" quest progress, no kill
@@ -172,17 +177,24 @@ from day 25, blueprints per run, tape text drafted by the agent for the human's 
     draws, no Coins) through LootCacheSystem, at a deterministic clear spot 16-24 studs from the
     generator.
     - It lands after the day banner and any cinematic, with a 1.5 s streak first.
-    - It counts for the daily "Open a supply cache" quest and the Scanner pings it.
+    - It counts for the daily "Open a supply cache" quest and the Scanner pings it. Confirmed by
+      the human (chat, 2026-11-18).
     - A pod with no free spot waits for the next day change.
   - **The mast appears once its site is shown** (`WorldBandReady`). It is spawned at run time,
     outside the world manifest, so world digests are unchanged.
     - The prompt shows only when the site is reachable and no other beacon is charging (one at a
       time).
-    - A done mast stays done for the run, so three successes at most.
+    - A done mast stays done for the run, so three successes at most (90 Coins, 3 pods). The
+      human confirmed this cap (chat, 2026-11-18).
     - The installed mast (`ServerStorage.Assets.Props.SignalBeacon`) is used when it meets the
       contract; otherwise a 26-part code placeholder.
   - **Damage is a first guess:** two unattended Sword Aliens destroy a full mast in 20 s, a
-    latched Sapper alone in 30 s. A modelled solo fight ends with 33-71% of the mast. Playtest it.
+    latched Sapper alone in 30 s.
+    - Since the proximity aggro, a solo player who stays by the mast pulls both Sword Aliens off
+      it. The modelled mast keeps 66-90%, and the danger is the player's own health (both Sword
+      Aliens on them).
+    - A player away from the mast who draws one off still keeps about 71%.
+    - Not retuned; playtest it.
   - **Two analytics events,** `BeaconStarted` and `BeaconResult` (the spec named one).
   - **New debug commands** `StartBeacon` and `CompleteBeacon` (listed in AGENTS.md).
   - **Art and sound:** the code takes the installed mast and VFX templates. The six sounds were

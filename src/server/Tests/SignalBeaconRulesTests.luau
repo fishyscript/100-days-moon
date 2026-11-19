@@ -51,6 +51,8 @@ function SignalBeaconRulesTests.Run(): { casesTested: number }
 		enemyInfo[enemyType] = {
 			attackMode = definition.attackMode,
 			isLatcher = definition.generatorFuelDrainPerSecond ~= nil,
+			strikeReach = definition.attackRange + ENEMIES.ATTACK_RANGE_PADDING_STUDS,
+			leashRadius = definition.leashRadius,
 		}
 	end
 	local globalCap = ENEMIES.GLOBAL_LIVING_CAP
@@ -113,6 +115,21 @@ function SignalBeaconRulesTests.Run(): { casesTested: number }
 	rejects(function(t: any)
 		t.config.POD.CACHE_ID = "Missing"
 	end, "an unknown pod cache")
+	rejects(function(t: any)
+		t.config.ATTACKERS.PLAYER_LEASH_RADIUS_STUDS = t.config.ATTACKERS.PLAYER_AGGRO_RADIUS_STUDS - 1
+	end, "a leash shorter than the aggro radius")
+	rejects(function(t: any)
+		t.config.ATTACKERS.PLAYER_LEASH_RADIUS_STUDS = nil
+	end, "a missing leash")
+	rejects(function(t: any)
+		t.config.ATTACKERS.PLAYER_ANCHOR_RADIUS_STUDS = HOLD.RING_RADIUS_STUDS + 1
+	end, "an anchor reaching past the ring")
+	rejects(function(t: any)
+		t.enemies.SwordAlien.leashRadius = 60
+	end, "an anchor past a Sword Alien's spawn leash")
+	rejects(function(t: any)
+		t.config.ATTACKERS.PLAYER_AGGRO_RADIUS_STUDS = 8
+	end, "an aggro radius that misses a crew member hugging the far side of the mast")
 	rejects(function(t: any)
 		t.config.POD.MAX_RELANDS = 1.5
 	end, "a fractional reland count")
@@ -206,18 +223,63 @@ function SignalBeaconRulesTests.Run(): { casesTested: number }
 		return "Running", hold.health / hold.maxHealth
 	end
 	local sapperArrive = 12 + 45 / ENEMIES.SapperAlien.walkSpeed
-	local unattended = simulate({ math.huge, math.huge }, { sapperArrive, math.huge })
-	expect(unattended == "MastDestroyed", "an unattended mast is lost")
-	-- A solo player who fights at once: one Sword Alien drawn off at once and killed by 10 s, the
-	-- other drawn off at 10 s and killed by 14 s, the Sapper killed 4 s after it latches.
-	local soloOutcome, soloHealth = simulate({ 6.5, 10 }, { sapperArrive, sapperArrive + 4 })
-	expect(soloOutcome == "Success", "a solo player who fights at once finishes")
-	expect(soloHealth > 0.5 and soloHealth < 0.95, `a perfect solo fight keeps most of the mast ({soloHealth})`)
-	-- A slower solo fight (each kill takes twice as long) is about half.
-	local slowOutcome, slowHealth = simulate({ 9, 17 }, { sapperArrive, sapperArrive + 8 })
+	-- Who gets pulled off the mast, from EnemyObjectiveRules.ChooseNearbyPlayer and the geometry: a
+	-- striking Sword Alien stands up to MAST.HIT_RADIUS + its reach from the mast's axis, on the side
+	-- it came from (its first spawn offset). A crew member at `player` (mast frame, horizontal) pulls
+	-- it if the rule takes them there.
+	local swordReach = sword.attackRange + ENEMIES.ATTACK_RANGE_PADDING_STUDS
+	local holdDistance = MAST.HIT_RADIUS_STUDS + swordReach
+	local swordArrive = 2 + 45 / sword.walkSpeed
+	local reachConfig = EnemyObjectiveRules.GetPlayerReach({
+		id = "Model",
+		position = Vector3.zero,
+		hitRadius = MAST.HIT_RADIUS_STUDS,
+		onStrike = function(_enemyType: string) end,
+		playerAggroRadius = ATTACKERS.PLAYER_AGGRO_RADIUS_STUDS,
+		playerLeashRadius = ATTACKERS.PLAYER_LEASH_RADIUS_STUDS,
+		playerAnchorRadius = ATTACKERS.PLAYER_ANCHOR_RADIUS_STUDS,
+	}, true)
+	local function swordDirection(index: number): Vector3
+		local offset: Vector3 = ATTACKERS.OFFSETS[ATTACKERS.SPAWNS[index].firstOffset]
+		return Vector3.new(offset.X, 0, offset.Z).Unit
+	end
+	local function swordStops(player: Vector3): { number }
+		local stops: { number } = {}
+		for index = 1, 2 do
+			local alien = swordDirection(index) * holdDistance
+			local pulled = EnemyObjectiveRules.ChooseNearbyPlayer(reachConfig, nil, {
+				{
+					player = "Crew",
+					alive = true,
+					toAlien = (player - alien).Magnitude,
+					toObjective = player.Magnitude,
+				},
+			}) ~= nil
+			stops[index] = if pulled then swordArrive else math.huge
+		end
+		return stops
+	end
+	-- Hugging the mast on the far side from the first Sword Alien: the worst case for aggro.
+	local hugging = swordDirection(1) * -(MAST.HIT_RADIUS_STUDS + ATTACKERS.PLAYER_HALF_WIDTH_STUDS)
+	local huggingStops = swordStops(hugging)
+	expect(huggingStops[1] == swordArrive and huggingStops[2] == swordArrive, "hugging the mast pulls both off it")
+	-- In the ring but 20 studs out on the far side: neither is pulled, and the mast is lost.
+	local away = swordDirection(1) * -20
+	local awayStops = swordStops(away)
+	expect(awayStops[1] == math.huge and awayStops[2] == math.huge, "a crew member far from the mast pulls neither")
+	local lost = simulate(awayStops, { sapperArrive, math.huge })
+	expect(lost == "MastDestroyed", "a mast nobody stands by is lost")
+	-- Quick: both Sword Aliens killed by about 11 s, the Sapper 3 s after it latches.
+	local quickOutcome, quickHealth = simulate(huggingStops, { sapperArrive, sapperArrive + 3 })
 	expect(
-		slowOutcome == "Success" and slowHealth > 0.2 and slowHealth < 0.7,
-		`a slow solo fight ends near half ({slowHealth})`
+		quickOutcome == "Success" and quickHealth > 0.8,
+		`a quick defender at the mast keeps most of it ({quickHealth})`
+	)
+	-- Slow: still busy with the Sword Aliens until 17 s, the Sapper killed 8 s after that.
+	local slowOutcome, slowHealth = simulate(huggingStops, { sapperArrive, 17 + 8 })
+	expect(
+		slowOutcome == "Success" and slowHealth > 0.5 and slowHealth < 0.8,
+		`a slow defender at the mast keeps about two thirds ({slowHealth})`
 	)
 
 	-- The hold.
@@ -563,9 +625,58 @@ function SignalBeaconRulesTests.Run(): { casesTested: number }
 	expect(EnemyObjectiveRules.GetSpawnError("Melee", true, nil) ~= nil, "never forced at the generator")
 	expect(EnemyObjectiveRules.GetSpawnError("Melee", nil, true) ~= nil, "never allowed the generator")
 	expect(EnemyObjectiveRules.ChooseTarget(true, true) == "Player", "a provoked fighter turns on the player")
-	expect(EnemyObjectiveRules.ChooseTarget(true, false) == "Objective", "an unprovoked fighter goes for the mast")
+	expect(EnemyObjectiveRules.ChooseTarget(true, false) == "Objective", "an unprovoked one: proximity decides")
 	expect(EnemyObjectiveRules.ChooseTarget(false, true) == "Objective", "a Sapper ignores the player who hit it")
-	expect(EnemyObjectiveRules.ChooseTarget(false, false) == "Objective", "a Sapper goes for the mast")
+	-- Unprovoked players: kept within the leash and the anchor, taken within the aggro radius and
+	-- the anchor, nearest first; never without an objective or for a Sapper.
+	local fullObjective = objective({ playerAggroRadius = 10, playerLeashRadius = 14, playerAnchorRadius = 30 })
+	local reach = EnemyObjectiveRules.GetPlayerReach(fullObjective, true)
+	expect(reach ~= nil and reach.aggro == 10 and reach.leash == 14 and reach.anchor == 30, "the objective's radii")
+	expect(EnemyObjectiveRules.GetPlayerReach(nil, true) == nil, "never without an objective")
+	expect(EnemyObjectiveRules.GetPlayerReach(fullObjective, false) == nil, "never for a Sapper")
+	expect(EnemyObjectiveRules.GetPlayerReach(objective({}), true) == nil, "never for an objective without radii")
+	local function candidate(name: string, toAlien: number, toObjective: number, alive: boolean?): any
+		return { player = name, alive = alive ~= false, toAlien = toAlien, toObjective = toObjective }
+	end
+	local choose = EnemyObjectiveRules.ChooseNearbyPlayer
+	local kept = candidate("A", 13, 20)
+	expect(choose(reach, kept, { kept, candidate("B", 3, 5) }) == "A", "the current target within the leash stays")
+	local stretched = candidate("A", 14.5, 20)
+	expect(choose(reach, stretched, { stretched }) == nil, "beyond the leash it is dropped")
+	local strayed = candidate("A", 5, 31)
+	expect(choose(reach, strayed, { strayed }) == nil, "beyond the anchor it is dropped (the co-op lure)")
+	expect(choose(reach, nil, { candidate("B", 10.5, 5) }) == nil, "a new player just outside the aggro is ignored")
+	expect(choose(reach, nil, { candidate("B", 9.5, 5) }) == "B", "a new player inside the aggro is taken")
+	expect(choose(reach, nil, { candidate("B", 5, 31) }) == nil, "a new player outside the anchor is ignored")
+	expect(choose(reach, nil, { candidate("B", 9, 5), candidate("C", 4, 5) }) == "C", "the nearest is taken")
+	local dead = candidate("A", 3, 3, false)
+	expect(choose(reach, dead, { dead, candidate("B", 6, 4) }) == "B", "a dead target falls back to the nearest")
+	expect(choose(reach, nil, { candidate("B", 6, 4) }) == "B", "a removed target falls back to the nearest")
+	expect(choose(nil, kept, { kept }) == nil, "no reach (no objective, a Sapper): nobody")
+	expect(EnemyObjectiveRules.GetObjectiveError(fullObjective) == nil, "an objective with player radii")
+	expect(
+		EnemyObjectiveRules.GetObjectiveError(objective({ playerAggroRadius = 10, playerLeashRadius = 14 })) ~= nil,
+		"radii without an anchor"
+	)
+	expect(
+		EnemyObjectiveRules.GetObjectiveError(
+			objective({ playerAggroRadius = 10, playerLeashRadius = 8, playerAnchorRadius = 30 })
+		) ~= nil,
+		"a leash shorter than the aggro"
+	)
+	expect(EnemyObjectiveRules.GetAnchorError(fullObjective, 50, 4, 100) == nil, "an anchor inside the spawn leash")
+	expect(EnemyObjectiveRules.GetAnchorError(fullObjective, 75, 0, 100) ~= nil, "an anchor past the spawn leash")
+	expect(EnemyObjectiveRules.GetAnchorError(fullObjective, 69, 0, 100) == nil, "the same spot level with it fits")
+	expect(EnemyObjectiveRules.GetAnchorError(fullObjective, 69, 20, 100) ~= nil, "measured in 3D, the height counts")
+	expect(EnemyObjectiveRules.GetAnchorError(fullObjective, 0 / 0, 0, 100) ~= nil, "a NaN distance is refused")
+	expect(EnemyObjectiveRules.GetAnchorError(objective({}), 500, 0, 100) == nil, "no anchor, nothing to check")
+	-- The primitives EnemySystem's scan uses (ChooseNearbyPlayer composes the same two).
+	local keeps, takes = EnemyObjectiveRules.KeepsTarget, EnemyObjectiveRules.CanTakeTarget
+	expect(keeps(reach, true, 14, 30) and not keeps(reach, true, 14.1, 5), "kept up to the leash")
+	expect(not keeps(reach, true, 2, 30.1) and not keeps(reach, false, 2, 2), "dropped past the anchor or dead")
+	expect(takes(reach, true, 10, 30) and not takes(reach, true, 10.1, 5), "taken up to the aggro radius")
+	expect(not takes(reach, true, 2, 30.1) and not takes(reach, false, 2, 2), "not past the anchor or dead")
+	expect(not keeps(nil, true, 0, 0) and not takes(nil, true, 0, 0), "nothing without radii")
 	expect(EnemyObjectiveRules.ShouldLatch(true, true, true), "a Sapper in reach latches")
 	expect(not EnemyObjectiveRules.ShouldLatch(false, true, true), "a fighter never latches")
 	expect(not EnemyObjectiveRules.ShouldLatch(true, false, true), "no latch out of reach")

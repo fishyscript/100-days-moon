@@ -15,7 +15,7 @@ export type Config = typeof(SignalBeaconConfig)
 export type ModelConfig = typeof(SignalBeaconConfig.MODEL)
 export type PlaceholderConfig = typeof(SignalBeaconConfig.PLACEHOLDER)
 -- What config validation needs to know about an attacker's enemy definition.
-export type EnemyInfo = { attackMode: string, isLatcher: boolean }
+export type EnemyInfo = { attackMode: string, isLatcher: boolean, strikeReach: number, leashRadius: number }
 
 -- One attempt's hold. Progress counts only while someone is in the ring; `outsideSeconds` is how
 -- long the ring has been empty.
@@ -561,6 +561,33 @@ function SignalBeaconRules.ValidateConfig(
 		check(distance > hold.RING_RADIUS_STUDS, `ATTACKERS.OFFSETS[{index}] is inside the ring`)
 	end
 	check(isFinite(attackers.SPAWN_LIFT_STUDS) and attackers.SPAWN_LIFT_STUDS >= 0, "ATTACKERS.SPAWN_LIFT_STUDS")
+	-- Unprovoked-player targeting: the three radii, the far-side hug, and the anchor inside both
+	-- the ring and every fighter's spawn leash (so targeting and its strikes agree).
+	local aggro, leash = attackers.PLAYER_AGGRO_RADIUS_STUDS, attackers.PLAYER_LEASH_RADIUS_STUDS
+	local anchor, halfWidth = attackers.PLAYER_ANCHOR_RADIUS_STUDS, attackers.PLAYER_HALF_WIDTH_STUDS
+	local radiiValid = isPositive(aggro) and isFinite(leash) and isPositive(anchor) and isFinite(halfWidth)
+	check(radiiValid and leash >= aggro, "ATTACKERS player radii must be finite, with the leash at least the aggro")
+	check(radiiValid and anchor <= hold.RING_RADIUS_STUDS, "ATTACKERS.PLAYER_ANCHOR_RADIUS_STUDS must fit in the ring")
+	local farthestOffset = 0
+	for _, offset in attackers.OFFSETS do
+		farthestOffset = math.max(farthestOffset, Vector3.new(offset.X, 0, offset.Z).Magnitude)
+	end
+	for _, spawn in attackers.SPAWNS do
+		local definition = enemies[spawn.enemyType]
+		if definition == nil or definition.isLatcher or not radiiValid then
+			continue
+		end
+		check(
+			aggro >= mast.HIT_RADIUS_STUDS * 2 + definition.strikeReach + halfWidth,
+			`ATTACKERS.PLAYER_AGGRO_RADIUS_STUDS must reach a crew member hugging the far side of the mast from a {spawn.enemyType} striking it`
+		)
+		-- canHitPlayer measures 3D from the spawn point, which is lifted SPAWN_LIFT_STUDS; terrain
+		-- height inside the anchor isn't counted (the margin today is about 23 studs).
+		check(
+			math.sqrt((farthestOffset + anchor) ^ 2 + attackers.SPAWN_LIFT_STUDS ^ 2) <= definition.leashRadius,
+			`the anchor must fit inside the {spawn.enemyType}'s spawn leash from every spawn point`
+		)
+	end
 	check(
 		isFinite(attackers.CLEARANCE_LIFT_STUDS) and attackers.CLEARANCE_LIFT_STUDS >= 0,
 		"ATTACKERS.CLEARANCE_LIFT_STUDS must be at least 0"

@@ -183,7 +183,24 @@ other than the generator. Sources: [EnemySystem](../../src/server/Systems/EnemyS
 - **Targeting** (`refreshObjectiveTarget`, via `EnemyObjectiveRules.ChooseTarget`):
   - A fighter keeps the player who last hit it while `DAMAGE_AGGRO_SECONDS` lasts, using the
     existing provoke path in `Damage` and the existing player-chase code.
-  - Otherwise it goes for the objective. It never acquires an unprovoked player.
+  - Otherwise, with the objective's `playerAggroRadius`, `playerLeashRadius` and
+    `playerAnchorRadius` set, the pure `EnemyObjectiveRules.ChooseNearbyPlayer` decides. The
+    radii are worked out once at spawn (`record.objectiveReach`). The 10 Hz scan runs the same two
+    checks (`KeepsTarget`, `CanTakeTarget`) with plain-math distances, building no tables, and
+    skips the scan while the current target still qualifies:
+    - it keeps the player it is chasing while they are alive, within the leash of it and within
+      the anchor of `objective.position` (horizontal);
+    - otherwise it takes the nearest living player within the aggro radius and the anchor.
+
+    When a hit's 8 s aggro runs out, the same rule takes over, so a player who stops hitting it and
+    leaves the anchor loses it.
+  - The Signal Beacon uses 10, 14 and 30 studs (2026-11-18, confirmed by the human; anchored after
+    review).
+  - `EnemySystem.Spawn` refuses an objective whose anchor, from that spawn point, reaches past the
+    alien's spawn leash (`GetAnchorError`, in 3D like `canHitPlayer`), so the two agree.
+  - Otherwise it goes for the objective.
+  - `GetPlayerReach(objective, canTargetPlayers)` returns nil without an objective, for a latcher,
+    or with no radii, so raid, POI and generator-Sapper targeting never reach it.
   - A latcher (the Sapper) only ever goes for the objective.
 - **At the objective** (`updateObjectiveApproach`): the alien walks to `hitRadius` plus 60% of its
   reach (`GENERATOR_BREACH_FOCUS.APPROACH_REACH_SHARE`), or closes to a stud outside the body when

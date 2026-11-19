@@ -5599,3 +5599,26 @@ controls spec decision, then the raid pacing measurement.
   ring texture failed to load in Play (`MeteorRing` 122861700809480).
 - **Next steps:** finish the Crashed Probe placement fix (running), then its Studio check with the
   flag on, the seed-23 golden digest update, and switching it on. That ends phase 1.
+
+### Signal Beacon: the human's four answers (2026-11-18, same session)
+
+- **Asked:** "Yes to all four" (proximity aggro for beacon Sword Aliens; the pod counts for the
+  daily cache quest; three beacons per run; the beam clears once its site is visited).
+- **Changed:** a beacon Sword Alien now also takes the nearest crew member within 10 studs of it,
+  keeps them within 14 studs, and only while they are inside the 30-stud ring around the mast
+  (`EnemyObjectiveRules.ChooseNearbyPlayer`, `SignalBeaconConfig.ATTACKERS`). Built by a Claude
+  subagent; the other three answers are recorded as confirmed in the spec and
+  [SignalBeaconSystem](systems/SignalBeaconSystem.md).
+- **Review** (fresh subagent, then a re-review): the first version's leash was measured from the
+  alien, so one player could lure both Sword Aliens away while another held the ring; fixed with
+  the ring anchor. Also fixed: the aggro radius missed a player on the far side of the mast; the
+  decision moved into a tested pure rule; the 10 Hz scan no longer allocates.
+- **Checks:** rules suite (`SignalBeaconRulesTests` 337), all 72 runners, `stylua --check src`, no
+  luau-lsp errors in changed files. The no-objective path is unchanged (review).
+- **Status:** committed, not pushed. Not run in Studio yet; planned with the Crashed Probe's Play
+  check.
+- **Balance note:** a solo player who stays by the mast now pulls both Sword Aliens off it (modelled
+  mast keeps 66-90%); the danger moves to the player's health. Not retuned; if playtests find it
+  too easy, bring the Sapper in at 6 s instead of 12.
+- **Open question:** a player who keeps hitting a Sword Alien can still lead it anywhere (each hit
+  restarts the 8 s chase), as in the first Beacon commit.

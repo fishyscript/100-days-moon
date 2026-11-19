@@ -152,6 +152,8 @@ type EnemyRecord = {
 	latched: boolean,
 	-- Set only for aliens spawned with SpawnOptions.objective; nil keeps every old code path.
 	objective: Objective?,
+	-- The objective's unprovoked-player radii, worked out once at spawn (nil: none, or a latcher).
+	objectiveReach: EnemyObjectiveRules.PlayerReach?,
 	sourceId: string,
 	-- Scales the damage this enemy deals to players; health is scaled at spawn.
 	damageMultiplier: number,
@@ -920,34 +922,86 @@ local function isGeneratorFocusActive(): boolean
 	return EnemyGeneratorFocusRules.IsFocusActive(ShieldGenerator.HasEverActivated(), RunState.IsActive())
 end
 
+-- Horizontal and 3D distances from `position` to the objective and the alien, in plain math so
+-- the 10 Hz scan allocates nothing per player.
+local function measureObjectivePlayer(record: EnemyRecord, objective: Objective, position: Vector3): (number, number)
+	local center = objective.position
+	local alien = record.root.Position
+	local cx, cz = position.X - center.X, position.Z - center.Z
+	local ax, ay, az = position.X - alien.X, position.Y - alien.Y, position.Z - alien.Z
+	return math.sqrt(ax * ax + ay * ay + az * az), math.sqrt(cx * cx + cz * cz)
+end
+
+-- An objective fighter's unprovoked player, by the same two checks as EnemyObjectiveRules
+-- .ChooseNearbyPlayer: the one it is chasing while KeepsTarget allows (no scan then), else the
+-- nearest living run player CanTakeTarget allows.
+local function findObjectiveNearbyPlayer(
+	record: EnemyRecord,
+	reach: EnemyObjectiveRules.PlayerReach,
+	objective: Objective
+): Player?
+	local current = record.targetPlayer
+	if current ~= nil then
+		local root = getPlayerRoot(current)
+		if root ~= nil then
+			local toAlien, toObjective = measureObjectivePlayer(record, objective, root.Position)
+			-- isLivingRunPlayer without looking the root up again.
+			local alive = current.Parent == Players and RunState.IsPlayerAliveInRun(current)
+			if EnemyObjectiveRules.KeepsTarget(reach, alive, toAlien, toObjective) then
+				return current
+			end
+		end
+	end
+	local chosen: Player? = nil
+	local nearest = math.huge
+	for _, player in Players:GetPlayers() do
+		local root = getPlayerRoot(player)
+		if root == nil then
+			continue
+		end
+		local toAlien, toObjective = measureObjectivePlayer(record, objective, root.Position)
+		local alive = player.Parent == Players and RunState.IsPlayerAliveInRun(player)
+		if toAlien < nearest and EnemyObjectiveRules.CanTakeTarget(reach, alive, toAlien, toObjective) then
+			chosen, nearest = player, toAlien
+		end
+	end
+	return chosen
+end
+
 -- Objective aliens never commit to the generator (they spawn with canTargetShield false). A
--- fighter keeps a player who hit it while the aggro lasts, else goes for the objective; a latcher
--- only ever goes for the objective (EnemyObjectiveRules.ChooseTarget). No unprovoked player is
--- acquired, so the crew defends by drawing attackers off.
-local function refreshObjectiveTarget(record: EnemyRecord)
+-- fighter goes for a player who hit it while the aggro lasts (EnemyObjectiveRules.ChooseTarget);
+-- after that, and for anyone unprovoked, ChooseNearbyPlayer decides, so a player who stops
+-- hitting it and leaves the objective's anchor loses it. Otherwise it goes for the objective. A
+-- latcher only ever goes for the objective.
+local function refreshObjectiveTarget(record: EnemyRecord, objective: Objective)
+	local canTargetPlayers = EnemyLatchRules.CanTargetPlayers(record.isLatcher)
 	local provokedPlayer = record.provokedPlayer
 	local provokedActive = provokedPlayer ~= nil
 		and os.clock() < record.provokedUntil
 		and isLivingRunPlayer(provokedPlayer)
 	record.targetingGenerator = false
-	if
-		provokedPlayer ~= nil
-		and EnemyObjectiveRules.ChooseTarget(EnemyLatchRules.CanTargetPlayers(record.isLatcher), provokedActive)
-			== "Player"
-	then
+	if provokedPlayer ~= nil and EnemyObjectiveRules.ChooseTarget(canTargetPlayers, provokedActive) == "Player" then
 		setTargetPlayer(record, provokedPlayer)
 		record.model:SetAttribute("TargetUserId", provokedPlayer.UserId)
 		return
 	end
 	record.provokedPlayer = nil
 	record.provokedUntil = -math.huge
+	local reach = record.objectiveReach
+	local nearby = if reach ~= nil then findObjectiveNearbyPlayer(record, reach, objective) else nil
+	if nearby ~= nil then
+		setTargetPlayer(record, nearby)
+		record.model:SetAttribute("TargetUserId", nearby.UserId)
+		return
+	end
 	setTargetPlayer(record, nil)
 	record.model:SetAttribute("TargetUserId", 0)
 end
 
 local function refreshTarget(record: EnemyRecord)
-	if record.objective ~= nil then
-		refreshObjectiveTarget(record)
+	local objective = record.objective
+	if objective ~= nil then
+		refreshObjectiveTarget(record, objective)
 		return
 	end
 	if
@@ -2703,6 +2757,20 @@ local function spawnEnemy(
 			objective = rawOptions.objective
 			-- Never commits to the generator: every generator branch keys off canTargetShield.
 			canTargetShield = false
+			-- An unprovoked target stays within the objective's anchor; that must lie inside this
+			-- alien's spawn leash, or its strikes on that player would fail (canHitPlayer).
+			if spawnCFrame ~= nil then
+				local offset = spawnCFrame.Position - rawOptions.objective.position
+				local anchorError = EnemyObjectiveRules.GetAnchorError(
+					rawOptions.objective,
+					math.sqrt(offset.X * offset.X + offset.Z * offset.Z),
+					math.abs(offset.Y),
+					definition.leashRadius
+				)
+				if anchorError ~= nil then
+					error(`[EnemySystem] {anchorError}`, 2)
+				end
+			end
 		end
 	end
 	if forceShieldTarget and not canTargetShield then
@@ -2793,6 +2861,10 @@ local function spawnEnemy(
 		isLatcher = EnemyLatchRules.IsLatcher(definition.generatorFuelDrainPerSecond),
 		latched = false,
 		objective = objective,
+		objectiveReach = EnemyObjectiveRules.GetPlayerReach(
+			objective,
+			EnemyLatchRules.CanTargetPlayers(EnemyLatchRules.IsLatcher(definition.generatorFuelDrainPerSecond))
+		),
 		sourceId = sourceId,
 		nextWanderAt = os.clock(),
 		pathRevision = 0,

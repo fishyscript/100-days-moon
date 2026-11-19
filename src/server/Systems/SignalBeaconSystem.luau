@@ -534,6 +534,9 @@ local function activate(mast: Mast, player: Player?): ()
 		position = mast.position,
 		hitRadius = MAST.HIT_RADIUS_STUDS,
 		model = mast.model,
+		playerAggroRadius = ATTACKERS.PLAYER_AGGRO_RADIUS_STUDS,
+		playerLeashRadius = ATTACKERS.PLAYER_LEASH_RADIUS_STUDS,
+		playerAnchorRadius = ATTACKERS.PLAYER_ANCHOR_RADIUS_STUDS,
 		onStrike = function(enemyType: string): ()
 			onStrike(mast, objectiveId, enemyType)
 		end,
@@ -1052,6 +1055,8 @@ function SignalBeaconSystem.Init(): ()
 		enemies[enemyType] = {
 			attackMode = definition.attackMode,
 			isLatcher = definition.generatorFuelDrainPerSecond ~= nil,
+			strikeReach = definition.attackRange + GameConfig.ENEMIES.ATTACK_RANGE_PADDING_STUDS,
+			leashRadius = definition.leashRadius,
 		}
 	end
 	local errors = SignalBeaconRules.ValidateConfig(

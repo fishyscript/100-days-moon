@@ -104,6 +104,24 @@ local SignalBeaconConfig = {
 			Vector3.new(-45, 0, 5),
 			Vector3.new(45, 0, 5),
 		} :: { Vector3 },
+		-- A Sword Alien turns on an unprovoked crew member within the aggro radius of it (one who
+		-- hits it always, for ENEMIES.DAMAGE_AGGRO_SECONDS), and keeps chasing them within the leash.
+		-- Either way the player must be within the anchor radius of the mast, so it never follows
+		-- anyone away from the mast; past it, it goes back to the mast. The Sapper never targets
+		-- players. Confirmed by the human (chat, 2026-11-18).
+		-- * Aggro 10: a Sword Alien striking the mast stands up to MAST.HIT_RADIUS_STUDS + its reach
+		--   (1.5 + 5.25) from the axis, so a crew member hugging the far side (HIT_RADIUS +
+		--   PLAYER_HALF_WIDTH_STUDS from the axis) is 9.25 studs away. Validated.
+		-- * Leash 14: 4 more, so the target doesn't flip at the edge.
+		-- * Anchor 30: the ring. It must also fit inside each attacker's spawn leash from its spawn
+		--   point, or strikes on that player would fail: the farthest offset is 46.5 studs, so with
+		--   the 4-stud lift a player at the anchor's edge is at most about 76.6 studs (3D) from the
+		--   spawn point, against ENEMIES.<type>.leashRadius 100. Validated.
+		PLAYER_AGGRO_RADIUS_STUDS = 10,
+		PLAYER_LEASH_RADIUS_STUDS = 14,
+		PLAYER_ANCHOR_RADIUS_STUDS = 30,
+		-- Half a character's width, for the far-side check above.
+		PLAYER_HALF_WIDTH_STUDS = 1,
 		-- The rig is placed this far above the ground hit and drops onto it.
 		SPAWN_LIFT_STUDS = 4,
 		MIN_GROUND_NORMAL_Y = 0.6,
@@ -117,8 +135,9 @@ local SignalBeaconConfig = {
 	REWARD = {
 		-- RunCurrencySystem.AwardParty on success.
 		COINS = 30,
-		-- A deliberate change from the spec ("for the rest of the run"): the beam over a marked site
-		-- goes out once the crew has visited it, so beams don't pile up on sites already found.
+		-- A change from the spec ("for the rest of the run"), confirmed by the human (chat,
+		-- 2026-11-18): the beam over a marked site goes out once the crew has visited it, so beams
+		-- don't pile up on sites already found.
 		CLEAR_BEAM_ON_VISIT = true,
 	},
 

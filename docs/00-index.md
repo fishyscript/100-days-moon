@@ -42,6 +42,7 @@ note for the area they are touching.
 ## Assets
 
 - [ITEM_MODELS.md](ITEM_MODELS.md) — item model workflow.
+- [assets/asset-backlog.md](assets/asset-backlog.md) — every model, clip, effect, sound and icon still missing or faked, as a checklist (2026-11-20).
 - [RAID_TEMPORARY_ASSETS.md](RAID_TEMPORARY_ASSETS.md) — temporary raid assets to replace.
 - [assets/poi-v4.md](assets/poi-v4.md) — the eight V4 POI site models (2026-10-21).
 - [assets/aliens.md](assets/aliens.md) — Scythe, Brute and Lancer enemy rigs and animations (remade 2026-10-25).

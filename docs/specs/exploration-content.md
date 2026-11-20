@@ -1,8 +1,9 @@
 # Exploration content: new aliens, sites and finds
 
 **Status:** phase 1 approved 2026-11-17 ("Approve phase 1") and built; phases 2 and 3
-are still proposals, with their design decisions being agreed first (see "Design
-decisions for phases 2 and 3"). With no answer to the open questions, the defaults as written apply: Sapper
+are still proposals, with their design decisions agreed 2026-11-19 (see "Design
+decisions for phases 2 and 3"). Phase 2's detailed spec: [exploration-phase-2](exploration-phase-2.md);
+phase 3's first step: [day-night](day-night.md). With no answer to the open questions, the defaults as written apply: Sapper
 from day 25, blueprints per run, tape text drafted by the agent for the human's edit.
 
 **Built so far**

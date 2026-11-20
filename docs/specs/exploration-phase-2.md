@@ -1,0 +1,394 @@
+# Exploration phase 2: the Burrower, the Alien Nest and the Lava Tube
+
+Status: **draft, waiting for the human's approval** before any code. The design was agreed
+in chat on 2026-11-19: decisions 1–9 and two follow-ups in
+[exploration-content](exploration-content.md#design-decisions-for-phases-2-and-3). This
+spec adds the numbers, the server/client split and the build order. Written 2026-11-19 by
+Claude from three code surveys (mining, enemies and raids, world generation), each cited
+below.
+
+## Goal
+
+- Some ore rocks in the level-3 ring and beyond hide a **Burrower**. A small, irregular shake
+  gives it away. Mining the rock sets it off. It erupts, dives and resurfaces near the player
+  once or twice, and fights until killed. A kill drops extra ore.
+- One **Alien Nest** per run in the level-4 ring. While it lives, rocks can be occupied.
+  Destroying its core takes a fight that calls in reinforcements. It pays a Crimson cache,
+  empties every rock and makes the next raid one tier easier.
+- One **Lava Tube** per run in the level-3 ring: the first walk-in space. It holds an ore
+  pocket with one occupied rock, an Expedition cache, a Data Tape, and a pocket of air that
+  refills each player's oxygen once per run.
+
+## What exists today
+
+- **Ore rocks** are `OreNode` models in `Workspace.Runtime.OreNodes` (`OreSpawner.luau:1095`,
+  :1770).
+  - They're tagged `OreNode`, `MineableOre` and `OreReveal`, with `NodeId`, `OreType`,
+    `Stage`, `Health`, `RegionId`, `RequiredGeneratorLevel` and other attributes (:1117-1145,
+    :1178-1183).
+  - Breaking a stage swaps in a new model with the same `NodeId`. Server-record fields carry
+    across the swap (:1347-1377, :1357).
+  - Rocks are finite per run (`MiningConfig.NODE_RESPAWN_ENABLED = false`); only infinite mode
+    after day 100 brings them back.
+  - A full rock drops 6, 4 or 2 items by starting size: Large for a Rich deposit, Medium for
+    Standard, Small for Small (`OreSpawner.luau:1319-1345`, :174-178).
+  - Level 3 adds Bismuth and Veridite, level 4 adds Gold and Lunacite, level 5 adds Crimsonite
+    (`RegionCatalog.luau:14-100`).
+  - The per-region `extraTag` (today only `MeteorOreNode`) is the model for marking a rock
+    (:1180-1182).
+- **Mining** comes in through `Packets.MiningRequest`.
+  - It's validated in `MiningSystem.handleMiningRequest`: rate limit, tool, a 10-stud reach,
+    a 120° cone and line of sight (`MiningSystem.luau:190-253`, :394-416, :481).
+  - Then `applyAcceptedHit` calls `OreSpawner.TryDamage` (:418-479).
+  - There's no first-hit event, but `validatedTarget.node` is available just before :437.
+  - `MiningImpact` already reaches every other client with the `nodeId` (:337-345).
+- **Enemies** are Humanoid models spawned by `EnemySystem.Spawn(type, cframe, options)`
+  (`EnemySystem.luau:2909`; `EnemyFactory.luau:327-396`).
+  - They move with `MoveTo`, or pathfinding when the line is blocked (:1580-1715).
+  - `EnemyState` is a string set from one if/else chain (:2281-2477).
+  - All damage goes through `EnemySystem.Damage` (:2949-3002). There's no damage multiplier
+    and no invulnerability.
+  - Animation slots are fixed (idle, walk, jump, fall, attack), loaded from asset IDs
+    (:608-648). Death stops every track and ragdolls (:2653-2656).
+  - The rig install tool accepts only R15 and R6 (`tools/model-install/enemy_install_common.luau:134-135`),
+    so the Burrower's `creature-rig-1` won't pass.
+  - The only area damage to players is meteors (`MeteorShowerSystem.luau:325-362`).
+- **Enemy budgets:** the global cap is 19 = raid 12 + POI guards 4 + beacon 3
+  (`GameConfig.luau:1313-1316`). Each source enforces its own budget. POI guards spawn once,
+  with no reinforcements (`POIEncounterSystem.luau:156-189`).
+- **The raid drop effect** is published by a private `RaidArrival.publishDrop` through
+  Workspace attributes (`RaidArrival.luau:350-358`). The client plays it only during a raid
+  (`RaidPresentationController.luau:773-787`).
+- **Raid tiers:** `RaidDirector.getRecurringDifficulty` picks the last tier whose day has
+  been reached (`RaidDirector.luau:926-936`). Tiers run Scouts (day 3) → Probes (7) → … →
+  LastStand (95) (`GameConfig.luau:1983-2102`).
+- **Sites:**
+  - `POICatalog.MAX_TOTAL` is 17 across 9 types. A hosted type needs one host formation per
+    site (`MapGenerationValidator.luau:2119-2124`).
+  - The generation version is part of every world digest (`WorldManifestBuilderV3.luau:7009-7016`).
+  - The Crashed Probe's custom camp-ring placement is Probe-specific
+    (`MapGenerationValidator.luau:2098-2118`).
+  - Two caves are carved today, at most one per level. The level-3 one sits under the first
+    Abandoned Drill Site (`WorldManifestBuilderV3.luau:4790-4811`), and no cave may cross another
+    site (`SubsurfaceCarver.luau:327`).
+  - POI V4 models allow 40 objects and 40 colliders (`docs/assets/poi-v4.md:39-42`).
+  - No walk-in interior exists yet.
+- **Caches:** `ExpeditionCache` and `CrimsonCache` exist (`CacheCatalog.luau:106-157`). A
+  site's cache spawns Sealed at its `Loot_01` socket once the site's level is reached, and a
+  tape is granted when it's opened (`POILootSystem.luau:273-280`; `TapeSystem.luau:69`).
+  Every enabled site type needs a tape or an exclusion, or loading fails
+  (`TapeRules.luau:106-114`).
+- **Oxygen:** it refills only inside the dome (`Oxygen.luau:155-217`). There's no refill API.
+- **Gold first appears at level 4** (`ResourceCatalog.luau:78`).
+
+## The Burrower
+
+### Where, and how many
+
+- **Which rocks:** ore-deposit rocks at level 3 or higher, except meteor, transient and
+  opening rocks.
+- **The roll:** each rock rolls `BURROWER.OCCUPIED_CHANCE` (0.12) when its region activates,
+  seeded from the map seed and its `NodeId`, so a run is reproducible.
+- **The cap:** at most `BURROWER.MAX_OCCUPIED` (6) rocks are occupied at once.
+- **The Nest gate:** rocks are occupied only while the Alien Nest lives. Destroying it clears
+  every mark.
+- **The mark** is a server-record field. It's also replicated as a `BurrowerRock` tag and a
+  `BurrowerOccupied` attribute, re-applied on every stage swap, for the client's tell. An
+  exploiter could read it, but the shake already shows the same thing.
+- **Cost while hidden:** a hidden Burrower is only that mark. No model and no budget until it
+  erupts.
+
+### The tell (client)
+
+- An occupied rock shakes slightly every 4–7 s (jittered), with a small amplitude (about 0.08
+  studs, 0.25 s).
+- A wisp of dust rises at its base.
+- A quiet scrape plays, heard only within about 12 studs.
+- Nothing on the HUD and no outline. The tween moves only the rock's visual parts, never the
+  `GameplayCollider`.
+
+### The fight (server)
+
+| State | What happens | Exit |
+|---|---|---|
+| **Hidden** | A mark on the rock | The first pickaxe hit (any player). Walking past never triggers it. |
+| **Windup** | The rock shakes hard for 1.2 s (`BurrowerWindupAt` attribute; the client also uses `MiningImpact`). The hit itself mines as normal. | The Burrower spawns at the rock's base. If the budget is full, the rock goes back to Hidden and the next hit tries again. |
+| **Erupt** | Erupt clip; 30 damage within 6 studs on its `Strike` marker | Exposed |
+| **Exposed** | 3 s dazed; takes ×2 damage | Contact (a player within 12 studs): Dive while dives remain, otherwise Fight. Nobody near: Relocate. |
+| **Dive** | DigAway clip, then the model travels underground toward the nearest player at 14 studs/s for at most 3 s. A dust trail runs along the surface. Can't be hit. | Surfaces 3–5 studs from the player |
+| **Bulge** | 1.2 s ground bulge with dust and a rumble at the spot. Can't be hit. | Erupt |
+| **Fight** | Above ground until killed: bite (15 damage, 5.5 reach, every 1.6 s); see open question 1 | Death; or Relocate if every player is beyond 25 studs for 3 s |
+| **Relocate** | DigAway, then it marks the nearest unmined, unoccupied eligible rock within 60 studs (or its own rock if still standing), carrying its extra ore. The model despawns. | Hidden, in the new rock |
+
+- **Dives:** 1 or 2 per encounter, rolled when it erupts.
+- **Health:** 120. Its health carries through a relocation.
+- **The eruption** can't kill a player from full health (30 of 100).
+- **Raids:** Burrowers never come with raids. A rock mined during a raid still goes off.
+- **Kill:** the normal rewards apply: fuel corpse, Defeat quests, kill count and Index. It also
+  drops extra ore at the body through `WorldItemSystem.SpawnItem`: a full rock's worth of
+  that rock's ore (6, 4 or 2 items by the rock's starting size; open question 5), within world-item capacity.
+- **Movement:** the server holds the HumanoidRootPart at ground level and anchors it while
+  Hidden, Dive or Bulge. It moves the root itself underground. The clips' vertical root motion
+  (BuriedIdle, DigAway) plays on the `Root` joint, as authored (`docs/assets/burrower.md`).
+
+### EnemySystem changes
+
+- A `BurrowerAlien` type in `ENEMIES`, with a Burrower branch early in `updateAliveRecord`,
+  the way the Sapper's latch and the objective target were added.
+- **A damage rule in `Damage`:** ×2 while Exposed. 0 while Dive or Bulge, with no hit marker.
+- **New animation slots** (erupt, exposed, dig, bulge, bite, death, and crawl if chosen).
+  Placeholders are allowed for jump and fall, and there's no weapon-handle rule for this type.
+- **A Death clip** for this type instead of the ragdoll.
+- **A player-area damage helper**, shared with meteors where it fits.
+
+## The Alien Nest
+
+- **Site:** `AlienNest`, one per run, level-4 ring, hosted like the other level-4 sites.
+- **Model:** a nest mound with sockets:
+  - `Core`: the target to destroy, with its own glow.
+  - `Guard_01..03`.
+  - `Drop_01..04`: landing spots.
+  - `Loot_01`.
+- **Guards:**
+  - Two Burrowers wait buried at guard sockets. They wake when a player comes within 18 studs
+    of the core (guards, not rocks; open question 3), then fight as above. They have no dives
+    and never relocate.
+  - One Rifle Alien stands guard, as POI guards do.
+- **Reinforcements:**
+  - Each Nest alien killed calls in one more 2.5 s later. It lands at a drop socket with the
+    raid drop effect, without the cutscene.
+  - Types come from the current day's raid tier, without Sappers (they only go for the
+    generator).
+  - They stop when the core dies, or when 6 + 2 per extra crew member have landed.
+  - At most 4 Nest aliens are alive at once, from the Nest's own budget.
+  - Kills pay normal rewards. The cap stops farming.
+- **The core:** 300 health. It's an inert enemy type (`NestCore`) with no movement, no attack
+  and no kill rewards. Melee, rifles, health bars and hit feedback then work as they already
+  do, with no new hit path.
+- **When the core dies:**
+  - A Crimson cache appears at `Loot_01`. The Nest's tape is granted when it's opened.
+  - Every occupied rock on the map goes quiet. Burrowers already above ground keep fighting.
+  - The next recurring raid uses the previous tier, never below Scouts. It's used once
+    (`RaidDirector`, at `getRecurringDifficulty`).
+  - The crew gets a notice: "Nest destroyed. The ground goes quiet, and the next raid will
+    be lighter."
+- **Drop effect outside raids:** a small `NestArrival` publisher with its own attributes. The
+  client plays `RaidLanding` and its sound at the spot. No camera kick, and no lighting sweep
+  unless the player is within 40 studs.
+
+## The Lava Tube
+
+- **Site:** `LavaTube`, one per run, level-3 ring, hosted like the other sites. It must keep
+  clear of the drill site's cave.
+- **Model:** a self-contained hard-surface rock kit: entrance, straight, bend and end chamber.
+  It's about 50–60 studs long and 10 studs high inside, within the POI V4 budget.
+- **Ore pocket:**
+  - Six fixed ore sockets, registered as site-bound deposits like the cave chambers'
+    `buildChamberResources`.
+  - Veridite plus a second ore (open question 2).
+  - One rock is always occupied while the Nest lives, and it doesn't count toward
+    `MAX_OCCUPIED`.
+- **Cache and tape:** an Expedition cache at `Loot_01`, Sealed until level 3. The tube's tape
+  is granted when the cache is opened.
+- **Air pocket:**
+  - A vent at the far end, with an `AirPocket` zone of radius 6.
+  - The server checks positions every 0.5 s. A player inside gets their oxygen refilled to
+    full once per run, through a new `Oxygen.Refill(player)`, with the existing
+    `oxygen_refill` cue.
+  - A per-player attribute tells that player's client to dim the vent once they've used it.
+- **The dark:** the camera flashlight lights the way. A Flare lights the whole chamber. No
+  lighting zones.
+- **Camera:** the third-person camera must work inside on a phone. Check the game's camera
+  against the roof early (risk).
+
+## World generation
+
+- **Both sites in one change**, behind `ExplorationPhase2Config.SITES_ENABLED`, which switches
+  together:
+  - their counts;
+  - their tapes;
+  - the world versions (generation 17 / asset set 10 on).
+- **Totals:** `MAX_TOTAL` goes from 17 to 19.
+- **Placement:** the hosted path first. If host formations can't fit them on every seed, the
+  fallback is a custom placement on the Probe's pattern.
+- **Placeholders:** the sites start with code-built placeholders, so generation and the sweep
+  can be checked before the models exist.
+- **Checks:**
+  - The offline manifest sweep, once: seeds 1–100 at party sizes 1 and 6. Zero new failures
+    against the flag off.
+  - Then a targeted Studio set of about 10 seeds.
+  - I'll give the time for each before starting it.
+  - `MapGenerationTests`' pinned digest stays the human's to update.
+
+## Server / client split
+
+- **Server:**
+  - rock marks and rolls;
+  - the Burrower's states, movement, damage and rewards;
+  - Nest guards, reinforcements, the core, and clearing the rocks;
+  - raid relief;
+  - the air pocket and the refill;
+  - caches and tapes.
+- **Client:**
+  - the rock shake, dust and scrape;
+  - the hard windup shake (from `MiningImpact` and `BurrowerWindupAt`);
+  - the dust trail and bulge;
+  - the eruption burst;
+  - Nest landings;
+  - the core's damage glow;
+  - the vent's state per player.
+
+## Remotes
+
+None new.
+- Mining uses `MiningRequest`, with its existing validation.
+- Hits on the core use the existing melee and rifle paths against an enemy.
+- The air pocket is detected on the server.
+- Caches use their existing prompts.
+
+## Data saved
+
+- An Index entry for the Burrower.
+- Two tapes (Lava Tube, Nest), each with its own once-only Coins grant.
+- Nothing else: rock marks, the Nest, raid relief and air-pocket use are per run.
+
+## Config keys (new)
+
+- **`ENEMIES.BurrowerAlien` and `ENEMIES.NestCore`.**
+- **`BURROWER.*`:**
+  - `OCCUPIED_CHANCE`, `MAX_OCCUPIED`, `MIN_LEVEL`
+  - the tell's timing and amplitude
+  - windup, erupt damage and radius, exposed time and multiplier
+  - dive count, speed and time
+  - bite numbers
+  - contact, run-away and relocate radii
+  - `BUDGET` (2)
+- **`NEST.*`:**
+  - core health and wake radius
+  - reinforcement delay, base total and per extra player
+  - `BUDGET` (4)
+  - raid relief tiers (1)
+- **`LAVA_TUBE.*`:** air-pocket radius and check interval.
+- **`ENEMIES.GLOBAL_LIVING_CAP`:** 19 → 25 (open question 4).
+- **POI definitions** for both sites; **`TapeCatalog`** entries; **`ExplorationPhase2Config`**.
+- **Debug commands:**
+  - `OccupyNearestRock`: marks the nearest eligible rock near the first player.
+  - `GoToSite:<type>`.
+  - `DestroyNestCore`.
+  - `NestStatus`.
+
+## Analytics
+
+- `BurrowerEncounter`: outcome (killed, escaped, player died), dives used.
+- `NestDestroyed`: day, crew size, reinforcements landed.
+- `AirPocketUsed`.
+- `PlayerDeath` gets the cause `Burrower`.
+- Site visits are already counted by `SiteVisited`.
+
+## Art and sound
+
+- **Burrower:**
+  - a Roblox export of its rig: Motor6Ds, a HumanoidRootPart, and a creature exporter
+    modelled on the alien kit's `anim.py`;
+  - its seven clips uploaded as animations;
+  - a Crawl clip if chosen;
+  - a lobby Index model.
+- **Nest mound:** organic. I write the reference prompts and the human generates the mesh.
+  The core is a separate glowing part.
+- **Lava Tube kit:** scripted in Blender, with a sample for the human's look before the full
+  build.
+- **Effects:**
+  - the rock's dust wisp;
+  - a crack-and-debris burst;
+  - the dust trail;
+  - the ground bulge;
+  - the core's hit and destroy;
+  - the vent's air.
+- **Sounds:**
+  - rock scrape (quiet);
+  - windup rumble;
+  - eruption;
+  - bite;
+  - Burrower hurt and death;
+  - dig;
+  - core hit and core destroyed;
+  - vent hiss.
+
+## Build order
+
+Each step is its own commit, with its own checks and review:
+
+1. **Burrower export and install.** The human uploads the clips and the model.
+2. **The Burrower's behaviour and the rock tell**, behind `BURROWER.ENABLED`. The Nest gate
+   reads "alive" until the Nest exists. Debug commands; Studio check.
+3. **Both sites in world generation**, with placeholders, behind the sites flag. Sweep.
+4. **The Nest fight:** core, guards, reinforcements, clearing the rocks, raid relief. Studio
+   check.
+5. **The Lava Tube's contents:** ore pocket, cache, air pocket. Studio check.
+6. **Tapes, Index, analytics and sounds.** Real models in. Flags on. Acceptance pass.
+
+## Acceptance checks (playtest, including touch)
+
+1. **Rocks:**
+   - occupied only at level 3 and beyond, at most 6 on the map;
+   - the shake reads on a phone at 15 studs, but isn't obvious;
+   - the scrape is heard only up close.
+2. **Trigger:**
+   - walking past or standing by a rock never triggers it;
+   - the first pickaxe hit, from the touch button too, gives a 1.2 s hard shake, then 30
+     damage within 6 studs;
+   - a full-health player survives.
+3. **Damage:** double while Exposed; none and no hit marker while underground.
+4. **The fight:** it dives once or twice with a dust trail and a bulge before each eruption,
+   then fights above ground until killed.
+5. **Running away:** past 25 studs it moves into another nearby rock, which starts shaking.
+   Killing it later still drops its extra ore.
+6. **A kill:** extra ore of the rock's type at the body, plus a fuel corpse, quest progress
+   and an Index entry.
+7. **A full budget:** the rock keeps shaking and doesn't erupt.
+8. **The Nest:**
+   - two Burrowers wake at 18 studs and the Rifle Alien guards;
+   - each kill calls in an alien with the drop effect and no cutscene, up to the total;
+   - the core takes 300 damage;
+   - destroying it pays a Crimson cache with the tape, quiets every rock, and the next raid is
+     one tier lower.
+9. **The Lava Tube:**
+   - it's walkable on a phone with the camera inside;
+   - one rock in the pocket is occupied;
+   - it holds an Expedition cache and a tape;
+   - the air pocket refills oxygen to full once per player per run.
+10. **Two clients:**
+    - both see the shake and the eruption;
+    - the air pocket is per player;
+    - Nest kills by either player count.
+11. **World generation:** the offline sweep shows zero new failures, and the Studio seeds
+    build.
+12. **No new errors or warnings.** The test phone's frame rate in the Nest fight is recorded.
+
+## Risks
+
+- **Phone performance.** The enemy cap rises to 25, and nothing about it has been measured.
+  The Nest fight is the worst case: up to 4 Nest aliens, possibly 2 ambush Burrowers, POI
+  guards, and a raid at camp. The knowledge base puts the trouble at about 30–40 moving
+  Humanoids on a 2–4 GB Android phone. Measure before the flags go on.
+- **The rig and animation pipeline is new work.** The install tool is R15/R6 only, and
+  EnemySystem's animation slots are fixed.
+- **World generation is the costliest step**, as the Probe showed. Host formations, the drill
+  cave and keep-outs could fail on some seeds.
+- **The camera inside the Lava Tube** is untested in this game.
+- **Fuel:** a Burrower's corpse adds fuel, which is already over-supplied (direction report C1).
+
+## Open questions
+
+1. **Above ground, does the Burrower chase?**
+   - **(recommended)** Crawl after the player, leashed to 30 studs of its rock. This needs one
+     new Crawl clip.
+   - Or stay put and bite anything in reach. Then a player with a rifle can kill it safely.
+2. **The Lava Tube's second ore:**
+   - **(recommended)** Bismuth, which keeps the order that Gold first appears at level 4.
+   - Or Gold as designed, an early treat that breaks that order.
+3. **The Nest's Burrower guards wake when a player comes close,** not when mined, since they're
+   guarding. All right?
+4. **Raise the enemy cap from 19 to 25** (ambush 2 + Nest 4), with a phone measurement before
+   the flags go on?
+5. **Extra ore on a kill:** a full rock's worth of that rock's ore, 6, 4 or 2 items by size?

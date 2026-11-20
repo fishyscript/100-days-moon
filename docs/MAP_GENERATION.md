@@ -1260,4 +1260,42 @@ four ways. Sources: [POICatalog](../src/shared/Config/POICatalog.luau),
   (2026-11-18: 0 new failures; flag-off digests match HEAD). Studio checks: `MapGenerationTests` and
   `tools/terrain-rework/chunk5-seed-sweep.luau` now cover the Probe (verify: not run).
 
+## The Lava Tube and the Alien Nest: two hosted sites on shared hosts (2026-11-20)
+
+Step 3 of the [exploration phase 2 spec](specs/exploration-phase-2.md) adds two POI types,
+`LavaTube` (level 3) and `AlienNest` (level 4), one each per run, behind
+`ExplorationPhase2Config.SITES_ENABLED` (off). Sources:
+[ExplorationPhase2Config](../src/shared/Config/ExplorationPhase2Config.luau),
+[POICatalog](../src/shared/Config/POICatalog.luau),
+[WorldManifestBuilderV3](../src/server/Modules/WorldManifestBuilderV3.luau),
+[MapGenerationValidator](../src/server/Modules/MapGenerationValidator.luau),
+[POIPlaceholderLayout](../src/shared/Modules/POIPlaceholderLayout.luau). It changes the POI
+contract in three ways:
+
+- **Host formations may be shared between types.** A hosted type still names one host Major per
+  ordinal, but two types may now name the same Major: the tube shares `BrokenBasaltEscarpment`
+  with the second Abandoned Drill Site, and the nest shares `HighlandCentralPeakCrater` with the
+  second and fourth Rover Convoy Wrecks. The builder reserves a shared host's sites type by type
+  in `POIS.ORDER`, each under the normal host search, spacing, graded-pad and decor-witness rules
+  against the sites before it; a candidate fails if any of them does not fit. The config rule
+  refusing a shared host is gone.
+- **New types go last in `POIS.ORDER`**, so switching them off leaves every other type's order
+  index, reservation order and publication order unchanged. With the flag off a disabled type
+  names no host (`hostFormationIdsByOrdinal = {}`) and has count 0, and the world is generation
+  16 / asset set 9; on, generation 17 / asset set 10 and `MAX_TOTAL` 19.
+- **Generic code-built placeholders.** A type with `codeBuiltPlaceholder = true` and an entry in
+  `POIAssetRegistry`'s `PLACEHOLDER_FACTORIES` gets a Model built from a
+  `ExplorationPhase2Config.Placeholder` table (`POIPlaceholderModelFactory`) while no
+  `<POIId>_*` Model is installed. `POIPlaceholderLayout.Check` applies the prefab contract's
+  bounds, the required sockets, a 3D cache keep-out at `Loot_01` (a floor under the cache or a
+  roof over it is allowed) and the 40-part / 40-collider budget of
+  [POI V4](assets/poi-v4.md). Both placeholders publish their gameplay sockets in the optional
+  `GameplaySockets` folder (tube: `Ore_01`..`Ore_06`, `AirPocket`; nest: `Core`,
+  `Guard_01`..`Guard_03`, `Drop_01`..`Drop_04`), which the registry bounds-checks but does not
+  put in the asset metadata.
+
+Both content profiles are empty until steps 4 and 5. The tube's walls, floor and roof stand inside
+its footprint, where the graded pad is flat, so no Terrain reaches the interior (Studio, seed 104729: none
+at 300 points inside). Evidence: [MapGenerationSystem](systems/MapGenerationSystem.md#the-lava-tube-and-the-alien-nest-2026-11-20).
+
 Related system notes: [MapGenerationSystem](systems/MapGenerationSystem.md), [MapRevealSystem](systems/MapRevealSystem.md), [POIEncounterSystem](systems/POIEncounterSystem.md), [POILootSystem](systems/POILootSystem.md), [OreSpawner](systems/OreSpawner.md), [OutcropSystem](systems/OutcropSystem.md), [RescueSystem](systems/RescueSystem.md).

@@ -1,11 +1,18 @@
 --!strict
 
 local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
+local ExplorationPhase2Config = require(script.Parent:WaitForChild("ExplorationPhase2Config"))
 local PROBE_COUNT = if CrashedProbeConfig.ENABLED then 1 else 0
+-- The Lava Tube and the Alien Nest switch on and off together.
+local PHASE_2_SITES = ExplorationPhase2Config.SITES_ENABLED
+local PHASE_2_COUNT = if PHASE_2_SITES then 1 else 0
+local LAVA_TUBE = ExplorationPhase2Config.LAVA_TUBE
+local NEST = ExplorationPhase2Config.NEST
 
 local POICatalog = {
-	-- 16 formation-hosted sites plus the Crashed Probe (when CrashedProbeConfig.ENABLED).
-	MAX_TOTAL = 17,
+	-- 16 formation-hosted sites plus the Crashed Probe (when CrashedProbeConfig.ENABLED), plus the
+	-- Lava Tube and the Alien Nest (when ExplorationPhase2Config.SITES_ENABLED).
+	MAX_TOTAL = if PHASE_2_SITES then 19 else 17,
 	-- SiteVisited analytics: a run participant this close to a site's footprint (beyond its
 	-- footprint radius) has visited it (POIEncounterSystem, SiteVisitRules).
 	SITE_VISIT = {
@@ -27,6 +34,9 @@ local POICatalog = {
 		"BrokenRidgeRelay",
 		"BrokenMassDriver",
 		"CrimsonContainmentSite",
+		-- Last, so with them off every earlier type keeps its place in every ordered pass.
+		"LavaTube",
+		"AlienNest",
 	},
 	DEFINITIONS = {
 		-- The Crashed Probe (docs/specs/exploration-content.md, phase 1): one small wreck in the
@@ -52,6 +62,41 @@ local POICatalog = {
 			-- graded site's 12 degrees.
 			maximumSlopeDegrees = 15,
 			contentProfileId = "CrashedProbe",
+			rescueSiteCount = 0,
+		},
+		-- Exploration phase 2 (docs/specs/exploration-phase-2.md): a walk-in tube on the level-3
+		-- escarpment and the nest on the level-4 crater, each sharing its host formation with that
+		-- formation's existing site and graded like them. ExplorationPhase2Config.SITES_ENABLED
+		-- switches both; with it off they have no host and no count. Until a `<POIId>_*` Model is
+		-- installed, POIAssetRegistry builds the placeholder in ExplorationPhase2Config.
+		LavaTube = {
+			assetPrefix = "LavaTube_",
+			hostFormationIdsByOrdinal = if PHASE_2_SITES then { LAVA_TUBE.HOST_FORMATION_ID } else {},
+			codeBuiltPlaceholder = true,
+			enabled = PHASE_2_SITES,
+			minCount = PHASE_2_COUNT,
+			maxCount = PHASE_2_COUNT,
+			selectionWeight = 10,
+			minimumRevealLevel = LAVA_TUBE.REVEAL_LEVEL,
+			maximumRevealLevel = LAVA_TUBE.REVEAL_LEVEL,
+			minimumSpacingStuds = LAVA_TUBE.MINIMUM_SPACING_STUDS,
+			maximumSlopeDegrees = LAVA_TUBE.MAXIMUM_SLOPE_DEGREES,
+			contentProfileId = "LavaTube",
+			rescueSiteCount = 0,
+		},
+		AlienNest = {
+			assetPrefix = "AlienNest_",
+			hostFormationIdsByOrdinal = if PHASE_2_SITES then { NEST.HOST_FORMATION_ID } else {},
+			codeBuiltPlaceholder = true,
+			enabled = PHASE_2_SITES,
+			minCount = PHASE_2_COUNT,
+			maxCount = PHASE_2_COUNT,
+			selectionWeight = 10,
+			minimumRevealLevel = NEST.REVEAL_LEVEL,
+			maximumRevealLevel = NEST.REVEAL_LEVEL,
+			minimumSpacingStuds = NEST.MINIMUM_SPACING_STUDS,
+			maximumSlopeDegrees = NEST.MAXIMUM_SLOPE_DEGREES,
+			contentProfileId = "AlienNest",
 			rescueSiteCount = 0,
 		},
 		BuriedResearchHabitat = {
@@ -186,6 +231,20 @@ local POICatalog = {
 			consumables = {},
 			astronauts = {},
 			lootProfileIds = { "ProbeCache" },
+		},
+		-- Empty for now: step 5 of the phase-2 spec adds the tube's Expedition cache (its ore pocket
+		-- and air pocket are GameplaySockets), step 4 the nest's guards and its Crimson cache.
+		LavaTube = {
+			enemies = {},
+			consumables = {},
+			astronauts = {},
+			lootProfileIds = {},
+		},
+		AlienNest = {
+			enemies = {},
+			consumables = {},
+			astronauts = {},
+			lootProfileIds = {},
 		},
 		BuriedResearchHabitat = {
 			encounterActivationRadiusStuds = 100,

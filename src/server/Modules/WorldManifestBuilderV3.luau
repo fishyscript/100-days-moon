@@ -184,14 +184,22 @@ local REQUIRED_COVERAGE_MAXIMUM_SURFACE_PARTS = math.min(
 	MAP.DECOR.ROCK_ASSETS.MAXIMUM_GENERATED_PARTS,
 	MAP.DECOR.BUDGETS.HARD_MAXIMUM_PARTS - MAP.DECOR.FAMILIES.IndustrialDebris.maximumMapParts
 )
-local POI_ID_BY_HOST_FORMATION: { [string]: string } = {}
+-- The enabled POI types each host formation carries, in POIS.ORDER. A formation may host
+-- more than one type (the Lava Tube shares the level-3 escarpment with a drill site); its
+-- reservations are then made type by type in this order, each clear of the ones before.
+local POI_IDS_BY_HOST_FORMATION: { [string]: { string } } = {}
 local POI_ORDER_INDEX: { [string]: number } = {}
 for index, poiId in POIS.ORDER do
 	local definition = POIS.DEFINITIONS[poiId]
 	POI_ORDER_INDEX[poiId] = index
 	if definition.enabled then
 		for _, hostFormationId in definition.hostFormationIdsByOrdinal do
-			POI_ID_BY_HOST_FORMATION[hostFormationId] = poiId
+			local hosted = POI_IDS_BY_HOST_FORMATION[hostFormationId]
+			if hosted == nil then
+				POI_IDS_BY_HOST_FORMATION[hostFormationId] = { poiId }
+			elseif not table.find(hosted, poiId) then
+				table.insert(hosted, poiId)
+			end
 		end
 	end
 end
@@ -1076,10 +1084,10 @@ local function buildMajorFormations(
 			if not reservationsRemainSafe(worldSeed, center, candidateFormations, routes, reservations, candidate) then
 				return false, {}
 			end
-			local hostedPOIId = POI_ID_BY_HOST_FORMATION[candidate.id]
+			local hostedPOIIds: { string } = POI_IDS_BY_HOST_FORMATION[candidate.id] or {}
 			local candidateReservations = table.clone(reservations)
 			local newReservations: { POIReservation } = {}
-			if hostedPOIId ~= nil then
+			for _, hostedPOIId in hostedPOIIds do
 				local assets = assetsByPOIId[hostedPOIId]
 				if assets == nil or #assets == 0 then
 					error(`[WorldManifestBuilderV3] POI {hostedPOIId} has no asset registry entry`, 2)
@@ -1133,7 +1141,7 @@ local function buildMajorFormations(
 			if not hasDecorWitness then
 				if #newReservations > 0 then
 					error(
-						`[WorldManifestBuilderV3] Accepted POI reservations for {hostedPOIId} lost their host decoration witness`,
+						`[WorldManifestBuilderV3] Accepted POI reservations for {table.concat(hostedPOIIds, ", ")} lost their host decoration witness`,
 						2
 					)
 				end
@@ -1201,10 +1209,11 @@ local function buildMajorFormations(
 			end
 		end
 		if placed == nil then
-			local hostedPOIId = POI_ID_BY_HOST_FORMATION[plan.id]
-			if hostedPOIId ~= nil then
+			local hostedPOIIds = POI_IDS_BY_HOST_FORMATION[plan.id]
+			if hostedPOIIds ~= nil then
+				local hostedText = table.concat(hostedPOIIds, ", ")
 				error(
-					`[WorldManifestBuilderV3] Seed {worldSeed} could not place required landmark {plan.id} with a safe reservation for hosted POI {hostedPOIId}`,
+					`[WorldManifestBuilderV3] Seed {worldSeed} could not place required landmark {plan.id} with a safe reservation for hosted POI {hostedText}`,
 					2
 				)
 			end

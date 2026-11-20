@@ -5796,3 +5796,47 @@ controls spec decision, then the raid pacing measurement.
   2. Step 3: the Nest and Lava Tube sites in world generation, with placeholders, behind a flag.
      Give the sweep's time before running it.
 - **Open questions:** none new.
+
+### Exploration phase 2, step 3: the Lava Tube and the Alien Nest in world generation (2026-11-20, same session)
+
+- **Asked:** "Yes, step 3".
+- **Changed:** built by a Claude subagent, behind `ExplorationPhase2Config.SITES_ENABLED = false`.
+  See [MapGenerationSystem](systems/MapGenerationSystem.md#the-lava-tube-and-the-alien-nest-2026-11-20)
+  and the spec's as-built section.
+  - Two POI types: `LavaTube` (level 3, hosted by `BrokenBasaltEscarpment`) and `AlienNest`
+    (level 4, hosted by `HighlandCentralPeakCrater`), on graded pads. Each shares its host formation
+    with that formation's existing site. The builder's host map now holds a list per formation,
+    and the validator's one-type-per-host rule is gone.
+  - The flag switches the catalog entries, `MAX_TOTAL` (17 to 19) and the versions (16 / 9 to
+    17 / 10). Both types are in `TapeCatalog.EXCLUDED_SITE_TYPES` until step 6.
+  - Code-built placeholders from data (`POIPlaceholderLayout`, `POIPlaceholderModelFactory`): a
+    walkable tube, 54 studs deep with 10 of headroom, and a resin mound with a `Core`, with the
+    spec's sockets. Content profiles are empty.
+  - `--sites on|off` in the rules runner and the sweep tool; new `ExplorationSitesTests`;
+    flag-aware counts in five suites.
+- **Checks:**
+  - **Offline:** the flag-on sweep (seeds 1-100, party sizes 1 and 6) took 38 minutes: 180 of
+    200 build, the same 20 failures as the flag-off baseline, and both sites are on every passing
+    build. With the flag off, seeds 1-12 at both party sizes give the baseline's digests. The
+    rules suite passes with the flag off and on; all 72 runners pass; luau-lsp shows no new
+    errors; stylua is clean.
+  - **Studio** (flag on for the check only): seed 104729 built with 19 sites at versions 17 / 10.
+    There was no Terrain inside the tube at 300 points. The seed set (seeds 1-10 at party size 1,
+    1-3 at party size 6) built 12 of 13; seed 9 fails as it does with the flag off. No new console
+    errors.
+  - **Review** (a fresh subagent): no blockers. Flag-off generation is unchanged and the shared
+    host is sound. Fixed: a test that failed with the Probe off, and the version comment. Logged
+    for step 5 in the spec: the camera will pass through the tube's roof (visible POI parts don't
+    collide and colliders are invisible); the cache keep-out starts a stud high; the mouth frame
+    has no colliders.
+- **Status:** step 3 is done and committed with the flag off, not pushed.
+- **Not checked:** the camera inside the tube on a phone, walking in, two clients,
+  `MapGenerationTests` with the flag on.
+- **Next steps:**
+  1. Step 4, the Nest fight: core, guards, reinforcements with the drop effect, quieting the rocks,
+     raid relief.
+  2. When the asset session reports the Burrower rig installed: wire its clips and remove the
+     code placeholder.
+  3. The real Nest and tube models must keep the placeholders' sockets; a different footprint
+     needs a targeted sweep.
+- **Open questions:** none new.

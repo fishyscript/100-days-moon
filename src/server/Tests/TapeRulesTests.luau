@@ -93,14 +93,21 @@ function TapeRulesTests.Run(): { casesTested: number }
 
 	-- Config: one tape for each enabled site type, in story order.
 	local ordered = TapeRules.GetOrdered()
+	-- Only the phase-2 sites (ExplorationPhase2Config) are left without a tape, until step 6 of
+	-- docs/specs/exploration-phase-2.md writes theirs.
+	check(
+		#config.EXCLUDED_SITE_TYPES == 2
+			and table.find(config.EXCLUDED_SITE_TYPES, "LavaTube") ~= nil
+			and table.find(config.EXCLUDED_SITE_TYPES, "AlienNest") ~= nil,
+		"only the Lava Tube and the Alien Nest are left without a tape today"
+	)
 	local enabledSites = 0
 	for _, siteType in pois.ORDER do
-		if pois.DEFINITIONS[siteType].enabled then
+		if pois.DEFINITIONS[siteType].enabled and table.find(config.EXCLUDED_SITE_TYPES, siteType) == nil then
 			enabledSites += 1
 		end
 	end
 	check(#ordered == #EXPECTED and enabledSites == #EXPECTED, "one tape per enabled site type")
-	check(#config.EXCLUDED_SITE_TYPES == 0, "no site type is left without a tape today")
 	check(TapeRules.GetCoinReward() == 10, "a tape pays 10 Coins")
 	local seenIds: { [string]: boolean } = {}
 	local seenTitles: { [string]: boolean } = {}
@@ -134,9 +141,10 @@ function TapeRulesTests.Run(): { casesTested: number }
 		check(site.enabled == true and hasCache, `{expected.site} is enabled and holds a supply cache`)
 	end
 	for _, siteType in pois.ORDER do
+		local wantsTape = pois.DEFINITIONS[siteType].enabled and table.find(config.EXCLUDED_SITE_TYPES, siteType) == nil
 		check(
-			(TapeRules.GetForSite(siteType) ~= nil) == pois.DEFINITIONS[siteType].enabled,
-			`site type {siteType} has a tape exactly when it is enabled`
+			(TapeRules.GetForSite(siteType) ~= nil) == wantsTape,
+			`site type {siteType} has a tape exactly when it is enabled and not excluded`
 		)
 	end
 	check(TapeRules.Get("TapeProbe") == nil and TapeRules.GetGrantId("TapeProbe") == nil, "an unknown tape id")
@@ -159,8 +167,8 @@ function TapeRulesTests.Run(): { casesTested: number }
 		table.remove(bad.ORDER, assert(table.find(bad.ORDER, "TapeDrillSite")))
 	end)
 	refuses("a new site type nobody gave a tape", function(_, badOrder, badSites)
-		table.insert(badOrder, "LavaTube")
-		badSites.LavaTube = { enabled = true, minimumRevealLevel = 3 }
+		table.insert(badOrder, "FutureSite")
+		badSites.FutureSite = { enabled = true, minimumRevealLevel = 3 }
 	end)
 	refuses("two tapes at one site type", function(bad)
 		bad.DEFINITIONS.TapeDrillSite.siteType = "CrashedCargoLander"
@@ -230,11 +238,18 @@ function TapeRulesTests.Run(): { casesTested: number }
 		end),
 		"a site type can be left without a tape on purpose"
 	)
-	-- A further tape (a phase-2 site) is a config-only change: a site and one table entry.
+	-- A further tape (a phase-2 site, as step 6 adds) is a config-only change: the site's entry,
+	-- its tape, and dropping its exclusion.
 	check(
 		validate(function(bad, badOrder, badSites)
-			table.insert(badOrder, "LavaTube")
+			if table.find(badOrder, "LavaTube") == nil then
+				table.insert(badOrder, "LavaTube")
+			end
 			badSites.LavaTube = { enabled = true, minimumRevealLevel = 3 }
+			local excluded = table.find(bad.EXCLUDED_SITE_TYPES, "LavaTube")
+			if excluded ~= nil then
+				table.remove(bad.EXCLUDED_SITE_TYPES, excluded)
+			end
 			table.insert(bad.ORDER, "TapeLavaTube")
 			bad.DEFINITIONS.TapeLavaTube = {
 				siteType = "LavaTube",

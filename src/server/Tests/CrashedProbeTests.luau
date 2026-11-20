@@ -150,7 +150,12 @@ function CrashedProbeTests.Run(): { casesTested: number }
 				else site.minCount)
 		end
 	end
-	check(required == 16 + probeCount and required <= POIS.MAX_TOTAL, "the required sites fit MAX_TOTAL (17)")
+	-- The phase-2 sites (ExplorationPhase2Config) add two when they are on.
+	local phase2Count = if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 2 else 0
+	check(
+		required == 16 + probeCount + phase2Count and required <= POIS.MAX_TOTAL,
+		"the required sites fit MAX_TOTAL (17, or 19 with the phase-2 sites)"
+	)
 	check(astronauts == GameConfig.MAP_GENERATION.CONTENT.ASTRONAUT_COUNT, "the astronaut total is unchanged")
 
 	-- The Probe's cache: the field tier plus one Rosalite Fragment, and only there.
@@ -250,7 +255,11 @@ function CrashedProbeTests.Run(): { casesTested: number }
 		check(flareRecipe.requiredShieldLevel == 2, "and the Flare stays a level-2 recipe")
 		check(BlueprintRules.GetForSite(POI_ID) == nil, "a disabled Probe holds no blueprint")
 		check(#tapes == 8 and TapeRules.GetForSite(POI_ID) == nil, "and no tape: eight tapes")
-		check(GameConfig.MAP_GENERATION.GENERATION_VERSION == 15, "the world stays generation 15")
+		check(
+			GameConfig.MAP_GENERATION.GENERATION_VERSION
+				== (if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 17 else 15),
+			"the world stays generation 15 (17 with the phase-2 sites)"
+		)
 	end
 	check(pcall(TapeRules.ValidateConfig, GameConfig.TAPES, POIS.ORDER, POIS.DEFINITIONS), "the tape config is valid")
 	-- Switching the Probe on adds exactly one site with its tape, which validates.

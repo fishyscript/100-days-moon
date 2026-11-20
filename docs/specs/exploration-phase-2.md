@@ -424,3 +424,57 @@ above:
   (step 1).
 - **The enemy cap is 21 for now:** the Burrower's budget of 2 on top of 19. The Nest's 4 come with
   step 4.
+
+### Step 3: both sites in world generation (2026-11-20)
+
+The full record is in [MapGenerationSystem](../systems/MapGenerationSystem.md#the-lava-tube-and-the-alien-nest-2026-11-20)
+and [MAP_GENERATION](../MAP_GENERATION.md#the-lava-tube-and-the-alien-nest-two-hosted-sites-on-shared-hosts-2026-11-20).
+Built by a Claude subagent. Differences from the text above, and choices the spec left open:
+
+- **The hosted path worked; no fallback was needed.** The Lava Tube is hosted by
+  `BrokenBasaltEscarpment`, the level-3 escarpment, and the Nest by `HighlandCentralPeakCrater`,
+  the level-4 crater. Both sit on graded pads, so the tube's floor is on flat ground.
+- **A formation can host more than one site type.** Each of those formations already hosts
+  another site (a drill site; two rovers). The builder now reserves a shared host's sites type by
+  type, each clear of the ones before, and the validator's "one type per host" rule is gone.
+  With the flag off every formation hosts one type, and the world is byte-identical.
+- **New site types go last in `POIS.ORDER`,** so switching them off changes nothing else.
+- **Tapes:** both types sit in `TapeCatalog.EXCLUDED_SITE_TYPES` until step 6 writes their tapes.
+- **Placeholders** are built from data in `ExplorationPhase2Config`
+  (`POIPlaceholderModelFactory`, `POIPlaceholderLayout`):
+  - **The tube:** 26 x 64 footprint; a 10-wide run, then an 18-wide end chamber, 54 studs from
+    mouth to end wall, with 10 studs of headroom.
+  - **The Nest:** 30 x 30; a stepped resin mound with a 4-stud `Core` on top.
+  - The sockets are the ones the spec lists. The real models must keep them; a different
+    footprint needs a new sweep.
+- **Content profiles are empty** until steps 4 and 5.
+- **Checks:**
+  - **Offline sweep,** seeds 1-100 at party sizes 1 and 6, flag on: 180 of 200 build, the same 20
+    failures as the flag-off baseline, and both sites are on every passing build. The tube sits
+    284-474 studs from camp and the Nest 538-871. Wall time 38 minutes.
+  - **Flag off:** seeds 1-12 at both party sizes give the baseline's digests.
+  - **Studio** (game place, flag on for the check, fast mode, solo):
+    - **Live world,** seed 104729: generation 17 / asset set 10, 19 sites, both placeholders
+      published (tube 39 parts and 11 colliders, Nest 27 parts and 4 colliders).
+    - **The tube's inside:** no Terrain at any of 300 points inside it or 27 on its porch. The
+      ground sits 0.4-1.0 studs under the floor's top, inside the floor slab. The Nest's pad is
+      flat to within half a stud.
+    - **Seed set** (`Build` and both validators in the Play server, seeds 1-10 at party size 1 and
+      1-3 at party size 6): 12 of 13 build with 19 sites. Seed 9 fails with the resource
+      shortfall it has with the flag off.
+    - **Console:** no new errors or warnings.
+  - **Not checked:** the camera inside the tube on a phone, walking in, two clients.
+- **Review** (a fresh subagent): no blockers. It traced every loop over the POI catalog and
+  confirmed that flag-off generation is unchanged and that the shared host can't collide in ids,
+  sockets, ordinals or rescue picks. Fixed: `ExplorationSitesTests` expected the Probe's versions
+  with the Probe on only, and the version comment now says 17 also covers sites-on with the Probe
+  off.
+- **For step 5,** from the review:
+  - **The camera will pass through the tube's roof.** Visible POI parts don't collide and
+    colliders are invisible, so Roblox's default camera ignores both. The tube is the first
+    walk-in site. It needs a camera rule against its `Collision` parts, or an exception to the
+    prefab contract.
+  - **The cache keep-out starts at `Loot_01`'s height,** a stud above the floor the cache drops
+    to, so a low collider in that gap would pass the layout check.
+  - **The mouth's frame has no colliders** (the placeholder is at 39 of 40 parts). There's a 0.4-1
+    stud step up onto the floor slab: try it with touch controls.

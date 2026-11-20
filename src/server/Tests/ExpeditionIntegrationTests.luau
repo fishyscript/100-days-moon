@@ -27,8 +27,13 @@ function Tests.Run(): { casesTested: number }
 		WorldGeometry.GetMaximumRequiredContentRadius(5) >= WorldGeometry.GetRevealRadius(5),
 		"outer edge exceeds conservative oxygen reach"
 	)
-	-- Sixteen hosted sites plus the Crashed Probe (docs/specs/exploration-content.md).
-	expect(GameConfig.POIS.MAX_TOTAL == 17, "expected seventeen total sites")
+	-- Sixteen hosted sites plus the Crashed Probe (docs/specs/exploration-content.md), plus the Lava
+	-- Tube and the Alien Nest when they are on (docs/specs/exploration-phase-2.md).
+	local phase2 = GameConfig.EXPLORATION_PHASE_2
+	expect(
+		GameConfig.POIS.MAX_TOTAL == (if phase2.SITES_ENABLED then 19 else 17),
+		"expected seventeen total sites (nineteen with the phase-2 sites)"
+	)
 	local anomalyHosts = 0
 	for _, host in GameConfig.MAP_GENERATION.FORMATIONS.MAJOR_LANDMARK_PLAN do
 		if host.archetype == "OuterAnomalyCrater" then
@@ -37,14 +42,22 @@ function Tests.Run(): { casesTested: number }
 		end
 	end
 	expect(anomalyHosts == 1, "the Crimson cave requires one unambiguous primary anomaly host")
+	-- The builder reserves several types on one host in POIS.ORDER, but only the phase-2 sites
+	-- share a host on purpose (the Lava Tube with a drill site, the Nest with two rovers).
+	local sharedOnPurpose: { [string]: boolean } = {
+		[phase2.LAVA_TUBE.POI_ID] = true,
+		[phase2.NEST.POI_ID] = true,
+	}
 	local occupiedHosts: { [string]: string } = {}
 	for _, poiId in GameConfig.POIS.ORDER do
 		for _, host in GameConfig.POIS.DEFINITIONS[poiId].hostFormationIdsByOrdinal do
 			expect(
-				occupiedHosts[host] == nil or occupiedHosts[host] == poiId,
-				"two POI types overwrite a formation host"
+				occupiedHosts[host] == nil or occupiedHosts[host] == poiId or sharedOnPurpose[poiId] == true,
+				"two POI types share a formation host by accident"
 			)
-			occupiedHosts[host] = poiId
+			if occupiedHosts[host] == nil then
+				occupiedHosts[host] = poiId
+			end
 		end
 	end
 	for poiId, level in

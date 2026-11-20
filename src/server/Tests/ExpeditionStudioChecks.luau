@@ -86,7 +86,10 @@ function Runner.Start(): Folder
 				})
 				POIValidator.ValidateManifest(manifest)
 				Validator.ValidateManifest(manifest)
-				local expectedSites = if Config.CRASHED_PROBE.ENABLED then 17 else 16
+				-- 16 hosted sites, the Crashed Probe and the two phase-2 sites, each behind its flag.
+				local expectedSites = 16
+					+ (if Config.CRASHED_PROBE.ENABLED then 1 else 0)
+					+ (if Config.EXPLORATION_PHASE_2.SITES_ENABLED then 2 else 0)
 				assert(#manifest.pois == expectedSites and #manifest.caves == 2, "Required expedition counts changed")
 				if index == 1 then
 					firstDigest = manifest.digest

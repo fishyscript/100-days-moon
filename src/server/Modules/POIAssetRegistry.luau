@@ -6,6 +6,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Types = require(script.Parent.MapGenerationTypes)
 local CrashedProbeModelFactory = require(script.Parent.CrashedProbeModelFactory)
+local POIPlaceholderModelFactory = require(script.Parent.POIPlaceholderModelFactory)
 
 type POIAssetMetadata = Types.POIAssetMetadata
 
@@ -19,9 +20,16 @@ local POIAssetRegistry = {}
 local MAP = GameConfig.MAP_GENERATION
 local POIS = GameConfig.POIS
 local ASSETS = MAP.ASSETS
+local PHASE_2 = GameConfig.EXPLORATION_PHASE_2
 -- POI types with `codeBuiltPlaceholder` get this Model while no authored variant is installed.
 local PLACEHOLDER_FACTORIES: { [string]: () -> Model } = {
 	CrashedProbe = CrashedProbeModelFactory.Build,
+	[PHASE_2.LAVA_TUBE.POI_ID] = function(): Model
+		return POIPlaceholderModelFactory.Build(PHASE_2.LAVA_TUBE.POI_ID, PHASE_2.LAVA_TUBE.PLACEHOLDER)
+	end,
+	[PHASE_2.NEST.POI_ID] = function(): Model
+		return POIPlaceholderModelFactory.Build(PHASE_2.NEST.POI_ID, PHASE_2.NEST.PLACEHOLDER)
+	end,
 }
 local RESERVED_RUNTIME_ATTRIBUTES = {
 	"WorldBandReady",

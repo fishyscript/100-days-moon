@@ -11,6 +11,11 @@ type RescueOrdinals = POIAllocationRules.RescueOrdinals
 
 local POIExpansionTests = {}
 
+-- The Crashed Probe (level 1) and the phase-2 sites, the Lava Tube (level 3) and the Alien Nest
+-- (level 4), each switched by its flag.
+local PROBE_SITES = if GameConfig.CRASHED_PROBE.ENABLED then 1 else 0
+local PHASE_2_SITES = if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 1 else 0
+
 -- These are the approved gameplay totals, independent of catalog derivation
 -- (docs/specs/astronaut-tutorial-and-raid-warning.md, section 1: 1 / 2 / 4, one per site).
 local EXPECTED: { [string]: { sites: number, rescues: number, astronauts: number, hosts: number } } = {
@@ -24,9 +29,12 @@ local EXPECTED: { [string]: { sites: number, rescues: number, astronauts: number
 	BrokenRidgeRelay = { sites = 1, rescues = 0, astronauts = 0, hosts = 1 },
 	BrokenMassDriver = { sites = 1, rescues = 0, astronauts = 0, hosts = 1 },
 	CrimsonContainmentSite = { sites = 1, rescues = 0, astronauts = 0, hosts = 1 },
+	-- docs/specs/exploration-phase-2.md: one of each, on a host shared with an existing site.
+	LavaTube = { sites = PHASE_2_SITES, rescues = 0, astronauts = 0, hosts = PHASE_2_SITES },
+	AlienNest = { sites = PHASE_2_SITES, rescues = 0, astronauts = 0, hosts = PHASE_2_SITES },
 }
 local EXPECTED_ASTRONAUTS = 7
-local EXPECTED_SITES = if GameConfig.CRASHED_PROBE.ENABLED then 17 else 16
+local EXPECTED_SITES = 16 + PROBE_SITES + 2 * PHASE_2_SITES
 -- Looser than POICatalog.RESCUE_SITE_TIE_TOLERANCE, so the independent placement
 -- checks below accept anything the rules treat as a tie.
 local CHECK_TOLERANCE = 1e-2
@@ -128,7 +136,7 @@ function POIExpansionTests.ValidateManifest(manifest: any): number
 		end
 		expect(hostCount == expected.hosts, `{poiId} sites are not distributed across their landmarks`)
 	end
-	for level, expectedCount in { EXPECTED_SITES - 16, 3, 3, 6, 4 } do
+	for level, expectedCount in { PROBE_SITES, 3, 3 + PHASE_2_SITES, 6 + PHASE_2_SITES, 4 } do
 		expect((revealCounts[level] or 0) == expectedCount, `reveal level {level} site count drifted`)
 	end
 	expect(

@@ -30,7 +30,10 @@ local TapeCatalog = {
 	-- 43-character lines of body text under the range and source lines (worked out from
 	-- IndexConfig.UI.LAYOUT.PHONE, not yet seen on a phone).
 	MAX_TEXT_LENGTH = 220,
-	EXCLUDED_SITE_TYPES = {} :: { string },
+	-- The phase-2 sites (ExplorationPhase2Config) have no tape yet; step 6 of
+	-- docs/specs/exploration-phase-2.md replaces this exclusion with their tapes. An excluded type
+	-- may be disabled, so this holds whether the sites are on or off.
+	EXCLUDED_SITE_TYPES = { "LavaTube", "AlienNest" } :: { string },
 
 	-- Story order: the order the sites come into range, by generator level.
 	ORDER = {

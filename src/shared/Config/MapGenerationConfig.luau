@@ -5,14 +5,23 @@ local FormationCatalog = require(script.Parent:WaitForChild("FormationCatalog"))
 local RegionCatalog = require(script.Parent:WaitForChild("RegionCatalog"))
 local ResourceCatalog = require(script.Parent:WaitForChild("ResourceCatalog"))
 local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
+local ExplorationPhase2Config = require(script.Parent:WaitForChild("ExplorationPhase2Config"))
 
 local MapGenerationConfig = {
 	-- 15: rescue sites chosen by position around the camp, 7 astronauts (2026-11-14).
 	-- 16: the Crashed Probe, an ungraded level-1 site (2026-11-18), only when it is enabled
 	-- (CrashedProbeConfig.ENABLED); with it off the world is generation 15's.
-	GENERATION_VERSION = if CrashedProbeConfig.ENABLED then 16 else 15,
+	-- 17: the Lava Tube and the Alien Nest, two hosted sites on graded pads (2026-11-20), only
+	-- when they are enabled (ExplorationPhase2Config.SITES_ENABLED); with them off the version is
+	-- the Probe's. The Probe ships on, so 17 means the Probe plus both sites; with the sites on and
+	-- the Probe off it is still 17, and only the digest tells those worlds apart.
+	GENERATION_VERSION = if ExplorationPhase2Config.SITES_ENABLED
+		then 17
+		elseif CrashedProbeConfig.ENABLED then 16
+		else 15,
 	-- 9: the Crashed Probe's template (code-built placeholder until a model is installed).
-	ASSET_SET_VERSION = if CrashedProbeConfig.ENABLED then 9 else 8,
+	-- 10: the Lava Tube's and the Alien Nest's templates (code-built placeholders until installed).
+	ASSET_SET_VERSION = if ExplorationPhase2Config.SITES_ENABLED then 10 elseif CrashedProbeConfig.ENABLED then 9 else 8,
 	SEED_OVERRIDE_ATTRIBUTE = "WorldSeedOverride",
 	RECOVERY = {
 		-- Shuffled per server; pool size does not increase the retry budget.

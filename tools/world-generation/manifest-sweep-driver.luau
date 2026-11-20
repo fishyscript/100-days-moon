@@ -238,6 +238,44 @@ for _, seed in sweepInput.seeds do
 					`"probe":\{"x":{probe.x},"z":{probe.z},"distance":{distance},"yaw":{probe.yawRadians}\}`
 				)
 			end
+			-- The phase-2 sites: where they landed, on which host, and the smallest margin any cave
+			-- operation keeps under SubsurfaceCarver's POI rule (operation radius + footprint radius
+			-- + SUBSURFACE.POI_CLEARANCE_STUDS; the carver needs a margin of at least 0).
+			local siteParts = {}
+			for _, poi in manifest.pois do
+				if poi.poiId == "LavaTube" or poi.poiId == "AlienNest" then
+					local point = Vector2.new(poi.x, poi.z)
+					local caveMargin = math.huge
+					for _, cave in manifest.caves do
+						for _, operation in cave.operations do
+							-- The carver's box bound (conservative for a ball).
+							local halfX, halfZ = operation.size.X * 0.5, operation.size.Z * 0.5
+							local cosine = math.abs(math.cos(operation.yawRadians))
+							local sine = math.abs(math.sin(operation.yawRadians))
+							local extentX = halfX * cosine + halfZ * sine
+							local extentZ = halfX * sine + halfZ * cosine
+							local operationRadius = math.sqrt(extentX * extentX + extentZ * extentZ)
+							local gap = (Vector2.new(operation.x, operation.z) - point).Magnitude
+							caveMargin = math.min(
+								caveMargin,
+								gap
+									- operationRadius
+									- poi.footprintRadius
+									- GameConfig.MAP_GENERATION.SUBSURFACE.POI_CLEARANCE_STUDS
+							)
+						end
+					end
+					local caveText = if caveMargin == math.huge then "null" else tostring(caveMargin)
+					local distance = (point - center).Magnitude
+					table.insert(
+						siteParts,
+						`"{poi.poiId}":\{"x":{poi.x},"z":{poi.z},"distance":{distance},"yaw":{poi.yawRadians},"formationId":"{poi.formationId}","caveMargin":{caveText}\}`
+					)
+				end
+			end
+			if #siteParts > 0 then
+				table.insert(fields, `"sites":\{{table.concat(siteParts, ",")}\}`)
+			end
 			table.insert(fields, `"probeSeconds":{probeSeconds}`)
 			table.insert(fields, `"probeSearches":{probeFindCalls}`)
 			if probeReport ~= nil then

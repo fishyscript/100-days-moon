@@ -274,6 +274,137 @@ Switched on (2026-11-18):
 - Seed 23's golden digest in `MapGenerationTests` is the human's to update; it has been stale
   since 2026-10-01 for flag-off worlds too (Studio, 2026-11-18).
 
+## The Lava Tube and the Alien Nest (2026-11-20)
+
+Two more POI types from exploration phase 2 ([spec](../specs/exploration-phase-2.md), build step
+3): `LavaTube`, one per run in the level-3 ring, and `AlienNest`, one in the level-4 ring. This
+step only places them, with code-built placeholders and empty content; steps 4 and 5 add the
+nest's fight and the tube's cache, ore pocket and air pocket. Contract details:
+[MAP_GENERATION](../MAP_GENERATION.md#the-lava-tube-and-the-alien-nest-two-hosted-sites-on-shared-hosts-2026-11-20).
+
+- **Off by default.** `SITES_ENABLED = false` in
+  [ExplorationPhase2Config](../../src/shared/Config/ExplorationPhase2Config.luau), exposed as
+  `GameConfig.EXPLORATION_PHASE_2`. That one flag switches both
+  [POICatalog](../../src/shared/Config/POICatalog.luau) entries (`enabled`, `minCount` /
+  `maxCount` 1 or 0, and the host list, which is empty when off), `POICatalog.MAX_TOTAL` (19 on,
+  17 off) and `GENERATION_VERSION` / `ASSET_SET_VERSION` (17 / 10 on, 16 / 9 off) in
+  [MapGenerationConfig](../../src/shared/Config/MapGenerationConfig.luau). Both types are in
+  `EXCLUDED_SITE_TYPES` in [TapeCatalog](../../src/shared/Config/TapeCatalog.luau) whether on or
+  off; step 6 replaces that with their tapes.
+- **Hosted, on graded pads.** The tube is hosted by `BrokenBasaltEscarpment` (the level-3
+  escarpment, which also hosts the second Abandoned Drill Site) and the nest by
+  `HighlandCentralPeakCrater` (which also hosts the second and fourth Rover Convoy Wrecks). Both
+  go through the normal host search (`findHostPOIReservation` in
+  [WorldManifestBuilderV3](../../src/server/Modules/WorldManifestBuilderV3.luau)) with the
+  hosted sites' 160-stud catalog spacing (200 next to the level-4 and level-5 expedition sites)
+  and a graded pad, so the tube's floor sits on flat ground. Why these two: an escarpment suits
+  a tube and a crater suits a nest; the escarpment hosts one drill site where the rille hosts
+  two plus the drill cave; and the crater's rovers need 160 studs where `ResearchBasin`'s
+  habitat needs 200. That is a judgment from the catalog: no other host pair was swept.
+- **A formation can host more than one type.** The builder's `POI_ID_BY_HOST_FORMATION` (one type
+  per formation) became `POI_IDS_BY_HOST_FORMATION`, the enabled types each formation hosts in
+  `POIS.ORDER`. A Major candidate reserves each hosted type's sites in that order, each clear of
+  the ones before, and fails if any does not fit. With the flag off every formation hosts one
+  type, so the loop, its RNG draws and its order are what they were. The validator's "Host
+  formation is shared by different POI types" config rule is gone (`validatePOICatalogConfig` in
+  [MapGenerationValidator](../../src/server/Modules/MapGenerationValidator.luau));
+  [ExpeditionIntegrationTests](../../src/server/Tests/ExpeditionIntegrationTests.luau) still
+  refuses sharing for every other type.
+- **Last in `POIS.ORDER`.** Both types are appended after `CrimsonContainmentSite`, so with them
+  off every other type keeps its order index (reservation sort, publication order).
+- **Placeholders.** [POIPlaceholderLayout](../../src/shared/Modules/POIPlaceholderLayout.luau)
+  holds the data, metadata and checks, and
+  [POIPlaceholderModelFactory](../../src/server/Modules/POIPlaceholderModelFactory.luau) builds the
+  Model. [POIAssetRegistry](../../src/server/Modules/POIAssetRegistry.luau) uses them only while
+  the type is enabled and no `<POIId>_*` Model is installed, like the Probe's. Numbers live in
+  `LAVA_TUBE.PLACEHOLDER` and `NEST.PLACEHOLDER`.
+  - **Lava Tube** (39 of 40 parts, 11 colliders): footprint 26 x 64 studs. Inside, a run 10
+    wide from the mouth at Z -26 to Z 8, then an end chamber 18 wide to Z 28 (54 studs from the
+    mouth to the end wall); floor top at Y 1, roof underside at Y 11 (10 studs of headroom). A
+    6-stud porch lies in front of the mouth, and the shell stays 2.5 studs inside the footprint,
+    so the graded pad is flat under all of it. The 11 colliders mirror the 11 shell parts (floor,
+    walls, shoulders, end wall, roof). Sockets: `Entrance_01` on the porch, `Loot_01` against the
+    chamber's left wall facing in, and `Ore_01`..`Ore_06` along the chamber walls and `AirPocket`
+    by the vent in `GameplaySockets`.
+  - **Alien Nest** (27 parts counting markers, 4 colliders; Studio, 2026-11-20): footprint 30 x 30. Three stacked resin discs (22,
+    15 and 9 studs across, 5.5 studs tall in all) with a 4-stud `Core` ball on top. Sockets:
+    `Entrance_01` and `Loot_01` on the pad in front (-Z), and `Core` (the Core part's centre),
+    `Guard_01`..`Guard_03` and `Drop_01`..`Drop_04` around the mound in `GameplaySockets`.
+  - Optional `GameplaySockets` are bounds-checked by the registry but not published in the asset
+    metadata, so the builder never sees them.
+- **Empty content.** The `LavaTube` and `AlienNest` content profiles hold no enemies,
+  consumables, astronauts or loot, so `POIEncounterSystem` and `POILootSystem` bind them with
+  nothing to spawn (the Probe's empty folders are the precedent). No validator required content.
+- **The drill cave.** `SubsurfaceCarver.validatePOIs` already refuses any cave operation within
+  its radius + the site's footprint radius + `SUBSURFACE.POI_CLEARANCE_STUDS` (10) of an
+  unrelated site, and runs for every site in Studio's cave preflight
+  ([SubsurfaceCarver](../../src/server/Modules/SubsurfaceCarver.luau), `preflightCaves` in
+  [MapGenerationSystem](../../src/server/Systems/MapGenerationSystem.luau)), so it covers the
+  tube. In practice the hosted spacing keeps the tube 160 studs from the cave's drill site; the
+  sweep measures the margin (below).
+- **Tests.** New [ExplorationSitesTests](../../src/server/Tests/ExplorationSitesTests.luau) (rules
+  runner): the catalog and flag, the shared hosts, tapes, both placeholders' prefab checks and
+  budgets, and the tube's solid floor, walls and roof with an open mouth and 10 studs of
+  headroom. Flag-aware counts in [TapeRulesTests](../../src/server/Tests/TapeRulesTests.luau),
+  [CrashedProbeTests](../../src/server/Tests/CrashedProbeTests.luau),
+  [POIExpansionTests](../../src/server/Tests/POIExpansionTests.luau),
+  [ExpeditionIntegrationTests](../../src/server/Tests/ExpeditionIntegrationTests.luau) and
+  [ExpeditionStudioChecks](../../src/server/Tests/ExpeditionStudioChecks.luau). The rules runner
+  and the sweep tool take `--sites on|off`, like `--probe`.
+
+### Offline seed sweep (2026-11-20)
+
+Command: `node tools/world-generation/manifest-sweep.mjs --seeds 100 --party 1,6 --sites on --jobs 10`
+([manifest-sweep](../../tools/world-generation/manifest-sweep.mjs); the row now carries each
+phase-2 site's position, host and cave margin). Raw results were written to
+`tmp/sweep-sites-on/` (gitignored). Baseline: `tmp/sweep-on6/sweep-on6.json`, the same sweep at
+`ea05eb3` with the sites not yet in the code (generation 16).
+
+| | Baseline (`ea05eb3`) | Sites on |
+|---|---:|---:|
+| Builds that pass | 180 of 200 | 180 of 200 |
+| New failures | | 0 |
+| Both sites on every passing build | | yes (19 sites each) |
+| Lava Tube from the camp centre | | 284.1-473.5 studs, median 442.7 |
+| Alien Nest from the camp centre | | 537.5-870.8 studs, median 787.1 |
+| Same spot at party sizes 1 and 6 | | yes, both sites |
+| Smallest cave margin (tube / nest) | | 429.5 / 255.0 studs |
+| Total build time | 18714 s | 16254 s (0.87x) |
+| Wall time (10 jobs) | 4920 s | 2291 s |
+
+- The 20 failing builds are the baseline's (seeds 5, 27, 28, 40, 50, 65, 83, 90, 93 and 100 at
+  both party sizes), with the same "Resource allocation is invalid" error and the same level-1
+  bonus-deposit shortfall; only the guaranteed ratio in the message moves slightly (for example
+  seed 28: 0.6043 to 0.6026), since two more sites change the allocation.
+- Every tube was on `BrokenBasaltEscarpment` and every nest on `HighlandCentralPeakCrater`.
+- Cave margin is the distance left under `SubsurfaceCarver`'s POI rule (operation radius +
+  footprint radius + 10 studs) from any cave operation; it must stay at or above 0.
+- The time rows compare loosely: the baseline ran on another day under other load, and this run
+  shared the machine with the rules suites and the runners for its first minutes.
+- Flag off (`--sites off`): seeds 1-12 at party sizes 1 and 6 give the baseline's digests
+  (24 of 24 builds: 22 digests equal, and seed 5 fails at both party sizes with the baseline's error; 2026-11-20, `tmp/sweep-sites-on/off-seeds1-12.json`).
+### Studio check (2026-11-20)
+
+Game place, `SITES_ENABLED` switched on for the check only, fast mode, solo, Play server. Session
+log 2026-11-20.
+
+- **Live world,** seed 104729: generation 17 / asset set 10, digest `70bbc8b8`, 19 sites,
+  playable in 13.2 s and Ready in 22.3 s. `LavaTube_01` (39 parts, 11 colliders) and
+  `AlienNest_01` (27 parts, 4 colliders) were published, both level-upright.
+- **The tube's inside:** Terrain voxels read at 300 points inside it (run and chamber, 2-10 studs
+  up) and 27 on the porch: none solid. Terrain sits 0.36-0.98 studs under the floor's top, so it
+  stays inside the 1.5-stud floor slab. The Nest's pad sits 0.2-0.7 studs above its root under the
+  mound and sockets.
+- **Seed set:** `MapManifestBuilder.Build`, `POIContentValidator.ValidateManifest` and
+  `MapGenerationValidator.ValidateSampler` in the Play server, seeds 1-10 at party size 1 and 1-3
+  at party size 6. 12 of 13 build, each with 19 sites. Seed 9 at party size 1 fails with
+  `BONUS_SHORTFALL: Iron bonus yield 25 is below 39`, one of the seeds that also fail with the
+  flag off (2026-11-18 Studio sweep above).
+- **Console:** no errors, and no warnings beyond the ones every build prints (decor targets, the
+  outcrop supply-cache fit).
+- (verify) Not run in Studio: `MapGenerationTests` and `ExpeditionStudioChecks` with the flag on,
+  the third-person camera inside the tube on a phone, walking in, two clients.
+
 ## Known issues
 
 - Settings step 9: client [POILODController](../../src/client/Controllers/POILODController.luau)

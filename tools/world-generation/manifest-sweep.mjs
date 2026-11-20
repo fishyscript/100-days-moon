@@ -12,9 +12,10 @@ import { spawn } from 'node:child_process';
 //
 // Usage: node tools/world-generation/manifest-sweep.mjs [--seeds N | --seed-list a,b,c]
 //        [--start S] [--party 1,6] [--offset DEG] [--jobs J] [--out file.json] [--diagnose]
-//        [--probe on|off]
+//        [--probe on|off] [--sites on|off]
 // --probe overrides CrashedProbeConfig.ENABLED in the bundle only (the file is not changed), so the
-// Crashed Probe can be swept while it ships disabled.
+// Crashed Probe can be swept while it ships disabled. --sites does the same for
+// ExplorationPhase2Config.SITES_ENABLED (the Lava Tube and the Alien Nest).
 // --diagnose adds, per build, how many Crashed Probe lattice sites pass and which single rule
 // alone blocks the rest. A 100-seed, two-party sweep takes about 30 minutes on 10 jobs.
 const args = process.argv.slice(2);
@@ -36,6 +37,10 @@ const probeOverride = option('probe', null);
 if (probeOverride !== null && probeOverride !== 'on' && probeOverride !== 'off') {
   throw new Error('--probe takes on or off');
 }
+const sitesOverride = option('sites', null);
+if (sitesOverride !== null && sitesOverride !== 'on' && sitesOverride !== 'off') {
+  throw new Error('--sites takes on or off');
+}
 
 const files = {};
 for (const directory of ['src/shared/Config', 'src/shared/Modules']) {
@@ -46,7 +51,7 @@ for (const directory of ['src/shared/Config', 'src/shared/Modules']) {
 for (const name of [
   'WorldManifestBuilderV3', 'TerrainHeightmap', 'ResourceAllocator', 'MapGenerationTypes',
   'OutcropManifestBuilder', 'OutcropManifestValidator', 'MapGenerationValidator', 'POIContentValidator',
-  'POIAssetRegistry', 'CrashedProbePlacement', 'CrashedProbeModelFactory',
+  'POIAssetRegistry', 'CrashedProbePlacement', 'CrashedProbeModelFactory', 'POIPlaceholderModelFactory',
 ]) {
   const file = `src/server/Modules/${name}.luau`;
   if (fs.existsSync(file)) files[name] = file;
@@ -58,6 +63,11 @@ for (const [name, file] of Object.entries(files)) {
     const pattern = /^(\s*ENABLED = )(true|false),/m;
     if (!pattern.test(source)) throw new Error('CrashedProbeConfig.ENABLED not found');
     source = source.replace(pattern, `$1${probeOverride === 'on'},`);
+  }
+  if (name === 'ExplorationPhase2Config' && sitesOverride !== null) {
+    const pattern = /^(\s*SITES_ENABLED = )(true|false),/m;
+    if (!pattern.test(source)) throw new Error('ExplorationPhase2Config.SITES_ENABLED not found');
+    source = source.replace(pattern, `$1${sitesOverride === 'on'},`);
   }
   if (source.includes(']====]')) throw new Error(`Conflicting delimiter in ${file}`);
   bundle += `sources["${name}"] = [====[${source}]====]\n`;
@@ -80,10 +90,22 @@ function luauSites() {
   }
   return `${text}}`;
 }
-// The Crashed Probe has no installed asset; its metadata comes from the code-built placeholder.
-const extraAssets = fs.existsSync('src/shared/Modules/CrashedProbeLayout.luau')
-  ? `function() local Layout = harness.require("CrashedProbeLayout"); return { CrashedProbe = Layout.GetAssetMetadata(harness.Vector2, harness.CFrame) } end`
-  : 'nil';
+// The Crashed Probe, the Lava Tube and the Alien Nest have no installed asset; their metadata
+// comes from the code-built placeholders (only for enabled sites, as POIAssetRegistry does).
+const extraAssets = [
+  'function()',
+  'local assets = { CrashedProbe = harness.require("CrashedProbeLayout").GetAssetMetadata() }',
+  'local POIS = harness.require("GameConfig").POIS',
+  'local phase2 = harness.require("ExplorationPhase2Config")',
+  'local Layout = harness.require("POIPlaceholderLayout")',
+  'for _, site in { phase2.LAVA_TUBE, phase2.NEST } do',
+  'if POIS.DEFINITIONS[site.POI_ID].enabled then',
+  'assets[site.POI_ID] = Layout.GetAssetMetadata(site.POI_ID, site.PLACEHOLDER)',
+  'end',
+  'end',
+  'return assets',
+  'end',
+].join(' ');
 
 fs.mkdirSync('tmp/world-generation', { recursive: true });
 const executable = process.env.LUAU_BIN || path.resolve('tmp/class-integration/luau-cli/luau.exe');
@@ -107,7 +129,9 @@ await Promise.all(chunks.map((chunk, index) => new Promise((resolve) => {
         const row = JSON.parse(line.slice(5));
         results.push(row);
         const probe = row.probe ? ` probe=${row.probe.distance.toFixed(1)}` : '';
-        process.stdout.write(`seed ${row.seed} party ${row.partySize}: ${row.ok ? 'ok' : `FAIL ${row.stage}`} build=${row.buildSeconds.toFixed(2)}s${probe}${row.ok ? '' : ` ${row.error.slice(0, 220)}`}\n`);
+        let sites = '';
+        for (const [poiId, site] of Object.entries(row.sites || {})) sites += ` ${poiId}=${site.distance.toFixed(1)}`;
+        process.stdout.write(`seed ${row.seed} party ${row.partySize}: ${row.ok ? 'ok' : `FAIL ${row.stage}`} build=${row.buildSeconds.toFixed(2)}s${probe}${sites}${row.ok ? '' : ` ${row.error.slice(0, 220)}`}\n`);
       } else if (line) {
         process.stdout.write(`[job ${index}] ${line}\n`);
       }
@@ -145,6 +169,27 @@ for (const row of results) {
   const key = `${row.probe.x.toFixed(4)},${row.probe.z.toFixed(4)}`;
   if (bySeed.has(row.seed) && bySeed.get(row.seed) !== key) summary.partyMismatches.push(row.seed);
   bySeed.set(row.seed, key);
+}
+// The phase-2 sites: on every passing build when enabled, with their distance from the camp centre,
+// the smallest margin any cave operation keeps from them under SubsurfaceCarver's POI rule (it needs
+// at least 0) and whether both party sizes put them in the same place.
+summary.sites = {};
+const siteKeys = new Map();
+for (const row of results) {
+  for (const [poiId, site] of Object.entries(row.sites || {})) {
+    summary.sites[poiId] ??= { placed: 0, distance: { min: null, max: null }, minimumCaveMargin: null, partyMismatches: [] };
+    const entry = summary.sites[poiId];
+    entry.placed += 1;
+    entry.distance.min = entry.distance.min === null ? site.distance : Math.min(entry.distance.min, site.distance);
+    entry.distance.max = entry.distance.max === null ? site.distance : Math.max(entry.distance.max, site.distance);
+    if (typeof site.caveMargin === 'number') {
+      entry.minimumCaveMargin = entry.minimumCaveMargin === null ? site.caveMargin : Math.min(entry.minimumCaveMargin, site.caveMargin);
+    }
+    const key = `${poiId}:${row.seed}`;
+    const where = `${site.x.toFixed(4)},${site.z.toFixed(4)}`;
+    if (siteKeys.has(key) && siteKeys.get(key) !== where && !entry.partyMismatches.includes(row.seed)) entry.partyMismatches.push(row.seed);
+    siteKeys.set(key, where);
+  }
 }
 summary.wallSeconds = (Date.now() - startedAt) / 1000;
 console.log(JSON.stringify(summary, null, 2));

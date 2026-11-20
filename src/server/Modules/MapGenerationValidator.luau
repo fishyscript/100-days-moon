@@ -2041,7 +2041,6 @@ local function validatePOICatalogConfig()
 	expectPositive(tieTolerance.DISTANCE_STUDS, "POIS.RESCUE_SITE_TIE_TOLERANCE.DISTANCE_STUDS")
 	expectPositive(tieTolerance.ANGLE_RADIANS, "POIS.RESCUE_SITE_TIE_TOLERANCE.ANGLE_RADIANS")
 	local seen: { [string]: boolean } = {}
-	local hostOwners: { [string]: string } = {}
 	local requiredCount = 0
 	local configuredAstronautCount = 0
 	for index, rawPOIId in POIS.ORDER do
@@ -2142,10 +2141,8 @@ local function validatePOICatalogConfig()
 			then
 				error(`[MapGenerationValidator] POI {poiId} host formation is outside its reveal range`, 2)
 			end
-			if hostOwners[hostId] ~= nil and hostOwners[hostId] ~= poiId then
-				error(`[MapGenerationValidator] Host formation {hostId} is shared by different POI types`, 2)
-			end
-			hostOwners[hostId] = poiId
+			-- A formation may host several types: the builder reserves them in POIS.ORDER, each clear
+			-- of the ones before (WorldManifestBuilderV3, POI_IDS_BY_HOST_FORMATION).
 		end
 		local profileId = expectNonemptyString(definition.contentProfileId, `POIS.DEFINITIONS.{poiId}.contentProfileId`)
 		if type(POIS.CONTENT_PROFILES[profileId]) ~= "table" then

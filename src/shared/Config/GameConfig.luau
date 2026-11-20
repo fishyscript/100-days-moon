@@ -9,6 +9,7 @@ local MeteorConfig = require(script.Parent:WaitForChild("MeteorConfig"))
 local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
 local SignalBeaconConfig = require(script.Parent:WaitForChild("SignalBeaconConfig"))
 local BurrowerConfig = require(script.Parent:WaitForChild("BurrowerConfig"))
+local ExplorationPhase2Config = require(script.Parent:WaitForChild("ExplorationPhase2Config"))
 local FoundationConfig = require(script.Parent:WaitForChild("FoundationConfig"))
 local WorldLightingConfig = require(script.Parent:WaitForChild("WorldLightingConfig"))
 local ClassConfig = require(script.Parent:WaitForChild("ClassConfig"))
@@ -3754,6 +3755,9 @@ local GameConfig = {
 	BEACON = SignalBeaconConfig,
 	-- The Burrower ore ambush (docs/specs/exploration-phase-2.md); see BurrowerConfig.
 	BURROWER = BurrowerConfig,
+	-- The Lava Tube and Alien Nest sites (docs/specs/exploration-phase-2.md); see
+	-- ExplorationPhase2Config.
+	EXPLORATION_PHASE_2 = ExplorationPhase2Config,
 	POI_VISUALS = {
 		CRIMSON_PULSE = {
 			TAG = "CrimsonCenterVein",

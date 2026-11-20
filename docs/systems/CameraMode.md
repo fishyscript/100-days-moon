@@ -59,3 +59,11 @@ Additional direct config reads are `OXYGEN.MAX`, `OXYGEN.LOW_WARNING_RATIO`, `HU
   [HUD results](HUDController.md#end-of-run-results-2026-10-18).
 
 - (verify) Check camera restoration across crafting, generator construction, raid cinematics, and spectating on touch and mouse. Token ownership is implemented, but cross-flow visual acceptance requires running those consumers. [CameraModeController.luau](../../src/client/Controllers/CameraModeController.luau)
+
+## The Lava Tube's spectator camera (2026-11-20)
+
+- Living players are always in first person (`applyCameraMode` sets `LockFirstPerson` unless
+  spectating), so only a spectator's third-person camera can pass through a walk-in site's roof.
+- `LavaTubeCameraController` keeps that camera in front of the Lava Tube's `Collision` parts while its
+  subject is inside. See [LavaTubeSystem](LavaTubeSystem.md#how-it-works). Not checked in Studio
+  (needs two clients).

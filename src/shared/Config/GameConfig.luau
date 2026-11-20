@@ -10,6 +10,7 @@ local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfi
 local SignalBeaconConfig = require(script.Parent:WaitForChild("SignalBeaconConfig"))
 local BurrowerConfig = require(script.Parent:WaitForChild("BurrowerConfig"))
 local NestConfig = require(script.Parent:WaitForChild("NestConfig"))
+local LavaTubeConfig = require(script.Parent:WaitForChild("LavaTubeConfig"))
 local ExplorationPhase2Config = require(script.Parent:WaitForChild("ExplorationPhase2Config"))
 local FoundationConfig = require(script.Parent:WaitForChild("FoundationConfig"))
 local WorldLightingConfig = require(script.Parent:WaitForChild("WorldLightingConfig"))
@@ -3784,6 +3785,9 @@ local GameConfig = {
 	BURROWER = BurrowerConfig,
 	-- The Alien Nest's fight (docs/specs/exploration-phase-2.md); see NestConfig.
 	NEST = NestConfig,
+	-- The Lava Tube's ore pocket, air pocket, vent and camera rule (docs/specs/exploration-phase-2.md);
+	-- see LavaTubeConfig.
+	LAVA_TUBE = LavaTubeConfig,
 	-- The Lava Tube and Alien Nest sites (docs/specs/exploration-phase-2.md); see
 	-- ExplorationPhase2Config.
 	EXPLORATION_PHASE_2 = ExplorationPhase2Config,

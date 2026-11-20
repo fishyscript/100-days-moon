@@ -91,3 +91,22 @@ Added for the Burrower ambush ([BurrowerSystem](BurrowerSystem.md)).
 - **`GetPickupItemTypes(material)`** returns the Fragment and Chunk item types.
 
 Source: [OreSpawner](../../src/server/Systems/OreSpawner.luau).
+
+## Site deposits (2026-11-20)
+
+For the Lava Tube's ore pocket ([LavaTubeSystem](LavaTubeSystem.md), phase 2 step 5). Only used
+with `ExplorationPhase2Config.SITES_ENABLED`; with it off nothing calls it.
+- **`RegisterSiteDeposits(siteId, deposits)`** registers rocks at fixed positions inside a site,
+  outside the world manifest, and returns their NodeIds. Each deposit gives its id, ore, deposit
+  class, position, yaw and required level.
+- **A `"Site"` placement mode** reuses the cave-chamber rocks' placement code with an upward normal.
+  Site rocks:
+  - skip the 12-stud spacing rule against their own site's rocks only (the overlap check still
+    keeps them apart);
+  - ignore Terrain under the floor collider when checking for overlap;
+  - warn and retry if they can't be placed, instead of failing world generation;
+  - carry a `SiteId` attribute and `NodeInfo.siteId`.
+- Otherwise they are ordinary deposits: the same level gate, mining, infinite-mode resupply and
+  meteor keep-outs.
+
+Source: [OreSpawner](../../src/server/Systems/OreSpawner.luau).

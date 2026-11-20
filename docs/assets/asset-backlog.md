@@ -49,8 +49,13 @@ The [phase 2 spec](../specs/exploration-phase-2.md#art-and-sound) asks for all o
 - [ ] **Lava Tube kit** (entrance, straight, bend, end chamber). Hard-surface: a Blender sample
   first. Plugs in as `LavaTube_<Variant>`, keeping `Entrance_01`, `Loot_01`, `Ore_01..06` and
   `AirPocket` (`LAVA_TUBE.PLACEHOLDER`). Footprint 26 x 64, about 10 studs of headroom, within 40
-  parts and 40 colliders ([poi-v4](poi-v4.md)). Its roof must work with the camera; see the spec's
-  step 3 notes. No brief yet.
+  parts and 40 colliders ([poi-v4](poi-v4.md)). No brief yet. Since step 5
+  ([LavaTubeSystem](../systems/LavaTubeSystem.md)):
+  - its `Collision` parts must cover the roof and walls: the air pocket and the spectator camera
+    both read them;
+  - the ore sockets sit where six Small rocks fit with a walkway, about a quarter stud off the
+    walls, so the end chamber must be at least as wide as the placeholder's (18 studs);
+  - the mouth needs colliders on its frame and a ramp onto the floor.
 
 ### Effects
 Stand-ins are code-built dust with Roblox's stock smoke texture

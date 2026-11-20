@@ -115,8 +115,12 @@ type RegionRecord = {
 	fixedZ: number?,
 	fixedNormal: Vector3?,
 	fixedYawRadians: number?,
-	depositPlacementMode: "Surface" | "Chamber"?,
+	-- Site: a rock at a POI's socket (RegisterSiteDeposits), outside the seeded manifest.
+	depositPlacementMode: "Surface" | "Chamber" | "Site"?,
 	caveId: string?,
+	-- The POI instance a Site deposit belongs to. Its rocks keep NODE_MIN_SPACING from every other
+	-- rock but not from each other (the overlap check still keeps them apart).
+	siteId: string?,
 	depositClass: string?,
 	yieldMultiplier: number,
 	formationId: string?,
@@ -167,6 +171,19 @@ export type NodeInfo = {
 	openingCoal: boolean,
 	-- Its band is shown and it can be mined.
 	eligible: boolean,
+	-- The POI instance of a site deposit (RegisterSiteDeposits); nil for every other rock.
+	siteId: string?,
+}
+
+-- One rock at a POI's socket (RegisterSiteDeposits): it stands on the floor under `position`,
+-- turned `yawRadians`, and opens with the other deposits of `requiredLevel`.
+export type SiteDeposit = {
+	id: string,
+	resourceType: string,
+	depositClass: string,
+	position: Vector3,
+	yawRadians: number,
+	requiredLevel: number,
 }
 
 local MINING = GameConfig.MINING
@@ -206,6 +223,8 @@ local OreSpawner = {
 
 local random = Random.new()
 local regions: { RegionRecord } = {}
+-- Reveal levels whose deposits have been published (a site deposit registered later spawns at once).
+local publishedLevels: { [number]: boolean } = {}
 local nodesByModel: { [Model]: NodeRecord } = {}
 local nodeTemplates: { [string]: { [NodeSize]: TemplateMetadata } } = {}
 local sizeEntriesByCategory: { [ResourceCategory]: { WeightedEntry } } = {}
@@ -844,8 +863,12 @@ local function getNodeRecord(target: Instance?): NodeRecord?
 	return nil
 end
 
-local function hasMinimumSpacing(position: Vector3): boolean
+-- `siteId`: a site deposit's own POI, whose other rocks don't count (they sit closer together).
+local function hasMinimumSpacing(position: Vector3, siteId: string?): boolean
 	for _, record in nodesByModel do
+		if siteId ~= nil and record.region.siteId == siteId then
+			continue
+		end
 		if (record.spacingPosition - position).Magnitude < MINING.NODE_MIN_SPACING then
 			return false
 		end
@@ -1044,6 +1067,8 @@ local function findSurfaceDepositPlacement(
 	return placement
 end
 
+-- A chamber deposit on its cave socket's surface, or a site deposit on the floor under its POI
+-- socket (normal +Y): the same snap ray along the normal, spacing and clearance checks.
 local function findChamberDepositPlacement(
 	region: RegionRecord,
 	material: string,
@@ -1054,7 +1079,8 @@ local function findChamberDepositPlacement(
 	local z = region.fixedZ
 	local normal = region.fixedNormal
 	local yawRadians = region.fixedYawRadians
-	if x == nil or y == nil or z == nil or normal == nil or yawRadians == nil or region.caveId == nil then
+	local anchored = if region.depositPlacementMode == "Site" then region.siteId ~= nil else region.caveId ~= nil
+	if x == nil or y == nil or z == nil or normal == nil or yawRadians == nil or not anchored then
 		error(`[OreSpawner] Chamber deposit {region.id} is missing its deterministic 3D anchor`, 2)
 	end
 	local snapDistance = GameConfig.MAP_GENERATION.SUBSURFACE.CONTENT.RESOURCE_SNAP_DISTANCE_STUDS
@@ -1066,19 +1092,22 @@ local function findChamberDepositPlacement(
 		result == nil
 		or result.Normal:Dot(normal) < GameConfig.MAP_GENERATION.SUBSURFACE.CONTENT.RESOURCE_NORMAL_DOT_TOLERANCE
 		or (result.Position - expectedPosition).Magnitude > snapDistance
-		or not hasMinimumSpacing(result.Position)
+		or not hasMinimumSpacing(result.Position, region.siteId)
 	then
 		return nil
 	end
 	local anchor = createGroundAnchor(result.Position, result.Normal, yawRadians)
-	if not isLifecyclePlacementClear(material, initialSize, anchor, result.Instance, nil) then
+	-- A site rock stands on the POI's floor collider, which sits above the ground: Terrain under the
+	-- floor isn't in its way (and a box query can report Terrain the floor hides).
+	local extraExclusions: { Instance }? = if region.depositPlacementMode == "Site" then { Workspace.Terrain } else nil
+	if not isLifecyclePlacementClear(material, initialSize, anchor, result.Instance, nil, extraExclusions) then
 		return nil
 	end
 	return { anchor = anchor }
 end
 
 local function findDepositPlacement(region: RegionRecord, material: string, initialSize: NodeSize): NodePlacement?
-	if region.depositPlacementMode == "Chamber" then
+	if region.depositPlacementMode == "Chamber" or region.depositPlacementMode == "Site" then
 		return findChamberDepositPlacement(region, material, initialSize)
 	elseif region.depositPlacementMode ~= "Surface" then
 		error(
@@ -1162,6 +1191,7 @@ local function setNodeAttributes(record: NodeRecord)
 	model:SetAttribute("RemainingMaterialYield", getRemainingMaterialYield(record))
 	model:SetAttribute("DepositPlacementMode", record.region.depositPlacementMode)
 	model:SetAttribute("CaveId", record.region.caveId)
+	model:SetAttribute("SiteId", record.region.siteId)
 	model:SetAttribute("TransientNode", if record.region.placementMode == "Transient" then true else nil)
 	local fallbackReason = if record.groundingFallbacks then record.groundingFallbacks[record.currentSize] else nil
 	model:SetAttribute(
@@ -1201,6 +1231,7 @@ local function describeNode(record: NodeRecord): NodeInfo
 		transient = record.region.placementMode == "Transient",
 		openingCoal = record.region.openingCoal == true,
 		eligible = record.region.eligible,
+		siteId = record.region.siteId,
 	}
 end
 
@@ -1331,6 +1362,7 @@ spawnAvailableNodes = function(region: RegionRecord)
 end
 
 local function publishLevelResources(revealLevel: number)
+	publishedLevels[revealLevel] = true
 	for _, region in regions do
 		if region.requiredLevel ~= revealLevel or region.published then
 			continue
@@ -1339,6 +1371,11 @@ local function publishLevelResources(revealLevel: number)
 		local availableSlots = region.nodeCount - region.liveCount - region.exhaustedCount - region.pendingRespawns
 		for _ = 1, math.max(availableSlots, 0) do
 			if not spawnNode(region) then
+				if region.siteId ~= nil then
+					-- A site's rock isn't part of the world's resource proof: it tries again when its
+					-- region activates (spawnAvailableNodes) rather than failing generation.
+					break
+				end
 				error(`[OreSpawner] Required reveal-level {revealLevel} resource {region.id} could not be published`, 2)
 			end
 		end
@@ -1597,6 +1634,101 @@ end
 
 function OreSpawner.IsResupplyEnabled(): boolean
 	return resupplySeconds ~= nil
+end
+
+-- Rocks at a POI's sockets (the Lava Tube's ore pocket), outside the seeded manifest: they never
+-- enter the manifest, its digest, the world-generation proofs or the allocator's yield. Otherwise
+-- each is a deposit like the manifest's: it spawns when its level's resources are published (at
+-- once if that already happened), is mined and gated by level the same way, is used up for the run
+-- (infinite-mode resupply brings it back) and keeps NODE_MIN_SPACING from every rock outside its
+-- site. A rock that can't be placed warns and tries again when its region activates; it never fails
+-- generation. Call after Init. Returns the NodeIds (each deposit's id).
+function OreSpawner.RegisterSiteDeposits(siteId: string, deposits: { SiteDeposit }): { string }
+	if not initialized then
+		error("[OreSpawner] RegisterSiteDeposits needs OreSpawner.Init first", 2)
+	end
+	if type(siteId) ~= "string" or siteId == "" then
+		error("[OreSpawner] A site deposit needs its POI instance id", 2)
+	end
+	local depositClasses: { [string]: { integerRewardMultiplier: number } } =
+		GameConfig.MAP_GENERATION.RESOURCES.DEPOSIT_CLASSES :: any
+	local takenIds: { [string]: boolean } = {}
+	for _, region in regions do
+		takenIds[region.id] = true
+	end
+	local added: { RegionRecord } = {}
+	local ids: { string } = {}
+	for _, deposit in deposits do
+		local id = deposit.id
+		if type(id) ~= "string" or id == "" or takenIds[id] then
+			error(`[OreSpawner] Site deposit id "{tostring(id)}" is missing or already used`, 2)
+		end
+		takenIds[id] = true
+		local material = deposit.resourceType
+		local classDefinition = depositClasses[deposit.depositClass]
+		local initialSize: NodeSize? = asNodeSize(DEPOSIT_SIZE_BY_CLASS[deposit.depositClass])
+		if RESOURCES[material] == nil or nodeTemplates[material] == nil then
+			error(`[OreSpawner] Site deposit {id} references unknown material {tostring(material)}`, 2)
+		end
+		if initialSize == nil or classDefinition == nil then
+			error(`[OreSpawner] Site deposit {id} uses unknown deposit class {tostring(deposit.depositClass)}`, 2)
+		end
+		local position = deposit.position
+		if
+			typeof(position) ~= "Vector3"
+			or not isFiniteNumber(position.X)
+			or not isFiniteNumber(position.Y)
+			or not isFiniteNumber(position.Z)
+			or not isFiniteNumber(deposit.yawRadians)
+			or not isFiniteNumber(deposit.requiredLevel)
+			or deposit.requiredLevel % 1 ~= 0
+		then
+			error(`[OreSpawner] Site deposit {id} needs a finite position, yaw and whole level`, 2)
+		end
+		local region: RegionRecord = {
+			part = nil,
+			id = id,
+			regionType = "SiteDeposit",
+			requiredLevel = deposit.requiredLevel,
+			nodeCount = 1,
+			minimumLiveMaterials = { [material] = 1 },
+			liveMaterialCounts = {},
+			weightedResources = { { name = material, weight = WEIGHT_TOTAL } },
+			totalWeight = WEIGHT_TOTAL,
+			maximumFootprintRadius = (getLifecycleBounds(material, initialSize)),
+			liveCount = 0,
+			exhaustedCount = 0,
+			pendingRespawns = 0,
+			placementRetryScheduled = false,
+			published = false,
+			eligible = false,
+			placementMode = "Deposit",
+			fixedMaterial = material,
+			fixedSize = initialSize,
+			fixedX = position.X,
+			fixedY = position.Y,
+			fixedZ = position.Z,
+			fixedNormal = Vector3.yAxis,
+			fixedYawRadians = deposit.yawRadians,
+			depositPlacementMode = "Site",
+			caveId = nil,
+			siteId = siteId,
+			depositClass = deposit.depositClass,
+			yieldMultiplier = classDefinition.integerRewardMultiplier,
+			guaranteed = false,
+		}
+		table.insert(added, region)
+		table.insert(ids, id)
+	end
+	for _, region in added do
+		table.insert(regions, region)
+		if publishedLevels[region.requiredLevel] then
+			region.published = true
+			spawnAvailableNodes(region)
+		end
+	end
+	refreshRegionEligibility()
+	return ids
 end
 
 -- Fits a transient node on the ground under `groundPosition` with the manifest nodes' own

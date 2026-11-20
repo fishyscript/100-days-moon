@@ -162,3 +162,22 @@ Added for the Alien Nest's fight ([NestSystem](NestSystem.md), spec step 4). Sou
   rig.
 - **No analytics yet:** `BurrowerEncounter` comes in step 6.
 - **The Index entry** appears only with the flag on (`IndexConfig`).
+
+## The Lava Tube's pinned rock (2026-11-20)
+
+Phase 2 step 5 ([LavaTubeSystem](LavaTubeSystem.md)): one rock in the tube's ore pocket always holds
+a Burrower while the Nest lives.
+- **`SetPocketRocks(nodeIds)`**, called by LavaTubeSystem at `Init`, picks one rock by the world seed
+  (`BurrowerRules.PickPinnedRock`, the same pick whatever the list's order) and returns it.
+- **When it rolls** (the run starting, or the rock appearing), the pinned rock is marked with
+  `pinned = true`, only with `BURROWER.ENABLED`, and counted in `pinnedCount`, not against
+  `MAX_OCCUPIED`. The pocket's other rocks (any rock with a `siteId`) never roll.
+- **When the Nest dies** it goes quiet with every other mark (`clearAllMarks`).
+- **Once triggered** the mark is spent, like any rock's: rocks roll once per run. If its Burrower
+  digs into another rock, the encounter carries `pinned` to the new mark, so it stays outside
+  `MAX_OCCUPIED` (a review fix: before it, the cap could reach 7).
+- **API:** `GetPinnedRock`, `IsRockOccupied(nodeId)`. `BurrowerStatus` now shows `pinned=`.
+- **Studio check:** at level 3, `occupied=6 pinned=1`. `TriggerBurrower` beside the pinned rock
+  erupted it in the tube's walkway, and it fought there.
+
+Source: [BurrowerSystem](../../src/server/Systems/BurrowerSystem.luau).

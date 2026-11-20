@@ -55,6 +55,18 @@ function Rules.RollOccupied(seed: number, nodeId: string, chance: number, namesp
 	return SeedUtil.NewRandom(seed, `{namespace}:Rock:{nodeId}`):NextNumber() < chance
 end
 
+-- The pocket rock that always holds one while the Nest lives (the Lava Tube's ore pocket): one of
+-- `nodeIds`, the same one for the same world seed whatever the list's order. Nil for no rocks.
+function Rules.PickPinnedRock(seed: number, nodeIds: { string }, namespace: string): string?
+	if #nodeIds == 0 then
+		return nil
+	end
+	local sorted = table.clone(nodeIds)
+	table.sort(sorted)
+	local key = table.concat(sorted, "|")
+	return sorted[SeedUtil.NewRandom(seed, `{namespace}:Pocket:{key}`):NextInteger(1, #sorted)]
+end
+
 function Rules.RollDives(seed: number, key: string, minimum: number, maximum: number, namespace: string): number
 	if maximum <= minimum then
 		return minimum

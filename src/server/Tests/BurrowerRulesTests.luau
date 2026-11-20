@@ -133,6 +133,35 @@ function BurrowerRulesTests.Run(): { casesTested: number }
 	check(Rules.RollOccupied(seed, "x", 1, CONFIG.SEED_NAMESPACE), "a chance of 1 always does")
 	check(not Rules.RollOccupied(seed, "x", 0 / 0, CONFIG.SEED_NAMESPACE), "a NaN chance never does")
 
+	-- The ore pocket's pinned rock: one of the pocket's, the same for a seed in any list order
+	local pocket = {
+		"LavaTube/LavaTube_01/Ore_01",
+		"LavaTube/LavaTube_01/Ore_02",
+		"LavaTube/LavaTube_01/Ore_03",
+		"LavaTube/LavaTube_01/Ore_04",
+		"LavaTube/LavaTube_01/Ore_05",
+		"LavaTube/LavaTube_01/Ore_06",
+	}
+	local pinned = Rules.PickPinnedRock(seed, pocket, CONFIG.SEED_NAMESPACE)
+	check(pinned ~= nil and table.find(pocket, pinned :: string) ~= nil, "the pinned rock is one of the pocket's")
+	check(Rules.PickPinnedRock(seed, pocket, CONFIG.SEED_NAMESPACE) == pinned, "the same seed pins the same rock")
+	local reversed: { string } = {}
+	for index = #pocket, 1, -1 do
+		table.insert(reversed, pocket[index])
+	end
+	check(Rules.PickPinnedRock(seed, reversed, CONFIG.SEED_NAMESPACE) == pinned, "the list's order doesn't matter")
+	check(Rules.PickPinnedRock(seed, {}, CONFIG.SEED_NAMESPACE) == nil, "an empty pocket pins nothing")
+	check(Rules.PickPinnedRock(seed, { "Only" }, CONFIG.SEED_NAMESPACE) == "Only", "a one-rock pocket pins that rock")
+	local pinnedSeen: { [string]: boolean } = {}
+	for index = 1, 60 do
+		pinnedSeen[Rules.PickPinnedRock(index, pocket, CONFIG.SEED_NAMESPACE) :: string] = true
+	end
+	local pinnedVariety = 0
+	for _ in pinnedSeen do
+		pinnedVariety += 1
+	end
+	check(pinnedVariety > 1, `different seeds pin different rocks ({pinnedVariety} of {#pocket})`)
+
 	-- Dives
 	local seenOne, seenTwo = false, false
 	for index = 1, 200 do

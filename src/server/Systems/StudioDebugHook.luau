@@ -31,6 +31,7 @@ local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local SignalBeaconSystem = require(script.Parent.SignalBeaconSystem)
 local BurrowerSystem = require(script.Parent.BurrowerSystem)
+local LavaTubeSystem = require(script.Parent.LavaTubeSystem)
 local NestSystem = require(script.Parent.NestSystem)
 local POIEncounterSystem = require(script.Parent.POIEncounterSystem)
 local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
@@ -1058,6 +1059,10 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 		-- Read-only: the Alien Nest fight (docs/specs/exploration-phase-2.md): core, guards, living
 		-- Nest aliens, reinforcements, raid relief, the rocks' Nest gate and the cache.
 		return NestSystem.StudioDescribe()
+	elseif command.verb == "LavaTubeStatus" then
+		-- Read-only: the Lava Tube (docs/specs/exploration-phase-2.md): its rocks (ore, stage, which
+		-- hides a Burrower, the pinned one), the cache's loot state and each player's air pocket.
+		return LavaTubeSystem.StudioDescribe()
 	elseif command.verb == "DestroyNestCore" then
 		-- Kills the Nest's core through EnemySystem.Damage as the first living participant, so the
 		-- real death path runs (its handler lands a moment later: read NestStatus after).
@@ -1199,7 +1204,12 @@ local function readCommand(): boolean
 			reason = coalRejection()
 		elseif
 			not reason
-			and (command.verb == "IndexStatus" or command.verb == "BurrowerStatus" or command.verb == "NestStatus")
+			and (
+				command.verb == "IndexStatus"
+				or command.verb == "BurrowerStatus"
+				or command.verb == "NestStatus"
+				or command.verb == "LavaTubeStatus"
+			)
 		then
 			reason = nil
 		elseif not reason then

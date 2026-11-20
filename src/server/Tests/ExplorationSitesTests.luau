@@ -3,7 +3,8 @@
 -- Exploration phase 2's sites in world generation (docs/specs/exploration-phase-2.md, build step
 -- 3): the Lava Tube and the Alien Nest catalog entries, their one flag (counts, hosts, MAX_TOTAL,
 -- tapes and world versions), and the code-built placeholders (prefab bounds, sockets, budgets,
--- the cache's clear space, and a tube whose floor, walls and roof are solid with an open mouth).
+-- the cache's clear space from the floor it lands on, and a tube whose floor, walls and roof are
+-- solid with an open mouth, solid jambs and a ramp up from the porch).
 -- Placement itself is covered by tools/world-generation/manifest-sweep.mjs --sites on.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -136,14 +137,17 @@ function ExplorationSitesTests.Run(): { casesTested: number }
 			check(#definition.hostFormationIdsByOrdinal == 0, `a disabled {site.POI_ID} names no host`)
 		end
 		-- No POI guards, food or astronauts at either site: NestSystem runs the Nest's fight (step 4;
-		-- its held cache is checked in NestRulesTests), and step 5 fills the tube.
+		-- its held cache is checked in NestRulesTests) and LavaTubeSystem the tube's pocket (step 5).
 		local profile = POIS.CONTENT_PROFILES[definition.contentProfileId]
 		check(
 			profile ~= nil and #profile.enemies == 0 and #profile.consumables == 0 and #profile.astronauts == 0,
 			`{site.POI_ID} has no POI guards, food or astronauts`
 		)
 		if site == tube then
-			check(#profile.lootProfileIds == 0, "the tube holds no loot until step 5")
+			check(
+				#profile.lootProfileIds == 1 and profile.lootProfileIds[1] == "ExpeditionCache",
+				"the tube holds its Expedition cache (step 5)"
+			)
 		end
 	end
 	-- The hosts are shared with the existing sites of that level.
@@ -186,6 +190,23 @@ function ExplorationSitesTests.Run(): { casesTested: number }
 		check(
 			POIPlaceholderLayout.CountBaseParts(placeholder) <= 40 and #placeholder.COLLIDERS <= 40,
 			`{site.POI_ID} is within POI V4's budget (40 objects, 40 colliders)`
+		)
+		local socketCount = 0
+		for _, list in placeholder.SOCKETS do
+			socketCount += #list
+		end
+		check(
+			POIPlaceholderLayout.CountBaseParts(placeholder) == 2 + #placeholder.PARTS + socketCount,
+			`{site.POI_ID} counts visuals and markers against the object budget, colliders apart`
+		)
+		-- The cache drops onto the floor under Loot_01 (the tube's at Y 1, the Nest's pad at 0), and
+		-- its clear space starts there.
+		local floorY = POIPlaceholderLayout.GetCacheFloor(placeholder)
+		local keepOutBox = POIPlaceholderLayout.GetCacheKeepOut(placeholder)
+		check(floorY == (if site == tube then 1 else 0), `{site.POI_ID}'s cache lands on its floor ({floorY})`)
+		check(
+			keepOutBox.minimumY == floorY and keepOutBox.maximumY == floorY + placeholder.CACHE_KEEP_OUT.HEIGHT_STUDS,
+			`{site.POI_ID}'s cache keep-out starts at that floor`
 		)
 		local metadata = POIPlaceholderLayout.GetAssetMetadata(site.POI_ID, placeholder)
 		check(metadata.assetName == `{site.POI_ID}_Placeholder`, `{site.POI_ID} asset name`)
@@ -238,12 +259,56 @@ function ExplorationSitesTests.Run(): { casesTested: number }
 		blocked.COLLIDERS = colliders
 		check(#POIPlaceholderLayout.Check(tube.POI_ID, blocked) > 0, "a collider over the cache is refused")
 	end
+	-- A low collider between the floor and Loot_01's height, in the clear strip in front of the
+	-- cache, is caught (the keep-out once started at the socket, a stud above the floor).
+	do
+		local blocked = table.clone(tube.PLACEHOLDER)
+		local colliders = table.clone(blocked.COLLIDERS)
+		local box = POIPlaceholderLayout.GetCacheKeepOut(blocked)
+		table.insert(colliders, {
+			name = "LowBlocker",
+			shape = "Block",
+			size = { 1, 0.5, 1 },
+			position = { box.x, 1.25, box.z },
+			palette = "Basalt",
+		})
+		blocked.COLLIDERS = colliders
+		local problems = POIPlaceholderLayout.Check(tube.POI_ID, blocked)
+		check(
+			#problems == 1 and string.find(problems[1], "LowBlocker", 1, true) ~= nil,
+			`a low collider in the gap under Loot_01's height is refused ({table.concat(problems, "; ")})`
+		)
+	end
+	-- A shelf under the cache's ground ray but above Loot_01 would catch the cache there.
+	do
+		local blocked = table.clone(tube.PLACEHOLDER)
+		local colliders = table.clone(blocked.COLLIDERS)
+		local loot = blocked.SOCKETS.LootSpawns[1].position
+		table.insert(colliders, {
+			name = "Shelf",
+			shape = "Block",
+			size = { 1, 0.5, 1 },
+			position = { loot[1], loot[2] + 5, loot[3] },
+			palette = "Basalt",
+		})
+		blocked.COLLIDERS = colliders
+		local problems = POIPlaceholderLayout.Check(tube.POI_ID, blocked)
+		local caught = false
+		for _, problem in problems do
+			caught = caught or string.find(problem, "catches the supply cache", 1, true) ~= nil
+		end
+		check(caught, "a collider that would catch the cache above Loot_01 is refused")
+	end
 
 	-- The tube: unrotated shell; 10 studs of headroom; solid floor, roof and walls; an open mouth.
 	do
 		local placeholder = tube.PLACEHOLDER
+		-- Every collider is unrotated; all are boxes but the mouth's ramp, a wedge on the porch.
 		for _, spec in placeholder.COLLIDERS do
-			check(spec.rotationDegrees == nil and spec.shape == "Block", `tube collider {spec.name} is an upright box`)
+			check(
+				spec.rotationDegrees == nil and (spec.shape == "Block" or spec.name == "MouthSillCollider"),
+				`tube collider {spec.name} is an upright box`
+			)
 		end
 		local boxes = colliderBoxes(placeholder)
 		local half = POIPlaceholderLayout.GetFootprintSize(placeholder) * 0.5
@@ -281,6 +346,32 @@ function ExplorationSitesTests.Run(): { casesTested: number }
 			for x = -4, 4, 1 do
 				check(not hitsWall(boxes, half, x, y, 0, 0, -1), `tube mouth is open at x {x}, y {y}`)
 			end
+		end
+		-- The mouth: solid jambs either side of the opening, and a ramp from the porch up to the
+		-- floor's top across it (rising toward +Z), so there's no ledge to step up.
+		local collidersByName: { [string]: any } = {}
+		for _, spec in placeholder.COLLIDERS do
+			collidersByName[spec.name] = spec
+		end
+		for _, name in { "MouthJambLeftCollider", "MouthJambRightCollider", "MouthLintelCollider" } do
+			local spec = collidersByName[name]
+			check(spec ~= nil, `the mouth has {name}`)
+			if spec ~= nil then
+				check(isSolid(boxes, spec.position[1], spec.position[2], spec.position[3]), `{name} is solid`)
+			end
+		end
+		check(isSolid(boxes, -6.2, 2, -26.5) and isSolid(boxes, 6.2, 2, -26.5), "nobody walks through a jamb")
+		local ramp = collidersByName.MouthSillCollider
+		check(ramp ~= nil and ramp.shape == "Wedge", "the mouth has a ramp collider")
+		if ramp ~= nil then
+			local rampTop = ramp.position[2] + ramp.size[2] * 0.5
+			local rampBack = ramp.position[3] + ramp.size[3] * 0.5
+			local rampFront = ramp.position[3] - ramp.size[3] * 0.5
+			check(math.abs(rampTop - floorTop) < 1e-9, "the ramp rises to the floor's top")
+			check(math.abs(rampBack - -26) < 1e-9 and rampFront < -26, "the ramp meets the floor at the mouth")
+			check(ramp.position[2] - ramp.size[2] * 0.5 <= -0.4, "the ramp starts under the porch's ground")
+			check(math.abs(ramp.position[1]) < 1e-9 and ramp.size[1] >= 10 - 1e-9, "the ramp spans the opening")
+			check(math.deg(math.atan2(ramp.size[2], ramp.size[3])) <= 35, "the ramp is a walkable slope")
 		end
 		local entrance = placeholder.SOCKETS.Entrances[1].position
 		check(

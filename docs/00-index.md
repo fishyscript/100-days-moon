@@ -114,6 +114,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [DayNight](systems/DayNight.md)
 - [BurrowerSystem](systems/BurrowerSystem.md)
 - [NestSystem](systems/NestSystem.md)
+- [LavaTubeSystem](systems/LavaTubeSystem.md)
 - [BraceletOnboardingSystem](systems/BraceletOnboardingSystem.md)
 - [CameraMode](systems/CameraMode.md)
 - [CampConstructionSystem](systems/CampConstructionSystem.md)

@@ -53,6 +53,7 @@ function Tests.Run(): TestReport
 			"NestStatus",
 			"DestroyNestCore",
 			"WakeNest",
+			"LavaTubeStatus",
 			"GoToSite:AlienNest",
 			"GoToSite:LavaTube",
 		}
@@ -129,6 +130,9 @@ function Tests.Run(): TestReport
 		"NestStatus:1",
 		"DestroyNestCore:",
 		"WakeNest:Now",
+		"LavaTubeStatus:1",
+		"LavaTubeStatus:",
+		"lavatubestatus",
 		"GoToSite",
 		"GoToSite:",
 		"GoToSite:Alien Nest",
@@ -222,7 +226,7 @@ function Tests.Run(): TestReport
 			`a forged site type ({tostring(forged)}) is refused`
 		)
 	end
-	for _, verb in { "NestStatus", "DestroyNestCore", "WakeNest" } do
+	for _, verb in { "NestStatus", "DestroyNestCore", "WakeNest", "LavaTubeStatus" } do
 		expect(Rules.Validate({ verb = verb, argument = 1 }, context) == "BadArgument", `a forged {verb} argument`)
 	end
 	expect(
@@ -690,6 +694,11 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				return true, "Spawned=2:Pending=0"
 			end,
 		}
+		f.modules.LavaTubeSystem = {
+			StudioDescribe = function(): string
+				return "site=LavaTube_01 open=true rocks=6/6 pinned=Ore_02 cache=Spawned air=[]"
+			end,
+		}
 		f.modules.POIEncounterSystem = {
 			FindFirstSite = function(poiId: string): any
 				f.siteQuery = poiId
@@ -1048,6 +1057,14 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			f.attrs.StudioDebugStatus == "Done"
 				and f.attrs.StudioDebugDetail == "site=AlienNest_01 active=true core=300/300",
 			"nest status is read-only and ignores the day banner"
+		)
+		f.command("LavaTubeStatus")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Done"
+				and f.attrs.StudioDebugDetail
+					== "site=LavaTube_01 open=true rocks=6/6 pinned=Ore_02 cache=Spawned air=[]",
+			"lava tube status is read-only and ignores the day banner"
 		)
 		f.attrs.OpeningDayOneStartedAt = 1
 		f.command("DestroyNestCore")

@@ -131,6 +131,16 @@ function Oxygen.TryApplyCapacityUpgrade(player: Player, itemType: string): boole
 	return true
 end
 
+-- Fills a living run player's tank to their maximum at once (the Lava Tube's air pocket). False
+-- for a player who isn't alive in the run.
+function Oxygen.Refill(player: Player): boolean
+	if player.Parent ~= Players or not RunState.IsPlayerAliveInRun(player) then
+		return false
+	end
+	player:SetAttribute("Oxygen", Oxygen.GetMaxOxygen(player))
+	return true
+end
+
 -- Fires when a player uses an oxygen-capacity upgrade (not when a tier is restored).
 function Oxygen.OnCapacityUpgraded(callback: (Player) -> ()): RBXScriptConnection
 	return capacityUpgraded.Event:Connect(callback)

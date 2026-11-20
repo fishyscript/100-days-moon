@@ -62,3 +62,12 @@ From the approved [generator-health-and-oxygen-bubble](../specs/generator-health
 - Refill is unchanged in code, but `IsPositionInsideActiveShield` now means inside the
   fixed 48-stud air bubble while the generator is powered and not destroyed
   ([ShieldGenerator](ShieldGenerator.md)).
+
+## Refill (2026-11-20)
+
+- **`Oxygen.Refill(player)`** sets a living run player's `Oxygen` to `GetMaxOxygen(player)` and
+  returns true; false for a player not in the run or dead. Used by the Lava Tube's air pocket
+  ([LavaTubeSystem](LavaTubeSystem.md)), once per player per run, which plays the existing
+  `oxygen_refill` cue on that player's client.
+
+Source: [Oxygen](../../src/server/Systems/Oxygen.luau).

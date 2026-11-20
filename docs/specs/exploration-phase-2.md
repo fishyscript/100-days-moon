@@ -593,3 +593,59 @@ text above, and the choices it left open:
     enemies are now skipped there.
 - **For step 6:** with the sites on and `BURROWER.ENABLED` off, the Nest still fields Burrower
   guards, but the Burrower's Index entry needs the Burrower flag. Turn both flags on together.
+
+### Step 5: the Lava Tube's contents (2026-11-20)
+
+The full record is in [LavaTubeSystem](../systems/LavaTubeSystem.md). Built by a Claude subagent.
+Changes to other systems: [OreSpawner](../systems/OreSpawner.md#site-deposits-2026-11-20),
+[BurrowerSystem](../systems/BurrowerSystem.md#the-lava-tubes-pinned-rock-2026-11-20),
+[Oxygen](../systems/Oxygen.md#refill-2026-11-20),
+[CameraMode](../systems/CameraMode.md#the-lava-tubes-spectator-camera-2026-11-20) and
+[StudioDebugHook](../systems/StudioDebugHook.md#lavatubestatus-2026-11-20). Differences from the text
+above, and the choices it left open:
+
+- **The rocks are registered at runtime, not in the world manifest.** The manifest can't hold
+  sockets inside a site: its validator only accepts chamber deposits at carved cave sockets, rejects
+  resources inside a site's footprint plus 12 studs, and enforces 12-stud spacing. OreSpawner gained
+  a `"Site"` placement mode instead. The world is byte-identical with the flag off and on (seeds 1–12
+  x party sizes 1 and 6 off, seeds 1–4 and 6 x both on, against the step 3 baseline and HEAD).
+- **All six rocks are Small,** three Veridite on the right wall and three Bismuth on the left. The
+  sockets moved to fit the real rock colliders; at the step 3 positions most would have failed to
+  place. Six Standard rocks don't fit beside the cache and the vent.
+- **The pinned rock** is picked by the world seed and marked when it rolls; the pocket's other rocks
+  never roll. Once triggered it's spent, like every rock. A relocating pinned Burrower stays outside
+  `MAX_OCCUPIED`.
+- **The air pocket also needs the roof overhead:** the 6-stud radius pokes about a stud through the
+  end wall. A full tank doesn't use it up. It's tracked by `UserId`, so a rejoin doesn't refill again.
+- **The camera:** living players are always in first person, so the spec's "third-person camera"
+  is only a dead player's spectator camera. `LavaTubeCameraController` keeps it in front of the tube's
+  `Collision` parts while its subject is inside.
+- **Placeholder changes:** the mouth's lintel, jambs and a sill ramp now collide; the cache keep-out
+  starts at the floor the cache drops to; and `CountBaseParts` no longer counts colliders against the
+  40-object limit, matching [poi-v4](../assets/poi-v4.md) (the tube is at 29 of 40 objects and 15 of
+  40 colliders).
+- **Side effect:** with the sites on, the tube's level-3 Expedition cache can roll a Gold Chunk and a
+  Lunar MRE, so the Index lists both from level 3 instead of 4. That partly undoes open question 2's
+  reason for picking Bismuth. **Open question for the human.**
+- **Debug command:** `LavaTubeStatus`.
+- **Checks (offline):** the rules runner passes 60 suites with defaults and with `--sites on`
+  (`LavaTubeRulesTests` is new); `luau-lsp analyze` shows no errors in touched files; stylua is clean.
+- **Studio check** (game place, both flags on for the check, fast mode, solo, seed 104729):
+  - At level 3: `rocks=6/6`, `Ore_03` pinned, the cache spawned on the floor at `Loot_01` with its Open
+    prompt, and `occupied=6 pinned=1`.
+  - No rock overlaps a collider. The ramp rises into the tube. The character walked in from 38 studs
+    out with no hitch at the mouth.
+  - The air pocket refilled oxygen from 23 to 45 on the first check in range, once: a second visit
+    gave nothing. After the roof fix, a player 5.7 studs from the socket behind the end wall got
+    nothing, and inside got the refill.
+  - Walking past the pinned rock didn't trigger it. `TriggerBurrower`: 30 damage, then it fought in the
+    walkway. Its eruption reached the roof and it came back down.
+  - No new console errors or warnings.
+- **Not checked:** the vent dimming and the cue on screen (Studio's locked screen freezes client
+  tweens), a phone, the spectator camera (two clients), a Burrower relocating out of the pocket.
+- **Review** (a fresh subagent): no blockers. Fixed:
+  - the air pocket reached a player standing outside behind the end wall (the roof check);
+  - a relocating pinned Burrower became a counted mark, so the occupied count could reach 7;
+  - the refill cue could play again on a rejoin far from the tube (it now needs the vent nearby).
+  - Left as notes: tight rock clearances checked against hand-measured footprints, the spectator
+    camera close to a teammate's head, and offline tests that can't reach the server-only gates.

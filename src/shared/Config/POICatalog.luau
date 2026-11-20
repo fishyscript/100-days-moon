@@ -232,13 +232,14 @@ local POICatalog = {
 			astronauts = {},
 			lootProfileIds = { "ProbeCache" },
 		},
-		-- Empty for now: step 5 of the phase-2 spec adds the tube's Expedition cache (its ore pocket
-		-- and air pocket are GameplaySockets).
+		-- An Expedition cache at Loot_01, spawned Sealed once the generator reaches the tube's level.
+		-- LavaTubeSystem runs its ore pocket and air pocket from its GameplaySockets, so there are no
+		-- POI enemies here. The tube's tape (step 6) stays excluded in TapeCatalog until then.
 		LavaTube = {
 			enemies = {},
 			consumables = {},
 			astronauts = {},
-			lootProfileIds = {},
+			lootProfileIds = { "ExpeditionCache" },
 		},
 		-- NestSystem runs the fight (guards, reinforcements, the core) from its GameplaySockets, so
 		-- POIEncounterSystem has no enemies here; the radius is when NestSystem wakes the site (the

@@ -5900,3 +5900,49 @@ controls spec decision, then the raid pacing measurement.
     core also call reinforcements?
   - Crimsonite shows in the Index from level 4 with the sites on, because the Nest's Crimson cache
     can roll it. Is that wanted?
+
+### Exploration phase 2, step 5: the Lava Tube's contents (2026-11-20, same session)
+
+- **Asked:** "Yes, step 5".
+- **Built by a Claude subagent, then fixed after review and the Studio check.** See
+  [LavaTubeSystem](systems/LavaTubeSystem.md) and the spec's step 5 notes. With `SITES_ENABLED = false`
+  nothing changes: no tube, no system loop, and the world is byte-identical.
+  - **Ore pocket:** six Small rocks at `Ore_01..06` (three Veridite, three Bismuth), registered at
+    runtime through a new OreSpawner `"Site"` placement mode. The manifest can't hold sockets inside a
+    site. The sockets moved to fit the real rock colliders.
+  - **Pinned rock:** one pocket rock, picked by the world seed, always holds a Burrower while the Nest
+    lives, outside `MAX_OCCUPIED` (`BurrowerSystem.SetPocketRocks`).
+  - **Cache:** the `LavaTube` content profile holds an Expedition cache.
+  - **Air pocket:** within 6 studs of `AirPocket` and under the roof, a living player's oxygen is
+    refilled to full once per run (`Oxygen.Refill`, new). Their client dims the vent and plays
+    `oxygen_refill`.
+  - **Camera:** living players are always first person, so only the spectator camera needed a fix
+    (`LavaTubeCameraController`).
+  - **Placeholder:** mouth colliders and a ramp; the cache keep-out starts at the cache's floor;
+    colliders no longer count against the 40-object limit.
+  - **Debug command:** `LavaTubeStatus`, added to AGENTS.md.
+- **Checks:**
+  - **Offline:** the rules runner passes 60 suites with the sites off and on; luau-lsp shows no
+    errors in touched files; stylua is clean. World digests: flag off seeds 1-12 x party sizes 1 and
+    6 match the step 3 baseline; flag on seeds 1-4 and 6 x both match HEAD.
+  - **Studio** (game place, both flags on for the check only, fast mode, solo, seed 104729): all six
+    rocks placed with none in a collider, the cache on the floor, the walk in clean, the refill once
+    per run, nothing from behind the end wall after the fix, and the pinned Burrower fought in the
+    walkway. No new console errors.
+  - **Review** (a fresh subagent): no blockers. Fixed: the air pocket reached outside the end wall;
+    a relocating pinned Burrower counted against the cap; the refill cue could replay on a rejoin.
+- **Status:** step 5 is done and committed with both flags off, not pushed.
+- **Not checked:** the vent dimming and cue on screen (locked screen freezes client tweens), a phone,
+  the spectator camera (two clients), a Burrower relocating out of the pocket.
+- **Next steps:**
+  1. Step 6: tapes for both sites, the Burrower's Index entry, analytics (`BurrowerEncounter`,
+     `NestDestroyed`, `AirPocketUsed`, the `Burrower` death cause) and sounds. Real models in as they
+     arrive. Turn `SITES_ENABLED` and `BURROWER.ENABLED` on together, after a phone measurement of the
+     Nest fight.
+  2. When the asset session reports the Burrower rig installed: wire its clips and remove the code
+     placeholder.
+- **Open questions:**
+  - With the sites on, the tube's level-3 Expedition cache can roll a Gold Chunk and a Lunar MRE, so
+    the Index lists both from level 3 instead of 4. That partly undoes picking Bismuth to keep Gold at
+    level 4. Keep it, or give the tube a cache without Gold?
+  - Still open from step 4: ranged play at the Nest, and Crimsonite from level 4.

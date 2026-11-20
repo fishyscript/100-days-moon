@@ -9,7 +9,8 @@
 -- system drives it: an eruption, a dazed window at double damage, one or two dives underground
 -- toward the nearest player (each surfacing in another eruption), then EnemySystem's melee AI takes
 -- over to fight until it dies. If everyone runs off, it digs into another rock nearby and keeps its
--- health and bonus ore. A kill drops a full rock's worth of that rock's ore.
+-- health and bonus ore. A kill drops a full rock's worth of that rock's ore. One rock in the Lava
+-- Tube's ore pocket (SetPocketRocks) is always occupied while the Nest lives, outside MAX_OCCUPIED.
 --
 -- The Alien Nest's buried guards (NestSystem, SpawnGuard) run the same states without a rock: they
 -- bulge up at their post when woken, erupt, are dazed, then fight there with no dives, never moving
@@ -53,6 +54,8 @@ type Mark = {
 	minLevel: number,
 	windingUp: boolean,
 	windupToken: number,
+	-- The ore pocket's always-occupied rock (SetPocketRocks): not counted against MAX_OCCUPIED.
+	pinned: boolean,
 }
 
 type CollisionState = { canCollide: boolean, canQuery: boolean, canTouch: boolean }
@@ -68,6 +71,8 @@ type Encounter = {
 	bonusMaterial: string?,
 	bonusSize: string?,
 	minLevel: number,
+	-- Came out of the ore pocket's pinned rock: the rock it digs into stays outside MAX_OCCUPIED.
+	pinned: boolean,
 	-- A Nest guard: no dives, never relocates, leashed to its post (guardHome); not counted in BUDGET.
 	guard: boolean,
 	guardHome: CFrame?,
@@ -96,7 +101,13 @@ local BurrowerSystem = {
 
 local initialized = false
 local marks: { [string]: Mark } = {}
+-- Marks counted against MAX_OCCUPIED (every mark but the pocket's pinned Burrower's, wherever it
+-- has dug in).
 local markCount = 0
+local pinnedCount = 0
+-- The rock in the Lava Tube's ore pocket (SetPocketRocks) that always holds one while the Nest
+-- lives, picked by the world seed.
+local pinnedRock: string? = nil
 local encounters: { [Model]: Encounter } = {}
 -- Living ambush Burrowers (BUDGET); the Nest's guards are counted apart, in guardCount.
 local livingCount = 0
@@ -189,16 +200,22 @@ end
 
 local function setMark(nodeId: string, mark: Mark?)
 	local existing = marks[nodeId]
+	if existing ~= nil then
+		if existing.pinned then
+			pinnedCount -= 1
+		else
+			markCount -= 1
+		end
+	end
 	if mark ~= nil then
-		if existing == nil then
+		if mark.pinned then
+			pinnedCount += 1
+		else
 			markCount += 1
 		end
 		marks[nodeId] = mark
 		OreSpawner.SetNodeFlag(nodeId, ROCKS.OCCUPIED_ATTRIBUTE, true, ROCKS.TAG)
 	else
-		if existing ~= nil then
-			markCount -= 1
-		end
 		marks[nodeId] = nil
 		OreSpawner.SetNodeFlag(nodeId, ROCKS.OCCUPIED_ATTRIBUTE, nil, ROCKS.TAG)
 		OreSpawner.SetNodeFlag(nodeId, ROCKS.WINDUP_ATTRIBUTE, nil)
@@ -224,6 +241,7 @@ local function newMark(minLevel: number, rock: RockSnapshot): Mark
 		minLevel = minLevel,
 		windingUp = false,
 		windupToken = 0,
+		pinned = false,
 	}
 end
 
@@ -237,7 +255,10 @@ local function clearAllMarks()
 	end
 end
 
--- Each eligible rock rolls once per run, seeded by the world seed and its NodeId.
+-- Each eligible rock rolls once per run, seeded by the world seed and its NodeId. The ore pocket's
+-- pinned rock is always occupied instead, outside MAX_OCCUPIED, and the pocket's other rocks (any
+-- site deposit) don't roll: the pocket holds exactly one, and the world's rocks are occupied just
+-- as they were without it.
 local function rollRock(info: NodeInfo)
 	if not CONFIG.ENABLED or not nestAlive or rolled[info.nodeId] then
 		return
@@ -250,6 +271,14 @@ local function rollRock(info: NodeInfo)
 		return
 	end
 	rolled[info.nodeId] = true
+	if info.nodeId == pinnedRock then
+		local mark = newMark(ROCKS.MIN_LEVEL, snapshotOf(info))
+		mark.pinned = true
+		setMark(info.nodeId, mark)
+		return
+	elseif info.siteId ~= nil then
+		return
+	end
 	if
 		markCount < ROCKS.MAX_OCCUPIED
 		and BurrowerRules.RollOccupied(seed, info.nodeId, ROCKS.OCCUPIED_CHANCE, CONFIG.SEED_NAMESPACE)
@@ -575,6 +604,7 @@ local function relocate(encounter: Encounter)
 		mark.health = encounter.humanoid.Health
 		mark.bonusMaterial = encounter.bonusMaterial
 		mark.bonusSize = encounter.bonusSize
+		mark.pinned = encounter.pinned
 		setMark(targetInfo.nodeId, mark)
 	end
 	encounter.relocated = true
@@ -796,6 +826,7 @@ local function emerge(rock: RockSnapshot, mark: Mark, miner: Player?): boolean
 		bonusMaterial = mark.bonusMaterial or rock.material,
 		bonusSize = mark.bonusSize or rock.originalSize,
 		minLevel = mark.minLevel,
+		pinned = mark.pinned,
 		divesLeft = BurrowerRules.RollDives(
 			seed,
 			`{rock.nodeId}:{encounterSerial}`,
@@ -868,8 +899,27 @@ function BurrowerSystem.IsNestAlive(): boolean
 	return nestAlive
 end
 
+-- Occupied rocks counted against MAX_OCCUPIED (the pocket's pinned rock is not).
 function BurrowerSystem.GetOccupiedCount(): number
 	return markCount
+end
+
+-- The Lava Tube's ore pocket (LavaTubeSystem, at Init): one of these rocks, picked by the world seed,
+-- always holds a Burrower while the Nest lives, outside MAX_OCCUPIED; the others never roll. It is
+-- marked when it rolls (the run starting, or the rock appearing), only with BURROWER.ENABLED, and
+-- goes quiet with every other rock when the Nest dies. Returns the pinned rock's NodeId.
+function BurrowerSystem.SetPocketRocks(nodeIds: { string }): string?
+	local seed = MapGenerationSystem.GetWorldSeed()
+	pinnedRock = if seed ~= nil then BurrowerRules.PickPinnedRock(seed, nodeIds, CONFIG.SEED_NAMESPACE) else nil
+	return pinnedRock
+end
+
+function BurrowerSystem.GetPinnedRock(): string?
+	return pinnedRock
+end
+
+function BurrowerSystem.IsRockOccupied(nodeId: string): boolean
+	return marks[nodeId] ~= nil
 end
 
 -- Living ambush Burrowers (against BUDGET); the Nest's guards are not counted here.
@@ -920,6 +970,7 @@ function BurrowerSystem.SpawnGuard(position: Vector3, sourceId: string): Model?
 		bonusMaterial = nil,
 		bonusSize = nil,
 		minLevel = ROCKS.MIN_LEVEL,
+		pinned = false,
 		divesLeft = 0,
 		guard = true,
 		guardHome = nil,
@@ -988,7 +1039,9 @@ function BurrowerSystem.StudioTrigger(player: Player): (boolean, string)
 end
 
 function BurrowerSystem.StudioDescribe(): string
-	local parts = { `occupied={markCount} living={livingCount} guards={guardCount} nest={nestAlive}` }
+	local parts = {
+		`occupied={markCount} pinned={pinnedCount} living={livingCount} guards={guardCount} nest={nestAlive}`,
+	}
 	for model, encounter in encounters do
 		table.insert(
 			parts,

@@ -22,8 +22,9 @@ export type PartSpec = {
 }
 export type SocketSpec = { name: string, position: { number }, yawDegrees: number }
 -- The supply cache's box at Loot_01 (CACHE_KEEP_OUT in CrashedProbeConfig, the poi-v4 brief's 4.4 x
--- 3.8 studs) plus a clear strip in front of it, from the socket's height up HEIGHT_STUDS. No
--- collider may enter it, so the cache and its prompt stay reachable.
+-- 3.8 studs) plus a clear strip in front of it, from the floor the cache drops onto (its ground ray,
+-- CacheCatalog.PLACEMENT) up HEIGHT_STUDS. No collider may enter it, or stop the cache above its
+-- socket, so the cache and its prompt stay reachable.
 export type KeepOut = {
 	WIDTH_STUDS: number,
 	DEPTH_STUDS: number,
@@ -42,7 +43,9 @@ export type Placeholder = {
 	-- Socket names later steps read; the layout check refuses a placeholder without them.
 	REQUIRED_SOCKETS: { [string]: { string } },
 	CACHE_KEEP_OUT: KeepOut,
-	-- Phone budget for the whole model, markers included (docs/assets/poi-v4.md: 40 objects).
+	-- Phone budgets (docs/assets/poi-v4.md: 40 objects, 40 colliders per site): the visible parts
+	-- plus the PlacementRoot, Footprint and socket markers count against MAXIMUM_BASE_PARTS; the
+	-- invisible colliders against MAXIMUM_COLLIDERS.
 	MAXIMUM_BASE_PARTS: number,
 	MAXIMUM_COLLIDERS: number,
 }
@@ -67,7 +70,7 @@ local CACHE_KEEP_OUT: KeepOut = {
 	HEIGHT_STUDS = 5,
 }
 
--- The Lava Tube's walls, floor and roof (one list, used for both the visible rock and the
+-- The Lava Tube's walls, floor, roof and mouth (one list, used for both the visible rock and the
 -- invisible collision so they always match). Inside: a straight run 10 wide from the mouth at
 -- Z = -26 to Z = 8, then an end chamber 18 wide to Z = 28; floor top at Y = 1, roof underside at
 -- Y = 11 (10 studs of headroom). A 6-stud flat porch lies in front of the mouth, and the shell
@@ -126,6 +129,31 @@ local TUBE_SHELL: { PartSpec } = {
 		position = { 0, 11.75, 18 },
 		palette = "BasaltLight",
 	},
+	-- The mouth: a heavier frame so the entrance reads from a distance (solid, so nobody walks
+	-- through a jamb), and a sill that ramps from the porch up to the floor's top across the opening
+	-- (the ground sits 0.4-1 stud under it, a ledge on touch controls). A wedge rises toward +Z.
+	{
+		name = "MouthLintel",
+		shape = "Block",
+		size = { 15, 2, 2 },
+		position = { 0, 12.5, -26.5 },
+		palette = "BasaltLight",
+	},
+	{
+		name = "MouthJambLeft",
+		shape = "Block",
+		size = { 2.4, 11.5, 2 },
+		position = { -6.2, 6.25, -26.5 },
+		palette = "BasaltLight",
+	},
+	{
+		name = "MouthJambRight",
+		shape = "Block",
+		size = { 2.4, 11.5, 2 },
+		position = { 6.2, 6.25, -26.5 },
+		palette = "BasaltLight",
+	},
+	{ name = "MouthSill", shape = "Wedge", size = { 10, 1.5, 3 }, position = { 0, 0.25, -27.5 }, palette = "Basalt" },
 }
 
 local function shellWith(suffix: string, extra: { PartSpec }): { PartSpec }
@@ -173,29 +201,8 @@ local ExplorationPhase2Config = {
 			FOOTPRINT_SIZE = { 26, 64 },
 			PALETTE = PALETTE,
 			PARTS = shellWith("", {
-				-- A heavier frame around the mouth so the entrance reads from a distance.
-				{
-					name = "MouthLintel",
-					shape = "Block",
-					size = { 15, 2, 2 },
-					position = { 0, 12.5, -26.5 },
-					palette = "BasaltLight",
-				},
-				{
-					name = "MouthJambLeft",
-					shape = "Block",
-					size = { 2.4, 11.5, 2 },
-					position = { -6.2, 6.25, -26.5 },
-					palette = "BasaltLight",
-				},
-				{
-					name = "MouthJambRight",
-					shape = "Block",
-					size = { 2.4, 11.5, 2 },
-					position = { 6.2, 6.25, -26.5 },
-					palette = "BasaltLight",
-				},
-				-- The air-pocket vent at the far end (step 5 makes it work).
+				-- The air-pocket vent at the far end (LavaTubeSystem; each player's client dims
+				-- VentGlow once they have used it).
 				{
 					name = "VentBase",
 					shape = "Block",
@@ -230,15 +237,19 @@ local ExplorationPhase2Config = {
 				ConsumableSpawns = {},
 				AstronautSpawns = {},
 				OreRegions = {},
-				-- Ore_01..06 along the chamber walls (step 5's ore pocket); AirPocket by the vent.
+				-- The ore pocket (LavaTubeConfig.ORE_POCKET): Ore_01..03 along the right wall,
+				-- Ore_04..06 along the left, each rock on the floor under its socket with its long
+				-- side along the wall (yaw 0). Spaced for the Small rocks' colliders (Veridite 4.9 x
+				-- 4.2 studs, Bismuth 5.7 x 3.9) clear of the walls, the shoulders, each other and the
+				-- cache. AirPocket by the vent.
 				GameplaySockets = (function(): { SocketSpec }
 					local list = sockets("Ore", 6, {
-						{ 7, 2, 10.5 },
-						{ 7, 2, 14.5 },
-						{ 7, 2, 18.5 },
-						{ -7, 2, 10.5 },
-						{ -7, 2, 14.5 },
-						{ -7, 2, 18.5 },
+						{ 6.2, 2, 10.6 },
+						{ 6.2, 2, 15.3 },
+						{ 6.2, 2, 20 },
+						{ -5.9, 2, 10.3 },
+						{ -5.9, 2, 14.4 },
+						{ -5.9, 2, 18.5 },
 					})
 					table.insert(list, { name = "AirPocket", position = { 3, 2, 24.5 }, yawDegrees = 0 })
 					return list

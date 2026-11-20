@@ -597,3 +597,11 @@ Added with the [Alien Nest's fight](NestSystem.md) (spec step 4). Sources:
   fixture gained `NestSystem` and `POIEncounterSystem` doubles.
 - The Burrower commands (`OccupyNearestRock`, `TriggerBurrower`, `BurrowerStatus`) are described in
   [BurrowerSystem](BurrowerSystem.md#debug-commands).
+
+## LavaTubeStatus (2026-11-20)
+
+- **`LavaTubeStatus`** (read-only, like `NestStatus`) returns `LavaTubeSystem.StudioDescribe()`: the
+  site, whether it's open, each rock's ore and stage (`*` where a Burrower waits), the pinned socket,
+  whether the Nest lives, the cache's loot state, and each player's air-pocket state and distance.
+  `site=None` without a tube. See [LavaTubeSystem](LavaTubeSystem.md#debug).
+- Parsed in `StudioDebugCommandRules`; tested in `StudioDebugCommandRulesTests`.

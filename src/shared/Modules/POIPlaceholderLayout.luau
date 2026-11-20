@@ -6,6 +6,7 @@
 -- and the tests use it directly. Frames are relative to the PlacementRoot (front -Z, +Y up). The
 -- Crashed Probe keeps its own CrashedProbeLayout.
 
+local CacheCatalog = require(script.Parent.Parent.Config.CacheCatalog)
 local Config = require(script.Parent.Parent.Config.ExplorationPhase2Config)
 local MapGenerationConfig = require(script.Parent.Parent.Config.MapGenerationConfig)
 
@@ -117,11 +118,64 @@ function POIPlaceholderLayout.GetAssetMetadata(poiId: string, placeholder: Place
 	}
 end
 
+-- Where a vertical line at (x, z) runs through a part's box: the lowest and highest Y inside it, or
+-- nil when it misses. A Ball, Cylinder or Wedge is taken as its box, as everywhere here.
+local function verticalSpan(spec: PartSpec, x: number, z: number): (number?, number?)
+	local inverse = POIPlaceholderLayout.GetPartCFrame(spec):Inverse()
+	local origin = inverse * Vector3.new(x, 0, z)
+	local direction = inverse * Vector3.new(x, 1, z) - origin
+	local low, high = -math.huge, math.huge
+	local halves = { spec.size[1] * 0.5, spec.size[2] * 0.5, spec.size[3] * 0.5 }
+	local starts = { origin.X, origin.Y, origin.Z }
+	local steps = { direction.X, direction.Y, direction.Z }
+	for axis = 1, 3 do
+		local start, step, half = starts[axis], steps[axis], halves[axis]
+		if math.abs(step) < 1e-9 then
+			if math.abs(start) > half then
+				return nil, nil
+			end
+		else
+			local first, second = (-half - start) / step, (half - start) / step
+			low = math.max(low, math.min(first, second))
+			high = math.min(high, math.max(first, second))
+		end
+	end
+	if low > high then
+		return nil, nil
+	end
+	return low, high
+end
+
+-- The cache's ground ray (LootCacheSystem: from GROUND_RAY_UP_STUDS above Loot_01, down
+-- GROUND_RAY_DOWN_STUDS) against the colliders: the Y of the floor it lands on and the collider it
+-- hits, or the graded pad (Y = 0, the PlacementRoot's ground) and nil when it hits none. A collider
+-- reaching above the ray's start is skipped: the ray starts inside it or under it, and a ray never
+-- hits a part from inside, as in Roblox.
+function POIPlaceholderLayout.GetCacheFloor(placeholder: Placeholder): (number, PartSpec?)
+	local socket = placeholder.SOCKETS.LootSpawns[1].position
+	local rayTop = socket[2] + CacheCatalog.PLACEMENT.GROUND_RAY_UP_STUDS
+	local rayBottom = rayTop - CacheCatalog.PLACEMENT.GROUND_RAY_DOWN_STUDS
+	local floorY: number? = nil
+	local floorSpec: PartSpec? = nil
+	for _, spec in placeholder.COLLIDERS do
+		local _, high = verticalSpan(spec, socket[1], socket[3])
+		if high ~= nil and high <= rayTop and high >= rayBottom and (floorY == nil or high > floorY) then
+			floorY = high
+			floorSpec = spec
+		end
+	end
+	if floorY == nil then
+		return 0, nil
+	end
+	return floorY, floorSpec
+end
+
 -- The cache's box at Loot_01 and the clear strip in front of it (the socket's -Z side), from the
--- socket's height up the keep-out's height.
+-- floor the cache drops onto (never above the socket) up the keep-out's height.
 function POIPlaceholderLayout.GetCacheKeepOut(placeholder: Placeholder): Box
 	local keepOut = placeholder.CACHE_KEEP_OUT
 	local socket = placeholder.SOCKETS.LootSpawns[1]
+	local floorY = math.min(POIPlaceholderLayout.GetCacheFloor(placeholder), socket.position[2])
 	local yaw = math.rad(socket.yawDegrees)
 	-- CFrame.Angles(0, yaw, 0) maps local +X to (cos, -sin) and local +Z to (sin, cos) in XZ.
 	local axisX = Vector2.new(math.cos(yaw), -math.sin(yaw))
@@ -134,8 +188,8 @@ function POIPlaceholderLayout.GetCacheKeepOut(placeholder: Placeholder): Box
 		axisZ = axisZ,
 		halfX = keepOut.WIDTH_STUDS * 0.5,
 		halfZ = (keepOut.DEPTH_STUDS + keepOut.FRONT_CLEARANCE_STUDS) * 0.5,
-		minimumY = socket.position[2],
-		maximumY = socket.position[2] + keepOut.HEIGHT_STUDS,
+		minimumY = floorY,
+		maximumY = floorY + keepOut.HEIGHT_STUDS,
 	}
 end
 
@@ -161,13 +215,14 @@ function POIPlaceholderLayout.PartOverlapsBox(spec: PartSpec, box: Box): boolean
 		and minY < box.maximumY - tolerance
 end
 
+-- The parts counted against MAXIMUM_BASE_PARTS: PlacementRoot and Footprint, the visuals and the
+-- socket markers. Colliders have their own budget (MAXIMUM_COLLIDERS), as in POI V4.
 function POIPlaceholderLayout.CountBaseParts(placeholder: Placeholder): number
 	local sockets = 0
 	for _, list in placeholder.SOCKETS do
 		sockets += #list
 	end
-	-- PlacementRoot and Footprint, visuals, colliders and socket markers.
-	return 2 + #placeholder.PARTS + #placeholder.COLLIDERS + sockets
+	return 2 + #placeholder.PARTS + sockets
 end
 
 local function isSocketFolder(folderName: string): boolean
@@ -223,6 +278,12 @@ function POIPlaceholderLayout.Check(poiId: string, placeholder: Placeholder): { 
 	end
 	local loot = placeholder.SOCKETS.LootSpawns or {}
 	local keepOut = if #loot == 1 then POIPlaceholderLayout.GetCacheKeepOut(placeholder) else nil
+	if #loot == 1 then
+		local floorY, floorSpec = POIPlaceholderLayout.GetCacheFloor(placeholder)
+		if floorSpec ~= nil and floorY > loot[1].position[2] + KEEP_OUT_TOUCH_TOLERANCE_STUDS then
+			table.insert(problems, `collider {floorSpec.name} catches the supply cache above Loot_01`)
+		end
+	end
 	for _, spec in placeholder.COLLIDERS do
 		checkPart(spec, "collider")
 		if keepOut ~= nil and POIPlaceholderLayout.PartOverlapsBox(spec, keepOut) then
@@ -275,7 +336,10 @@ function POIPlaceholderLayout.Check(poiId: string, placeholder: Placeholder): { 
 	end
 	local partCount = POIPlaceholderLayout.CountBaseParts(placeholder)
 	if partCount > placeholder.MAXIMUM_BASE_PARTS then
-		table.insert(problems, `the model has {partCount} parts, over its budget of {placeholder.MAXIMUM_BASE_PARTS}`)
+		table.insert(
+			problems,
+			`the model has {partCount} visible parts and markers, over its budget of {placeholder.MAXIMUM_BASE_PARTS}`
+		)
 	end
 	if #placeholder.COLLIDERS > placeholder.MAXIMUM_COLLIDERS then
 		table.insert(problems, `the model has {#placeholder.COLLIDERS} colliders, over its budget`)

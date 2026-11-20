@@ -115,7 +115,9 @@ local function testRangeLevels()
 		Rosalite = if GameConfig.CRASHED_PROBE.ENABLED then 1 else 2,
 		Bismuth = 3,
 		Veridite = 3,
-		Gold = 4,
+		-- The Lava Tube (level 3, sites flag) holds an Expedition cache, whose rolls include a Gold
+		-- Chunk; Gold deposits start at 4.
+		Gold = if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 3 else 4,
 		Lunacite = 4,
 		-- The Alien Nest (level 4, sites flag) pays a Crimson cache, whose rolls include Crimsonite.
 		Crimsonite = if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 4 else 5,
@@ -125,7 +127,8 @@ local function testRangeLevels()
 		NutrientPasteTube = 1,
 		CrackerPack = 1,
 		ExpeditionMealTray = 1,
-		Lunar_MRE = 4,
+		-- The same Expedition cache's rolls.
+		Lunar_MRE = if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 3 else 4,
 		Pickaxe = 1,
 		LunarTechPickaxeT2 = 2,
 		LunarTechPickaxeT3 = 3,
@@ -147,13 +150,11 @@ local function testRangeLevels()
 	expectEqual(IndexRules.GetRangeLevel("SwordAlien"), nil, "aliens have no range level")
 
 	expectEqual(IndexRules.GetSourceText("SpaceKnife"), "Crafted at the fabricator", "knife source")
-	-- Caches are listed by level, then name: the Nest's level-4 Crimson cache (sites flag) puts Crimson
-	-- level with Expedition.
+	-- Caches are listed by level, then name. With the sites flag the Nest's Crimson cache is level 4
+	-- and the Lava Tube's Expedition cache level 3, so Expedition still comes before Crimson.
 	expectEqual(
 		IndexRules.GetSourceText("Battery"),
-		if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED
-			then "Crafted at the fabricator · Found in Field Caches, Crimson Caches and Expedition Caches"
-			else "Crafted at the fabricator · Found in Field Caches, Expedition Caches and Crimson Caches",
+		"Crafted at the fabricator · Found in Field Caches, Expedition Caches and Crimson Caches",
 		"battery source"
 	)
 	expectEqual(
@@ -170,9 +171,7 @@ local function testRangeLevels()
 	end
 	expectEqual(
 		IndexRules.GetSourceText("Lunar_MRE"),
-		if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED
-			then "Found in Crimson Caches and Expedition Caches"
-			else "Found in Expedition Caches and Crimson Caches",
+		"Found in Expedition Caches and Crimson Caches",
 		"lunar MRE source"
 	)
 	expectEqual(IndexRules.GetSourceText("Pickaxe"), "Issued to every crew member at landing", "pickaxe source")

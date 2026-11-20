@@ -10,6 +10,10 @@
 -- toward the nearest player (each surfacing in another eruption), then EnemySystem's melee AI takes
 -- over to fight until it dies. If everyone runs off, it digs into another rock nearby and keeps its
 -- health and bonus ore. A kill drops a full rock's worth of that rock's ore.
+--
+-- The Alien Nest's buried guards (NestSystem, SpawnGuard) run the same states without a rock: they
+-- bulge up at their post when woken, erupt, are dazed, then fight there with no dives, never moving
+-- to a rock and dropping no bonus ore. They come from the Nest's budget, not BUDGET.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -59,10 +63,14 @@ type Encounter = {
 	humanoid: Humanoid,
 	root: BasePart,
 	tracks: { [string]: AnimationTrack },
-	homeRock: string,
-	bonusMaterial: string,
-	bonusSize: string,
+	-- Nil for a Nest guard, which has no rock and drops no bonus ore.
+	homeRock: string?,
+	bonusMaterial: string?,
+	bonusSize: string?,
 	minLevel: number,
+	-- A Nest guard: no dives, never relocates, leashed to its post (guardHome); not counted in BUDGET.
+	guard: boolean,
+	guardHome: CFrame?,
 	divesLeft: number,
 	-- Half its body's length: it surfaces and bursts out this much further off, so it doesn't land
 	-- in the player or the rock.
@@ -90,7 +98,9 @@ local initialized = false
 local marks: { [string]: Mark } = {}
 local markCount = 0
 local encounters: { [Model]: Encounter } = {}
+-- Living ambush Burrowers (BUDGET); the Nest's guards are counted apart, in guardCount.
 local livingCount = 0
+local guardCount = 0
 local encounterSerial = 0
 -- Rocks that have rolled this run: each rolls once, so a deposit that respawns (infinite mode) can't
 -- re-arm for more bonus ore.
@@ -298,9 +308,23 @@ end
 
 local function setAnchored(encounter: Encounter, anchored: boolean)
 	encounter.root.Anchored = anchored
-	if not anchored and encounter.root:CanSetNetworkOwnership() then
+	if anchored then
+		return
+	end
+	if encounter.root:CanSetNetworkOwnership() then
 		-- Unanchoring hands ownership back to the engine, which could give it to a nearby client.
 		encounter.root:SetNetworkOwner(nil)
+	end
+	-- Stand it up. A Nest guard is anchored straight after spawning, while its Humanoid is still
+	-- falling, and comes back FallingDown: with no colliding parts it then drops through the ground
+	-- (found in the step 4 Studio check). An ambush Burrower lands first and is already Running.
+	local humanoidState = encounter.humanoid:GetState()
+	if
+		humanoidState == Enum.HumanoidStateType.FallingDown
+		or humanoidState == Enum.HumanoidStateType.Freefall
+		or humanoidState == Enum.HumanoidStateType.Ragdoll
+	then
+		encounter.humanoid:ChangeState(Enum.HumanoidStateType.Running)
 	end
 end
 
@@ -541,8 +565,9 @@ local function relocate(encounter: Encounter)
 	local chosen =
 		BurrowerRules.ChooseRelocationRock(candidates, origin, ENCOUNTER.RELOCATE_RADIUS_STUDS, encounter.minLevel)
 	local targetId: string? = if chosen then chosen.nodeId else nil
-	if targetId == nil and marks[encounter.homeRock] == nil and OreSpawner.GetNodeInfo(encounter.homeRock) ~= nil then
-		targetId = encounter.homeRock
+	local homeRock = encounter.homeRock
+	if targetId == nil and homeRock ~= nil and marks[homeRock] == nil and OreSpawner.GetNodeInfo(homeRock) ~= nil then
+		targetId = homeRock
 	end
 	local targetInfo = if targetId ~= nil and nestAlive then OreSpawner.GetNodeInfo(targetId) else nil
 	if targetInfo ~= nil then
@@ -556,14 +581,18 @@ local function relocate(encounter: Encounter)
 	encounter.model:Destroy()
 end
 
--- Above ground until killed; digs off to another rock when nobody stays near.
+-- Above ground until killed; digs off to another rock when nobody stays near. A Nest guard stays:
+-- the melee AI leashes it to its post.
 local function fight(encounter: Encounter)
 	setAnchored(encounter, false)
 	setBodyHidden(encounter, false)
 	stopClips(encounter)
 	EnemySystem.SetDamageTakenScale(encounter.model, 1)
-	EnemySystem.SetHome(encounter.model, encounter.root.CFrame)
+	EnemySystem.SetHome(encounter.model, encounter.guardHome or encounter.root.CFrame)
 	EnemySystem.SetExternalControl(encounter.model, false)
+	if encounter.guard then
+		return
+	end
 	local lastNearAt = os.clock()
 	while isRunning(encounter) do
 		task.wait(CONFIG.STEP_SECONDS)
@@ -606,16 +635,28 @@ local function runEncounter(encounter: Encounter)
 	end
 end
 
+-- A Nest guard, woken: it bulges up at its post (a tell, and it can't be hit), erupts, is dazed, then
+-- fights there until killed. No dives, and it never moves to a rock.
+local function runGuardEncounter(encounter: Encounter)
+	encounter.guardHome = encounter.root.CFrame
+	if not surface(encounter) or not erupt(encounter) or not exposed(encounter) then
+		return
+	end
+	fight(encounter)
+end
+
 local function dropBonus(encounter: Encounter)
-	local fragmentType, chunkType = OreSpawner.GetPickupItemTypes(encounter.bonusMaterial)
+	local bonusMaterial = encounter.bonusMaterial
+	local bonusSize = encounter.bonusSize
+	if bonusMaterial == nil or bonusSize == nil then
+		return
+	end
+	local fragmentType, chunkType = OreSpawner.GetPickupItemTypes(bonusMaterial)
 	if fragmentType == nil then
 		return
 	end
-	local fragments, chunks = BurrowerRules.FullRockItemCounts(
-		GameConfig.MINING.REWARDS :: any,
-		encounter.bonusSize,
-		ROCKS.BONUS_ROCK_MULTIPLIER
-	)
+	local fragments, chunks =
+		BurrowerRules.FullRockItemCounts(GameConfig.MINING.REWARDS :: any, bonusSize, ROCKS.BONUS_ROCK_MULTIPLIER)
 	local center = encounter.root.Position
 	local total = fragments + chunks
 	local index = 0
@@ -641,7 +682,11 @@ local function endEncounter(encounter: Encounter, died: boolean)
 		return
 	end
 	encounter.ended = true
-	livingCount = math.max(0, livingCount - 1)
+	if encounter.guard then
+		guardCount = math.max(0, guardCount - 1)
+	else
+		livingCount = math.max(0, livingCount - 1)
+	end
 	encounters[encounter.model] = nil
 	-- Its own looped clips would keep playing on the corpse.
 	stopClips(encounter)
@@ -653,6 +698,43 @@ local function endEncounter(encounter: Encounter, died: boolean)
 			warn(`[BurrowerSystem] Bonus drop failed:\n{message}`)
 		end
 	end
+end
+
+-- Registers a freshly spawned Burrower stood on `ground` facing `look`, and runs `runner` on it in
+-- its own thread (left to the melee AI if the runner fails).
+local function beginEncounter(encounter: Encounter, ground: Vector3, look: Vector3, runner: (Encounter) -> ())
+	local model = encounter.model
+	encounters[model] = encounter
+	if encounter.guard then
+		guardCount += 1
+	else
+		livingCount += 1
+	end
+	setAnchored(encounter, true)
+	local lift = Vector3.new(0, rootLift(encounter), 0)
+	model:PivotTo(CFrame.lookAt(ground + lift, look + lift))
+	loadClips(encounter)
+	encounter.humanoid.Died:Connect(function()
+		endEncounter(encounter, true)
+	end)
+	model.Destroying:Connect(function()
+		endEncounter(encounter, false)
+	end)
+	task.spawn(function()
+		local succeeded, message = xpcall(function()
+			runner(encounter)
+		end, debug.traceback)
+		if not succeeded then
+			warn(`[BurrowerSystem] Encounter failed:\n{message}`)
+			if isRunning(encounter) then
+				-- Leave it to the melee AI rather than frozen in a buried state.
+				setAnchored(encounter, false)
+				setBodyHidden(encounter, false)
+				EnemySystem.SetDamageTakenScale(model, 1)
+				EnemySystem.SetExternalControl(model, false)
+			end
+		end
+	end)
 end
 
 -- Bursts out of the rock; false (the mark stays, so a later hit tries again) when the budget is full.
@@ -721,39 +803,14 @@ local function emerge(rock: RockSnapshot, mark: Mark, miner: Player?): boolean
 			ENCOUNTER.DIVES_MAX,
 			CONFIG.SEED_NAMESPACE
 		),
+		guard = false,
+		guardHome = nil,
 		halfLength = halfLength,
 		hiddenParts = nil,
 		ended = false,
 		relocated = false,
 	}
-	encounters[model] = encounter
-	livingCount += 1
-	setAnchored(encounter, true)
-	model:PivotTo(
-		CFrame.lookAt(ground + Vector3.new(0, rootLift(encounter), 0), look + Vector3.new(0, rootLift(encounter), 0))
-	)
-	loadClips(encounter)
-	humanoid.Died:Connect(function()
-		endEncounter(encounter, true)
-	end)
-	model.Destroying:Connect(function()
-		endEncounter(encounter, false)
-	end)
-	task.spawn(function()
-		local succeeded, message = xpcall(function()
-			runEncounter(encounter)
-		end, debug.traceback)
-		if not succeeded then
-			warn(`[BurrowerSystem] Encounter failed:\n{message}`)
-			if isRunning(encounter) then
-				-- Leave it to the melee AI rather than frozen in a buried state.
-				setAnchored(encounter, false)
-				setBodyHidden(encounter, false)
-				EnemySystem.SetDamageTakenScale(model, 1)
-				EnemySystem.SetExternalControl(model, false)
-			end
-		end
-	end)
+	beginEncounter(encounter, ground, look, runEncounter)
 	return true
 end
 
@@ -815,8 +872,66 @@ function BurrowerSystem.GetOccupiedCount(): number
 	return markCount
 end
 
+-- Living ambush Burrowers (against BUDGET); the Nest's guards are not counted here.
 function BurrowerSystem.GetLivingCount(): number
 	return livingCount
+end
+
+-- One of the Alien Nest's buried guards, woken (NestSystem): it bulges up out of the ground at
+-- `position`, erupts, is dazed, then fights there as an ambush Burrower does, but with no dives,
+-- never moving to a rock and leashed to that spot. It drops no bonus ore, and its budget is the
+-- Nest's: only the global cap is checked here. Nil when it couldn't spawn (try again later).
+function BurrowerSystem.SpawnGuard(position: Vector3, sourceId: string): Model?
+	if not RunState.IsActive() or not EnemySystem.HasLivingCapacity(1) then
+		return nil
+	end
+	local model = EnemySystem.Spawn(CONFIG.ENEMY_TYPE, CFrame.new(position + Vector3.new(0, 3, 0)), {
+		sourceId = sourceId,
+		canTargetShield = false,
+	})
+	if model == nil then
+		return nil
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local root = model.PrimaryPart
+	if humanoid == nil or root == nil then
+		model:Destroy()
+		return nil
+	end
+	EnemySystem.SetExternalControl(model, true)
+	local extents = model:GetExtentsSize()
+	local ground = probeGround(position, position.Y) or position
+	-- Facing the nearest player, so its eruption (centred on its head) lands toward them.
+	local targetRoot = nearestPlayer(ground)
+	local look = if targetRoot
+		then Vector3.new(targetRoot.Position.X, ground.Y, targetRoot.Position.Z)
+		else ground + Vector3.xAxis
+	if (look - ground).Magnitude < 1e-3 then
+		look = ground + Vector3.xAxis
+	end
+	encounterSerial += 1
+	local encounter: Encounter = {
+		id = encounterSerial,
+		model = model,
+		humanoid = humanoid,
+		root = root,
+		tracks = {},
+		homeRock = nil,
+		bonusMaterial = nil,
+		bonusSize = nil,
+		minLevel = ROCKS.MIN_LEVEL,
+		divesLeft = 0,
+		guard = true,
+		guardHome = nil,
+		halfLength = math.max(extents.X, extents.Z) / 2,
+		hiddenParts = nil,
+		ended = false,
+		relocated = false,
+	}
+	-- Buried until it bulges up (runGuardEncounter unhides it as it erupts).
+	setBodyHidden(encounter, true)
+	beginEncounter(encounter, ground, look, runGuardEncounter)
+	return model
 end
 
 -- Studio: marks the nearest unmined rock to `player` (any level, the flag and chance ignored).
@@ -873,11 +988,13 @@ function BurrowerSystem.StudioTrigger(player: Player): (boolean, string)
 end
 
 function BurrowerSystem.StudioDescribe(): string
-	local parts = { `occupied={markCount} living={livingCount} nest={nestAlive}` }
+	local parts = { `occupied={markCount} living={livingCount} guards={guardCount} nest={nestAlive}` }
 	for model, encounter in encounters do
 		table.insert(
 			parts,
-			`{model.Name}:{tostring(model:GetAttribute("EnemyState"))}:hp={math.floor(encounter.humanoid.Health)}:dives={encounter.divesLeft}`
+			`{model.Name}:{tostring(model:GetAttribute("EnemyState"))}:hp={math.floor(encounter.humanoid.Health)}:dives={encounter.divesLeft}{if encounter.guard
+				then ":guard"
+				else ""}`
 		)
 	end
 	return table.concat(parts, " ")

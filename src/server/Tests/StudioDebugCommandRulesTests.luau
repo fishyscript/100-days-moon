@@ -50,6 +50,11 @@ function Tests.Run(): TestReport
 			"OccupyNearestRock",
 			"TriggerBurrower",
 			"BurrowerStatus",
+			"NestStatus",
+			"DestroyNestCore",
+			"WakeNest",
+			"GoToSite:AlienNest",
+			"GoToSite:LavaTube",
 		}
 	do
 		local command, reason = Rules.Parse(raw, limit)
@@ -121,6 +126,15 @@ function Tests.Run(): TestReport
 		"StartBeacon:",
 		"StartBeacon:1",
 		"CompleteBeacon:Now",
+		"NestStatus:1",
+		"DestroyNestCore:",
+		"WakeNest:Now",
+		"GoToSite",
+		"GoToSite:",
+		"GoToSite:Alien Nest",
+		"GoToSite:Alien_Nest",
+		"GoToSite:1Nest",
+		"GoToSite:AlienNest:2",
 		"startbeacon",
 		"Start Beacon",
 		"meteorshower",
@@ -199,6 +213,18 @@ function Tests.Run(): TestReport
 	expect(Rules.Parse("CraftAndUse", limit) == nil, "craft needs a recipe index")
 	expect(Rules.Parse("CraftAndUse:RepairHammer", limit) == nil, "craft takes an index, not a name")
 	expect(Rules.Validate({ verb = "CraftAndUse", argument = 0 }, context) == nil, "the bracelet is index 0")
+	local goTo = Rules.Parse("GoToSite:AlienNest", limit)
+	expect(goTo ~= nil and goTo.verb == "GoToSite" and goTo.argument == "AlienNest", "go to site parses its type")
+	local forgedSites: { any } = { 3, "", "Alien Nest", true }
+	for _, forged in forgedSites do
+		expect(
+			Rules.Validate({ verb = "GoToSite", argument = forged } :: any, context) == "BadArgument",
+			`a forged site type ({tostring(forged)}) is refused`
+		)
+	end
+	for _, verb in { "NestStatus", "DestroyNestCore", "WakeNest" } do
+		expect(Rules.Validate({ verb = verb, argument = 1 }, context) == "BadArgument", `a forged {verb} argument`)
+	end
 	expect(
 		Rules.Validate({ verb = "CraftAndUse", argument = -1 } :: any, context) == "RecipeIndexOutOfRange",
 		"a forged negative index is refused"
@@ -644,6 +670,32 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				return "occupied=1 living=0 nest=true"
 			end,
 		}
+		f.modules.NestSystem = {
+			StudioDescribe = function(): string
+				return "site=AlienNest_01 active=true core=300/300"
+			end,
+			StudioDestroyCore = function(player: any): (boolean, string)
+				f.nestDestroyCalls = (f.nestDestroyCalls or 0) + 1
+				f.nestPlayer = player
+				if f.nestRefusal then
+					return false, f.nestRefusal
+				end
+				return true, "CoreKilled"
+			end,
+			StudioWake = function(): (boolean, string)
+				f.nestWakeCalls = (f.nestWakeCalls or 0) + 1
+				if f.nestRefusal then
+					return false, f.nestRefusal
+				end
+				return true, "Spawned=2:Pending=0"
+			end,
+		}
+		f.modules.POIEncounterSystem = {
+			FindFirstSite = function(poiId: string): any
+				f.siteQuery = poiId
+				return f.sites and f.sites[poiId] or nil
+			end,
+		}
 		f.modules.SignalBeaconSystem = {
 			StudioStartBeacon = function(player: any): (boolean, string)
 				f.beaconStartCalls = (f.beaconStartCalls or 0) + 1
@@ -985,6 +1037,118 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			f.attrs.StudioDebugStatus == "Failed" and f.attrs.StudioDebugDetail == "BeaconRefused:NoActiveBeacon",
 			"the beacon's own refusal is reported"
 		)
+	end
+	do
+		local f = fixture()
+		f.hook.Init()
+		f.attrs.OpeningDayOneStartedAt = f.now
+		f.command("NestStatus")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Done"
+				and f.attrs.StudioDebugDetail == "site=AlienNest_01 active=true core=300/300",
+			"nest status is read-only and ignores the day banner"
+		)
+		f.attrs.OpeningDayOneStartedAt = 1
+		f.command("DestroyNestCore")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == "CoreKilled" and f.nestPlayer == nil,
+			"destroy nest core goes through the system (no living participant credited)"
+		)
+		local player = f.participant()
+		f.command("DestroyNestCore")
+		f.step(0)
+		expect(f.nestPlayer == player, "the kill is credited to the first living participant")
+		f.command("WakeNest")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Done" and f.attrs.StudioDebugDetail == "NestWoken:Spawned=2:Pending=0",
+			`wake nest goes through the system ({f.attrs.StudioDebugStatus} {f.attrs.StudioDebugDetail})`
+		)
+		f.nestRefusal = "NotActive"
+		f.command("WakeNest")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed" and f.attrs.StudioDebugDetail == "NestRefused:NotActive",
+			"the Nest's own refusal is reported"
+		)
+		f.command("GoToSite:AlienNest")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Failed"
+				and f.attrs.StudioDebugDetail == "SiteNotFound:AlienNest"
+				and f.siteQuery == "AlienNest",
+			"go to site reports a missing site"
+		)
+		local function part(name: string, position: Vector3): any
+			return {
+				Name = name,
+				Position = position,
+				IsA = function(_self: any, class: string): boolean
+					return class == "BasePart"
+				end,
+			}
+		end
+		local function folder(children: { [string]: any }): any
+			return {
+				FindFirstChild = function(_self: any, name: string): any
+					return children[name]
+				end,
+				GetChildren = function(): any
+					local list = {}
+					for _, child in children do
+						table.insert(list, child)
+					end
+					return list
+				end,
+			}
+		end
+		local entrances = folder({ Entrance_01 = part("Entrance_01", Vector3.new(100, 0, -14.5)) })
+		local site = folder({
+			PlacementRoot = part("PlacementRoot", Vector3.new(100, 0, 0)),
+			Sockets = folder({ Entrances = entrances }),
+		})
+		site.Name = "AlienNest_01"
+		f.sites = { AlienNest = site }
+		f.command("GoToSite:AlienNest")
+		f.step(0)
+		local expectedZ = -14.5 - GameConfig.STUDIO_TEST.DEBUG_HOOK.GO_TO_SITE_STANDOFF_STUDS
+		expect(
+			f.attrs.StudioDebugStatus == "Done"
+				and f.attrs.StudioDebugDetail == `AtSite:AlienNest_01:{math.floor(-expectedZ + 0.5)}studs`
+				and f.pivot ~= nil
+				and math.abs(f.pivot.Position.X - 100) < 1e-6
+				and math.abs(f.pivot.Position.Z - expectedZ) < 1e-6,
+			`go to site stands the player beyond the entrance ({f.attrs.StudioDebugStatus} {f.attrs.StudioDebugDetail})`
+		)
+	end
+	for _, gate in { "FastMode", "Run", "Opening", "Cinematic", "Banner" } do
+		for _, verb in { "DestroyNestCore", "WakeNest", "GoToSite:AlienNest" } do
+			local f = fixture()
+			f.hook.Init()
+			f.participant()
+			if gate == "FastMode" then
+				f.attrs.StudioFastMode = false
+			elseif gate == "Run" then
+				f.active = false
+			elseif gate == "Opening" then
+				f.phase = "RestoreGenerator"
+			elseif gate == "Cinematic" then
+				f.cinematic = true
+			else
+				f.attrs.OpeningDayOneStartedAt = f.now
+			end
+			f.command(verb)
+			f.step(0)
+			expect(
+				f.attrs.StudioDebugStatus == "Rejected"
+					and (f.nestDestroyCalls or 0) == 0
+					and (f.nestWakeCalls or 0) == 0
+					and f.siteQuery == nil,
+				`{verb} respects the {gate} gate`
+			)
+		end
 	end
 	for _, gate in { "FastMode", "Run", "Opening", "Cinematic", "Banner" } do
 		for _, verb in { "StartBeacon", "CompleteBeacon" } do

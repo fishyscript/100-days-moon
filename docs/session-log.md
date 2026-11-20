@@ -5840,3 +5840,63 @@ controls spec decision, then the raid pacing measurement.
   3. The real Nest and tube models must keep the placeholders' sockets; a different footprint
      needs a targeted sweep.
 - **Open questions:** none new.
+
+### Exploration phase 2, step 4: the Nest fight, and the asset backlog (2026-11-20, same session)
+
+- **Asked:** "Yes, step 4, also start a list of assets that need to be made and I'll work through
+  them later".
+- **Asset backlog:** [assets/asset-backlog.md](assets/asset-backlog.md), committed on its own
+  (e3bd850) and linked from the index. It's a checklist of every model, clip, effect, sound and icon
+  still missing or faked, built from a read-only survey of the code, specs, briefs and the asset
+  branch. It's grouped as phase 2 needs, stand-ins in shipped features, UI artist work, later
+  phases, wiring and tidying, and keep-or-drop questions. The Nest core's own model was added after
+  step 4.
+- **Step 4, built by a Claude subagent, then fixed after review and the Studio check.** See
+  [NestSystem](systems/NestSystem.md) and the spec's step 4 notes. With `SITES_ENABLED = false` it's
+  dormant; the only live change is the enemy cap, 21 to 25.
+  - `NestSystem`: the site wakes at level 4 when a player comes within 100 studs. The inert `NestCore`
+    enemy (300 health, a glowing ball stand-in) and a Rifle Alien appear. Two buried Burrower guards
+    wake at 18 studs or on the core's first damage (`BurrowerSystem.SpawnGuard`).
+  - Each Nest alien killed calls one more after 2.5 s, landing at a drop socket with the raid
+    landing effect (`NestArrival`, `RaidPresentationController`). Up to 6 + 2 per extra crew member,
+    at most 4 alive. The type comes from the day's raid tier, without Sappers.
+  - When the core dies: the held Crimson cache is released at `Loot_01`, every rock goes quiet, the
+    next recurring raid is one tier lower (`RaidDirector.GrantRaidRelief`), and the crew gets a
+    notice.
+  - Supporting changes: an `inert` enemy flag (no AI or rewards, outside the cap, hurt only by a
+    player); held loot in `POILootSystem`; `NestRules` with 130 tests; four debug commands
+    (`NestStatus`, `WakeNest`, `DestroyNestCore`, `GoToSite:<POIId>`), added to AGENTS.md.
+  - Mine after the build: damaging the core wakes the guards; meteors can't hurt the core; guards
+    stand up after erupting (below); and the two review fixes.
+- **Checks:**
+  - **Offline:** the rules runner passes 59 suites with the sites off and on; luau-lsp shows no
+    errors in the touched files; stylua is clean.
+  - **Studio** (game place, sites on for the check only, fast mode, solo, seed 104729):
+    - The core and rifle spawned at day 2 within 24 studs.
+    - **Bug found and fixed:** the guards fell through the ground on erupting, to Y -445 in 3 s.
+      Their Humanoid was `FallingDown` after spawning straight into an anchored bulge. With the fix
+      they held the pad and bit a player stood beside them.
+    - A guard kill landed a Sword Alien at a drop socket at 2.5 s.
+    - `DestroyNestCore`: relief pending, the gate off, the Crimson cache Sealed at `Loot_01` with its
+      prompt, and the notice on the player.
+    - No new console errors.
+    - The first attempt lost the run: the solo test player stood near the Rifle Alien and died.
+  - **Review** (a fresh subagent): no blockers. Fixed: a one-hit core kill woke the guards as it
+    died, and the core pushed aliens off the mound top through crowd separation.
+- **Status:** step 4 is done and committed with the flag off, not pushed.
+- **Not checked:** the landing effect on screen (locked screen), rock marks clearing (none were
+  occupied), relief from a tier above Scouts in Studio, melee reach up the mound, a phone, two
+  clients, the frame rate in the fight.
+- **Next steps:**
+  1. Step 5, the Lava Tube's contents: the ore pocket with its always-occupied rock, the Expedition
+     cache, the air pocket and `Oxygen.Refill`, and the camera roof problem from step 3.
+  2. When the asset session reports the Burrower rig installed: wire its clips and remove the code
+     placeholder.
+  3. Step 6: turn `SITES_ENABLED` and `BURROWER.ENABLED` on together. The Nest's guards are
+     Burrowers, and their Index entry needs the Burrower flag.
+- **Open questions:**
+  - Ranged play at the Nest: woken guards hold their posts, so a rifle player beyond their reach can
+    still destroy the core while the Rifle Alien shoots back. Is that fine, or should damaging the
+    core also call reinforcements?
+  - Crimsonite shows in the Index from level 4 with the sites on, because the Nest's Crimson cache
+    can roll it. Is that wanted?

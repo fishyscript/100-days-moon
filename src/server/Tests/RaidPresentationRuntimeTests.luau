@@ -36,6 +36,25 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 			RaidDropFacing = options.facing or armVector.new(-1, 0, 0),
 			RunState = "Active",
 		}
+		local characterRoot: any = if options.characterAt
+			then {
+				Position = options.characterAt,
+				IsA = function(_: any, class: string): boolean
+					return class == "BasePart"
+				end,
+			}
+			else nil
+		local playersDouble = {
+			LocalPlayer = {
+				Character = if characterRoot
+					then {
+						FindFirstChild = function(_: any, name: string): any
+							return if name == "HumanoidRootPart" then characterRoot else nil
+						end,
+					}
+					else nil,
+			},
+		}
 		local workspaceDouble = {
 			GetAttribute = function(_: any, name: string): any
 				return attributes[name]
@@ -123,6 +142,8 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
         sweepLighting = function() record("lighting") end
         return {
             reconcile = reconcileDrop,
+            nest = reconcileNestArrival,
+            nestTracked = function() local count=0; for _ in activeNestLandingHandles do count+=1 end; return count end,
             cleanup = destroyTrackedDropRoots,
             runChanged = handleRunStateChanged,
             setSnapshot = function(s) currentSnapshot = s end,
@@ -139,6 +160,9 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 					end
 					if service == "ReplicatedStorage" then
 						return { Shared = shared }
+					end
+					if service == "Players" then
+						return playersDouble
 					end
 					return node(service)
 				end,
@@ -356,6 +380,65 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		expect(
 			f.count("landing") == 1 and f.count("sound") == 1,
 			"cinematic-to-dropping transition preserves one landing"
+		)
+	end
+
+	-- The Alien Nest's reinforcement landings (NestArrival): any raid state, no camera kick or
+	-- interference, the lighting sweep only within NEST.ARRIVAL.LIGHTING_RADIUS_STUDS.
+	local NEST_ARRIVAL = Config.NEST.ARRIVAL
+	local function nestFixture(options: any): any
+		local f = fixture(options)
+		f.attributes[NEST_ARRIVAL.REVISION_ATTRIBUTE] = 1
+		f.attributes[NEST_ARRIVAL.POSITION_ATTRIBUTE] = armVector.new(100, 1, 0)
+		f.attributes[NEST_ARRIVAL.AT_ATTRIBUTE] = 12
+		f.attributes[NEST_ARRIVAL.FACING_ATTRIBUTE] = armVector.new(-1, 0, 0)
+		return f
+	end
+	do
+		local f = nestFixture({ state = "Idle", characterAt = armVector.new(110, 3, 0) })
+		f.c.nest()
+		f.c.nest()
+		f.advance(10.81)
+		expect(f.count("landing") == 0, "nest landing started early")
+		f.advance(10.82)
+		expect(f.count("landing") == 1 and f.c.nestTracked() == 1, "nest landing plays once outside a raid")
+		local pose: any = f.find("landing")[3]
+		expect(pose.position.X == 100 and pose.target.X == 99, "nest landing faces the core")
+		f.advance(12)
+		expect(f.find("sound") ~= nil and f.find("sound")[2] == 12, "nest landing sound at the drop time")
+		expect(f.count("kick") == 0 and f.count("interference") == 0, "no camera kick or interference")
+		expect(f.count("lighting") == 1, "the lighting sweep for a player close by")
+		f.handles[1]:stop()
+		expect(f.c.nestTracked() == 0, "a finished nest landing is untracked")
+	end
+	do
+		local far = nestFixture({
+			state = "Idle",
+			characterAt = armVector.new(100 + NEST_ARRIVAL.LIGHTING_RADIUS_STUDS + 5, 3, 0),
+		})
+		far.c.nest()
+		far.advance(12)
+		expect(far.count("sound") == 1 and far.count("lighting") == 0, "no sweep for a player further off")
+		local nobody = nestFixture({ state = "Active" })
+		nobody.c.nest()
+		nobody.advance(12)
+		expect(nobody.count("sound") == 1 and nobody.count("lighting") == 0, "no sweep without a character")
+		expect(nobody.count("kick") == 0, "no kick during a raid either")
+	end
+	do
+		local late = nestFixture({ now = 12.3 })
+		late.c.nest()
+		late.advance(13)
+		expect(late.count("landing") == 0 and late.count("sound") == 0, "a late nest landing plays nothing")
+		local ended = nestFixture({ characterAt = armVector.new(100, 3, 0) })
+		ended.c.nest()
+		ended.advance(10.82)
+		ended.attributes.RunState = "Lost"
+		ended.c.runChanged()
+		ended.advance(12)
+		expect(
+			ended.handles[1].finished and ended.c.nestTracked() == 0 and ended.count("sound") == 0,
+			"the run ending stops a nest landing"
 		)
 	end
 	return { casesTested = checks }

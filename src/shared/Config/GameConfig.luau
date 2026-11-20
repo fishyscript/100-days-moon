@@ -9,6 +9,7 @@ local MeteorConfig = require(script.Parent:WaitForChild("MeteorConfig"))
 local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
 local SignalBeaconConfig = require(script.Parent:WaitForChild("SignalBeaconConfig"))
 local BurrowerConfig = require(script.Parent:WaitForChild("BurrowerConfig"))
+local NestConfig = require(script.Parent:WaitForChild("NestConfig"))
 local ExplorationPhase2Config = require(script.Parent:WaitForChild("ExplorationPhase2Config"))
 local FoundationConfig = require(script.Parent:WaitForChild("FoundationConfig"))
 local WorldLightingConfig = require(script.Parent:WaitForChild("WorldLightingConfig"))
@@ -505,6 +506,11 @@ local GameConfig = {
 			-- Studs between the grinder tray's open front face and the coal carrier's root.
 			-- Far enough that the root-to-capture drag ray clears the tray lip (verify in Studio).
 			COAL_CARRY_STANDOFF_STUDS = 6,
+			-- GoToSite:<POIId> stands the player this far beyond the site's first socket in this
+			-- folder, away from its centre (about 25 studs from the Alien Nest's core: outside its
+			-- 18-stud wake radius, inside its 100-stud activation radius).
+			GO_TO_SITE_SOCKET_FOLDER = "Entrances",
+			GO_TO_SITE_STANDOFF_STUDS = 10,
 		},
 	},
 
@@ -1314,10 +1320,12 @@ local GameConfig = {
 		TYPES = { "SwordAlien", "RifleAlien", "BruteAlien", "SapperAlien", "BurrowerAlien" },
 		-- Raids (RAIDS.GLOBAL_LIVING_ENEMY_CAP 12) + POI guards (MAP_GENERATION.CONTENT
 		-- .MAX_LIVING_POI_ENEMIES 4) + the Signal Beacon's attackers (BEACON.ATTACKERS.ENEMY_BUDGET 3)
-		-- + Burrowers (BURROWER.BUDGET 2), so no source can starve another. Was 16 before the beacon
-		-- (2026-11-18) and 19 before the Burrower (2026-11-20). Unmeasured on phones: measure before
-		-- BURROWER.ENABLED goes on (docs/specs/exploration-phase-2.md, open question 4).
-		GLOBAL_LIVING_CAP = 21,
+		-- + Burrowers (BURROWER.BUDGET 2) + the Alien Nest's aliens (NEST.BUDGET 4) = 25, so no source
+		-- can starve another. Inert enemies (the Nest's core) don't count. Was 16 before the beacon
+		-- (2026-11-18), 19 before the Burrower and 21 before the Nest (both 2026-11-20). Unmeasured on
+		-- phones: measure before BURROWER.ENABLED or EXPLORATION_PHASE_2.SITES_ENABLED goes on
+		-- (docs/specs/exploration-phase-2.md, open question 4).
+		GLOBAL_LIVING_CAP = 25,
 		DAMAGE_AGGRO_SECONDS = 8,
 		UPDATE_INTERVAL_SECONDS = 0.1,
 		PATH_RECOMPUTE_SECONDS = 0.75,
@@ -1719,6 +1727,25 @@ local GameConfig = {
 			walkAnimationId = "",
 			jumpAnimationId = "",
 			fallAnimationId = "",
+		},
+		-- The Alien Nest's core (docs/specs/exploration-phase-2.md, NestSystem): a target, not a
+		-- fighter. `inert` means EnemySystem never drives it (no movement, no attack), anchors it where
+		-- it spawns, gives no kill rewards (no fuel corpse, quests, kill count or Index credit) and
+		-- leaves it out of GLOBAL_LIVING_CAP. Melee, rifles, health bars and hit feedback use the
+		-- normal enemy paths. Not in TYPES: those are the fighters every AI table covers.
+		NestCore = {
+			-- Melee and no equipment only so the shared definition checks pass; it never attacks.
+			attackMode = "Melee",
+			displayName = "NEST CORE",
+			templateName = "NestCore",
+			equipment = { kind = "None" },
+			inert = true,
+			maxHealth = NestConfig.CORE_HEALTH,
+			walkSpeed = 0,
+			-- Until an authored core is installed, a glowing ball a little larger than the Nest model's
+			-- own 4-stud Core part, so it encloses it and every hit lands on the enemy first.
+			codePlaceholder = true,
+			placeholderBall = { diameter = 4.6, color = Color3.fromRGB(255, 52, 72) },
 		},
 	},
 
@@ -3755,6 +3782,8 @@ local GameConfig = {
 	BEACON = SignalBeaconConfig,
 	-- The Burrower ore ambush (docs/specs/exploration-phase-2.md); see BurrowerConfig.
 	BURROWER = BurrowerConfig,
+	-- The Alien Nest's fight (docs/specs/exploration-phase-2.md); see NestConfig.
+	NEST = NestConfig,
 	-- The Lava Tube and Alien Nest sites (docs/specs/exploration-phase-2.md); see
 	-- ExplorationPhase2Config.
 	EXPLORATION_PHASE_2 = ExplorationPhase2Config,

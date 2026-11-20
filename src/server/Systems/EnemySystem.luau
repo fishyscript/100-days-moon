@@ -75,6 +75,10 @@ type EnemyDefinitionCommon = {
 	allowMissingAnimations: boolean?,
 	-- The AnalyticsBuckets death cause its strikes tag on a player ("Alien" when unset).
 	damageCause: string?,
+	-- A target, not a fighter (the Alien Nest's core): never driven by the AI, anchored where it
+	-- spawns, no kill rewards, and outside GLOBAL_LIVING_CAP. Only its name, template and health are
+	-- read; the AI fields above may be absent.
+	inert: boolean?,
 }
 
 type MeleeEnemyDefinition = EnemyDefinitionCommon & {
@@ -273,10 +277,12 @@ local function requirePositive(value: any, label: string)
 	end
 end
 
+-- Living enemies against GLOBAL_LIVING_CAP. Inert ones (the Nest's core) have no AI cost and don't
+-- count, so they can always spawn and never take a fighter's slot.
 local function getLivingEnemyCount(): number
 	local count = 0
 	for _, record in recordsByModel do
-		if not record.dead and record.humanoid.Health > 0 then
+		if not record.dead and record.humanoid.Health > 0 and record.definition.inert ~= true then
 			count += 1
 		end
 	end
@@ -300,6 +306,22 @@ end
 
 local function validateDefinition(enemyType: string, definition: EnemyDefinition)
 	local rawDefinition = definition :: any
+	if rawDefinition.inert == true then
+		-- A target, not a fighter: no AI, animation or attack fields to check.
+		if
+			type(rawDefinition.displayName) ~= "string"
+			or rawDefinition.displayName == ""
+			or type(rawDefinition.templateName) ~= "string"
+			or rawDefinition.templateName == ""
+		then
+			error(`[EnemySystem] {enemyType} has a missing name or template`, 2)
+		end
+		requirePositive(definition.maxHealth, `{enemyType}.maxHealth`)
+		return
+	end
+	if rawDefinition.inert ~= nil and type(rawDefinition.inert) ~= "boolean" then
+		error(`[EnemySystem] {enemyType}.inert must be a boolean when provided`, 2)
+	end
 	local allowMissing = rawDefinition.allowMissingAnimations == true
 	if
 		type(rawDefinition.displayName) ~= "string"
@@ -1186,7 +1208,8 @@ end
 local function getSeparationOffset(record: EnemyRecord): Vector3
 	local combined = Vector3.zero
 	for _, other in recordsByModel do
-		if other == record or other.dead or other.root.Parent == nil then
+		-- An inert enemy (the Nest's core) is a target, not a crowd: it mustn't push aliens away from it.
+		if other == record or other.dead or other.root.Parent == nil or other.definition.inert == true then
 			continue
 		end
 		local offset = record.root.Position - other.root.Position
@@ -2678,16 +2701,21 @@ local function handleDeath(record: EnemyRecord)
 	CollectionService:AddTag(record.model, CORPSE_TAG)
 	stopAllAnimations(record)
 
-	local ragdolled, result = xpcall(function()
-		return RagdollUtility.Apply(record.model)
-	end, debug.traceback)
-	if not ragdolled or result ~= true then
-		warn(`[EnemySystem] Could not ragdoll {record.model:GetFullName()}: {result}`)
+	local inert = record.definition.inert == true
+	if not inert then
+		-- An inert enemy has no limbs to ragdoll; it stays anchored where it was.
+		local ragdolled, result = xpcall(function()
+			return RagdollUtility.Apply(record.model)
+		end, debug.traceback)
+		if not ragdolled or result ~= true then
+			warn(`[EnemySystem] Could not ragdoll {record.model:GetFullName()}: {result}`)
+		end
 	end
 	setCollisionGroup(record.model, CORPSE_COLLISION_GROUP)
-	if not EnemyObjectiveRules.GrantsKillRewards(record.objective ~= nil) then
-		-- An objective alien leaves no fuel corpse: its ragdoll stays where it fell (still tagged, so
-		-- the death presentation plays) and is removed shortly (Destroying cleans up the record).
+	if inert or not EnemyObjectiveRules.GrantsKillRewards(record.objective ~= nil) then
+		-- An objective alien or an inert enemy leaves no fuel corpse: its body stays where it fell
+		-- (still tagged, so the death presentation plays) and is removed shortly (Destroying cleans up
+		-- the record).
 		Debris:AddItem(record.model, CONFIG.OBJECTIVE_CORPSE_SECONDS)
 		return
 	end
@@ -2803,13 +2831,21 @@ local function spawnEnemy(
 		error("[EnemySystem] forceShieldTarget cannot be true when canTargetShield is false", 2)
 	end
 	validateDefinition(enemyType, definition)
-	if not openingRemains and not EnemySystem.HasLivingCapacity(1) then
+	local inert = definition.inert == true
+	if inert then
+		-- Never a raid alien: nothing may commit it to the generator.
+		canTargetShield = false
+	end
+	if not openingRemains and not inert and not EnemySystem.HasLivingCapacity(1) then
 		return nil
 	end
 	local id = HttpService:GenerateGUID(false)
 	local rig = EnemyFactory.Create(enemyType, id, spawnCFrame)
 	if rig == nil then
 		return nil
+	end
+	if inert then
+		rig.root.Anchored = true
 	end
 	local spawnMaxHealth =
 		math.floor(OpeningRaidRules.GetMaxHealth(definition.maxHealth, openingRaid) * statMultiplier + 0.5)
@@ -2847,7 +2883,7 @@ local function spawnEnemy(
 		equippedWeapon = rig.equippedWeapon,
 		muzzle = rig.muzzle,
 		spawnCFrame = spawnCFrame or rig.model:GetPivot(),
-		animations = createAnimationSet(rig.animator, definition),
+		animations = if inert then {} else createAnimationSet(rig.animator, definition),
 		damageFlash = createDamageFlash(rig.model),
 		hitFlashRevision = 0,
 		nextFullReactionAt = -math.huge,
@@ -2883,7 +2919,8 @@ local function spawnEnemy(
 		generatorFocusArrived = false,
 		forceShieldTarget = forceShieldTarget,
 		damageMultiplier = statMultiplier,
-		externallyControlled = false,
+		-- An inert enemy is never driven by the AI loop (and SetExternalControl won't release it).
+		externallyControlled = inert,
 		damageTakenScale = 1,
 		canTargetShield = canTargetShield,
 		isLatcher = EnemyLatchRules.IsLatcher(definition.generatorFuelDrainPerSecond),
@@ -2929,8 +2966,10 @@ local function spawnEnemy(
 		cleanupRecord(record)
 	end)
 
-	scheduleNextWander(record)
-	updateLocomotion(record)
+	if not inert then
+		scheduleNextWander(record)
+		updateLocomotion(record)
+	end
 	return rig.model
 end
 
@@ -2984,7 +3023,8 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 		}
 	end
 
-	amount *= record.damageTakenScale
+	-- Only a player can hurt an inert enemy (the Nest's core): a meteor must not destroy it unseen.
+	amount *= if record.definition.inert == true and sourcePlayer == nil then 0 else record.damageTakenScale
 	if amount <= 0 then
 		-- Out of reach (a Burrower underground): no damage and no hit feedback.
 		return {
@@ -2997,12 +3037,14 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 	record.humanoid:TakeDamage(amount)
 	local health = record.humanoid.Health
 	local applied = health < previousHealth
+	local inert = record.definition.inert == true
 	if applied then
 		flashDamage(record)
 		if health <= 0 then
 			playOptionalSound(record, PRESENTATION.KILL_SOUND_NAME, nil)
 			emitOptionalParticles(record, PRESENTATION.KILL_PARTICLE_NAME, PRESENTATION.KILL_EMIT_COUNT)
-			if sourcePlayer and isLivingRunPlayer(sourcePlayer) then
+			-- An inert enemy's kill credits nothing: no Index entry, quests or kill count.
+			if sourcePlayer and isLivingRunPlayer(sourcePlayer) and not inert then
 				enemyKilledSignal:Fire(sourcePlayer, record.model)
 				-- Quests and the run's kill count: not for objective aliens (no farming).
 				if EnemyObjectiveRules.GrantsKillRewards(record.objective ~= nil) then
@@ -3014,6 +3056,7 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 			-- Latchers never do.
 			if
 				sourcePlayer
+				and not inert
 				and isLivingRunPlayer(sourcePlayer)
 				and EnemyLatchRules.CanTargetPlayers(record.isLatcher)
 			then
@@ -3051,6 +3094,10 @@ function EnemySystem.SetExternalControl(model: Model, controlled: boolean): bool
 	local record = recordsByModel[model]
 	if record == nil or record.dead then
 		return false
+	end
+	if record.definition.inert == true then
+		-- An inert enemy has no AI to hand back to.
+		return controlled
 	end
 	if record.externallyControlled == controlled then
 		return true

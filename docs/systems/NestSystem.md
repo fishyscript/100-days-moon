@@ -1,0 +1,200 @@
+# NestSystem
+
+## Purpose
+
+The Alien Nest's fight, phase 2 step 4 of [exploration-phase-2](../specs/exploration-phase-2.md),
+built 2026-11-20 by a Claude subagent. The Nest site itself (placement, placeholder, sockets) is
+step 3 ([MapGenerationSystem](MapGenerationSystem.md#the-lava-tube-and-the-alien-nest-2026-11-20)).
+- One Nest per run, in the level-4 ring. Its core is a 300-health target guarded by two buried
+  Burrowers and a Rifle Alien.
+- Each Nest alien killed calls in another, dropped in with the raid landing effect, up to a total.
+- Destroying the core:
+  - releases a Crimson cache;
+  - quiets every occupied rock;
+  - makes the next raid one tier lighter;
+  - tells the crew.
+
+It exists only with `ExplorationPhase2Config.SITES_ENABLED` (**false**). With the flag off there is
+no Nest in the world, so `NestSystem` binds nothing and its loop never starts. Sources:
+[NestSystem](../../src/server/Systems/NestSystem.luau),
+[NestRules](../../src/shared/Modules/NestRules.luau),
+[NestConfig](../../src/shared/Config/NestConfig.luau),
+[NestArrival](../../src/server/Modules/NestArrival.luau).
+
+## How it works
+
+- **Binding:** at `Init` (priority 94) it looks in `Workspace.GameMap.Generated.POIs` for the Model
+  whose `POIId` is `AlienNest` (`EXPLORATION_PHASE_2.NEST.POI_ID`). It reads that site's `Core`,
+  `Guard_01..03` and `Drop_01..04` sockets from `Sockets.GameplaySockets`. With none, `HasNest()`
+  is false and nothing else runs. Source: `bindSite` in
+  [NestSystem](../../src/server/Systems/NestSystem.luau).
+- **Activation:** a 0.25 s scan (`SCAN_SECONDS`). The site wakes once these all hold:
+  - the run is active and past `CONTENT.ENCOUNTER_MINIMUM_DAY`;
+  - the generator has reached the site's `RequiredGeneratorLevel` (4);
+  - the level's band is ready;
+  - a living run player is within the content profile's `encounterActivationRadiusStuds` (100) of
+    the site's PlacementRoot.
+
+  This is POIEncounterSystem's gate. Then:
+  - **The core** spawns at the `Core` socket: `EnemySystem.Spawn("NestCore", ...)`, the inert
+    enemy ([EnemySystem](EnemySystem.md#inert-enemies-and-the-nest-core-2026-11-20)). It never
+    despawns; a failed spawn warns once and retries each scan.
+  - **The reinforcement total** is fixed: `NestRules.ReinforcementTotal(6, 2, participants)`, so 6 +
+    2 per run participant after the first.
+  - **The Rifle Alien** stands at `Guard_03`, facing out from the core, spawned as POI guards are
+    (`canTargetShield = false`, source `Nest/<POIInstanceId>`).
+- **The buried guards:**
+  - They wake once, while the core lives, when a living player comes within `WAKE_RADIUS_STUDS` (18)
+    of the core socket (3D distance; `NestRules.ShouldWake`), or when the core first loses health
+    (its Humanoid's `HealthChanged`, in `spawnCore`), so a rifle can't take it from out of range
+    without waking them.
+  - Each wakes through `BurrowerSystem.SpawnGuard` at `Guard_01` / `Guard_02`
+    ([BurrowerSystem](BurrowerSystem.md#nest-guards-2026-11-20)). It bulges up, erupts, is dazed,
+    then fights at its post with no dives and never moves to a rock.
+  - A guard with no room yet (Nest budget or global cap) retries each scan.
+  - If the core dies first, the guards still buried never wake: they go quiet with the rocks.
+- **Reinforcements:**
+  - When any Nest alien dies (guard or reinforcement, not the core), one more is called while the
+    core lives and `landed + pending < total` (`NestRules.ShouldCallReinforcement`).
+  - Its landing is published `REINFORCEMENTS.DELAY_SECONDS` (2.5) minus `ARRIVAL.LEAD_SECONDS` (1.5)
+    after the death, at the next drop socket in turn (`NestRules.DropSocketIndex`). The alien spawns
+    at the drop time, so it lands 2.5 s after the kill.
+  - Landings wait for room. Living Nest aliens plus landings still falling must be under `BUDGET`
+    (4), and `EnemySystem.HasLivingCapacity(1)` must hold. Landings are at least
+    `ARRIVAL.MIN_GAP_SECONDS` (0.5) apart, so each reaches the clients.
+  - A spawn that fails at the drop time retries `RETRY_SECONDS` (1) later with a fresh landing.
+  - **The type** comes from `RaidDirector.GetRecurringTierWaves(current day)`: the day's recurring
+    tier, without relief. It is a weighted pick by each type's count across the tier's waves,
+    without `EXCLUDED_TYPES` (Sappers) (`NestRules.ReinforcementComposition`,
+    `PickReinforcementType`).
+  - Kills pay normal rewards. When the core dies, landings in flight give up: one already falling
+    has shown its effect and spawns nothing.
+- **When the core dies** (its Humanoid's `Died`, whatever killed it), in `onCoreDied`:
+  1. Its glowing body turns invisible at once, leaving the site's own dull `Core` part. EnemySystem
+     removes the body after `ENEMIES.OBJECTIVE_CORPSE_SECONDS`.
+  2. `POILootSystem.Release(instanceId)`: the held `NestCache` (a `CrimsonCache` at `Loot_01`)
+     spawns on POILootSystem's next scan ([POILootSystem](POILootSystem.md#held-loot-2026-11-20)).
+     The Nest's tape stays excluded until step 6.
+  3. `BurrowerSystem.SetNestAlive(false)`: every occupied rock goes quiet. Burrowers already out,
+     guards included, keep fighting.
+  4. `RaidDirector.GrantRaidRelief()`: the next recurring raid is one tier lower, never below
+     Scouts, once ([RaidDirector](RaidDirector.md#nest-raid-relief-2026-11-20)).
+  5. Every run participant gets `NOTICE_TEXT` through
+     [FieldNotice](../../src/server/Modules/FieldNotice.luau), the field-item notice path: "Nest
+     destroyed. The ground goes quiet, and the next raid will be lighter."
+- **The Nest gate:** with a Nest in the world, `SetNestAlive(true)` when the run goes Active, until
+  the core dies. BurrowerSystem already resets to alive itself, so with no Nest the step-2 default is
+  unchanged.
+- **Per run:** every run state change runs `resetRun`, which clears the core, guards, counts, landings
+  and token, and calls `NestArrival.Clear()`. A run token stops delayed landings and death handlers
+  from an earlier run. The relief flag resets in RaidDirector.
+
+### The landing effect outside raids
+
+[NestArrival](../../src/server/Modules/NestArrival.luau) publishes four Workspace attributes:
+`NestArrivalPosition`, `NestArrivalAt` (server time), `NestArrivalFacing` (flat, toward the core)
+and then `NestArrivalRevision`. This is `RaidArrival.publishDrop`'s pattern with its own names.
+[RaidPresentationController](../../src/client/Controllers/RaidPresentationController.luau)
+(`reconcileNestArrival`) handles them:
+- It plays the `RaidLanding` template through VFXEmit at `NestArrivalAt - ImpactTime`, then the drop
+  sound at the spot at the drop time, at any raid state.
+- There is no camera kick and no helmet interference.
+- The raid lighting sweep plays only when the local character is within `LIGHTING_RADIUS_STUDS` (40)
+  (`NestRules.ShouldSweepLighting`).
+- A late revision (past `RAIDS.STATE_POLL_INTERVAL_SECONDS`) plays nothing.
+- The run ending stops a landing in progress.
+
+## Remotes and data
+
+No new remotes and nothing saved. Hits on the core use the existing melee and rifle paths. Workspace
+attributes: the four `NestArrival*` above. POI model: `LootState` gains `Held`
+([POILootSystem](POILootSystem.md)).
+
+## Debug commands
+
+In [StudioDebugHook](StudioDebugHook.md#nest-commands-2026-11-20):
+- `NestStatus` (read-only, any active-run phase), for example
+  `site=AlienNest_01 active=true core=300/300 guards=Buried pendingGuards=0 rifle=Spawned living=1/4
+  landed=0/6 calling=0 relief=false nestAlive=true cache=Held`. `active=false(<why>)` gives the
+  reason, such as `Level=2/4`, `BandNotReady` or `NoPlayerInRange`. `site=None` means no Nest.
+- `DestroyNestCore` damages the core to death through `EnemySystem.Damage` as the first living
+  participant. Done is `CoreKilled`; the death handler lands a moment later, so read `NestStatus`.
+  Refusals: `NestRefused:NoNest|NotActive|CoreAlreadyDead|CoreNotSpawned`.
+- `WakeNest` wakes the buried guards as if a player had come close. Done is
+  `NestWoken:Spawned=<n>:Pending=<m>`. Refusals: `NoNest`, `NotActive`, `CoreDead`, `AlreadyAwake`.
+- `GoToSite:<POIId>` stands the first living participant 10 studs beyond the site's first entrance.
+  At the Nest that is about 25 studs from the core: outside the wake radius, inside activation.
+
+## Config
+
+[NestConfig](../../src/shared/Config/NestConfig.luau), as `GameConfig.NEST`:
+- `CORE_ENEMY_TYPE` (`NestCore`) and `CORE_HEALTH` (300). `ENEMIES.NestCore.maxHealth` reads it.
+- `SOURCE_ID_PREFIX`, `SCAN_SECONDS`.
+- `SOCKETS`: the folder and socket names.
+- `WAKE_RADIUS_STUDS` (18) and `RIFLE_GUARD_TYPE`.
+- `BUDGET` (4).
+- `REINFORCEMENTS`: delay 2.5, base 6, per extra player 2, excluded `SapperAlien`, fallback
+  `SwordAlien`, retry 1 s.
+- `RAID_RELIEF_TIERS` (1) and `NOTICE_TEXT`.
+- `ARRIVAL`: the attribute names, lead 1.5 s, gap 0.5 s, lighting radius 40.
+
+`NestRules.ValidateConfig` checks it at `Init`. The content profile `AlienNest`
+([POICatalog](../../src/shared/Config/POICatalog.luau)) holds `encounterActivationRadiusStuds = 100`
+and the held `NestCache`. The global living cap rose 21 to 25 for `BUDGET`.
+
+## Tests
+
+[NestRulesTests](../../src/server/Tests/NestRulesTests.luau) (130 checks, in the default rules run;
+passes with `--sites on` too):
+- config validation and the agreed numbers;
+- the core and guard definitions;
+- the budget sum;
+- wake;
+- totals by crew size, and a simulated solo fight landing exactly 6;
+- the composition and weighted pick for every tier;
+- drop sockets;
+- relief tiers;
+- the lighting rule;
+- the site's held cache and sockets.
+
+[RaidPresentationRuntimeTests](../../src/server/Tests/RaidPresentationRuntimeTests.luau) covers the
+client landing: timing, outside a raid, no kick, the sweep by distance, late and run-ended landings.
+[StudioDebugCommandRulesTests](../../src/server/Tests/StudioDebugCommandRulesTests.luau) covers the
+four commands' parsing, gates and hook paths.
+
+## Studio check (2026-11-20)
+
+Game place, sites flag on for the check, fast mode, solo, seed 104729, code placeholders, driven
+from the server with the test player's health raised. Full record in the spec's
+[step 4 notes](../specs/exploration-phase-2.md#step-4-the-nest-fight-2026-11-20).
+- Activation at day 2 within 24 studs: the core at 300/300 and the Rifle Alien at its post.
+- A hit on the core woke both guards. They fell through the ground on erupting until
+  `BurrowerSystem.setAnchored` stood a falling Humanoid back up
+  ([BurrowerSystem](BurrowerSystem.md#nest-guards-2026-11-20)); after it they held the pad and bit
+  a player stood beside them.
+- A guard kill landed a Sword Alien at a drop socket 2.5 s later (landing published at 1.1 s).
+- `DestroyNestCore`: the ball hidden, relief pending, the gate off, the Crimson cache Sealed at
+  `Loot_01` with its prompt, and the notice on the player.
+- No errors or warnings besides the code-placeholder notices.
+
+## Known issues
+
+- **Not checked in Studio** (verify):
+  - the landing effect and sound on screen (locked screen), the health bar over the ball;
+  - melee reach on the mound: the core sits 7 studs up, so a player must climb;
+  - rock marks clearing when the core dies (none were occupied in the check);
+  - relief dropping a higher tier (the check's next raid was Scouts, the floor);
+  - a phone; two clients.
+- **Ranged play:** woken guards hold their posts (the melee AI's leash), so a rifle player beyond
+  their reach can still destroy the core while the Rifle Alien shoots back. Reinforcements come
+  only on kills. Open question for the human.
+- **Meteors can't hurt the core:** EnemySystem gives an inert enemy no damage without a source
+  player ([EnemySystem](../../src/server/Systems/EnemySystem.luau), `EnemySystem.Damage`).
+- **Crimsonite at level 4:** the Nest's Crimson cache can roll Crimsonite, so with the flag on the
+  Index shows it in range from Shield Level 4, not 5 (`IndexRulesTests` is flag-aware).
+- **Phone performance:** the cap rise to 25 is unmeasured (spec risk). Measure the Nest fight before
+  the flag goes on.
+- **The core sounds like an alien:** hits play the generic `alien_hurt` / `alien_death` cues and the
+  ichor burst ([EnemyPresentationController](../../src/client/Controllers/EnemyPresentationController.luau)
+  presents every Enemy-tagged model). Step 6's core hit and destroy sounds replace them.
+- **No analytics yet:** `NestDestroyed` comes in step 6.

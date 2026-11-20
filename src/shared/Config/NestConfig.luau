@@ -1,0 +1,86 @@
+--!strict
+
+-- The Alien Nest's fight (docs/specs/exploration-phase-2.md, "The Alien Nest"). The site itself
+-- (placement, placeholder model, sockets) is ExplorationPhase2Config.NEST; NestSystem runs the
+-- fight from these numbers and NestRules holds its pure decisions. Exposed as GameConfig.NEST.
+-- Nothing here runs without a Nest in the world (ExplorationPhase2Config.SITES_ENABLED).
+
+local NestConfig = {
+	-- The target at the Core socket: GameConfig.ENEMIES.NestCore, an inert enemy (no movement, no
+	-- attack, no kill rewards, outside ENEMIES.GLOBAL_LIVING_CAP).
+	CORE_ENEMY_TYPE = "NestCore",
+	CORE_HEALTH = 300,
+	-- Every Nest enemy's EnemySourceId is "<prefix>/<POIInstanceId>".
+	SOURCE_ID_PREFIX = "Nest",
+	-- How often NestSystem checks activation, the guards' wake and spawn retries.
+	SCAN_SECONDS = 0.25,
+
+	-- Sockets in the site model's Sockets.GameplaySockets folder (ExplorationPhase2Config.NEST).
+	SOCKETS = {
+		FOLDER = "GameplaySockets",
+		CORE = "Core",
+		-- Two Burrowers wait buried here; the Rifle Alien stands at the third.
+		BURROWER_GUARDS = { "Guard_01", "Guard_02" },
+		RIFLE_GUARD = "Guard_03",
+		-- Reinforcements land at these in turn.
+		DROPS = { "Drop_01", "Drop_02", "Drop_03", "Drop_04" },
+	},
+
+	-- The buried guards wake when a living run player comes this close to the core (3D distance).
+	WAKE_RADIUS_STUDS = 18,
+	RIFLE_GUARD_TYPE = "RifleAlien",
+
+	-- Nest aliens alive at once (the guards and reinforcements, not the core): the Nest's own share
+	-- of ENEMIES.GLOBAL_LIVING_CAP.
+	BUDGET = 4,
+
+	REINFORCEMENTS = {
+		-- Each Nest alien killed calls in one more, landing this long after the kill.
+		DELAY_SECONDS = 2.5,
+		-- At most BASE_TOTAL + PER_EXTRA_PLAYER for each run participant after the first land.
+		BASE_TOTAL = 6,
+		PER_EXTRA_PLAYER = 2,
+		-- Types come from the current day's recurring raid tier, without these (Sappers only go for
+		-- the generator).
+		EXCLUDED_TYPES = { "SapperAlien" },
+		-- Used only if a tier ever has nothing left after the exclusions.
+		FALLBACK_TYPE = "SwordAlien",
+		-- A landing that finds the Nest's budget or the global cap full tries again this much later.
+		RETRY_SECONDS = 1,
+	},
+
+	-- When the core dies, the next recurring raid uses the tier this many steps lower (never below
+	-- the first recurring tier, Scouts), once.
+	RAID_RELIEF_TIERS = 1,
+	-- To every run participant through the field-notice path (FieldNotice).
+	NOTICE_TEXT = "Nest destroyed. The ground goes quiet, and the next raid will be lighter.",
+
+	-- A reinforcement's landing outside raids (NestArrival -> RaidPresentationController): the
+	-- RaidLanding effect and its sound at the drop socket, with no camera kick.
+	ARRIVAL = {
+		POSITION_ATTRIBUTE = "NestArrivalPosition",
+		AT_ATTRIBUTE = "NestArrivalAt",
+		FACING_ATTRIBUTE = "NestArrivalFacing",
+		REVISION_ATTRIBUTE = "NestArrivalRevision",
+		-- The effect is published this long before the alien appears (RaidLanding's ImpactTime is
+		-- 1.18 s, so the whole fall plays). Must not exceed REINFORCEMENTS.DELAY_SECONDS.
+		LEAD_SECONDS = 1.5,
+		-- Landings at least this far apart, so two from one moment both reach the clients.
+		MIN_GAP_SECONDS = 0.5,
+		-- The raid lighting sweep plays only for a player whose character is this close.
+		LIGHTING_RADIUS_STUDS = 40,
+	},
+}
+
+local function deepFreeze(value: any): any
+	if type(value) ~= "table" or table.isfrozen(value) then
+		return value
+	end
+	for _, child in value do
+		deepFreeze(child)
+	end
+	table.freeze(value)
+	return value
+end
+
+return deepFreeze(NestConfig)

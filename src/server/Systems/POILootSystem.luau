@@ -11,7 +11,9 @@ local WorldItemSystem = require(script.Parent.WorldItemSystem)
 local LootCacheSystem = require(script.Parent.LootCacheSystem)
 
 type SpawnKind = "Consumable" | "LoadoutPickup" | "WorldItem" | "Cache"
-type LootState = "Empty" | "Dormant" | "Pending" | "Spawned" | "Failed"
+-- Held: a loot profile with heldUntilReleased waits for POILootSystem.Release (the Alien Nest's
+-- cache, released when its core dies).
+type LootState = "Empty" | "Held" | "Dormant" | "Pending" | "Spawned" | "Failed"
 
 type LootSocketState = {
 	profileId: string,
@@ -29,6 +31,8 @@ type LootRecord = {
 	model: Model,
 	requiredGeneratorLevel: number,
 	sockets: { LootSocketState },
+	-- True while any of the site's loot profiles is held: nothing at the site spawns until Release.
+	held: boolean,
 	nextAttemptAt: number,
 	state: LootState,
 }
@@ -172,6 +176,7 @@ local function bindPOI(model: Model)
 	local lootSockets = expectFolder(socketsFolder, "LootSpawns")
 	local socketStates: { LootSocketState } = {}
 	local claimedSockets: { [string]: boolean } = {}
+	local held = false
 	for _, rawLootProfileId in contentProfile.lootProfileIds do
 		if type(rawLootProfileId) ~= "string" or rawLootProfileId == "" then
 			error(`[POILootSystem] Invalid loot profile ID in content profile {profileId}`, 2)
@@ -194,9 +199,11 @@ local function bindPOI(model: Model)
 			)
 			or (if spawnKind == "Cache" then not validCache else not validItem)
 			or type(lootProfile.socketNames) ~= "table"
+			or (lootProfile.heldUntilReleased ~= nil and type(lootProfile.heldUntilReleased) ~= "boolean")
 		then
 			error(`[POILootSystem] Invalid loot profile {rawLootProfileId}`, 2)
 		end
+		held = held or lootProfile.heldUntilReleased == true
 		for _, rawSocketName in lootProfile.socketNames do
 			if type(rawSocketName) ~= "string" or rawSocketName == "" or claimedSockets[rawSocketName] then
 				error(`[POILootSystem] Invalid or duplicate loot socket in profile {rawLootProfileId}`, 2)
@@ -215,12 +222,13 @@ local function bindPOI(model: Model)
 		end
 	end
 
-	local state: LootState = if #socketStates == 0 then "Empty" else "Dormant"
+	local state: LootState = if #socketStates == 0 then "Empty" elseif held then "Held" else "Dormant"
 	local record: LootRecord = {
 		instanceId = instanceId,
 		model = model,
 		requiredGeneratorLevel = requiredGeneratorLevel,
 		sockets = socketStates,
+		held = held,
 		nextAttemptAt = 0,
 		state = state,
 	}
@@ -252,6 +260,18 @@ function POILootSystem.GetState(instanceId: string): LootState?
 	return if record then record.state else nil
 end
 
+-- Lets a held site's loot spawn: on the next scan, once its level is ready, as any site's does
+-- (NestSystem, when the Alien Nest's core dies). False for an unknown site or one not held.
+function POILootSystem.Release(instanceId: string): boolean
+	local record = recordsByInstanceId[instanceId]
+	if record == nil or not record.held then
+		return false
+	end
+	record.held = false
+	setLootState(record, "Dormant")
+	return true
+end
+
 function POILootSystem.Init()
 	if initialized then
 		return
@@ -267,7 +287,7 @@ function POILootSystem.Start()
 			continue
 		end
 		for _, record in records do
-			if record.state == "Empty" or record.state == "Spawned" or record.state == "Failed" then
+			if record.held or record.state == "Empty" or record.state == "Spawned" or record.state == "Failed" then
 				continue
 			end
 			if

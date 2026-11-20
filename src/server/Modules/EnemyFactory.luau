@@ -43,6 +43,8 @@ type EnemyDefinition = {
 	equipment: AuthoredPartEquipment | ToolEquipment | NoEquipment,
 	-- Built in code when the template isn't installed yet (see buildPlaceholder).
 	codePlaceholder: boolean?,
+	-- The code placeholder is a single glowing ball instead of the crawler body (the Nest's core).
+	placeholderBall: { diameter: number, color: Color3 }?,
 	-- A uniform scale and a glow colour, so one template can serve a second enemy type.
 	modelScale: number?,
 	coreTintColor: Color3?,
@@ -94,6 +96,17 @@ local function getDefinition(enemyType: string): EnemyDefinition?
 		or (definition.attackMode == "Melee" and definition.equipment.kind ~= "AuthoredPart" and definition.equipment.kind ~= "None")
 		or (definition.modelScale ~= nil and (type(definition.modelScale) ~= "number" or definition.modelScale ~= definition.modelScale or definition.modelScale <= 0 or definition.modelScale == math.huge))
 		or (definition.coreTintColor ~= nil and typeof(definition.coreTintColor) ~= "Color3")
+		or (
+			definition.placeholderBall ~= nil
+			and (
+				type(definition.placeholderBall) ~= "table"
+				or type(definition.placeholderBall.diameter) ~= "number"
+				or definition.placeholderBall.diameter ~= definition.placeholderBall.diameter
+				or definition.placeholderBall.diameter <= 0
+				or definition.placeholderBall.diameter == math.huge
+				or typeof(definition.placeholderBall.color) ~= "Color3"
+			)
+		)
 	then
 		return nil
 	end
@@ -105,10 +118,53 @@ end
 -- code path that needs a Humanoid model runs before the art lands (docs/assets/burrower.md).
 local placeholderTemplates: { [string]: Model } = {}
 
+-- A placeholder that is one glowing ball (ENEMIES.<type>.placeholderBall: the Nest's core): a small
+-- hidden root at its centre and the ball as its Head, so the health bar sits on top of it. Hits land
+-- on the ball (CanQuery); it never collides.
+local function buildBallPlaceholder(definition: EnemyDefinition, ball: { diameter: number, color: Color3 }): Model
+	local model = Instance.new("Model")
+	model.Name = definition.templateName
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = Vector3.one
+	root.Transparency = 1
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CanTouch = false
+	root.CFrame = CFrame.new()
+	root.Parent = model
+	local head = Instance.new("Part")
+	head.Name = "Head"
+	head.Shape = Enum.PartType.Ball
+	head.Size = Vector3.one * ball.diameter
+	head.Color = ball.color
+	head.Material = Enum.Material.Neon
+	head.CanCollide = false
+	head.CanTouch = false
+	head.CFrame = CFrame.new()
+	head.Parent = model
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = head
+	weld.Parent = root
+	local humanoid = Instance.new("Humanoid")
+	humanoid.RigType = Enum.HumanoidRigType.R15
+	humanoid.Parent = model
+	model.PrimaryPart = root
+	model:SetAttribute("CodePlaceholder", true)
+	return model
+end
+
 local function buildPlaceholder(definition: EnemyDefinition): Model
 	local cached: Model? = placeholderTemplates[definition.templateName]
 	if cached ~= nil then
 		return cached
+	end
+	local ball = definition.placeholderBall
+	if ball ~= nil then
+		local model = buildBallPlaceholder(definition, ball)
+		placeholderTemplates[definition.templateName] = model
+		return model
 	end
 	local model = Instance.new("Model")
 	model.Name = definition.templateName

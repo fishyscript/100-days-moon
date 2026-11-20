@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
+local NestRules = require(ReplicatedStorage.Shared.Modules.NestRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RaidLandingRules = require(ReplicatedStorage.Shared.Modules.RaidLandingRules)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
@@ -123,6 +124,8 @@ local RAID_CONFIG: RaidConfig = (GameConfig :: any).RAIDS
 local ATTRIBUTES = RAID_CONFIG.ATTRIBUTES
 local STATES = RAID_CONFIG.STATES
 local PRESENTATION = RAID_CONFIG.PRESENTATION
+-- The Alien Nest's reinforcement landings (NestArrival), played at any raid state.
+local NEST_ARRIVAL = GameConfig.NEST.ARRIVAL
 local localPlayer = Players.LocalPlayer
 
 local RaidPresentationController = {
@@ -152,6 +155,9 @@ local raidThemeBaselineVolume: number? = nil
 local raidThemeTween: Tween? = nil
 local raidThemeRevision = 0
 local raidThemeRaidId: string? = nil
+local lastNestArrivalRevision = -1
+local nestArrivalEpoch = 0
+local activeNestLandingHandles: { [VFXEmit.Handle]: boolean } = {}
 
 local function isFiniteNumber(value: number): boolean
 	return value == value and value > -math.huge and value < math.huge
@@ -562,6 +568,18 @@ local function destroyTrackedDropRoots()
 	end
 end
 
+local function stopNestLandings()
+	nestArrivalEpoch += 1
+	local handles: { VFXEmit.Handle } = {}
+	for handle in activeNestLandingHandles do
+		table.insert(handles, handle)
+	end
+	table.clear(activeNestLandingHandles)
+	for _, handle in handles do
+		handle:stop()
+	end
+end
+
 local function handleRunStateChanged()
 	local runState = Workspace:GetAttribute("RunState")
 	if runState == "Active" and previousRunState ~= "Active" then
@@ -570,6 +588,7 @@ local function handleRunStateChanged()
 	elseif runState == "Won" or runState == "Lost" then
 		dropEpoch += 1
 		destroyTrackedDropRoots()
+		stopNestLandings()
 	end
 	previousRunState = runState
 end
@@ -852,6 +871,93 @@ local function reconcileDrop()
 	end)
 end
 
+local function getLocalCharacterDistance(position: Vector3): number?
+	local character = localPlayer.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	return if root and root:IsA("BasePart") then (root.Position - position).Magnitude else nil
+end
+
+-- An Alien Nest reinforcement landing (server NestArrival): the RaidLanding effect and its sound at
+-- the drop socket, whatever the raid state. No camera kick and no interference; the lighting sweep
+-- only when this player's character is within ARRIVAL.LIGHTING_RADIUS_STUDS.
+local function reconcileNestArrival()
+	local revision = readNumberAttribute(NEST_ARRIVAL.REVISION_ATTRIBUTE, 0)
+	if revision <= lastNestArrivalRevision then
+		return
+	end
+	lastNestArrivalRevision = revision
+	local positionValue = Workspace:GetAttribute(NEST_ARRIVAL.POSITION_ATTRIBUTE)
+	local dropAt = readNumberAttribute(NEST_ARRIVAL.AT_ATTRIBUTE, 0)
+	if typeof(positionValue) ~= "Vector3" or dropAt <= 0 then
+		return
+	end
+	local lateness = Workspace:GetServerTimeNow() - dropAt
+	if lateness > RAID_CONFIG.STATE_POLL_INTERVAL_SECONDS then
+		return
+	end
+	local position = positionValue :: Vector3
+	local epoch = nestArrivalEpoch
+	local function isCurrent(): boolean
+		return epoch == nestArrivalEpoch and Workspace:GetAttribute("RunState") == "Active"
+	end
+	local facingValue = Workspace:GetAttribute(NEST_ARRIVAL.FACING_ATTRIBUTE)
+	local template, impactTime = findLandingTemplate()
+	if template ~= nil and impactTime ~= nil and RaidLandingRules.IsValidFacing(facingValue) then
+		local facing = facingValue :: Vector3
+		local delay = RaidLandingRules.GetStartDelay(
+			Workspace:GetServerTimeNow(),
+			dropAt,
+			impactTime,
+			PRESENTATION.LANDING.START_TOLERANCE_SECONDS
+		)
+		if delay ~= nil then
+			task.delay(delay, function()
+				if
+					not isCurrent()
+					or RaidLandingRules.GetStartDelay(
+							Workspace:GetServerTimeNow(),
+							dropAt,
+							impactTime,
+							PRESENTATION.LANDING.START_TOLERANCE_SECONDS
+						)
+						== nil
+				then
+					return
+				end
+				local playedHandle: VFXEmit.Handle? = nil
+				local succeeded, playError = pcall(function()
+					playedHandle = VFXEmit.play(template, CFrame.lookAt(position, position + facing), {
+						onDone = function()
+							if playedHandle ~= nil then
+								activeNestLandingHandles[playedHandle] = nil
+							end
+						end,
+					})
+				end)
+				local handle = playedHandle
+				if succeeded and handle ~= nil then
+					if not handle.finished then
+						activeNestLandingHandles[handle] = true
+					end
+				else
+					warnOnce("NestLandingPlay", `Nest landing could not play: {playError}`)
+				end
+			end)
+		end
+	elseif template ~= nil and impactTime ~= nil then
+		warnOnce("NestLandingFacing", "Nest landing facing must be a finite flat unit Vector3; playing its sound only")
+	end
+	task.delay(math.max(0, -lateness), function()
+		if not isCurrent() then
+			return
+		end
+		playSpatialDropSound(position)
+		if NestRules.ShouldSweepLighting(getLocalCharacterDistance(position), NEST_ARRIVAL.LIGHTING_RADIUS_STUDS) then
+			sweepLighting()
+		end
+	end)
+end
+
 function RaidPresentationController.Init()
 	validateConfig()
 	previousRunState = Workspace:GetAttribute("RunState")
@@ -869,9 +975,11 @@ function RaidPresentationController.Init()
 	getRaidThemeSound()
 	reconcilePresentation()
 	reconcileDrop()
+	reconcileNestArrival()
 
 	Workspace:GetAttributeChangedSignal(ATTRIBUTES.PRESENTATION_REVISION):Connect(reconcilePresentation)
 	Workspace:GetAttributeChangedSignal(ATTRIBUTES.DROP_REVISION):Connect(reconcileDrop)
+	Workspace:GetAttributeChangedSignal(NEST_ARRIVAL.REVISION_ATTRIBUTE):Connect(reconcileNestArrival)
 	Workspace:GetAttributeChangedSignal("RunState"):Connect(handleRunStateChanged)
 	Network.Packets.RaidWaveFocus.listen(handleWaveFocus)
 end

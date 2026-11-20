@@ -59,10 +59,23 @@ function Rules.Parse(raw: any, maxLength: number): (Command?, string?)
 		or verb == "OccupyNearestRock"
 		or verb == "TriggerBurrower"
 		or verb == "BurrowerStatus"
+		or verb == "NestStatus"
+		or verb == "DestroyNestCore"
+		or verb == "WakeNest"
 	then
 		if text ~= nil then
 			return nil, "BadArgument"
 		end
+		return command, nil
+	elseif verb == "GoToSite" then
+		-- A POICatalog site type (letters and digits); the hook finds it in the world.
+		if text == nil then
+			return nil, "MissingArgument"
+		end
+		if not string.match(text, "^%a%w*$") then
+			return nil, "BadArgument"
+		end
+		command.argument = text
 		return command, nil
 	elseif
 		verb == "JumpToDay"
@@ -107,8 +120,13 @@ function Rules.Validate(command: Command, context: Context): string?
 		or verb == "OccupyNearestRock"
 		or verb == "TriggerBurrower"
 		or verb == "BurrowerStatus"
+		or verb == "NestStatus"
+		or verb == "DestroyNestCore"
+		or verb == "WakeNest"
 	then
 		return if argument == nil then nil else "BadArgument"
+	elseif verb == "GoToSite" then
+		return if type(argument) == "string" and string.match(argument, "^%a%w*$") then nil else "BadArgument"
 	elseif (verb == "StartRaid" or verb == "DeliverCoal") and argument == nil then
 		return nil
 	elseif

@@ -335,6 +335,9 @@ nest's fight and the tube's cache, ore pocket and air pocket. Contract details:
 - **Empty content.** The `LavaTube` and `AlienNest` content profiles hold no enemies,
   consumables, astronauts or loot, so `POIEncounterSystem` and `POILootSystem` bind them with
   nothing to spawn (the Probe's empty folders are the precedent). No validator required content.
+  Since step 4 (2026-11-20) the `AlienNest` profile holds a held Crimson cache (`NestCache`) and an
+  activation radius of 100, and [NestSystem](NestSystem.md) runs its fight from the
+  GameplaySockets; it still has no POI enemies.
 - **The drill cave.** `SubsurfaceCarver.validatePOIs` already refuses any cave operation within
   its radius + the site's footprint radius + `SUBSURFACE.POI_CLEARANCE_STUDS` (10) of an
   unrelated site, and runs for every site in Studio's cave preflight

@@ -305,16 +305,21 @@ local function validateConfig()
 	then
 		error("[POIEncounterSystem] POI encounter configuration is invalid", 2)
 	end
-	-- The Signal Beacon and the Burrower have their own budgets on top (SignalBeaconConfig.ATTACKERS,
-	-- BurrowerConfig.BUDGET), so neither can leave a raid or a POI guard short.
+	-- The Signal Beacon, the Burrower and the Alien Nest have their own budgets on top
+	-- (SignalBeaconConfig.ATTACKERS, BurrowerConfig.BUDGET, NestConfig.BUDGET), so none can leave a
+	-- raid or a POI guard short.
 	if
 		GameConfig.RAIDS.GLOBAL_LIVING_ENEMY_CAP
 			+ CONTENT.MAX_LIVING_POI_ENEMIES
 			+ GameConfig.BEACON.ATTACKERS.ENEMY_BUDGET
 			+ GameConfig.BURROWER.BUDGET
+			+ GameConfig.NEST.BUDGET
 		> GameConfig.ENEMIES.GLOBAL_LIVING_CAP
 	then
-		error("[POIEncounterSystem] Raid, POI, beacon and Burrower enemy caps exceed the global living-enemy cap", 2)
+		error(
+			"[POIEncounterSystem] Raid, POI, beacon, Burrower and Nest enemy caps exceed the global living-enemy cap",
+			2
+		)
 	end
 end
 
@@ -374,6 +379,16 @@ end
 -- as SiteVisited). The Signal Beacon marks only unvisited sites and clears a beam once visited.
 function POIEncounterSystem.HasVisited(instanceId: string): boolean
 	return SiteVisitRules.HasVisited(visitState, instanceId)
+end
+
+-- The site Model of type `poiId` with the lowest instance id, or nil (the Studio GoToSite command).
+function POIEncounterSystem.FindFirstSite(poiId: string): Model?
+	for _, record in records do
+		if record.poiId == poiId then
+			return record.model
+		end
+	end
+	return nil
 end
 
 function POIEncounterSystem.Init()

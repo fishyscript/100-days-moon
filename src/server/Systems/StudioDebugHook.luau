@@ -31,6 +31,8 @@ local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local SignalBeaconSystem = require(script.Parent.SignalBeaconSystem)
 local BurrowerSystem = require(script.Parent.BurrowerSystem)
+local NestSystem = require(script.Parent.NestSystem)
+local POIEncounterSystem = require(script.Parent.POIEncounterSystem)
 local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
@@ -813,6 +815,71 @@ local function normalRunRejection(checkRaid: boolean): string?
 	return nil
 end
 
+-- GoToSite:<POIId>: stands the first living participant outside the first site of that type, on the
+-- ground GO_TO_SITE_STANDOFF_STUDS beyond its first entrance (away from the site's centre), facing
+-- it: outside the Alien Nest's wake radius and inside its activation radius.
+local function goToSite(poiId: string): string
+	local rejected = normalRunRejection(false)
+	if rejected then
+		error(rejected, 0)
+	end
+	local player = firstLivingParticipant()
+	local character = if player then player.Character else nil
+	if character == nil then
+		error("NoLivingParticipant", 0)
+	end
+	local site = POIEncounterSystem.FindFirstSite(poiId)
+	if site == nil then
+		error(`SiteNotFound:{poiId}`, 0)
+	end
+	local assets = GameConfig.MAP_GENERATION.ASSETS
+	local root = site:FindFirstChild(assets.PLACEMENT_ROOT_NAME)
+	local sockets = site:FindFirstChild(assets.SOCKETS_FOLDER_NAME)
+	local entrances = if sockets then sockets:FindFirstChild(CONFIG.GO_TO_SITE_SOCKET_FOLDER) else nil
+	local entrance: BasePart? = nil
+	if entrances ~= nil then
+		for _, child in entrances:GetChildren() do
+			if child:IsA("BasePart") and (entrance == nil or child.Name < (entrance :: BasePart).Name) then
+				entrance = child
+			end
+		end
+	end
+	if root == nil or not root:IsA("BasePart") or entrance == nil then
+		error(`SiteHasNoEntrance:{site.Name}`, 0)
+	end
+	local center = root.Position
+	local door = entrance.Position
+	local outward = Vector3.new(door.X - center.X, 0, door.Z - center.Z)
+	if outward.Magnitude < 1e-3 then
+		outward = Vector3.new(0, 0, -1)
+	end
+	local spot = door + outward.Unit * CONFIG.GO_TO_SITE_STANDOFF_STUDS
+	local excluded: { Instance } = {}
+	local runtime = Workspace:FindFirstChild("Runtime")
+	if runtime then
+		table.insert(excluded, runtime)
+	end
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(excluded, other.Character)
+		end
+	end
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
+	ray.FilterDescendantsInstances = excluded
+	ray.RespectCanCollide = true
+	local hit = Workspace:Raycast(
+		spot + Vector3.yAxis * (GROUND.GROUND_RAY_DEPTH_STUDS / 2),
+		Vector3.new(0, -GROUND.GROUND_RAY_DEPTH_STUDS, 0),
+		ray
+	)
+	local stand = (if hit then hit.Position else spot) + Vector3.yAxis * STAND.GROUND_CLEARANCE_STUDS
+	local look = Vector3.new(center.X, stand.Y, center.Z)
+	character:PivotTo(if (look - stand).Magnitude > 1e-3 then CFrame.lookAt(stand, look) else CFrame.new(stand))
+	local distance = Vector3.new(stand.X - center.X, 0, stand.Z - center.Z).Magnitude
+	return `AtSite:{site.Name}:{math.floor(distance + 0.5)}studs`
+end
+
 local function runCommand(command: CommandRules.Command, job: Job): string
 	checkJob(job)
 	if command.verb == "DeliverCoal" then
@@ -987,6 +1054,35 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 	elseif command.verb == "BurrowerStatus" then
 		-- Read-only: occupied rocks and each living Burrower's state, health and dives left.
 		return BurrowerSystem.StudioDescribe()
+	elseif command.verb == "NestStatus" then
+		-- Read-only: the Alien Nest fight (docs/specs/exploration-phase-2.md): core, guards, living
+		-- Nest aliens, reinforcements, raid relief, the rocks' Nest gate and the cache.
+		return NestSystem.StudioDescribe()
+	elseif command.verb == "DestroyNestCore" then
+		-- Kills the Nest's core through EnemySystem.Damage as the first living participant, so the
+		-- real death path runs (its handler lands a moment later: read NestStatus after).
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		local destroyed, detail = NestSystem.StudioDestroyCore(firstLivingParticipant())
+		if not destroyed then
+			error(`NestRefused:{detail}`, 0)
+		end
+		return detail
+	elseif command.verb == "WakeNest" then
+		-- Wakes the Nest's buried guards as if a player had come within the wake radius.
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		local woken, detail = NestSystem.StudioWake()
+		if not woken then
+			error(`NestRefused:{detail}`, 0)
+		end
+		return `NestWoken:{detail}`
+	elseif command.verb == "GoToSite" then
+		return goToSite(command.argument :: string)
 	elseif command.verb == "IndexStatus" then
 		-- Read-only: the first player's saved Items & Aliens Index.
 		local player = Players:GetPlayers()[1]
@@ -1101,7 +1197,10 @@ local function readCommand(): boolean
 			reason = if RunIntroSystem.IsPlaying() then nil else "IntroNotPlaying"
 		elseif not reason and command.verb == "DeliverCoal" then
 			reason = coalRejection()
-		elseif not reason and (command.verb == "IndexStatus" or command.verb == "BurrowerStatus") then
+		elseif
+			not reason
+			and (command.verb == "IndexStatus" or command.verb == "BurrowerStatus" or command.verb == "NestStatus")
+		then
 			reason = nil
 		elseif not reason then
 			reason = normalRunRejection(command.verb == "StartRaid" or command.verb == "MeteorShower")

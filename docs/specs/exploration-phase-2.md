@@ -478,3 +478,118 @@ Built by a Claude subagent. Differences from the text above, and choices the spe
     to, so a low collider in that gap would pass the layout check.
   - **The mouth's frame has no colliders** (the placeholder is at 39 of 40 parts). There's a 0.4-1
     stud step up onto the floor slab: try it with touch controls.
+
+### Step 4: the Nest fight (2026-11-20)
+
+The full record is in [NestSystem](../systems/NestSystem.md). Built by a Claude subagent. Changes to
+other systems: [EnemySystem](../systems/EnemySystem.md#inert-enemies-and-the-nest-core-2026-11-20),
+[BurrowerSystem](../systems/BurrowerSystem.md#nest-guards-2026-11-20),
+[RaidDirector](../systems/RaidDirector.md#nest-raid-relief-2026-11-20),
+[POILootSystem](../systems/POILootSystem.md#held-loot-2026-11-20),
+[POIEncounterSystem](../systems/POIEncounterSystem.md#alien-nest-budget-and-findfirstsite-2026-11-20)
+and [StudioDebugHook](../systems/StudioDebugHook.md#nest-commands-2026-11-20). Differences from the
+text above, and the choices it left open:
+
+- **A separate system.** `NestSystem` reads the site's GameplaySockets and runs the guards,
+  reinforcements and core. The `AlienNest` content profile has no POI enemies, so POIEncounterSystem
+  isn't involved.
+- **When the site wakes.** It wakes when the site's level is ready (generator level 4 and its band)
+  and a living player first comes within the profile's `encounterActivationRadiusStuds` (100). Then
+  the core spawns and the Rifle Alien takes its post. Nothing spawns at run start, and the core
+  never despawns.
+- **The core is the inert `NestCore` enemy**, built on a new `inert` definition flag:
+  - **The rules:** no AI, anchored, no kill rewards, and outside `ENEMIES.GLOBAL_LIVING_CAP`.
+    Excluding it from the cap was the smaller change than reserving a slot, and it has no AI cost.
+  - **The registry:** it is not in `ENEMIES.TYPES`, the fighter list that the Index and the beacon
+    iterate.
+  - **Its body:** until an authored core exists, its code placeholder is a 4.6-stud Neon ball that
+    encloses the site's 4-stud `Core` part, so the enemy body is the visible core. On death the
+    ball turns invisible, leaving the dull site part.
+  - **One credit remains:** a kill on it still logs an onboarding-analytics combat "Kill", from
+    MeleeSystem and RangedWeaponSystem, which run on every kill.
+- **Buried guards are not models until they wake,** like a hidden Burrower's mark.
+  - **Waking** is `BurrowerSystem.SpawnGuard`. A guard goes Surfacing (the 1.2 s bulge, unhittable),
+    then erupts, is dazed, and fights. The bulge before the first eruption is a choice: it gives a
+    tell before 30 damage.
+  - **Budget:** guards come from the Nest's budget. BurrowerSystem's `BUDGET` now counts ambush
+    Burrowers only.
+  - **If the core dies first,** guards that haven't woken never do. They go quiet with the rocks,
+    following "buried go quiet, above ground keep fighting".
+- **The Rifle Alien** is spawned by NestSystem, counted in the Nest's budget, as POI guards are
+  spawned. It is not a content-profile enemy.
+- **Reinforcements:**
+  - **Total:** fixed when the site wakes, from the participants then:
+    `6 + 2 x (participants - 1)`.
+  - **Type:** a weighted random pick by each type's count across the day's natural recurring tier,
+    without Sappers.
+  - **Where:** drop sockets in turn, facing out from the core.
+  - **Timing:** the landing is published 1.0 s after a kill with a 1.5 s lead, so it lands at 2.5 s.
+    Landings are at least 0.5 s apart, and falling landings count against the budget.
+  - **The core dying mid-fall:** that landing's effect plays and no alien appears.
+- **The landing effect** is in `RaidPresentationController` (`reconcileNestArrival`), from
+  `NestArrival`'s four attributes. It plays at any raid state, with no camera kick and no helmet
+  interference. The lighting sweep plays only when the local character is within 40 studs.
+- **Raid relief** applies in `recordDayAdvance` to the next raid a day change schedules.
+  - A raid already queued or running keeps its tier.
+  - First Contact and Studio `StartRaid` never read or use it.
+  - A second grant before a raid still gives one tier.
+- **The notice** goes through the existing field-notice path (`FieldNotice`).
+- **The cache:** a new held loot profile, `NestCache` (a CrimsonCache at `Loot_01`, LootState
+  `Held`). `POILootSystem.Release` lets it spawn on the next scan. The tape stays excluded until
+  step 6.
+- **Config** is a new `NestConfig` (`GameConfig.NEST`). The site's own config stays at
+  `EXPLORATION_PHASE_2.NEST`.
+- **The cap** is 25: raid 12 + POI 4 + beacon 3 + Burrower 2 + Nest 4. POIEncounterSystem's `Init`
+  check includes the Nest.
+- **Side effects of the spec's reward:**
+  - With the flag on, the Index shows Crimsonite in range from Shield Level 4, because the level-4
+    Nest's Crimson cache can roll it. `IndexRulesTests` is flag-aware.
+- **Only a player can hurt the core.** EnemySystem gives an inert enemy no damage without a source
+  player, so a meteor shower can't destroy it unseen. Added after the build.
+- **Damaging the core wakes the guards,** as well as a player within 18 studs. The spec wakes them
+  on proximity only, so a rifle could take the core without ever waking them. Added after the build.
+  - **Open question for the human:** woken guards hold their posts (the melee AI's leash), so a
+    rifle player beyond their reach can still destroy the core while the Rifle Alien shoots back.
+    Reinforcements come only on kills.
+- **Guards stand up when they erupt.** Found in the Studio check: a guard is anchored straight
+  after it spawns, while its Humanoid is still falling. It came back `FallingDown`, and with no
+  colliding parts it fell through the ground. Every unanchor in `BurrowerSystem` now returns a
+  falling Humanoid to Running. Ambush Burrowers land first, so they were never affected.
+- **Debug commands:** `NestStatus`, `WakeNest`, `DestroyNestCore` and `GoToSite:<POIId>` (10 studs
+  beyond the site's first entrance; about 25 studs from the Nest's core).
+- **Checks (offline):**
+  - Rules runner: 59 suites pass with defaults and with `--sites on`. `NestRulesTests` (130) is new.
+  - Extended: `RaidPresentationRuntimeTests` (100, the client landing),
+    `StudioDebugCommandRulesTests` (212 + hook runtime 619), `ExplorationSitesTests` and
+    `IndexRulesTests`.
+  - The grinder, release-grace, settings-effects, day-order and survival runners pass.
+  - `luau-lsp analyze`: no errors in any touched file.
+- **Studio check** (game place, flag on for the check, fast mode, solo, seed 104729, code
+  placeholders, driven from the server; the test player's health raised so the guards couldn't end
+  the run):
+  - **Waking:** the site stayed shut until day 2 (`ENCOUNTER_MINIMUM_DAY`). Then `GoToSite`, 24 studs
+    from the core: the core spawned at 300/300 and the Rifle Alien took its post (living 1/4).
+  - **Guards:** a hit on the core (to 295) woke both: living 3/4, each Surfacing, Erupting, Exposed,
+    then the melee AI. Before the stand-up fix, both fell to Y -445 within 3 s of erupting. After it,
+    they held Y 36.9 on the pad through every state. Stood 6 studs from one, it chased and bit
+    (15 a bite).
+  - **A reinforcement:** a guard killed at t 0. The landing was published at 1.1 s at a drop socket,
+    facing out, and a Sword Alien (day 2's fallback type) landed there at 2.5 s. `landed=1/6`.
+  - **The core:** `DestroyNestCore` killed it. The ball went invisible; `relief=true`,
+    `nestAlive=false`, and the cache was `Spawned`: a `CrimsonCache` at `Loot_01`, Sealed, with its
+    Open prompt. The notice reached the player (`FieldItemNoticeText`, revision 1).
+  - **Relief:** the next raid, on the day-3 boundary, was `NightRaid1_Scouts`, the first tier, which
+    can't go lower. A drop from a higher tier wasn't seen in Studio, only in `NestRulesTests`.
+  - **Console:** no errors or warnings besides the two code-placeholder notices.
+  - **First attempt:** without the raised health, the solo test player stood still near the Rifle
+    Alien while I inspected the guards, died, and the run was lost.
+- **Not checked:** the landing effect on screen (the screen is locked, so no client view), rock
+  marks clearing (none were occupied in that run), a phone, two clients, the frame rate in the
+  fight.
+- **Review** (a fresh subagent): no blockers, and nothing changes with the flag off. Fixed:
+  - A hit that killed the core outright woke the guards as it died (`HealthChanged` fires before
+    `Died`; only Studio's `DestroyNestCore` deals that much). The wake now needs health above 0.
+  - The core counted in EnemySystem's crowd separation, pushing aliens off the mound top. Inert
+    enemies are now skipped there.
+- **For step 6:** with the sites on and `BURROWER.ENABLED` off, the Nest still fields Burrower
+  guards, but the Burrower's Index entry needs the Burrower flag. Turn both flags on together.

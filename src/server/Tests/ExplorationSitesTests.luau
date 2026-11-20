@@ -135,16 +135,16 @@ function ExplorationSitesTests.Run(): { casesTested: number }
 		else
 			check(#definition.hostFormationIdsByOrdinal == 0, `a disabled {site.POI_ID} names no host`)
 		end
-		-- Steps 4 and 5 fill these; until then the sites hold nothing.
+		-- No POI guards, food or astronauts at either site: NestSystem runs the Nest's fight (step 4;
+		-- its held cache is checked in NestRulesTests), and step 5 fills the tube.
 		local profile = POIS.CONTENT_PROFILES[definition.contentProfileId]
 		check(
-			profile ~= nil
-				and #profile.enemies == 0
-				and #profile.consumables == 0
-				and #profile.astronauts == 0
-				and #profile.lootProfileIds == 0,
-			`{site.POI_ID} content is empty in this step`
+			profile ~= nil and #profile.enemies == 0 and #profile.consumables == 0 and #profile.astronauts == 0,
+			`{site.POI_ID} has no POI guards, food or astronauts`
 		)
+		if site == tube then
+			check(#profile.lootProfileIds == 0, "the tube holds no loot until step 5")
+		end
 	end
 	-- The hosts are shared with the existing sites of that level.
 	check(

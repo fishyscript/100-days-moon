@@ -270,3 +270,42 @@ These were added for the Burrower ([BurrowerSystem](BurrowerSystem.md),
 
 Source: [EnemySystem](../../src/server/Systems/EnemySystem.luau),
 [EnemyFactory](../../src/server/Modules/EnemyFactory.luau).
+
+## Inert enemies and the Nest core (2026-11-20)
+
+Added for the Alien Nest's core ([NestSystem](NestSystem.md), spec step 4). Sources:
+[EnemySystem](../../src/server/Systems/EnemySystem.luau),
+[EnemyFactory](../../src/server/Modules/EnemyFactory.luau),
+[GameConfig](../../src/shared/Config/GameConfig.luau).
+- **`inert = true`** on a definition makes the enemy a target, not a fighter:
+  - **Validation:** `validateDefinition` checks only its name, template and positive `maxHealth`, so
+    no AI, animation or attack fields are needed.
+  - **No AI:** the record starts `externallyControlled`, so the AI loop, knockback and Flare stuns
+    skip it. `SetExternalControl(model, false)` won't release it, and it builds no animation set,
+    wander or locomotion.
+  - **Anchored:** its root is anchored where it spawns, and `canTargetShield` is forced false.
+  - **No rewards:** `Damage` doesn't provoke it and fires neither `OnEnemyKilled` (Index) nor
+    `OnEnemyDefeated` (quests, kill count). `handleDeath` skips the ragdoll and the fuel corpse;
+    `Debris` removes it after `OBJECTIVE_CORPSE_SECONDS`.
+  - **Outside the cap:** it doesn't count toward `GLOBAL_LIVING_CAP` (`getLivingEnemyCount`, so also
+    `GetLivingCount` and `HasLivingCapacity`), and its spawn skips the capacity check. It has no AI
+    cost, so it can always spawn and never takes a fighter's slot. This is the "small explicit
+    option" chosen over reserving a slot.
+- **What stays the same:** health, hit flash, health bar and hit feedback use the normal paths
+  (melee and rifles go through `ResolveEnemy` and `Damage`). Every new branch keys on
+  `definition.inert == true`, so other types behave as before.
+- **`ENEMIES.NestCore`:**
+  - `inert`, 300 health (`NEST.CORE_HEALTH`), "NEST CORE".
+  - `attackMode = "Melee"`, equipment `None` and `walkSpeed = 0`, only so the shared definition
+    checks pass.
+  - **Not in `ENEMIES.TYPES`:** those are the fighters that the Index, the Signal Beacon and
+    `EnemyCombatTests` iterate.
+- **EnemyFactory `placeholderBall = { diameter, color }`:** with `codePlaceholder`, the stand-in is a
+  hidden 1-stud root with a Neon ball `Head` welded on. The core's is 4.6 studs, enclosing the Nest
+  model's own 4-stud `Core` part, so rays reach it first. The health bar sits above the Head. Until
+  an authored `NestCore` template is installed it warns once, like the Burrower's placeholder.
+- **The cap:** `GLOBAL_LIVING_CAP` went from 21 to 25 for the Nest's own budget of 4 (raid 12 + POI
+  4 + beacon 3 + Burrower 2 + Nest 4).
+- **Only a player hurts it:** `Damage` scales an inert enemy's damage to 0 without a source player,
+  so meteors (`GetLivingNear` still returns it) can't destroy the core unseen. Added after the step 4
+  build.

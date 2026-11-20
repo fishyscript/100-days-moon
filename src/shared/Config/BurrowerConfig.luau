@@ -11,8 +11,9 @@ local BurrowerConfig = {
 	ENEMY_TYPE = "BurrowerAlien",
 	SEED_NAMESPACE = "Burrower",
 	SOURCE_ID_PREFIX = "Burrower",
-	-- Living Burrowers at once, its own share of ENEMIES.GLOBAL_LIVING_CAP. When it is full a
-	-- triggered rock keeps shaking and doesn't erupt.
+	-- Living ambush Burrowers at once, its own share of ENEMIES.GLOBAL_LIVING_CAP (raid 12 + POI 4 +
+	-- beacon 3 + this 2 + the Nest's 4 = 25). When it is full a triggered rock keeps shaking and
+	-- doesn't erupt. The Alien Nest's Burrower guards come from NEST.BUDGET instead.
 	BUDGET = 2,
 	STEP_SECONDS = 0.1,
 

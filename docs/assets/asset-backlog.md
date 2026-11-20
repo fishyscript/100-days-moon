@@ -41,6 +41,11 @@ The [phase 2 spec](../specs/exploration-phase-2.md#art-and-sound) asks for all o
   It must keep the placeholder's sockets: `Core`, `Guard_01..03`, `Drop_01..04`, `Loot_01`
   (`NEST.PLACEHOLDER` in `src/shared/Config/ExplorationPhase2Config.luau`). Footprint 30 x 30; a
   different footprint needs a new world-generation sweep. No brief yet.
+- [ ] **Nest core** (the target players destroy). Since step 4 it's its own enemy, `NestCore`, with
+  a code stand-in: a 4.6-stud glowing ball around the mound's `Core` part
+  (`placeholderBall` in `ENEMIES.NestCore`, `src/server/Modules/EnemyFactory.luau`). The real one
+  installs as `ServerStorage.Assets.Enemies.NestCore` and needs a damaged look, or a state change
+  as it loses health ([NestSystem](../systems/NestSystem.md)).
 - [ ] **Lava Tube kit** (entrance, straight, bend, end chamber). Hard-surface: a Blender sample
   first. Plugs in as `LavaTube_<Variant>`, keeping `Entrance_01`, `Loot_01`, `Ore_01..06` and
   `AirPocket` (`LAVA_TUBE.PLACEHOLDER`). Footprint 26 x 64, about 10 studs of headroom, within 40

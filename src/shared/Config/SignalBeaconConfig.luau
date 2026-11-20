@@ -81,8 +81,9 @@ local SignalBeaconConfig = {
 
 	ATTACKERS = {
 		-- The beacon's own living-enemy budget, so raids and POI guards are never short:
-		-- RAIDS.GLOBAL_LIVING_ENEMY_CAP + MAP_GENERATION.CONTENT.MAX_LIVING_POI_ENEMIES + this must
-		-- not exceed ENEMIES.GLOBAL_LIVING_CAP (12 + 4 + 3 = 19).
+		-- RAIDS.GLOBAL_LIVING_ENEMY_CAP + MAP_GENERATION.CONTENT.MAX_LIVING_POI_ENEMIES + this, plus
+		-- BURROWER.BUDGET and NEST.BUDGET, must not exceed ENEMIES.GLOBAL_LIVING_CAP
+		-- (12 + 4 + 3 + 2 + 4 = 25).
 		ENEMY_BUDGET = 3,
 		-- One attempt's attackers, in spawn order: seconds after switch-on, and the offset each one
 		-- tries first. The spec's "Scythes" are the game's Sword Aliens. Staggered so the Sapper

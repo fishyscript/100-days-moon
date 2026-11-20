@@ -233,18 +233,22 @@ local POICatalog = {
 			lootProfileIds = { "ProbeCache" },
 		},
 		-- Empty for now: step 5 of the phase-2 spec adds the tube's Expedition cache (its ore pocket
-		-- and air pocket are GameplaySockets), step 4 the nest's guards and its Crimson cache.
+		-- and air pocket are GameplaySockets).
 		LavaTube = {
 			enemies = {},
 			consumables = {},
 			astronauts = {},
 			lootProfileIds = {},
 		},
+		-- NestSystem runs the fight (guards, reinforcements, the core) from its GameplaySockets, so
+		-- POIEncounterSystem has no enemies here; the radius is when NestSystem wakes the site (the
+		-- core spawns). The Crimson cache is held until the core dies.
 		AlienNest = {
+			encounterActivationRadiusStuds = 100,
 			enemies = {},
 			consumables = {},
 			astronauts = {},
-			lootProfileIds = {},
+			lootProfileIds = { "NestCache" },
 		},
 		BuriedResearchHabitat = {
 			encounterActivationRadiusStuds = 100,
@@ -348,6 +352,14 @@ local POICatalog = {
 		ExpeditionCache = { spawnKind = "Cache", cacheId = "ExpeditionCache", socketNames = { "Loot_01" } },
 		CrimsonCache = { spawnKind = "Cache", cacheId = "CrimsonCache", socketNames = { "Loot_01" } },
 		ProbeCache = { spawnKind = "Cache", cacheId = "ProbeCache", socketNames = { "Loot_01" } },
+		-- The Alien Nest's reward: held (POILootSystem spawns nothing) until NestSystem releases it
+		-- when the core dies.
+		NestCache = {
+			spawnKind = "Cache",
+			cacheId = "CrimsonCache",
+			socketNames = { "Loot_01" },
+			heldUntilReleased = true,
+		},
 	},
 }
 

@@ -559,3 +559,41 @@ Sources: [hook](../../src/server/Systems/StudioDebugHook.luau),
   - Follow with `EndDay` to land the pod.
 - **Tests:** `StudioDebugCommandRulesTests` (parse and validation, 179 cases) and the offline hook
   runtime (596), with the gates for both verbs.
+
+## Nest commands (2026-11-20)
+
+Added with the [Alien Nest's fight](NestSystem.md) (spec step 4). Sources:
+[hook](../../src/server/Systems/StudioDebugHook.luau),
+[command rules](../../src/shared/Modules/StudioDebugCommandRules.luau),
+[NestSystem](../../src/server/Systems/NestSystem.luau),
+[POIEncounterSystem](../../src/server/Systems/POIEncounterSystem.luau).
+- **`NestStatus`** is read-only and allowed in any active-run phase, like `IndexStatus` and
+  `BurrowerStatus`. Done is `NestSystem.StudioDescribe()`. It gives the core's health or
+  `Dead`/`NotSpawned`; the guards as `Buried`, `Woken` or `Quiet`; pending guard posts; the Rifle
+  guard; living Nest aliens against the budget; landed/total reinforcements and those calling; the
+  raid relief; the rocks' Nest gate; and the cache's `LootState`.
+  - `active=false(<why>)` names the gate: `Level=<n>/4`, `BandNotReady`, `Day=<n>/2` or
+    `NoPlayerInRange`.
+  - `site=None` means no Nest: the sites flag is off.
+- **`DestroyNestCore`** runs under the normal-run gates (as `OpenCache`). It calls
+  `NestSystem.StudioDestroyCore(first living participant)`, which damages the core to 0 through
+  `EnemySystem.Damage`, so the real `Died` path runs.
+  - Done is `CoreKilled`. The death handler lands a moment later, so read `NestStatus` for the
+    relief, the gate and the cache.
+  - Refusals are `NestRefused:<reason>`.
+- **`WakeNest`** runs under the normal-run gates, through `NestSystem.StudioWake()`. Done is
+  `NestWoken:Spawned=<n>:Pending=<m>`; refusals are `NestRefused:<reason>`.
+- **`GoToSite:<POIId>`** runs under the normal-run gates. The argument is letters and digits, the
+  POICatalog type, case sensitive.
+  - It finds the site of that type with the lowest instance id (`POIEncounterSystem.FindFirstSite`).
+    It stands the first living participant on the ground `GO_TO_SITE_STANDOFF_STUDS` (10) beyond the
+    site's first socket in `GO_TO_SITE_SOCKET_FOLDER` (`Entrances`), away from the site's centre,
+    facing it.
+  - Done is `AtSite:<instanceId>:<horizontal studs from the centre>studs`. At the Nest that is about
+    25: outside the 18-stud wake radius, inside the 100-stud activation radius.
+  - Failures: `SiteNotFound:<POIId>`, `SiteHasNoEntrance:<name>`, `NoLivingParticipant`.
+- **Tests:** `StudioDebugCommandRulesTests` (parse and validation, 212 cases) and the offline hook
+  runtime (619): the four verbs' paths, a found and a missing site, and the gates. The offline
+  fixture gained `NestSystem` and `POIEncounterSystem` doubles.
+- The Burrower commands (`OccupyNearestRock`, `TriggerBurrower`, `BurrowerStatus`) are described in
+  [BurrowerSystem](BurrowerSystem.md#debug-commands).

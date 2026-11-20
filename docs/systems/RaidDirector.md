@@ -342,3 +342,32 @@ reads them; no rule does.
 
 Reviewed 2026-11-19 (fresh subagent); every end path was traced. Source:
 [RaidDirector](../../src/server/Systems/RaidDirector.luau).
+
+## Nest raid relief (2026-11-20)
+
+For the Alien Nest ([NestSystem](NestSystem.md), [spec](../specs/exploration-phase-2.md) step 4).
+Source: [RaidDirector](../../src/server/Systems/RaidDirector.luau).
+- **`RaidDirector.GrantRaidRelief()`** is called when the Nest's core dies, during an active run.
+  It sets `raidReliefPending`.
+- **Where it applies:** in `recordDayAdvance`, the next day change that schedules a recurring raid
+  uses `NestRules.RelievedTierIndex`. That is `NEST.RAID_RELIEF_TIERS` (1) below the day's tier,
+  never below `SCHEDULE[2]` (Scouts), and the flag is cleared: used once.
+  - The whole queued raid comes from that tier: its id (`NightRaid<n>_<tier id>`), presentation,
+    `maxAlive` and waves.
+  - Granting twice before a raid still gives one tier.
+- **What it never touches:**
+  - a raid already queued or running, which keeps its tier;
+  - the opening's First Contact;
+  - Studio `StartRaid` (with or without an index), which neither reads nor consumes the flag, as it
+    leaves the cadence and recurring sequence alone.
+
+  To see relief in Studio, use `DestroyNestCore`, then `JumpToDay:10` and `EndDay`. The day-11 raid
+  should read `..._Probes` where it would otherwise be `..._SecondContact` (verify).
+- **Reset:** the flag clears when a run goes Active, Won or Lost. `IsRaidReliefPending()` is
+  read-only (NestStatus).
+- **`getRecurringDifficulty`** now also returns the tier's index. `GetRecurringTierWaves(day)`
+  returns the day's natural tier waves (no relief) for the Nest's reinforcement types.
+- **Landings:** the Nest's reinforcement landings use their own `NestArrival*` attributes, played by
+  [RaidPresentationController](../../src/client/Controllers/RaidPresentationController.luau)
+  `reconcileNestArrival` at any raid state. There's no camera kick, and the sweep plays only within 40
+  studs. The raid drop path is unchanged.

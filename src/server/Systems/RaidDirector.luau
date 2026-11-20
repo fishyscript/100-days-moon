@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local NestRules = require(ReplicatedStorage.Shared.Modules.NestRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
@@ -48,6 +49,8 @@ local CONFIG = GameConfig.RAIDS
 local ATTRIBUTES = CONFIG.ATTRIBUTES
 local STATES = CONFIG.STATES
 local UNSCALED_ENEMY_TYPES: { [string]: boolean } = CONFIG.UNSCALED_ENEMY_TYPES
+-- SCHEDULE[1] is the opening's First Contact; recurring raids pick from here on.
+local FIRST_RECURRING_TIER_INDEX = 2
 local raidDefinitions: { RaidDefinition } = {}
 local resolvedRaidIds: { [string]: boolean } = {}
 local trackedEnemies: { [Model]: boolean } = {}
@@ -63,6 +66,9 @@ local openingRaidAttempts = 0
 local normalCyclesCompleted = 0
 local recurringRaidsScheduled = 0
 local studioRaidsStarted = 0
+-- The Alien Nest's reward (GrantRaidRelief): the next recurring raid drops NEST.RAID_RELIEF_TIERS
+-- tiers, once. Per run.
+local raidReliefPending = false
 local raidFinished = Instance.new("BindableEvent")
 local raidStarted = Instance.new("BindableEvent")
 
@@ -923,16 +929,19 @@ local function queueRaid(raid: RaidDefinition)
 	startRaid(raid)
 end
 
-local function getRecurringDifficulty(currentDay: number): RaidDefinition
+-- The last tier whose day has been reached, and its index in the schedule.
+local function getRecurringDifficulty(currentDay: number): (RaidDefinition, number)
 	local selected = raidDefinitions[2]
+	local selectedIndex = 2
 	for index = 2, #raidDefinitions do
 		local candidate = raidDefinitions[index]
 		if candidate.day > currentDay then
 			break
 		end
 		selected = candidate
+		selectedIndex = index
 	end
-	return selected
+	return selected, selectedIndex
 end
 
 -- What players see of the cadence: the day changes left before the next raid, recomputed on
@@ -995,7 +1004,17 @@ local function recordDayAdvance(previousDay: number, currentDay: number)
 		setRaidNight(true)
 
 		recurringRaidsScheduled += 1
-		local difficulty = getRecurringDifficulty(currentDay)
+		local difficulty, tierIndex = getRecurringDifficulty(currentDay)
+		if raidReliefPending then
+			-- The Nest was destroyed: this raid is the lighter tier (its id, presentation, cap and
+			-- waves all come from that tier), used once.
+			raidReliefPending = false
+			difficulty = raidDefinitions[NestRules.RelievedTierIndex(
+				tierIndex,
+				FIRST_RECURRING_TIER_INDEX,
+				GameConfig.NEST.RAID_RELIEF_TIERS
+			)]
+		end
 		queueRaid({
 			number = recurringRaidsScheduled + 1,
 			day = currentDay,
@@ -1017,6 +1036,26 @@ end
 -- Called on every recorded day change with the cadence count and whether it started a raid.
 function RaidDirector.OnDayChangeRecorded(callback: (DayChangeRecord) -> ()): ()
 	table.insert(dayChangeRecordedCallbacks, callback)
+end
+
+-- The Alien Nest's core died (NestSystem): the next recurring raid scheduled by a day change uses
+-- the lighter tier, once. A raid already queued keeps its tier; First Contact and Studio StartRaid
+-- never read or use it. Granting twice before a raid still gives one tier.
+function RaidDirector.GrantRaidRelief(): ()
+	if RunState.IsActive() then
+		raidReliefPending = true
+	end
+end
+
+function RaidDirector.IsRaidReliefPending(): boolean
+	return raidReliefPending
+end
+
+-- The waves of the recurring tier for `day`, without relief (NestSystem draws reinforcement types
+-- from them). Read-only: the schedule's own tables.
+function RaidDirector.GetRecurringTierWaves(day: number): { RaidWave }
+	local difficulty = getRecurringDifficulty(day)
+	return difficulty.waves
 end
 
 -- Includes the day-presentation wait and result hold, which can look Idle to clients.
@@ -1128,9 +1167,11 @@ function RaidDirector.Init()
 			openingRaidAttempts = 0
 			normalCyclesCompleted = 0
 			recurringRaidsScheduled = 0
+			raidReliefPending = false
 			Workspace:SetAttribute(CONFIG.WARNING.RAID_DAY_ATTRIBUTE_NAME, nil)
 			setRaidNight(false)
 		elseif state == "Won" or state == "Lost" then
+			raidReliefPending = false
 			cancelRaids()
 		end
 		publishRaidOutlook()

@@ -60,3 +60,27 @@ profiles retain their separate content. Source:
   shows Battery and Rosalite from Shield Level 1 (`IndexRulesTests`).
 - Tests: the cache section of
   [CrashedProbeTests](../../src/server/Tests/CrashedProbeTests.luau).
+
+## Held loot (2026-11-20)
+
+For the Alien Nest's reward ([NestSystem](NestSystem.md), spec step 4). Sources:
+[POILootSystem](../../src/server/Systems/POILootSystem.luau),
+[POICatalog](../../src/shared/Config/POICatalog.luau),
+[POIContentValidator](../../src/server/Modules/POIContentValidator.luau).
+- **What it is:** a loot profile with `heldUntilReleased = true` holds its whole site's loot. The
+  record binds with `held = true` and `LootState = "Held"`, and the scan skips it. A non-boolean
+  value fails at bind and in the content validator.
+- **Release:** `POILootSystem.Release(instanceId)` clears the hold and sets `Dormant`. The next scan
+  spawns the loot like any site's, once its level is ready. It returns false for an unknown or
+  unheld site.
+- **The Nest:**
+  - `LOOT_PROFILES.NestCache` is a `CrimsonCache` at `Loot_01`, held.
+  - The `AlienNest` content profile uses it.
+  - NestSystem calls `Release` when the core dies.
+  - The cache carries `poiId = "AlienNest"`, which is in `TapeCatalog.EXCLUDED_SITE_TYPES` until
+    step 6, so it grants no tape yet.
+- **Not reset:** a hold is not re-armed when a new run starts, consistent with sockets that are never
+  refilled.
+- **Index side effect:** with the sites flag on, the Crimson cache now has a level-4 source, so
+  Crimsonite's Index range is Shield Level 4. "Crimson Caches" sorts before "Expedition Caches" in
+  source lines. `IndexRulesTests` is flag-aware.

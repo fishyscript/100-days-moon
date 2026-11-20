@@ -56,3 +56,15 @@ No direct remote in these modules. Encounters replicate their `EncounterState` M
 - The cap check at `Init` is now raid (`RAIDS.GLOBAL_LIVING_ENEMY_CAP` 12) + POI guards
   (`MAX_LIVING_POI_ENEMIES` 4) + the beacon's own budget (`BEACON.ATTACKERS.ENEMY_BUDGET` 3) <=
   `ENEMIES.GLOBAL_LIVING_CAP`, which went from 16 to 19 so that no source can starve another.
+
+## Alien Nest budget and FindFirstSite (2026-11-20)
+
+- The `Init` cap check adds the Alien Nest's own budget (`NEST.BUDGET` 4): raid 12 + POI 4 + beacon
+  3 + Burrower 2 + Nest 4 <= `ENEMIES.GLOBAL_LIVING_CAP`, which went from 21 to 25.
+- The `AlienNest` content profile has no enemies: [NestSystem](NestSystem.md) runs that fight from
+  the site's GameplaySockets. Its `encounterActivationRadiusStuds = 100` is read by NestSystem as
+  the radius at which the Nest wakes (its record here is `Cleared` from the start).
+- `POIEncounterSystem.FindFirstSite(poiId)` returns the site Model of that type with the lowest
+  instance id. It is read-only, used by the Studio `GoToSite` command.
+
+Source: [POIEncounterSystem](../../src/server/Systems/POIEncounterSystem.luau).

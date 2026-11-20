@@ -27,7 +27,9 @@ work either way. Sources: [BurrowerSystem](../../src/server/Systems/BurrowerSyst
     world generates, before the run starts). Rocks created later roll as they appear
     (`OreSpawner.OnNodeCreated`). A rock that respawns in infinite mode keeps its roll, so it can't
     re-arm for more ore.
-  - Every mark depends on `SetNestAlive`, which defaults to alive until the Nest exists (step 4).
+  - Every mark depends on `SetNestAlive`. It defaults to alive. With a Nest in the world,
+    [NestSystem](NestSystem.md) sets it alive when the run starts and false when the Nest's core
+    dies, which clears every mark (2026-11-20).
 - **Trigger:**
   - `MiningSystem.OnNodeHit` fires on every accepted hit. The first hit on a marked rock sets
     `BurrowerWindupAt`, and the client shakes the rock hard.
@@ -94,7 +96,8 @@ In [StudioDebugHook](../../src/server/Systems/StudioDebugHook.luau):
 
 The fight is `GameConfig.ENEMIES.BurrowerAlien`: health 120, bite 15, reach 5.5, leash 30,
 equipment `None`, `codePlaceholder`, `allowMissingAnimations`, `damageCause = "Burrower"`. The
-global living-enemy cap went from 19 to 21 for its budget.
+global living-enemy cap went from 19 to 21 for its budget, then to 25 for the Nest's
+([NestSystem](NestSystem.md)).
 
 ## Studio check (2026-11-20)
 
@@ -117,6 +120,39 @@ Game place, fast mode, solo, code placeholder, driven from the server. Session l
 - **Not checked in Studio:** the ×2 and ×0 damage scale from a real hit (command-bar code can't
   reach the running EnemySystem), a dive that actually travels, the natural roll with the flag on, a
   phone, two players, the real rig.
+
+## Nest guards (2026-11-20)
+
+Added for the Alien Nest's fight ([NestSystem](NestSystem.md), spec step 4). Source:
+[BurrowerSystem](../../src/server/Systems/BurrowerSystem.luau).
+- **`BurrowerSystem.SpawnGuard(position, sourceId)`** is how the Nest wakes one of its two buried
+  guards. It spawns a Burrower at the ground under `position` and runs it on the same state machine
+  without a rock:
+  1. **Surfacing:** the bulge, 1.2 s. It's hidden and can't be hit; the client's bulge dust and cue
+     are the tell.
+  2. **Erupting:** 30 within 6 studs of its head, which faces the nearest player.
+  3. **Exposed:** 3 s, taking ×2 damage.
+  4. **The fight,** handed to the melee AI with its home at the post, so the 30-stud leash keeps it
+     there.
+
+  It never dives, never runs off to a rock, and drops no bonus ore. Kills pay EnemySystem's normal
+  rewards.
+- **Budget:** guards come from the Nest's `BUDGET`, not this system's. `SpawnGuard` checks only the
+  run and `EnemySystem.HasLivingCapacity(1)`, and returns nil when there is no room (the Nest
+  retries).
+  - `livingCount` / `GetLivingCount()` count ambush Burrowers only, so a guard never blocks a rock's
+    eruption.
+  - Guards are counted in `guardCount`. `BurrowerStatus` now reads
+    `occupied=<n> living=<n> guards=<n> nest=<bool>`, and lists guards with a `:guard` suffix.
+- **Code shape:** the encounter's `homeRock`, `bonusMaterial` and `bonusSize` became optional, and
+  `guard` and `guardHome` were added. `emerge` and `SpawnGuard` share a new `beginEncounter`
+  (register, pivot, clips, death and destroy hooks, the runner thread). The ambush path is
+  otherwise unchanged.
+- **Standing up after an unanchor:** `setAnchored(false)` returns a Humanoid that is `FallingDown`,
+  `Freefall` or `Ragdoll` to Running. A guard is anchored straight after it spawns, while its
+  Humanoid is still falling, and came back `FallingDown`. With no colliding parts it then fell
+  through the ground (to Y -445 in 3 s) in the step 4 Studio check. After the fix it held the pad
+  through every state. Ambush Burrowers land before they are anchored, so they were never affected.
 
 ## Known issues
 

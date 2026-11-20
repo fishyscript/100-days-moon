@@ -117,7 +117,8 @@ local function testRangeLevels()
 		Veridite = 3,
 		Gold = 4,
 		Lunacite = 4,
-		Crimsonite = 5,
+		-- The Alien Nest (level 4, sites flag) pays a Crimson cache, whose rolls include Crimsonite.
+		Crimsonite = if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 4 else 5,
 		RationBar = 1,
 		DriedFruitPouch = 1,
 		ProteinTin = 1,
@@ -146,9 +147,13 @@ local function testRangeLevels()
 	expectEqual(IndexRules.GetRangeLevel("SwordAlien"), nil, "aliens have no range level")
 
 	expectEqual(IndexRules.GetSourceText("SpaceKnife"), "Crafted at the fabricator", "knife source")
+	-- Caches are listed by level, then name: the Nest's level-4 Crimson cache (sites flag) puts Crimson
+	-- level with Expedition.
 	expectEqual(
 		IndexRules.GetSourceText("Battery"),
-		"Crafted at the fabricator · Found in Field Caches, Expedition Caches and Crimson Caches",
+		if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED
+			then "Crafted at the fabricator · Found in Field Caches, Crimson Caches and Expedition Caches"
+			else "Crafted at the fabricator · Found in Field Caches, Expedition Caches and Crimson Caches",
 		"battery source"
 	)
 	expectEqual(
@@ -165,7 +170,9 @@ local function testRangeLevels()
 	end
 	expectEqual(
 		IndexRules.GetSourceText("Lunar_MRE"),
-		"Found in Expedition Caches and Crimson Caches",
+		if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED
+			then "Found in Crimson Caches and Expedition Caches"
+			else "Found in Expedition Caches and Crimson Caches",
 		"lunar MRE source"
 	)
 	expectEqual(IndexRules.GetSourceText("Pickaxe"), "Issued to every crew member at landing", "pickaxe source")

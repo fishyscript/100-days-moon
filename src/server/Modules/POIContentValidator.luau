@@ -128,6 +128,10 @@ local function validateLootProfile(
 	else
 		error(`[POIContentValidator] Loot profile {profileId} has unsupported spawnKind {spawnKind}`, 3)
 	end
+	-- Held loot waits for POILootSystem.Release (the Alien Nest's cache, until its core dies).
+	if rawProfile.heldUntilReleased ~= nil and type(rawProfile.heldUntilReleased) ~= "boolean" then
+		error(`[POIContentValidator] POIS.LOOT_PROFILES.{profileId}.heldUntilReleased must be a boolean`, 3)
+	end
 	local socketNames = expectArray(rawProfile.socketNames, `POIS.LOOT_PROFILES.{profileId}.socketNames`)
 	if #socketNames == 0 then
 		error(`[POIContentValidator] Loot profile {profileId} must name at least one socket`, 3)

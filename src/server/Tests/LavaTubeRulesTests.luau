@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local SoundCueConfig = require(ReplicatedStorage.Shared.Config.SoundCueConfig)
 local POIPlaceholderLayout = require(ReplicatedStorage.Shared.Modules.POIPlaceholderLayout)
 local Rules = require(ReplicatedStorage.Shared.Modules.LavaTubeRules)
 
@@ -110,6 +111,15 @@ function LavaTubeRulesTests.Run(): { casesTested: number }
 	invalid(function(c)
 		c.CAMERA.PADDING_STUDS = -1
 	end, "a negative camera padding")
+	invalid(function(c)
+		c.VENT.HISS_LOOP = ""
+	end, "a missing hiss loop name")
+	invalid(function(c)
+		c.VENT.HISS_ROLL_OFF_MAX_STUDS = c.VENT.HISS_ROLL_OFF_MIN_STUDS
+	end, "a hiss roll-off that ends where it starts")
+	invalid(function(c)
+		c.VENT.HISS_FADE_SECONDS = 0 / 0
+	end, "a NaN hiss fade")
 	check(#Rules.ValidateConfig(nil, {}, {}, {}) > 0, "refuses a missing config")
 
 	-- The spec's numbers: radius 6, every 0.5 s; six rocks, Veridite and Bismuth
@@ -255,6 +265,16 @@ function LavaTubeRulesTests.Run(): { casesTested: number }
 	check(not Rules.ShouldRefill(false, 0 / 0, 100), "a NaN tank doesn't")
 	check(not Rules.ShouldRefill(false, "40", 100), "a forged tank doesn't")
 	check(not Rules.ShouldRefill(false, 40, 0), "a zero maximum doesn't")
+	-- The vent's hiss is a loop slot (blank until its take is picked), heard only around the chamber.
+	local hiss = SoundCueConfig.LOOPS[CONFIG.VENT.HISS_LOOP]
+	check(hiss ~= nil and type(hiss.assetId) == "string" and hiss.volume > 0, "the vent hiss has a loop slot")
+	check(CONFIG.VENT.HISS_ROLL_OFF_MAX_STUDS <= 60, "the hiss stays a local sound")
+	-- The AirPocketUsed event's value: the tank before the refill, as a whole percent.
+	check(Rules.PercentOf(23, 45) == 51 and Rules.PercentOf(0, 45) == 0, "the tank as a percent")
+	check(Rules.PercentOf(45, 45) == 100 and Rules.PercentOf(90, 45) == 100, "never over 100")
+	check(Rules.PercentOf(-5, 45) == 0, "never under 0")
+	check(Rules.PercentOf(0 / 0, 45) == 0 and Rules.PercentOf("23", 45) == 0, "a broken tank gives 0")
+	check(Rules.PercentOf(23, 0) == 0 and Rules.PercentOf(23, nil) == 0, "a broken maximum gives 0")
 	-- The radius reaches about a stud past the end wall, so the server also needs the roof overhead:
 	-- from a root standing on the floor (about 3 studs up), the probe must reach the 11-stud roof.
 	check(CONFIG.AIR_POCKET.ROOF_PROBE_STUDS >= 10, "the air pocket's roof probe reaches the roof")

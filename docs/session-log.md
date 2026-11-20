@@ -5946,3 +5946,46 @@ controls spec decision, then the raid pacing measurement.
     the Index lists both from level 3 instead of 4. That partly undoes picking Bismuth to keep Gold at
     level 4. Keep it, or give the tube a cache without Gold?
   - Still open from step 4: ranged play at the Nest, and Crimsonite from level 4.
+
+### Exploration phase 2, step 6 first part: tapes, analytics and sound slots (2026-11-20, same session)
+
+- **Asked:** "Yes go ahead" (to step 6).
+- **Built by Claude in the main session.** See the spec's step 6 notes. Both flags stay off; with
+  them off the only change players get is silent sound slots.
+  - **Tapes:** `TapeLavaTube` ("Air in the Rock") and `TapeAlienNest` ("The Nest") in TapeCatalog,
+    on with `SITES_ENABLED`, so `EXCLUDED_SITE_TYPES` is empty. Both are a Selene 11 "miner's note",
+    so logs 1-8 keep their numbers. Draft text for the human's edit.
+  - **Index:** the Burrower's entry already existed from step 2 (on with `BURROWER.ENABLED`).
+  - **Analytics:** `BurrowerEncounter` (ambush Burrowers; outcomes Killed, PlayerDied, Escaped,
+    Vanished, Ended; value dives used), `NestDestroyed` and `AirPocketUsed`, through a new
+    `src/server/Modules/RunEventLog.luau`. `PlayerDeath`'s `Burrower` cause dates from step 2.
+  - **Sounds:** ten manifest entries with three takes each (30 ElevenLabs requests), all slots wired
+    and blank: Burrower bite and dig from its EnemyState, per-type hurt and death cues
+    (`CombatFeedbackConfig.ENEMY.CUES_BY_TYPE`, generic alien cues until uploaded), and a vent hiss
+    loop on the Lava Tube's vent.
+- **Checks:**
+  - **Offline:** the rules runner passes 60 suites with the probe on or off and the sites on or off;
+    luau-lsp shows no errors in touched files; stylua is clean.
+  - **Studio** (game place, both flags on for the check only, seed 104729, a temporary print in
+    `GameAnalytics.LogCustom` removed after): `TapeFound` for both sites from `OpenCache`,
+    `AirPocketUsed` 31, `BurrowerEncounter` 1 `Killed,Pocket`, `NestDestroyed` 3 `1,0,3-6`. No errors
+    on server or client. After the review fixes, a flags-off load: 9 tapes, no errors.
+  - **Review** (a fresh subagent): no blockers. Fixed: the probe-off tape count in CrashedProbeTests;
+    the miner's death now watched on `IsAlive` (PlayerLifeSystem also counts removed characters);
+    `Vanished` split from `Escaped`; tape text that named the Burrower before Log 3 and spoiled Log
+    7's red cores; a stale config comment; the analytics event-name cap raised from 20 to 40 (the
+    platform allows about 100); per-type cue keys read from config; one-shot sounds no longer replay
+    when a Burrower streams in.
+- **Status:** step 6's first part is done and committed, not pushed. Takes for the ten sounds are in
+  `assets/audio/sfx/<id>/` for the human's pick.
+- **Not checked:** any sound in play (no assets yet), the `PlayerDied`, `Escaped`, `Vanished` and
+  `Ended` outcomes in Studio (offline only), a phone, two clients.
+- **Next steps:**
+  1. The human picks a take per sound (audition page `tmp/step6/phase2-sound-takes.html`, or
+     `assets/audio/sfx/audition.html`), uploads them, and the IDs go into `SoundCueConfig`.
+  2. When the asset session's Burrower rig is installed: wire its clips, the death clip slot and the
+     lobby Index model.
+  3. A phone measurement of the Nest fight, then turn `SITES_ENABLED` and `BURROWER.ENABLED` on
+     together and run the spec's acceptance checks.
+- **Open questions** (unchanged): the tube's Expedition cache brings Gold and Lunar MRE to level 3;
+  ranged play at the Nest; Crimsonite from level 4. Also new: the two tape texts are drafts.

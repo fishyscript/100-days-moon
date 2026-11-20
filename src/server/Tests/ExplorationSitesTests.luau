@@ -173,12 +173,23 @@ function ExplorationSitesTests.Run(): { casesTested: number }
 	end
 	check(required <= POIS.MAX_TOTAL, "the required sites fit MAX_TOTAL")
 
-	-- Tapes: both are left out until step 6, and the tape config validates either way.
-	check(TapeRules.GetForSite(tube.POI_ID) == nil and TapeRules.GetForSite(nest.POI_ID) == nil, "no tapes yet")
+	-- Tapes (step 6): each site holds its tape exactly when the sites are on, and is never excluded.
+	local sitesOn = PHASE_2.SITES_ENABLED
+	local tubeTape = TapeRules.GetForSite(tube.POI_ID)
+	local nestTape = TapeRules.GetForSite(nest.POI_ID)
+	check((tubeTape ~= nil) == sitesOn and (nestTape ~= nil) == sitesOn, "both sites hold a tape with the flag")
 	check(
-		table.find(GameConfig.TAPES.EXCLUDED_SITE_TYPES, tube.POI_ID) ~= nil
-			and table.find(GameConfig.TAPES.EXCLUDED_SITE_TYPES, nest.POI_ID) ~= nil,
-		"both sites are excluded from tapes"
+		tubeTape == nil or (tubeTape.id == "TapeLavaTube" and tubeTape.level == tube.REVEAL_LEVEL),
+		"the tube's tape comes into range with the tube"
+	)
+	check(
+		nestTape == nil or (nestTape.id == "TapeAlienNest" and nestTape.level == nest.REVEAL_LEVEL),
+		"the Nest's tape comes into range with the Nest"
+	)
+	check(
+		table.find(GameConfig.TAPES.EXCLUDED_SITE_TYPES, tube.POI_ID) == nil
+			and table.find(GameConfig.TAPES.EXCLUDED_SITE_TYPES, nest.POI_ID) == nil,
+		"neither site is excluded from tapes"
 	)
 	check(pcall(TapeRules.ValidateConfig, GameConfig.TAPES, POIS.ORDER, POIS.DEFINITIONS), "the tape config is valid")
 

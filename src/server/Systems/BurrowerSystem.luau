@@ -22,8 +22,11 @@ local Workspace = game:GetService("Workspace")
 
 local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local AnalyticsBuckets = require(ReplicatedStorage.Shared.Modules.AnalyticsBuckets)
 local BurrowerRules = require(ReplicatedStorage.Shared.Modules.BurrowerRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local RunEventLog = require(script.Parent.Parent.Modules.RunEventLog)
+local DayCycle = require(script.Parent.DayCycle)
 local EnemySystem = require(script.Parent.EnemySystem)
 local MapGenerationSystem = require(script.Parent.MapGenerationSystem)
 local MiningSystem = require(script.Parent.MiningSystem)
@@ -77,6 +80,12 @@ type Encounter = {
 	guard: boolean,
 	guardHome: CFrame?,
 	divesLeft: number,
+	divesRolled: number,
+	-- The player whose pickaxe hit set it off, and whether they died before it ended (analytics; the
+	-- watch is on their IsAlive attribute).
+	miner: Player?,
+	minerDied: boolean,
+	minerDeath: RBXScriptConnection?,
 	-- Half its body's length: it surfaces and bursts out this much further off, so it doesn't land
 	-- in the player or the rock.
 	halfLength: number,
@@ -85,6 +94,8 @@ type Encounter = {
 	ended: boolean,
 	-- Set when it digs into another rock: no bonus drop when its model goes.
 	relocated: boolean,
+	-- It dug away and marked a rock to hide in (false when there was none: gone for the run).
+	rehidden: boolean,
 }
 
 local CONFIG = GameConfig.BURROWER
@@ -94,6 +105,8 @@ local STATES = CONFIG.STATES
 local ANIMATIONS = CONFIG.ANIMATIONS
 local BURIED_STATES = { STATES.BURROWING, STATES.SURFACING, STATES.RETREATING }
 local Packets = Network.Packets
+-- RunState's per-player life flag (GeneratorRepairSystem reads it the same way).
+local ALIVE_ATTRIBUTE = "IsAlive"
 
 local BurrowerSystem = {
 	Priority = 92,
@@ -606,6 +619,7 @@ local function relocate(encounter: Encounter)
 		mark.bonusSize = encounter.bonusSize
 		mark.pinned = encounter.pinned
 		setMark(targetInfo.nodeId, mark)
+		encounter.rehidden = true
 	end
 	encounter.relocated = true
 	encounter.model:Destroy()
@@ -707,15 +721,41 @@ local function dropBonus(encounter: Encounter)
 	spawnItems(chunkType, chunks)
 end
 
+-- The BurrowerEncounter event for an ambush Burrower (a Nest guard's fight is the Nest's).
+local function logEncounter(encounter: Encounter, died: boolean)
+	local day = DayCycle.GetCurrentDay()
+	RunEventLog.Log(
+		AnalyticsConfig.EVENTS.BurrowerEncounter,
+		encounter.miner,
+		BurrowerRules.DivesUsed(encounter.divesRolled, encounter.divesLeft),
+		{
+			BurrowerRules.EncounterOutcome(died, encounter.minerDied, encounter.relocated, encounter.rehidden),
+			if encounter.pinned then "Pocket" else "Rock",
+			AnalyticsBuckets.DayBand(day),
+		}
+	)
+end
+
 local function endEncounter(encounter: Encounter, died: boolean)
 	if encounter.ended then
 		return
 	end
 	encounter.ended = true
+	local minerDeath = encounter.minerDeath
+	if minerDeath ~= nil then
+		encounter.minerDeath = nil
+		minerDeath:Disconnect()
+	end
 	if encounter.guard then
 		guardCount = math.max(0, guardCount - 1)
 	else
 		livingCount = math.max(0, livingCount - 1)
+		local succeeded, message = xpcall(function()
+			logEncounter(encounter, died)
+		end, debug.traceback)
+		if not succeeded then
+			warn(`[BurrowerSystem] Encounter analytics failed:\n{message}`)
+		end
 	end
 	encounters[encounter.model] = nil
 	-- Its own looped clips would keep playing on the corpse.
@@ -816,6 +856,13 @@ local function emerge(rock: RockSnapshot, mark: Mark, miner: Player?): boolean
 	end
 	encounterSerial += 1
 	local seed = MapGenerationSystem.GetWorldSeed() or 0
+	local dives = BurrowerRules.RollDives(
+		seed,
+		`{rock.nodeId}:{encounterSerial}`,
+		ENCOUNTER.DIVES_MIN,
+		ENCOUNTER.DIVES_MAX,
+		CONFIG.SEED_NAMESPACE
+	)
 	local encounter: Encounter = {
 		id = encounterSerial,
 		model = model,
@@ -827,20 +874,29 @@ local function emerge(rock: RockSnapshot, mark: Mark, miner: Player?): boolean
 		bonusSize = mark.bonusSize or rock.originalSize,
 		minLevel = mark.minLevel,
 		pinned = mark.pinned,
-		divesLeft = BurrowerRules.RollDives(
-			seed,
-			`{rock.nodeId}:{encounterSerial}`,
-			ENCOUNTER.DIVES_MIN,
-			ENCOUNTER.DIVES_MAX,
-			CONFIG.SEED_NAMESPACE
-		),
+		divesLeft = dives,
+		divesRolled = dives,
+		miner = miner,
+		minerDied = false,
+		minerDeath = nil,
 		guard = false,
 		guardHome = nil,
 		halfLength = halfLength,
 		hiddenParts = nil,
 		ended = false,
 		relocated = false,
+		rehidden = false,
 	}
+	-- The run's IsAlive attribute is the one death signal (PlayerLifeSystem also counts a character or
+	-- root removed before Humanoid.Died).
+	if miner ~= nil and miner:GetAttribute(ALIVE_ATTRIBUTE) == true then
+		local watched: Player = miner
+		encounter.minerDeath = watched:GetAttributeChangedSignal(ALIVE_ATTRIBUTE):Connect(function()
+			if watched:GetAttribute(ALIVE_ATTRIBUTE) ~= true then
+				encounter.minerDied = true
+			end
+		end)
+	end
 	beginEncounter(encounter, ground, look, runEncounter)
 	return true
 end
@@ -972,12 +1028,17 @@ function BurrowerSystem.SpawnGuard(position: Vector3, sourceId: string): Model?
 		minLevel = ROCKS.MIN_LEVEL,
 		pinned = false,
 		divesLeft = 0,
+		divesRolled = 0,
+		miner = nil,
+		minerDied = false,
+		minerDeath = nil,
 		guard = true,
 		guardHome = nil,
 		halfLength = math.max(extents.X, extents.Z) / 2,
 		hiddenParts = nil,
 		ended = false,
 		relocated = false,
+		rehidden = false,
 	}
 	-- Buried until it bulges up (runGuardEncounter unhides it as it erupts).
 	setBodyHidden(encounter, true)

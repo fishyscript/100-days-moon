@@ -189,3 +189,20 @@ fabricator-menu harnesses, which stub `SoundCues`.
 - (verify) The first play of a freshly preloaded sound ran about
   0.13-0.17 s late in Studio for the shield collapse (session log,
   2026-10-26).
+
+## Exploration phase 2 slots (2026-11-20)
+
+From [exploration-phase-2](../specs/exploration-phase-2.md#step-6-first-part-tapes-analytics-and-sound-slots-2026-11-20). Blank slots in [SoundCueConfig](../../src/shared/Config/SoundCueConfig.luau), silent
+until their takes are picked and uploaded (takes in
+[sound-effects](../assets/sound-effects.md#sounds)):
+- One-shots: `burrower_bite`, `burrower_dig`
+  ([BurrowerPresentationController](../../src/client/Controllers/BurrowerPresentationController.luau),
+  with the step 2 `burrower_scrape`, `burrower_rumble`, `burrower_erupt`), and `burrower_hurt`,
+  `burrower_death`, `nest_core_hit`, `nest_core_destroyed`.
+- **Per-type enemy cues:** `CombatFeedbackConfig.ENEMY.CUES_BY_TYPE` maps `BurrowerAlien` and
+  `NestCore` to their own hurt and death cues.
+  [EnemyPresentationController](../../src/client/Controllers/EnemyPresentationController.luau) plays the
+  type's cue at its natural pitch once it has an asset, and the generic `alien_hurt` / `alien_death`
+  at the type's pitch until then.
+- Loop: `LOOPS.lava_vent_hiss`, on the Lava Tube's vent
+  ([LavaTubeSystem](LavaTubeSystem.md#step-6-tape-analytics-and-the-vent-hiss-2026-11-20)).

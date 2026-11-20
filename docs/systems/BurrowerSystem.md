@@ -160,7 +160,7 @@ Added for the Alien Nest's fight ([NestSystem](NestSystem.md), spec step 4). Sou
   spec says to measure before the flag goes on.
 - **No death clip yet:** the Burrower ragdolls like the other aliens. The Death clip waits for the
   rig.
-- **No analytics yet:** `BurrowerEncounter` comes in step 6.
+- **Analytics:** `BurrowerEncounter` since step 6; see below.
 - **The Index entry** appears only with the flag on (`IndexConfig`).
 
 ## The Lava Tube's pinned rock (2026-11-20)
@@ -181,3 +181,34 @@ a Burrower while the Nest lives.
   erupted it in the tube's walkway, and it fought there.
 
 Source: [BurrowerSystem](../../src/server/Systems/BurrowerSystem.luau).
+
+## Analytics and sounds (2026-11-20)
+
+Step 6, first part ([exploration-phase-2](../specs/exploration-phase-2.md#step-6-first-part-tapes-analytics-and-sound-slots-2026-11-20)).
+- **`BurrowerEncounter`** is logged when an ambush Burrower's encounter ends (`endEncounter`, not a
+  Nest guard's: the Nest's fight has `NestDestroyed`), through
+  [RunEventLog](../../src/server/Modules/RunEventLog.luau), against the player whose pickaxe hit set
+  it off (any crew member if they left).
+  - **Value:** the dives it used (`BurrowerRules.DivesUsed`: rolled minus left).
+  - **Fields:** the outcome (`BurrowerRules.EncounterOutcome`), `Rock` or `Pocket` (the Lava Tube's
+    pinned rock, carried through a relocation), and the day band.
+  - **Outcomes, first match wins:** `Killed` (it died); `PlayerDied` (the miner died during the
+    encounter, watched on their `IsAlive` attribute, the game's one death signal, since
+    PlayerLifeSystem also counts a character or root removed before `Humanoid.Died`; `endEncounter`
+    disconnects the watch); `Escaped` (it dug away and marked another rock); `Vanished` (it dug away
+    with no rock to hide in, because the Nest is dead or none is free, so it's gone for the run);
+    `Ended` (the run ended or its model was cleared). `Vanished` was split from `Escaped` in review.
+  - A Burrower that escapes and is set off again is a new encounter with a new roll, so one
+    Burrower can log `Escaped` more than once.
+- **Death cause:** `PlayerDeath` already reports `Burrower` for its eruption and bite (step 2:
+  `ENCOUNTER.DAMAGE_CAUSE`, `ENEMIES.BurrowerAlien.damageCause`).
+- **Sounds** ([BurrowerPresentationController](../../src/client/Controllers/BurrowerPresentationController.luau)):
+  `burrower_dig` when its `EnemyState` turns `Burrowing` or `Retreating`, and `burrower_bite` when it
+  turns `Windup` (EnemySystem's melee windup, `PRESENTATION.BITE_STATE`). Its hurt and death play
+  `burrower_hurt` and `burrower_death` through `CombatFeedbackConfig.ENEMY.CUES_BY_TYPE`. All of them,
+  and the step 2 scrape, rumble and erupt, are blank until takes are picked and uploaded; meanwhile
+  hurt and death fall back to the generic alien cues and the rest are silent.
+- **Studio check** (both flags on for the check, seed 104729): `TriggerBurrower` on the tube's pinned
+  rock, then its Humanoid killed mid-dive, logged `BurrowerEncounter` value 1 with
+  `Killed,Pocket,1-2`. `PlayerDied`, `Escaped` and `Ended` are covered offline only
+  (`BurrowerRulesTests`).

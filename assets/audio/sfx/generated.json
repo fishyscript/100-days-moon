@@ -63,6 +63,62 @@
   ],
   "fingerprint": "009000e980610d9d099f83dab925f42312f322a15d13ff2c329cad469a09027d"
  },
+ "burrower_bite": {
+  "files": [
+   "burrower_bite/burrower_bite_1.mp3",
+   "burrower_bite/burrower_bite_2.mp3",
+   "burrower_bite/burrower_bite_3.mp3"
+  ],
+  "fingerprint": "e4c4cda7839422d3dd6ce7ca2ddc15e6fa21d47ba385809690dd4877608e3752"
+ },
+ "burrower_death": {
+  "files": [
+   "burrower_death/burrower_death_1.mp3",
+   "burrower_death/burrower_death_2.mp3",
+   "burrower_death/burrower_death_3.mp3"
+  ],
+  "fingerprint": "71e138ae6fb7de65301511a348a76453aa538fb46198daeda309e451ee877f6b"
+ },
+ "burrower_dig": {
+  "files": [
+   "burrower_dig/burrower_dig_1.mp3",
+   "burrower_dig/burrower_dig_2.mp3",
+   "burrower_dig/burrower_dig_3.mp3"
+  ],
+  "fingerprint": "ac7005374f23dc76a98ca0522c19f19a2a5e493184ad4aca421528753b46791d"
+ },
+ "burrower_erupt": {
+  "files": [
+   "burrower_erupt/burrower_erupt_1.mp3",
+   "burrower_erupt/burrower_erupt_2.mp3",
+   "burrower_erupt/burrower_erupt_3.mp3"
+  ],
+  "fingerprint": "472affc4a2258a88b9aae34b36f8fdba2d4ef26ef24d37a656b767be43c45db2"
+ },
+ "burrower_hurt": {
+  "files": [
+   "burrower_hurt/burrower_hurt_1.mp3",
+   "burrower_hurt/burrower_hurt_2.mp3",
+   "burrower_hurt/burrower_hurt_3.mp3"
+  ],
+  "fingerprint": "877f4000d13514f32f61ce1ac2045ef89777255206e41e8c855ee8883861b17a"
+ },
+ "burrower_rumble": {
+  "files": [
+   "burrower_rumble/burrower_rumble_1.mp3",
+   "burrower_rumble/burrower_rumble_2.mp3",
+   "burrower_rumble/burrower_rumble_3.mp3"
+  ],
+  "fingerprint": "920a7f0a7b9c6b978938b22a578cbb3af7773b49257ae3b945d16190a8719981"
+ },
+ "burrower_scrape": {
+  "files": [
+   "burrower_scrape/burrower_scrape_1.mp3",
+   "burrower_scrape/burrower_scrape_2.mp3",
+   "burrower_scrape/burrower_scrape_3.mp3"
+  ],
+  "fingerprint": "441189d0103e060f619a1b07e9ca7680fe2774bfed7b5f5c85a7b9ea269fd496"
+ },
  "cache_open": {
   "files": [
    "cache_open/cache_open_1.mp3",
@@ -279,6 +335,14 @@
   ],
   "fingerprint": "a113c0073258eae18384ad20bedd7cb30d894beba51632b75ad5d7321218cb97"
  },
+ "lava_vent_hiss": {
+  "files": [
+   "lava_vent_hiss/lava_vent_hiss_1.mp3",
+   "lava_vent_hiss/lava_vent_hiss_2.mp3",
+   "lava_vent_hiss/lava_vent_hiss_3.mp3"
+  ],
+  "fingerprint": "857364041d2dc285bf81abf89168e74037155c4078e85b7306ce541e4d1496d5"
+ },
  "medgel_heal": {
   "files": [
    "medgel_heal/medgel_heal_1.mp3",
@@ -286,6 +350,22 @@
    "medgel_heal/medgel_heal_3.mp3"
   ],
   "fingerprint": "c1246b15b6ab97eb3f7cc744f947c65b3d8970bf1e9cfcd95d3da3d91ee2ef67"
+ },
+ "nest_core_destroyed": {
+  "files": [
+   "nest_core_destroyed/nest_core_destroyed_1.mp3",
+   "nest_core_destroyed/nest_core_destroyed_2.mp3",
+   "nest_core_destroyed/nest_core_destroyed_3.mp3"
+  ],
+  "fingerprint": "dda3d9582233c5aed6c5538a6528d762a08dd2276a9b57487c8ba5722c590542"
+ },
+ "nest_core_hit": {
+  "files": [
+   "nest_core_hit/nest_core_hit_1.mp3",
+   "nest_core_hit/nest_core_hit_2.mp3",
+   "nest_core_hit/nest_core_hit_3.mp3"
+  ],
+  "fingerprint": "afb4ade00c8eab46adef21d593d6cdc11707e1512922b621116cb24c9e506195"
  },
  "notify_good": {
   "files": [

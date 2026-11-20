@@ -107,7 +107,9 @@ function Tests.Run(): { casesTested: number }
 	for _ in AnalyticsConfig.EVENTS do
 		eventCount += 1
 	end
-	check(eventCount <= 20, "too many custom event names")
+	-- The platform allows about 100 names (docs/specs/analytics-funnel.md, "C. Custom events"); this
+	-- keeps the list deliberate.
+	check(eventCount <= 40, "too many custom event names")
 
 	-- Sender, with a fake service.
 	local calls: { Call } = {}

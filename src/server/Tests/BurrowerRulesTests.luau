@@ -7,6 +7,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local AnalyticsBuckets = require(ReplicatedStorage.Shared.Modules.AnalyticsBuckets)
 local Rules = require(ReplicatedStorage.Shared.Modules.BurrowerRules)
@@ -236,6 +237,21 @@ function BurrowerRulesTests.Run(): { casesTested: number }
 	check(Rules.AfterExposed(30, 2, contact, runAway) == "Relocate", "everyone ran: move rocks")
 	check(Rules.AfterExposed(nil, 2, contact, runAway) == "Relocate", "nobody left in the run: move rocks")
 	check(Rules.AfterExposed(0 / 0, 2, contact, runAway) == "Relocate", "a NaN distance: move rocks")
+
+	-- The BurrowerEncounter event's outcome and dives (docs/specs/exploration-phase-2.md, "Analytics")
+	check(Rules.EncounterOutcome(true, false, false, false) == "Killed", "a kill is Killed")
+	check(Rules.EncounterOutcome(true, true, false, false) == "Killed", "a kill after the miner died is still Killed")
+	check(Rules.EncounterOutcome(false, true, true, true) == "PlayerDied", "the miner died, then it dug away")
+	check(Rules.EncounterOutcome(false, true, false, false) == "PlayerDied", "the miner died, then the run ended")
+	check(Rules.EncounterOutcome(false, false, true, true) == "Escaped", "it dug into another rock")
+	check(Rules.EncounterOutcome(false, false, true, false) == "Vanished", "it dug away with no rock to hide in")
+	check(Rules.EncounterOutcome(true, false, true, true) == "Escaped", "a dug-away model never counts as a kill")
+	check(Rules.EncounterOutcome(false, false, false, false) == "Ended", "cleared with the run")
+	check(Rules.DivesUsed(2, 0) == 2 and Rules.DivesUsed(2, 1) == 1, "dives used are rolled minus left")
+	check(Rules.DivesUsed(1, 1) == 0 and Rules.DivesUsed(0, 0) == 0, "no dives used")
+	check(Rules.DivesUsed(1, 3) == 0, "never below 0")
+	check(Rules.DivesUsed(0 / 0, 1) == 0 and Rules.DivesUsed(2, math.huge) == 0, "broken counts give 0")
+	check(AnalyticsConfig.EVENTS.BurrowerEncounter == "BurrowerEncounter", "the encounter event name")
 
 	-- Leaving a fight
 	check(not Rules.ShouldLeaveFight(10, 12, ENCOUNTER.RUN_AWAY_SECONDS), "not yet after 2 s away")

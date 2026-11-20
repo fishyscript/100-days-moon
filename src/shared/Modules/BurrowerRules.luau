@@ -23,6 +23,7 @@ export type RockInfo = {
 }
 
 export type Decision = "Dive" | "Fight" | "Relocate"
+export type EncounterOutcome = "Killed" | "PlayerDied" | "Escaped" | "Vanished" | "Ended"
 
 local function isFinite(value: unknown): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
@@ -205,6 +206,35 @@ function Rules.ChooseRelocationRock(rocks: { RockInfo }, origin: Vector3, radius
 		end
 	end
 	return best
+end
+
+-- How an ambush encounter ended, for the BurrowerEncounter event, first match winning: Killed when
+-- the Burrower died; PlayerDied when the player who set it off died during it; Escaped when it dug
+-- away and marked another rock (set off again, that rock starts a new encounter); Vanished when it
+-- dug away with no rock to hide in (the Nest dead, or none free), so it is gone for the run; Ended
+-- when the run ended or its model was cleared.
+function Rules.EncounterOutcome(
+	died: boolean,
+	minerDied: boolean,
+	dugAway: boolean,
+	rehidden: boolean
+): EncounterOutcome
+	if died and not dugAway then
+		return "Killed"
+	elseif minerDied then
+		return "PlayerDied"
+	elseif dugAway then
+		return if rehidden then "Escaped" else "Vanished"
+	end
+	return "Ended"
+end
+
+-- The dives an encounter used: rolled minus left, never below 0 (0 for broken input).
+function Rules.DivesUsed(rolled: number, left: number): number
+	if not isFinite(rolled) or not isFinite(left) then
+		return 0
+	end
+	return math.max(0, math.floor(rolled - left))
 end
 
 -- Every problem with the config, empty when it is usable.

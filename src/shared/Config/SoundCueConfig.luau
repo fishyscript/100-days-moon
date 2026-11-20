@@ -145,14 +145,25 @@ local CUES: { [string]: Cue } = {
 		0.54,
 		{ assetId = "rbxassetid://103803185583563", pitchJitter = 0.1, voices = 1, minInterval = 10, preload = false }
 	),
-	-- Signal Beacon (docs/assets/signal-beacon.md, section 2), uploaded 2026-11-18. Volumes are
-	-- first guesses next to similar cues; not yet heard in Play. The hit cue is played often, so
-	-- it is quiet and rate-limited here and in SignalBeaconController.
-	-- The Burrower (BurrowerPresentationController, docs/specs/exploration-phase-2.md). Blank until
-	-- takes are generated and picked: the scrape is the quiet tell, heard only up close.
+	-- Exploration phase 2 (docs/specs/exploration-phase-2.md, "Art and sound"; manifest entries in
+	-- assets/audio/sfx/manifest.json). Blank until takes are generated and picked, so silent; volumes
+	-- are first guesses next to similar cues.
+	-- The Burrower (BurrowerPresentationController): the scrape is the quiet tell, heard only up close;
+	-- the bite plays as its attack winds up, the dig as it goes under.
 	burrower_scrape = world(0.35, 4, 14, { voices = 2, minInterval = 1 }),
 	burrower_rumble = world(0.6, 8, 60, { voices = 2, minInterval = 0.5 }),
 	burrower_erupt = world(0.7, 10, 90, { voices = 3, minInterval = 0.3 }),
+	burrower_bite = world(0.5, 6, 70, { voices = 2, minInterval = 0.3, pitchJitter = 0.06 }),
+	burrower_dig = world(0.5, 6, 60, { voices = 2, minInterval = 0.4 }),
+	-- Its hurt and death, and the Nest core's hit and destruction (EnemyPresentationController,
+	-- CombatFeedbackConfig.ENEMY.CUES_BY_TYPE); the generic alien cues play while these are blank.
+	burrower_hurt = world(0.3, 10, 160, { minInterval = 0.08, voices = 3, pitchJitter = 0.08 }),
+	burrower_death = world(0.35, 12, 220, { minInterval = 0.1, voices = 2 }),
+	nest_core_hit = world(0.4, 8, 140, { minInterval = 0.08, voices = 3, pitchJitter = 0.06 }),
+	nest_core_destroyed = world(0.8, 20, 300, { pitchJitter = 0, voices = 1, minInterval = 1 }),
+	-- Signal Beacon (docs/assets/signal-beacon.md, section 2), uploaded 2026-11-18. Volumes are
+	-- first guesses next to similar cues; not yet heard in Play. The hit cue is played often, so
+	-- it is quiet and rate-limited here and in SignalBeaconController.
 	beacon_activate = world(0.6, 10, 140, { assetId = "rbxassetid://139219084211522", voices = 2, minInterval = 0.5 }),
 	beacon_hit = world(
 		0.45,
@@ -187,6 +198,9 @@ local LOOPS: { [string]: Loop } = {
 	-- The Signal Beacon's charge hum on its mast while it charges (SignalBeaconController, which
 	-- raises its pitch with the hold), uploaded 2026-11-18. Not yet heard in Play.
 	beacon_charge = { assetId = "rbxassetid://71457428155884", volume = 0.4 },
+	-- The Lava Tube's vent hiss on the vent while it still has air for this player
+	-- (LavaTubeVentController). Blank until a take is picked, so silent.
+	lava_vent_hiss = { assetId = "", volume = 0.35 },
 }
 
 return table.freeze({

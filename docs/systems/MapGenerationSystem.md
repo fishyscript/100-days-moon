@@ -289,8 +289,8 @@ nest's fight and the tube's cache, ore pocket and air pocket. Contract details:
   `maxCount` 1 or 0, and the host list, which is empty when off), `POICatalog.MAX_TOTAL` (19 on,
   17 off) and `GENERATION_VERSION` / `ASSET_SET_VERSION` (17 / 10 on, 16 / 9 off) in
   [MapGenerationConfig](../../src/shared/Config/MapGenerationConfig.luau). Both types are in
-  `EXCLUDED_SITE_TYPES` in [TapeCatalog](../../src/shared/Config/TapeCatalog.luau) whether on or
-  off; step 6 replaces that with their tapes.
+  `EXCLUDED_SITE_TYPES` in [TapeCatalog](../../src/shared/Config/TapeCatalog.luau) until step 6,
+  which gave each its tape (on with the flag; [TapeSystem](TapeSystem.md#the-phase-2-tapes-2026-11-20)).
 - **Hosted, on graded pads.** The tube is hosted by `BrokenBasaltEscarpment` (the level-3
   escarpment, which also hosts the second Abandoned Drill Site) and the nest by
   `HighlandCentralPeakCrater` (which also hosts the second and fourth Rover Convoy Wrecks). Both

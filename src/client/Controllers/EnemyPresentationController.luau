@@ -78,6 +78,18 @@ local function pitchFor(model: Model): SoundCues.PlayOptions
 	return if type(enemyType) == "string" then pitchByType[enemyType] or defaultPitch else defaultPitch
 end
 
+-- The enemy type's own cue once it is uploaded (played at its natural pitch), else the generic cue
+-- at the type's pitch.
+local function cueFor(model: Model, kind: "hurt" | "death"): (string, SoundCues.PlayOptions)
+	local enemyType = model:GetAttribute("EnemyType")
+	local own = if type(enemyType) == "string" then CONFIG.CUES_BY_TYPE[enemyType] else nil
+	local name = if own then own[kind] else nil
+	if name ~= nil and SoundCues.has(name) then
+		return name, defaultPitch
+	end
+	return if kind == "hurt" then CONFIG.HURT_CUE else CONFIG.DEATH_CUE, pitchFor(model)
+end
+
 -- Returns the root and camera position when the enemy is close enough to present.
 local function resolveNearby(model: Model): (BasePart?, Vector3)
 	local camera = Workspace.CurrentCamera
@@ -118,7 +130,8 @@ local function playDeath(model: Model): ()
 	if root == nil then
 		return
 	end
-	SoundCues.playAt("alien_death", root, pitchFor(model))
+	local cue, options = cueFor(model, "death")
+	SoundCues.playAt(cue, root, options)
 	playEffect(CONFIG.DEATH_EFFECT_NAME, CONFIG.DEATH_FLASH_EFFECT_NAME, CFrame.new(root.Position))
 end
 
@@ -130,7 +143,8 @@ local function playHurt(watch: Watch): ()
 	local now = os.clock()
 	if now - watch.lastHurtSoundAt >= CONFIG.HURT_SOUND_MIN_INTERVAL_SECONDS then
 		watch.lastHurtSoundAt = now
-		SoundCues.playAt("alien_hurt", root, pitchFor(watch.model))
+		local cue, options = cueFor(watch.model, "hurt")
+		SoundCues.playAt(cue, root, options)
 	end
 	if now - watch.lastHitEffectAt >= CONFIG.HIT_EFFECT_MIN_INTERVAL_SECONDS then
 		watch.lastHitEffectAt = now

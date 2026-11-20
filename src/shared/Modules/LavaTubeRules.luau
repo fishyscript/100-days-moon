@@ -97,6 +97,18 @@ function Rules.ValidateConfig(
 	expect(type(vent.PART_NAME) == "string" and vent.PART_NAME ~= "", "VENT.PART_NAME must be a name")
 	expect(isFinite(vent.DIM_SECONDS) and vent.DIM_SECONDS >= 0, "VENT.DIM_SECONDS must be zero or more")
 	expect(isPositive(vent.CUE_RANGE_STUDS), "VENT.CUE_RANGE_STUDS must be positive")
+	expect(type(vent.HISS_LOOP) == "string" and vent.HISS_LOOP ~= "", "VENT.HISS_LOOP must be a name")
+	expect(isPositive(vent.HISS_ROLL_OFF_MIN_STUDS), "VENT.HISS_ROLL_OFF_MIN_STUDS must be positive")
+	expect(
+		isFinite(vent.HISS_ROLL_OFF_MAX_STUDS)
+			and isFinite(vent.HISS_ROLL_OFF_MIN_STUDS)
+			and vent.HISS_ROLL_OFF_MAX_STUDS > vent.HISS_ROLL_OFF_MIN_STUDS,
+		"VENT.HISS_ROLL_OFF_MAX_STUDS must be beyond the minimum"
+	)
+	expect(
+		isFinite(vent.HISS_FADE_SECONDS) and vent.HISS_FADE_SECONDS >= 0,
+		"VENT.HISS_FADE_SECONDS must be zero or more"
+	)
 	expect(isPositive(camera.CHECK_SECONDS), "CAMERA.CHECK_SECONDS must be positive")
 	expect(isPositive(camera.ROOF_PROBE_STUDS), "CAMERA.ROOF_PROBE_STUDS must be positive")
 	expect(isFinite(camera.PADDING_STUDS) and camera.PADDING_STUDS >= 0, "CAMERA.PADDING_STUDS must be zero or more")
@@ -134,6 +146,15 @@ function Rules.ShouldRefill(used: boolean, oxygen: unknown, maximum: unknown): b
 		return false
 	end
 	return (oxygen :: number) < (maximum :: number)
+end
+
+-- `value` as a whole percent of `maximum`, 0 to 100 (0 for broken input): the AirPocketUsed event's
+-- tank before the refill.
+function Rules.PercentOf(value: unknown, maximum: unknown): number
+	if not isFinite(value) or not isPositive(maximum) then
+		return 0
+	end
+	return math.clamp(math.floor((value :: number) / (maximum :: number) * 100 + 0.5), 0, 100)
 end
 
 -- How far from its subject's focus the camera may sit: `desired` when nothing is in the way

@@ -74,7 +74,7 @@ no Nest in the world, so `NestSystem` binds nothing and its loop never starts. S
      removes the body after `ENEMIES.OBJECTIVE_CORPSE_SECONDS`.
   2. `POILootSystem.Release(instanceId)`: the held `NestCache` (a `CrimsonCache` at `Loot_01`)
      spawns on POILootSystem's next scan ([POILootSystem](POILootSystem.md#held-loot-2026-11-20)).
-     The Nest's tape stays excluded until step 6.
+     Opening it grants the Nest's tape (`TapeAlienNest`, since step 6).
   3. `BurrowerSystem.SetNestAlive(false)`: every occupied rock goes quiet. Burrowers already out,
      guards included, keep fighting.
   4. `RaidDirector.GrantRaidRelief()`: the next recurring raid is one tier lower, never below
@@ -196,5 +196,19 @@ from the server with the test player's health raised. Full record in the spec's
   the flag goes on.
 - **The core sounds like an alien:** hits play the generic `alien_hurt` / `alien_death` cues and the
   ichor burst ([EnemyPresentationController](../../src/client/Controllers/EnemyPresentationController.luau)
-  presents every Enemy-tagged model). Step 6's core hit and destroy sounds replace them.
-- **No analytics yet:** `NestDestroyed` comes in step 6.
+  presents every Enemy-tagged model). Step 6 added `nest_core_hit` and `nest_core_destroyed`
+  (`CombatFeedbackConfig.ENEMY.CUES_BY_TYPE`); until their takes are uploaded the generic cues
+  still play. The ichor burst stays.
+
+## Analytics and the tape (2026-11-20)
+
+Step 6, first part ([exploration-phase-2](../specs/exploration-phase-2.md#step-6-first-part-tapes-analytics-and-sound-slots-2026-11-20)).
+- **`NestDestroyed`** is logged in `onCoreDied` through
+  [RunEventLog](../../src/server/Modules/RunEventLog.luau), against a living crew member (an inert
+  enemy credits no killer). Value: the day. Fields: the party size, the reinforcements landed so
+  far (`landed`, as text) and the day band.
+- **The tape:** the Nest's Crimson cache grants `TapeAlienNest` ("The Nest") when opened
+  ([TapeSystem](TapeSystem.md#the-phase-2-tapes-2026-11-20)).
+- **Studio check** (both flags on for the check, seed 104729, day 3, level 4): `DestroyNestCore`
+  logged `NestDestroyed` value 3 with `1,0,3-6`; `OpenCache` at the released cache logged `TapeFound`
+  for `AlienNest`.

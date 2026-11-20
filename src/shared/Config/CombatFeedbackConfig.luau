@@ -4,11 +4,21 @@
 -- assets live in SoundCueConfig; effect looks live on the templates written by
 -- tools/vfx/effects_combat.py.
 
+local BurrowerConfig = require(script.Parent:WaitForChild("BurrowerConfig"))
+local NestConfig = require(script.Parent:WaitForChild("NestConfig"))
+
 local PITCH_BY_ENEMY_TYPE: { [string]: number } = {
 	SwordAlien = 1.15,
 	BruteAlien = 0.75,
 	RifleAlien = 1,
 	SapperAlien = 1.4,
+}
+
+-- Enemy types with their own hurt and death cues (SoundCueConfig). While a cue is blank the generic
+-- alien cue plays at the type's pitch instead.
+local CUES_BY_ENEMY_TYPE: { [string]: { hurt: string, death: string } } = {
+	[BurrowerConfig.ENEMY_TYPE] = { hurt = "burrower_hurt", death = "burrower_death" },
+	[NestConfig.CORE_ENEMY_TYPE] = { hurt = "nest_core_hit", death = "nest_core_destroyed" },
 }
 
 return table.freeze({
@@ -53,6 +63,9 @@ return table.freeze({
 		DEATH_SETTLE_SECONDS = 0.25,
 		DEFAULT_PITCH = 1,
 		PITCH_BY_TYPE = table.freeze(PITCH_BY_ENEMY_TYPE),
+		HURT_CUE = "alien_hurt",
+		DEATH_CUE = "alien_death",
+		CUES_BY_TYPE = table.freeze(CUES_BY_ENEMY_TYPE),
 	}),
 
 	SHIELD = table.freeze({

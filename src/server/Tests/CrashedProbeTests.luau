@@ -231,8 +231,8 @@ function CrashedProbeTests.Run(): { casesTested: number }
 			"the Probe's Rosalite pays for the first Flare (a Fragment refines to one unit)"
 		)
 
-		-- The ninth tape: the probe's report, first in story order.
-		check(#tapes == 9, "nine Data Tapes")
+		-- The probe's report, first in story order (nine tapes, eleven with the phase-2 sites).
+		check(#tapes == 9 + phase2Count, "nine Data Tapes, plus the phase-2 sites' two")
 		local tape = tapes[1]
 		check(tape.id == "TapeCrashedProbe" and tape.siteType == POI_ID, "the Probe's tape comes first")
 		check(tape.level == 1, "it comes into range at Shield Level 1")
@@ -254,7 +254,10 @@ function CrashedProbeTests.Run(): { casesTested: number }
 		check(flare.siteType == "CrashedCargoLander", "with the Probe off, the Flare's blueprint stays at the lander")
 		check(flareRecipe.requiredShieldLevel == 2, "and the Flare stays a level-2 recipe")
 		check(BlueprintRules.GetForSite(POI_ID) == nil, "a disabled Probe holds no blueprint")
-		check(#tapes == 8 and TapeRules.GetForSite(POI_ID) == nil, "and no tape: eight tapes")
+		check(
+			#tapes == 8 + phase2Count and TapeRules.GetForSite(POI_ID) == nil,
+			"and no tape: eight tapes, plus phase 2's"
+		)
 		check(
 			GameConfig.MAP_GENERATION.GENERATION_VERSION
 				== (if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 17 else 15),

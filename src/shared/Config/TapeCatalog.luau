@@ -9,6 +9,7 @@
 -- with no tape must be listed in EXCLUDED_SITE_TYPES, or the game refuses to load (TapeRules).
 
 local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
+local ExplorationPhase2Config = require(script.Parent:WaitForChild("ExplorationPhase2Config"))
 
 export type Definition = {
 	-- A POICatalog id. One tape per site type.
@@ -30,19 +31,19 @@ local TapeCatalog = {
 	-- 43-character lines of body text under the range and source lines (worked out from
 	-- IndexConfig.UI.LAYOUT.PHONE, not yet seen on a phone).
 	MAX_TEXT_LENGTH = 220,
-	-- The phase-2 sites (ExplorationPhase2Config) have no tape yet; step 6 of
-	-- docs/specs/exploration-phase-2.md replaces this exclusion with their tapes. An excluded type
-	-- may be disabled, so this holds whether the sites are on or off.
-	EXCLUDED_SITE_TYPES = { "LavaTube", "AlienNest" } :: { string },
+	-- Site types left without a tape on purpose (none today). An excluded type may be disabled.
+	EXCLUDED_SITE_TYPES = {} :: { string },
 
 	-- Story order: the order the sites come into range, by generator level.
 	ORDER = {
 		"TapeCrashedProbe",
 		"TapeCargoLander",
 		"TapeDrillSite",
+		"TapeLavaTube",
 		"TapeRoverConvoy",
 		"TapeResearchHabitat",
 		"TapeRidgeRelay",
+		"TapeAlienNest",
 		"TapeMassDriver",
 		"TapeImpactAnomaly",
 		"TapeContainmentSite",
@@ -50,7 +51,8 @@ local TapeCatalog = {
 
 	-- STORY TEXT (draft for the human's edit). Logs left by the crew that came before Selene 12,
 	-- and before them the probe that first heard the signal. Simple words, two or three short
-	-- sentences each.
+	-- sentences each. The phase-2 sites' tapes are a miner's notes, not numbered logs, so the logs
+	-- keep their numbers with the sites on or off.
 	DEFINITIONS = {
 		-- Not a Selene 11 log: the unmanned probe that found the signal and called the crew in.
 		TapeCrashedProbe = {
@@ -74,6 +76,16 @@ local TapeCatalog = {
 			text = "Log 2. The signal comes from under the ground, so we set up drills to reach it. "
 				.. "Today a drill hit a red crystal, and the signal got louder.",
 		},
+		-- Phase 2 (docs/specs/exploration-phase-2.md): the walk-in tube, where the Burrower first shows. It
+		-- comes before Log 3 (the first named alien), so it doesn't name the Burrower; the Nest's note
+		-- does, and leaves the red cores to Log 7.
+		TapeLavaTube = {
+			siteType = "LavaTube",
+			siteName = "the Lava Tube",
+			title = "Air in the Rock",
+			text = "Selene 11, miner's note. Air still leaks from a vent at the back of this tube, so we come here "
+				.. "to breathe. Watch the rocks in here. One of them shook, and something with claws dug out of it.",
+		},
 		TapeRoverConvoy = {
 			siteType = "RoverConvoyWreck",
 			siteName = "a Rover Convoy Wreck",
@@ -95,6 +107,15 @@ local TapeCatalog = {
 			title = "Call for Help",
 			text = "Log 5. We built a relay on the ridge to call home, and the aliens broke it that night. "
 				.. "One call got out first. If you hear this, a new crew is on the way.",
+		},
+		-- Phase 2: the Nest, paid out by its Crimson cache once the core is destroyed.
+		TapeAlienNest = {
+			siteType = "AlienNest",
+			siteName = "the Alien Nest",
+			title = "The Nest",
+			text = "Selene 11, miner's note. We call the rock diggers Burrowers, and they come from this mound. "
+				.. "Each time we killed one here, another alien fell from the sky. "
+				.. "Break the core on top and the rocks go quiet.",
 		},
 		TapeMassDriver = {
 			siteType = "BrokenMassDriver",
@@ -120,12 +141,23 @@ local TapeCatalog = {
 	} :: { [string]: Definition },
 }
 
--- The probe's tape exists only with its site (CrashedProbeConfig.ENABLED).
+-- A tape exists only with its site: the probe's with CrashedProbeConfig.ENABLED, the phase-2 sites'
+-- with ExplorationPhase2Config.SITES_ENABLED.
+local removed: { string } = {}
 if not CrashedProbeConfig.ENABLED then
-	table.remove(TapeCatalog.ORDER, assert(table.find(TapeCatalog.ORDER, "TapeCrashedProbe")))
+	table.insert(removed, "TapeCrashedProbe")
+end
+if not ExplorationPhase2Config.SITES_ENABLED then
+	table.insert(removed, "TapeLavaTube")
+	table.insert(removed, "TapeAlienNest")
+end
+if #removed > 0 then
+	for _, id in removed do
+		table.remove(TapeCatalog.ORDER, assert(table.find(TapeCatalog.ORDER, id)))
+	end
 	local definitions: { [string]: Definition } = {}
 	for id, definition in TapeCatalog.DEFINITIONS do
-		if id ~= "TapeCrashedProbe" then
+		if table.find(removed, id) == nil then
 			definitions[id] = definition
 		end
 	end

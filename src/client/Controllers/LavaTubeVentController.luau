@@ -5,7 +5,9 @@
 -- (LAVA_TUBE.AIR_POCKET.USED_ATTRIBUTE, set by LavaTubeSystem), the oxygen refill cue plays and the
 -- vent's glow part dims for them; other players still see it lit until they use it. A new run clears
 -- the attribute and the glow comes back. Color and material only: the server's band-ready reveal
--- owns the part's transparency, and the POI LOD its LocalTransparencyModifier.
+-- owns the part's transparency, and the POI LOD its LocalTransparencyModifier. While the vent is
+-- revealed and still has air for this player, a quiet hiss loops on it (VENT.HISS_LOOP; silent until
+-- its take is uploaded), fading out when they use it.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local AmbienceConfig = require(ReplicatedStorage.Shared.Config.AmbienceConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local SoundCueConfig = require(ReplicatedStorage.Shared.Config.SoundCueConfig)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 
 type Vent = {
@@ -21,6 +24,9 @@ type Vent = {
 	color: Color3,
 	material: Enum.Material,
 	tween: Tween?,
+	hiss: Sound?,
+	-- The reveal (Transparency) starts and stops the hiss.
+	revealConnection: RBXScriptConnection?,
 }
 
 local CONFIG = GameConfig.LAVA_TUBE
@@ -28,6 +34,7 @@ local VENT = CONFIG.VENT
 local USED_ATTRIBUTE = CONFIG.AIR_POCKET.USED_ATTRIBUTE
 local MAP = GameConfig.MAP_GENERATION
 local TUBE_POI_ID = GameConfig.EXPLORATION_PHASE_2.LAVA_TUBE.POI_ID
+local HISS: SoundCueConfig.Loop? = SoundCueConfig.LOOPS[VENT.HISS_LOOP]
 
 local LavaTubeVentController = {}
 
@@ -55,8 +62,54 @@ local function stopTween(vent: Vent)
 	end
 end
 
+local function startHiss(part: BasePart, vent: Vent)
+	local loopConfig = HISS
+	if vent.hiss ~= nil or loopConfig == nil or loopConfig.assetId == "" then
+		return
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = VENT.HISS_LOOP
+	sound.SoundId = loopConfig.assetId
+	sound.Looped = true
+	sound.Volume = loopConfig.volume
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance = VENT.HISS_ROLL_OFF_MIN_STUDS
+	sound.RollOffMaxDistance = VENT.HISS_ROLL_OFF_MAX_STUDS
+	-- Under a part in Workspace it is 3D, and AudioMixer routes it to the SFX group.
+	sound.Parent = part
+	sound:Play()
+	vent.hiss = sound
+end
+
+local function stopHiss(vent: Vent, fade: boolean)
+	local sound = vent.hiss
+	if sound == nil then
+		return
+	end
+	vent.hiss = nil
+	if not fade or VENT.HISS_FADE_SECONDS <= 0 or sound.Parent == nil then
+		sound:Destroy()
+		return
+	end
+	local tween = TweenService:Create(sound, TweenInfo.new(VENT.HISS_FADE_SECONDS), { Volume = 0 })
+	tween.Completed:Once(function()
+		sound:Destroy()
+	end)
+	tween:Play()
+end
+
+-- Hisses while revealed and unused; a hidden site (its level not reached) stays quiet.
+local function applyHiss(part: BasePart, vent: Vent, fade: boolean)
+	if used or part.Transparency >= 1 then
+		stopHiss(vent, fade)
+	else
+		startHiss(part, vent)
+	end
+end
+
 local function applyLook(part: BasePart, vent: Vent, animate: boolean)
 	stopTween(vent)
+	applyHiss(part, vent, animate)
 	if not used then
 		part.Color = vent.color
 		part.Material = vent.material
@@ -89,8 +142,17 @@ local function track(part: BasePart)
 	if vents[part] ~= nil then
 		return
 	end
-	local vent: Vent = { color = part.Color, material = part.Material, tween = nil }
+	local vent: Vent = {
+		color = part.Color,
+		material = part.Material,
+		tween = nil,
+		hiss = nil,
+		revealConnection = nil,
+	}
 	vents[part] = vent
+	vent.revealConnection = part:GetPropertyChangedSignal("Transparency"):Connect(function()
+		applyHiss(part, vent, false)
+	end)
 	applyLook(part, vent, false)
 end
 
@@ -98,6 +160,11 @@ local function untrack(part: BasePart)
 	local vent = vents[part]
 	if vent ~= nil then
 		stopTween(vent)
+		stopHiss(vent, false)
+		local connection = vent.revealConnection
+		if connection ~= nil then
+			connection:Disconnect()
+		end
 		vents[part] = nil
 	end
 end

@@ -68,13 +68,15 @@ Stand-ins are code-built dust with Roblox's stock smoke texture
 - [ ] Lava Tube vent air (step 5). Nothing exists yet.
 
 ### Sounds
-- [ ] `burrower_scrape`, `burrower_rumble`, `burrower_erupt`: blank, silent slots
-  (`src/shared/Config/SoundCueConfig.luau:153-155`), not in the manifest yet.
-- [ ] Burrower bite and dig: no cue yet.
-- [ ] Burrower hurt and death: they play the generic alien sounds for now
-  (`src/shared/Config/CombatFeedbackConfig.luau` has no Burrower entry).
-- [ ] Nest core hit and core destroyed: no cue yet.
-- [ ] Lava Tube vent hiss: no cue yet.
+All ten have manifest entries and three takes each (2026-11-20, step 6), and every slot is wired
+but blank in `src/shared/Config/SoundCueConfig.luau`. Each needs your pick by ear, then the upload
+and its asset ID in the slot ([sound-effects](sound-effects.md#sounds)).
+- [ ] `burrower_scrape`, `burrower_rumble`, `burrower_erupt`: silent until uploaded.
+- [ ] `burrower_bite`, `burrower_dig`: silent until uploaded.
+- [ ] `burrower_hurt`, `burrower_death`: the generic alien sounds play until uploaded
+  (`CombatFeedbackConfig.ENEMY.CUES_BY_TYPE`).
+- [ ] `nest_core_hit`, `nest_core_destroyed`: the generic alien sounds play until uploaded.
+- [ ] `lava_vent_hiss` (loop): silent until uploaded.
 
 ## 2. Stand-ins in features that already ship
 

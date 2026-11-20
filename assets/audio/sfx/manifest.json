@@ -622,6 +622,97 @@
       "chosen": 2,
       "usedBy": "SoundCues supply_pod_land (main session's branch): the supply pod lands at camp, long roll-off",
       "notes": "Pairs with the SupplyPodLanding effect (streak and dust impact). The human found the meteor whistle loud and long, so keep the whistle short and in the background. The human picked take 2 by ear (chat, 2026-11-18)."
+    },
+    {
+      "id": "burrower_scrape",
+      "prompt": "A quiet scrape of claws on rock from inside a boulder: a short gritty scratch and a few small pebbles trickling down, muffled and close. Subtle and soft. No music, no voices.",
+      "durationSeconds": 1.2,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "SoundCues burrower_scrape: BurrowerPresentationController, the idle tell of an occupied rock",
+      "notes": "Spec: docs/specs/exploration-phase-2.md (\"Art and sound\"). Plays with the small shake every 4-7 s and is heard only within about 12 studs (SCRAPE_MAX_DISTANCE_STUDS), so it must stay subtle: the tell should not be obvious."
+    },
+    {
+      "id": "burrower_rumble",
+      "prompt": "A boulder shaking hard as something digs out from inside it: a low muffled rumble with rocks grinding and cracking, building over about a second. No music, no voices.",
+      "durationSeconds": 1.4,
+      "promptInfluence": 0.45,
+      "chosen": null,
+      "usedBy": "SoundCues burrower_rumble: BurrowerPresentationController, the 1.2 s windup shake after the first pickaxe hit, and the 1.2 s ground bulge before it surfaces",
+      "notes": "Spec: docs/specs/exploration-phase-2.md (\"Art and sound\"). Leads straight into burrower_erupt, so it should build rather than end on a hit."
+    },
+    {
+      "id": "burrower_erupt",
+      "prompt": "A creature bursting up out of rock and dirt: a sharp rock crack and a burst of debris with a short wet alien screech, then gravel raining down. Cinematic and punchy. No music, no voices.",
+      "durationSeconds": 1.6,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "SoundCues burrower_erupt: BurrowerPresentationController, each eruption (out of the rock and after each dive)",
+      "notes": "Spec: docs/specs/exploration-phase-2.md (\"Art and sound\"). The Erupt clip is 0.85 s with its Strike (the 30 damage) at 0.50 s (docs/assets/burrower.md), so the crack should come early."
+    },
+    {
+      "id": "burrower_bite",
+      "prompt": "A large insect-like alien biting: a quick hiss, then jaws snapping shut with a hard wet crunch. Short and tight. No music, no voices.",
+      "durationSeconds": 0.7,
+      "promptInfluence": 0.55,
+      "chosen": null,
+      "usedBy": "SoundCues burrower_bite: BurrowerPresentationController, when its melee attack winds up (EnemyState Windup)",
+      "notes": "Spec: docs/specs/exploration-phase-2.md (\"Art and sound\"). A bite every 1.6 s while it fights, so keep it short and easy on the ear. The Bite clip is 0.9 s with its Strike at 0.45 s (docs/assets/burrower.md)."
+    },
+    {
+      "id": "burrower_dig",
+      "prompt": "A creature digging fast into loose dirt and gravel: a rapid scrabbling of claws and dirt spraying, then sinking away underground. No music, no voices.",
+      "durationSeconds": 1.2,
+      "promptInfluence": 0.45,
+      "chosen": null,
+      "usedBy": "SoundCues burrower_dig: BurrowerPresentationController, when it dives under or digs away to another rock",
+      "notes": "Spec: docs/specs/exploration-phase-2.md (\"Art and sound\"). Matches the 1.15 s DigAway clip (docs/assets/burrower.md)."
+    },
+    {
+      "id": "burrower_hurt",
+      "prompt": "A small insect-like alien creature hurt: a short pained chitter and hiss, clicky and not human. No music, no voices.",
+      "durationSeconds": 0.5,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "SoundCues burrower_hurt: EnemyPresentationController via CombatFeedbackConfig.ENEMY.CUES_BY_TYPE (the generic alien_hurt plays while it is blank)",
+      "notes": "Spec: docs/specs/exploration-phase-2.md (\"Art and sound\"). Plays on each hit, at most every 0.25 s."
+    },
+    {
+      "id": "burrower_death",
+      "prompt": "An insect-like alien creature dying: a rising shrill screech that breaks into a rattling gurgle and stops. No music, no voices.",
+      "durationSeconds": 1.5,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "SoundCues burrower_death: EnemyPresentationController via CombatFeedbackConfig.ENEMY.CUES_BY_TYPE (the generic alien_death plays while it is blank)",
+      "notes": "Spec: docs/specs/exploration-phase-2.md (\"Art and sound\"). Its extra ore drops at the body at the same moment."
+    },
+    {
+      "id": "nest_core_hit",
+      "prompt": "A glowing alien crystal core being struck: a dull glassy thunk with a humming resonant ring and a faint organic squelch. Short. No music, no voices.",
+      "durationSeconds": 0.6,
+      "promptInfluence": 0.55,
+      "chosen": null,
+      "usedBy": "SoundCues nest_core_hit: EnemyPresentationController via CombatFeedbackConfig.ENEMY.CUES_BY_TYPE, each hit on the NestCore",
+      "notes": "Spec: docs/specs/exploration-phase-2.md (\"Art and sound\"). Hit often (300 health), so short; plays at most every 0.25 s."
+    },
+    {
+      "id": "nest_core_destroyed",
+      "prompt": "A large glowing alien crystal core breaking apart: a deep cracking groan, a bright shattering burst, then a low hum that fades away into silence. Cinematic. No music, no voices.",
+      "durationSeconds": 3,
+      "promptInfluence": 0.5,
+      "chosen": null,
+      "usedBy": "SoundCues nest_core_destroyed: EnemyPresentationController via CombatFeedbackConfig.ENEMY.CUES_BY_TYPE, the NestCore's death",
+      "notes": "Spec: docs/specs/exploration-phase-2.md (\"Art and sound\"). A reward moment: the Crimson cache appears and every rock goes quiet."
+    },
+    {
+      "id": "lava_vent_hiss",
+      "prompt": "A steady soft hiss of air leaking from a vent in a rock cave, with a faint hollow cave tone, constant and even. No one-off events, no music, no voices.",
+      "durationSeconds": 6,
+      "loop": true,
+      "promptInfluence": 0.4,
+      "chosen": null,
+      "usedBy": "SoundCueConfig.LOOPS lava_vent_hiss: LavaTubeVentController, on the vent while it still has air for this player",
+      "notes": "Spec: docs/specs/exploration-phase-2.md (\"Art and sound\"). Fades out when the player uses the air pocket (once per run); heard within about 40 studs, so it also leads players to the vent."
     }
   ]
 }

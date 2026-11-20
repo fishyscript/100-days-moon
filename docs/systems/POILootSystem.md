@@ -77,8 +77,8 @@ For the Alien Nest's reward ([NestSystem](NestSystem.md), spec step 4). Sources:
   - `LOOT_PROFILES.NestCache` is a `CrimsonCache` at `Loot_01`, held.
   - The `AlienNest` content profile uses it.
   - NestSystem calls `Release` when the core dies.
-  - The cache carries `poiId = "AlienNest"`, which is in `TapeCatalog.EXCLUDED_SITE_TYPES` until
-    step 6, so it grants no tape yet.
+  - The cache carries `poiId = "AlienNest"`, so opening it grants the Nest's tape (since step 6;
+    [TapeSystem](TapeSystem.md#the-phase-2-tapes-2026-11-20)).
 - **Not reset:** a hold is not re-armed when a new run starts, consistent with sockets that are never
   refilled.
 - **Index side effect:** with the sites flag on, the Crimson cache now has a level-4 source, so

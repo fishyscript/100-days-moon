@@ -17,9 +17,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local AnalyticsBuckets = require(ReplicatedStorage.Shared.Modules.AnalyticsBuckets)
 local LavaTubeRules = require(ReplicatedStorage.Shared.Modules.LavaTubeRules)
+local RunEventLog = require(script.Parent.Parent.Modules.RunEventLog)
 local BurrowerSystem = require(script.Parent.BurrowerSystem)
+local DayCycle = require(script.Parent.DayCycle)
 local MapGenerationSystem = require(script.Parent.MapGenerationSystem)
 local OreSpawner = require(script.Parent.OreSpawner)
 local Oxygen = require(script.Parent.Oxygen)
@@ -189,12 +193,15 @@ local function scanAirPocket()
 		if Workspace:Raycast(root.Position, Vector3.yAxis * AIR.ROOF_PROBE_STUDS, current.roofParams) == nil then
 			continue
 		end
-		if
-			LavaTubeRules.ShouldRefill(false, player:GetAttribute("Oxygen"), Oxygen.GetMaxOxygen(player))
-			and Oxygen.Refill(player)
-		then
+		local before = player:GetAttribute("Oxygen")
+		local maximum = Oxygen.GetMaxOxygen(player)
+		if LavaTubeRules.ShouldRefill(false, before, maximum) and Oxygen.Refill(player) then
 			usedByUserId[player.UserId] = true
 			player:SetAttribute(AIR.USED_ATTRIBUTE, true)
+			RunEventLog.Log(AnalyticsConfig.EVENTS.AirPocketUsed, player, LavaTubeRules.PercentOf(before, maximum), {
+				AnalyticsBuckets.DayBand(DayCycle.GetCurrentDay()),
+				RunEventLog.PartySize(),
+			})
 		end
 	end
 end

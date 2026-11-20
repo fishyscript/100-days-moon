@@ -182,9 +182,8 @@ end
 
 local ExplorationPhase2Config = {
 	-- Off until phase 2 is finished (the spec's build order, step 6). This one flag switches both
-	-- POICatalog entries (enabled, counts and hosts), POICatalog.MAX_TOTAL (17 -> 19), their tape
-	-- exclusions in TapeCatalog, and MapGenerationConfig's versions (generation 17 / asset set 10
-	-- on, 16 / 9 off).
+	-- POICatalog entries (enabled, counts and hosts), POICatalog.MAX_TOTAL (17 -> 19), their tapes in
+	-- TapeCatalog, and MapGenerationConfig's versions (generation 17 / asset set 10 on, 16 / 9 off).
 	SITES_ENABLED = false,
 
 	LAVA_TUBE = {

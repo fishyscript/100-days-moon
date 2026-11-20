@@ -18,10 +18,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local AnalyticsBuckets = require(ReplicatedStorage.Shared.Modules.AnalyticsBuckets)
 local NestRules = require(ReplicatedStorage.Shared.Modules.NestRules)
 local FieldNotice = require(script.Parent.Parent.Modules.FieldNotice)
 local NestArrival = require(script.Parent.Parent.Modules.NestArrival)
+local RunEventLog = require(script.Parent.Parent.Modules.RunEventLog)
 local BurrowerSystem = require(script.Parent.BurrowerSystem)
 local DayCycle = require(script.Parent.DayCycle)
 local EnemySystem = require(script.Parent.EnemySystem)
@@ -353,6 +356,13 @@ local function onCoreDied(token: number)
 			FieldNotice.Send(player, CONFIG.NOTICE_TEXT)
 		end
 	end
+	-- The core's killer isn't known here (an inert enemy credits no kill), so any crew member.
+	local day = DayCycle.GetCurrentDay()
+	RunEventLog.Log(AnalyticsConfig.EVENTS.NestDestroyed, nil, day, {
+		RunEventLog.PartySize(),
+		tostring(landed),
+		AnalyticsBuckets.DayBand(day),
+	})
 end
 
 local function trySpawnRifle(current: Site)

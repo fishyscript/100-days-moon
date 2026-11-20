@@ -59,6 +59,12 @@ local LavaTubeConfig = {
 		-- The refill cue plays only when the local character is this close to the vent: the attribute
 		-- also turns true on a rejoin mid-run, far from the tube, where only the dimming applies.
 		CUE_RANGE_STUDS = 12,
+		-- The hiss loop (SoundCueConfig.LOOPS) on each vent while it still has air for this player: it
+		-- fades out when they use the pocket and comes back with the next run.
+		HISS_LOOP = "lava_vent_hiss",
+		HISS_ROLL_OFF_MIN_STUDS = 4,
+		HISS_ROLL_OFF_MAX_STUDS = 40,
+		HISS_FADE_SECONDS = 0.6,
 	},
 
 	-- The third-person camera inside the tube (LavaTubeCameraController). Living players are in first

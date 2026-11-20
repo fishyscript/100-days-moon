@@ -39,6 +39,12 @@ local EXPECTED: { Expected } = {
 	{ id = "TapeImpactAnomaly", site = "CrimsonImpactAnomaly", level = 5 },
 	{ id = "TapeContainmentSite", site = "CrimsonContainmentSite", level = 5 },
 }
+-- The phase-2 sites' tapes exist only with their sites, after the last tape of their level.
+local PHASE_2_SITES = GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED
+if PHASE_2_SITES then
+	table.insert(EXPECTED, 6, { id = "TapeAlienNest", site = "AlienNest", level = 4 })
+	table.insert(EXPECTED, 3, { id = "TapeLavaTube", site = "LavaTube", level = 3 })
+end
 -- The Crashed Probe's tape, first in story order, exists only with its site.
 if GameConfig.CRASHED_PROBE.ENABLED then
 	table.insert(EXPECTED, 1, { id = "TapeCrashedProbe", site = "CrashedProbe", level = 1 })
@@ -93,14 +99,9 @@ function TapeRulesTests.Run(): { casesTested: number }
 
 	-- Config: one tape for each enabled site type, in story order.
 	local ordered = TapeRules.GetOrdered()
-	-- Only the phase-2 sites (ExplorationPhase2Config) are left without a tape, until step 6 of
-	-- docs/specs/exploration-phase-2.md writes theirs.
-	check(
-		#config.EXCLUDED_SITE_TYPES == 2
-			and table.find(config.EXCLUDED_SITE_TYPES, "LavaTube") ~= nil
-			and table.find(config.EXCLUDED_SITE_TYPES, "AlienNest") ~= nil,
-		"only the Lava Tube and the Alien Nest are left without a tape today"
-	)
+	-- Every site type has its tape (the phase-2 sites' since step 6 of
+	-- docs/specs/exploration-phase-2.md).
+	check(#config.EXCLUDED_SITE_TYPES == 0, "no site type is left without a tape")
 	local enabledSites = 0
 	for _, siteType in pois.ORDER do
 		if pois.DEFINITIONS[siteType].enabled and table.find(config.EXCLUDED_SITE_TYPES, siteType) == nil then
@@ -148,7 +149,11 @@ function TapeRulesTests.Run(): { casesTested: number }
 		)
 	end
 	check(TapeRules.Get("TapeProbe") == nil and TapeRules.GetGrantId("TapeProbe") == nil, "an unknown tape id")
-	check(TapeRules.GetForSite("LavaTube") == nil, "a site type without a tape")
+	check(
+		(TapeRules.GetForSite("LavaTube") ~= nil) == PHASE_2_SITES
+			and (TapeRules.GetForSite("AlienNest") ~= nil) == PHASE_2_SITES,
+		"the phase-2 sites have tapes exactly when they are switched on"
+	)
 	check(TapeRules.GetForSite(nil) == nil and TapeRules.GetForSite(7) == nil, "a hostile site type")
 
 	-- Config validation: the live config passes; broken ones are refused at load.
@@ -238,28 +243,28 @@ function TapeRulesTests.Run(): { casesTested: number }
 		end),
 		"a site type can be left without a tape on purpose"
 	)
-	-- A further tape (a phase-2 site, as step 6 adds) is a config-only change: the site's entry,
-	-- its tape, and dropping its exclusion.
+	-- A further tape is a config-only change: the site's entry and its tape.
+	local function addFutureTape(bad: any, badOrder: { string }, badSites: any, enabled: boolean)
+		table.insert(badOrder, "FutureSite")
+		badSites.FutureSite = { enabled = enabled, minimumRevealLevel = 3 }
+		table.insert(bad.ORDER, "TapeFutureSite")
+		bad.DEFINITIONS.TapeFutureSite = {
+			siteType = "FutureSite",
+			siteName = "the Future Site",
+			title = "Next Log",
+			text = "Log 9.",
+		}
+	end
 	check(
 		validate(function(bad, badOrder, badSites)
-			if table.find(badOrder, "LavaTube") == nil then
-				table.insert(badOrder, "LavaTube")
-			end
-			badSites.LavaTube = { enabled = true, minimumRevealLevel = 3 }
-			local excluded = table.find(bad.EXCLUDED_SITE_TYPES, "LavaTube")
-			if excluded ~= nil then
-				table.remove(bad.EXCLUDED_SITE_TYPES, excluded)
-			end
-			table.insert(bad.ORDER, "TapeLavaTube")
-			bad.DEFINITIONS.TapeLavaTube = {
-				siteType = "LavaTube",
-				siteName = "the Lava Tube",
-				title = "Dark Tunnel",
-				text = "Log 9.",
-			}
+			addFutureTape(bad, badOrder, badSites, true)
 		end),
-		"a tenth tape needs only a config entry"
+		"a further tape needs only a config entry"
 	)
+	-- A switched-off site keeps no tape: the phase-2 tapes drop out with their flag (TapeCatalog).
+	refuses("a tape at a switched-off site", function(bad, badOrder, badSites)
+		addFutureTape(bad, badOrder, badSites, false)
+	end)
 
 	-- Once per run per site type; a new run starts empty.
 	local runState = TapeRules.NewState()
@@ -344,7 +349,7 @@ function TapeRulesTests.Run(): { casesTested: number }
 	check(same(loaded, oldSave), "an old save loads unchanged")
 	check(IndexRules.GetStage(loaded, "TapeCargoLander") == 0, "an old save has no tapes")
 	local found, total = IndexRules.GetProgress(loaded, "Tapes")
-	check(found == 0 and total == #EXPECTED, "tape progress starts at 0/9")
+	check(found == 0 and total == #EXPECTED, "tape progress starts at none found")
 	check(
 		IndexRules.ApplyDiscovery(loaded, "TapeCargoLander", STAGES.Defeated, "run-new") == nil,
 		"no stage 2 for a tape"
@@ -369,7 +374,7 @@ function TapeRulesTests.Run(): { casesTested: number }
 	check(IndexRules.CountForRun(reloaded, "run-old") == 2, "other runs' counts are unchanged")
 	check(IndexRules.CountNew(reloaded) == 2, "the NEW count includes the tape")
 	found, total = IndexRules.GetProgress(reloaded, "Tapes")
-	check(found == 1 and total == #EXPECTED, "tape progress 1/9")
+	check(found == 1 and total == #EXPECTED, "tape progress counts the one tape")
 	local snapshot = IndexRules.BuildSnapshot(reloaded)
 	local last = snapshot[#snapshot]
 	check(#snapshot == 4 and last.id == "TapeCargoLander" and last.stage == 1 and last.isNew, "the lobby snapshot")

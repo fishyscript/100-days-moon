@@ -649,3 +649,46 @@ above, and the choices it left open:
   - the refill cue could play again on a rejoin far from the tube (it now needs the vent nearby).
   - Left as notes: tight rock clearances checked against hand-measured footprints, the spectator
     camera close to a teammate's head, and offline tests that can't reach the server-only gates.
+
+### Step 6, first part: tapes, analytics and sound slots (2026-11-20)
+
+Asked in chat: "Yes go ahead" (to step 6). Built by Claude in the main session. The rest of step 6
+waits on the human: picking the sounds, the real models (asset session), the phone measurement of
+the Nest fight, then the flags and the acceptance pass. Both flags stay **off**.
+- **Tapes:** `TapeLavaTube` ("Air in the Rock") and `TapeAlienNest` ("The Nest") in
+  [TapeCatalog](../../src/shared/Config/TapeCatalog.luau), on with `SITES_ENABLED` (dropped with it
+  off, like the probe's tape), so `EXCLUDED_SITE_TYPES` is empty. Story order puts each after the last
+  tape of its level. Both are a Selene 11 "miner's note" rather than numbered logs, so logs 1–8 keep
+  their numbers. Draft text for the human's edit. See
+  [TapeSystem](../systems/TapeSystem.md#the-phase-2-tapes-2026-11-20).
+- **The Burrower's Index entry** already existed (step 2), on with `BURROWER.ENABLED`. Its lobby model
+  waits for the rig.
+- **Analytics** ([RunAnalyticsSystem](../systems/RunAnalyticsSystem.md#exploration-phase-2-events-2026-11-20)),
+  through a new [RunEventLog](../../src/server/Modules/RunEventLog.luau) helper:
+  - `BurrowerEncounter` for ambush Burrowers only (a Nest guard's fight is the Nest's). The spec's
+    outcomes became `Killed`, `PlayerDied` (the player who set it off died during it), `Escaped` (it
+    marked another rock; set off again, it logs again), `Vanished` (it dug away with no rock to hide
+    in) and `Ended` (run ended), first match wins. Value: dives used. Also a `Rock` / `Pocket`
+    field.
+  - `NestDestroyed`: value the day; fields party size, reinforcements landed, day band.
+  - `AirPocketUsed`: value the tank's percent before the refill; fields day band, party size.
+  - `PlayerDeath`'s `Burrower` cause was already in place from step 2.
+- **Sounds:** the spec's ten sounds have manifest entries and three takes each (30 requests), waiting
+  for the human's pick. Every slot is wired and blank:
+  - the Burrower's dig and bite play from its `EnemyState`;
+  - its hurt and death, and the core's hit and destruction, go through a new per-type map
+    (`CombatFeedbackConfig.ENEMY.CUES_BY_TYPE`) that falls back to the generic alien cues while blank;
+  - the vent hiss is a loop on the vent while it is revealed and unused by that player.
+  See [SoundCues](../systems/SoundCues.md#exploration-phase-2-slots-2026-11-20).
+- **Checks (offline):** the rules runner passes 60 suites with defaults and with `--sites on`.
+  `luau-lsp analyze` shows no errors in touched files.
+- **Studio check** (game place, both flags on for the check only, fast mode, solo, seed 104729, with a
+  temporary print in `GameAnalytics.LogCustom`, removed after):
+  - `TapeFound` for `LavaTube` (`OpenCache` at the tube, day 2) and for `AlienNest` (at the released
+    Crimson cache, day 3).
+  - `AirPocketUsed` value 31 (`1-2,1`) at the vent.
+  - `BurrowerEncounter` value 1, `Killed,Pocket,1-2`, from the pinned rock.
+  - `NestDestroyed` value 3, `1,0,3-6`, after `DestroyNestCore`.
+  - No errors or new warnings on the server or the client.
+- **Not checked:** any of the sounds (no assets yet), the `PlayerDied`, `Escaped` and `Ended` outcomes
+  in Studio (offline tests only), a phone, two clients.

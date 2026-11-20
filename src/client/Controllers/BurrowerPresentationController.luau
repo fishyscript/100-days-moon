@@ -283,19 +283,35 @@ local function emitAtBurrower(tell: BurrowerTell, count: number)
 	(emitter :: ParticleEmitter):Emit(count)
 end
 
-local function onBurrowerState(tell: BurrowerTell)
+-- A dust trail along the surface while it travels underground, until the state changes.
+local function startTrail(tell: BurrowerTell)
+	local revision = tell.trailRevision
+	task.spawn(function()
+		while tell.trailRevision == revision and tell.model.Parent ~= nil do
+			emitAtBurrower(tell, PRESENTATION.TRAIL_DUST_COUNT)
+			task.wait(PRESENTATION.TRAIL_STEP_SECONDS)
+		end
+	end)
+end
+
+-- `initial` is the first look at a Burrower that spawned or streamed in mid-state: a running trail
+-- starts, but no one-shot sound or burst plays out of step.
+local function onBurrowerState(tell: BurrowerTell, initial: boolean)
 	local state = tell.model:GetAttribute("EnemyState")
 	tell.trailRevision += 1
 	if state == STATES.BURROWING then
-		-- A dust trail along the surface while it travels underground.
-		local revision = tell.trailRevision
-		task.spawn(function()
-			while tell.trailRevision == revision and tell.model.Parent ~= nil do
-				emitAtBurrower(tell, PRESENTATION.TRAIL_DUST_COUNT)
-				task.wait(PRESENTATION.TRAIL_STEP_SECONDS)
-			end
-		end)
-	elseif state == STATES.SURFACING then
+		startTrail(tell)
+	end
+	if initial then
+		return
+	end
+	if state == STATES.BURROWING or state == STATES.RETREATING then
+		local position = groundBelow(tell.model)
+		if position then
+			playCue(PRESENTATION.DIG_CUE, position, nil)
+		end
+	end
+	if state == STATES.SURFACING then
 		emitAtBurrower(tell, PRESENTATION.BULGE_DUST_COUNT)
 		local position = groundBelow(tell.model)
 		if position then
@@ -306,6 +322,11 @@ local function onBurrowerState(tell: BurrowerTell)
 		local position = groundBelow(tell.model)
 		if position then
 			playCue(PRESENTATION.ERUPT_CUE, position, nil)
+		end
+	elseif state == PRESENTATION.BITE_STATE then
+		local root = getRoot(tell.model)
+		if root then
+			playCue(PRESENTATION.BITE_CUE, root.Position, nil)
 		end
 	end
 end
@@ -347,7 +368,7 @@ local function addEnemy(instance: Instance)
 	table.insert(
 		tell.connections,
 		model:GetAttributeChangedSignal("EnemyState"):Connect(function()
-			onBurrowerState(tell)
+			onBurrowerState(tell, false)
 		end)
 	)
 	table.insert(
@@ -358,7 +379,7 @@ local function addEnemy(instance: Instance)
 			end
 		end)
 	)
-	onBurrowerState(tell)
+	onBurrowerState(tell, true)
 end
 
 function BurrowerPresentationController.Start(): ()

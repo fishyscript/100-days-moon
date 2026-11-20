@@ -113,3 +113,24 @@ fakes (crew-wide grant, a late joiner, a non-participant, a second cache, the ne
   (+10 Coins)".
 - Tests: `TapeRulesTests` (nine tapes; the "add a tape" case now adds a tenth) and the tape
   section of [CrashedProbeTests](../../src/server/Tests/CrashedProbeTests.luau).
+
+## The phase-2 tapes (2026-11-20)
+
+From [exploration-phase-2](../specs/exploration-phase-2.md#step-6-first-part-tapes-analytics-and-sound-slots-2026-11-20).
+- **Two more tapes,** only with `ExplorationPhase2Config.SITES_ENABLED` (**false**): with the flag off
+  [TapeCatalog](../../src/shared/Config/TapeCatalog.luau) drops them, as it drops the probe's tape
+  with its flag. `EXCLUDED_SITE_TYPES` is now empty.
+  - `TapeLavaTube` ("Air in the Rock"), at the Lava Tube's Expedition cache, level 3, after the drill
+    site's tape.
+  - `TapeAlienNest` ("The Nest"), at the Nest's Crimson cache (released when the core dies), level 4,
+    after the ridge relay's tape.
+- **Story:** both are "Selene 11, miner's note", not numbered logs, so logs 1–8 keep their numbers
+  with the sites on or off. The tube's note (before Log 3, the first named alien) only says
+  something with claws dug out of a rock, and points to the vent; the Nest's names the Burrowers,
+  says they come from the mound and that breaking the core quiets the rocks, and leaves the aliens'
+  red cores to Log 7. Draft text for the human's edit; review moved both away from spoiling the
+  later logs.
+- **Counts:** with the sites on there are eleven tapes and the Index has two more entries
+  (`TapeRulesTests`, `IndexRulesTests`, `CrashedProbeTests`, `ExplorationSitesTests` are flag-aware).
+- **Studio check** (both flags on for the check, seed 104729): `OpenCache` at each site's cache logged
+  `TapeFound` with the site type (`LavaTube` on day 2, `AlienNest` on day 3).

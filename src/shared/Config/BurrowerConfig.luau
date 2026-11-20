@@ -105,6 +105,11 @@ local BurrowerConfig = {
 		SCRAPE_CUE = "burrower_scrape",
 		RUMBLE_CUE = "burrower_rumble",
 		ERUPT_CUE = "burrower_erupt",
+		DIG_CUE = "burrower_dig",
+		BITE_CUE = "burrower_bite",
+		-- EnemySystem's EnemyState as a melee attack winds up (written as a literal in its attack
+		-- start): the bite cue plays on it. Keep the two in step.
+		BITE_STATE = "Windup",
 		SCRAPE_MAX_DISTANCE_STUDS = 12,
 		DUST_TEXTURE = "rbxasset://textures/particles/smoke_main.dds",
 		DUST_COLOR = Color3.fromRGB(150, 146, 140),

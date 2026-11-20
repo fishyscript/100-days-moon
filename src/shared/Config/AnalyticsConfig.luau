@@ -128,6 +128,18 @@ local AnalyticsConfig = {
 		-- seconds since switch-on; fields are the result (Success, LeftRing or MastDestroyed), day
 		-- band and party size.
 		BeaconResult = "BeaconResult",
+		-- Exploration phase 2 (docs/specs/exploration-phase-2.md, "Analytics"; RunEventLog).
+		-- An ambush Burrower's encounter ended (not a Nest guard's), against the player who set it
+		-- off: value is the dives it used; fields are the outcome (BurrowerRules.EncounterOutcome:
+		-- Killed, PlayerDied, Escaped, Vanished or Ended), where it hid (Rock, or Pocket for the Lava
+		-- Tube's always-occupied rock) and the day band. An escaped Burrower set off again logs again.
+		BurrowerEncounter = "BurrowerEncounter",
+		-- The Alien Nest's core destroyed, against a crew member: value is the day; fields are the
+		-- party size, the reinforcements landed and the day band.
+		NestDestroyed = "NestDestroyed",
+		-- The Lava Tube's air pocket refilled a player's oxygen, against them: value is the tank's
+		-- percent before the refill; fields are the day band and party size.
+		AirPocketUsed = "AirPocketUsed",
 	}),
 
 	ECONOMY = table.freeze({

@@ -45,14 +45,16 @@ local function testCatalog()
 	local probeOn = GameConfig.CRASHED_PROBE.ENABLED
 	-- The Burrower's entry appears with its ambush (BurrowerConfig.ENABLED).
 	local burrowerOn = GameConfig.BURROWER.ENABLED
-	expectEqual(total, (if probeOn then 46 else 45) + (if burrowerOn then 1 else 0), "catalog size")
+	-- The phase-2 sites add two tapes (ExplorationPhase2Config.SITES_ENABLED).
+	local phase2Tapes = if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 2 else 0
+	expectEqual(total, (if probeOn then 46 else 45) + (if burrowerOn then 1 else 0) + phase2Tapes, "catalog size")
 	expectEqual(#IndexConfig.TABS, 4, "tab count")
 	expectEqual(#tabEntries.Ores, 9, "ore count")
 	expectEqual(#tabEntries.Items, 24, "item count")
 	-- Sword, Rifle, Brute, Sapper, and the Burrower once switched on (docs/specs/exploration-phase-2.md).
 	expectEqual(#tabEntries.Aliens, if burrowerOn then 5 else 4, "alien count")
 	-- One per Data Tape (TapeCatalog); TapeRulesTests covers their text and rules.
-	expectEqual(#tabEntries.Tapes, if probeOn then 9 else 8, "tape count")
+	expectEqual(#tabEntries.Tapes, (if probeOn then 9 else 8) + phase2Tapes, "tape count")
 	for entryId, count in seen do
 		expectEqual(count, 1, `{entryId} appears once`)
 	end

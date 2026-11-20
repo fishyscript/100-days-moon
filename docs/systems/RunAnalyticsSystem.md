@@ -196,3 +196,19 @@ system across three fake runs.
 reports it instead of `Other`. The showers' own events, `MeteorShower` and `MeteorNodeMined`,
 are logged by MeteorShowerSystem. Source:
 [AnalyticsBuckets](../../src/shared/Modules/AnalyticsBuckets.luau).
+
+## Exploration phase 2 events (2026-11-20)
+
+Three custom events in `AnalyticsConfig.EVENTS`, logged by their own systems through
+[RunEventLog](../../src/server/Modules/RunEventLog.luau) (a reporter that prefers the named
+player, then a living crew member, then any; nothing without a crew member). Spec:
+[exploration-phase-2](../specs/exploration-phase-2.md#step-6-first-part-tapes-analytics-and-sound-slots-2026-11-20).
+
+| Event | Logged by | Against | Value | Fields |
+|---|---|---|---|---|
+| `BurrowerEncounter` | [BurrowerSystem](BurrowerSystem.md#analytics-and-sounds-2026-11-20), an ambush encounter's end | the miner who set it off | dives used | outcome (`Killed`, `PlayerDied`, `Escaped`, `Vanished`, `Ended`; an escaped Burrower set off again logs again), `Rock` or `Pocket`, day band |
+| `NestDestroyed` | [NestSystem](NestSystem.md#analytics-and-the-tape-2026-11-20), the core's death | a crew member | day | party size, reinforcements landed, day band |
+| `AirPocketUsed` | [LavaTubeSystem](LavaTubeSystem.md#step-6-tape-analytics-and-the-vent-hiss-2026-11-20), each refill | the refilled player | tank percent before | day band, party size |
+
+`PlayerDeath`'s `Burrower` cause dates from step 2. All three are behind the sites flag in practice:
+with it off there is no tube, no Nest and no occupied rock outside Studio debug commands.

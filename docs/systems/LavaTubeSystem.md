@@ -138,7 +138,7 @@ driven from the server:
   pinned counting and `RegisterSiteDeposits`. The Studio check covered them.
 - **With the sites on and `BURROWER.ENABLED` off,** the pocket's rocks exist but none is occupied.
   Turn both flags on together (step 6).
-- **The tape** comes with step 6 (`TapeCatalog.EXCLUDED_SITE_TYPES` still lists `LavaTube`).
+- **The tape:** `TapeLavaTube` since step 6 (below).
 - **Not checked:** the vent dimming and the refill cue on screen, a phone, the spectator camera inside
   the tube (needs two clients), a Burrower relocating out of the pocket.
 
@@ -148,3 +148,21 @@ driven from the server:
 stage (`*` where a Burrower waits), the pinned socket, whether the Nest lives, the cache's loot
 state, and each player's air-pocket state and distance. `GoToSite:LavaTube` stands the first player
 about 12 studs in front of the mouth, facing in. See [StudioDebugHook](StudioDebugHook.md).
+
+## Step 6: tape, analytics and the vent hiss (2026-11-20)
+
+From [exploration-phase-2](../specs/exploration-phase-2.md#step-6-first-part-tapes-analytics-and-sound-slots-2026-11-20).
+- **The tape:** the tube's Expedition cache grants `TapeLavaTube` ("Air in the Rock") when opened
+  ([TapeSystem](TapeSystem.md#the-phase-2-tapes-2026-11-20)).
+- **`AirPocketUsed`** is logged on each refill through
+  [RunEventLog](../../src/server/Modules/RunEventLog.luau), against the refilled player. Value: the
+  tank's percent before the refill (`LavaTubeRules.PercentOf`). Fields: the day band and party size.
+- **The vent hiss:** `LavaTubeVentController` loops `SoundCueConfig.LOOPS.lava_vent_hiss` on each
+  `VentGlow` while the vent is revealed (Transparency below 1) and unused by this player, with
+  InverseTapered roll-off 4–40 studs (`VENT.HISS_*`). It fades out over 0.6 s when they use the
+  pocket and comes back when a new run clears the attribute. A hidden site stays quiet. The loop is
+  blank until a take is uploaded, so today nothing plays.
+- **Studio check** (both flags on for the check, seed 104729): `OpenCache` at the tube's cache logged
+  `TapeFound` for `LavaTube`; standing at the vent with oxygen at about 14 of 45 refilled it and
+  logged `AirPocketUsed` value 31 with `1-2,1`. No client errors. The hiss itself wasn't heard (no
+  asset yet).

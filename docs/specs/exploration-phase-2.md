@@ -1,6 +1,10 @@
 # Exploration phase 2: the Burrower, the Alien Nest and the Lava Tube
 
-Status: **draft, waiting for the human's approval** before any code. The design was agreed
+Status: **approved** by the human in chat on 2026-11-20 ("Approve, your picks"), with the
+recommended answer to each open question: the Burrower crawls after the player (one new
+Crawl clip), Bismuth as the Lava Tube's second ore, the Nest's Burrower guards wake at
+18 studs, the enemy cap rises to 25 after a phone measurement, and a kill drops a full
+rock's worth of ore (6, 4 or 2 items). The design was agreed
 in chat on 2026-11-19: decisions 1–9 and two follow-ups in
 [exploration-content](exploration-content.md#design-decisions-for-phases-2-and-3). This
 spec adds the numbers, the server/client split and the build order. Written 2026-11-19 by

@@ -74,7 +74,7 @@ note for the area they are touching.
 - [specs/analytics-funnel.md](specs/analytics-funnel.md) — the full analytics funnel: onboarding from lobby to second run, run-by-day, run end, raids, deaths, economy and shop (approved and built 2026-11-17; unverified on a published server).
 - [specs/exploration-content.md](specs/exploration-content.md) — new aliens (Sapper, Burrower, a stalker), new sites (Crashed Probe, Signal Beacon, Lava Tube, Alien Nest), meteor showers, Data Tapes and recipes for the unused ores, in three phases (phase 1 built 2026-11-18; phases 2 and 3 designed with the human 2026-11-19).
 - [specs/day-night.md](specs/day-night.md) — day and night step 1: the sun crosses the sky each day, raids are fought at night, the sun rises when a raid is cleared; lighting only, no rule changes (approved 2026-11-19).
-- [specs/exploration-phase-2.md](specs/exploration-phase-2.md) — phase 2 detail: the Burrower ore ambush, the Alien Nest fight with reinforcements, the Lava Tube with its air pocket; numbers, split, world generation and build order (draft 2026-11-19, waiting for approval).
+- [specs/exploration-phase-2.md](specs/exploration-phase-2.md) — phase 2 detail: the Burrower ore ambush, the Alien Nest fight with reinforcements, the Lava Tube with its air pocket; numbers, split, world generation and build order (approved 2026-11-20).
 
 ## UI
 

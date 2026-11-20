@@ -148,6 +148,11 @@ local CUES: { [string]: Cue } = {
 	-- Signal Beacon (docs/assets/signal-beacon.md, section 2), uploaded 2026-11-18. Volumes are
 	-- first guesses next to similar cues; not yet heard in Play. The hit cue is played often, so
 	-- it is quiet and rate-limited here and in SignalBeaconController.
+	-- The Burrower (BurrowerPresentationController, docs/specs/exploration-phase-2.md). Blank until
+	-- takes are generated and picked: the scrape is the quiet tell, heard only up close.
+	burrower_scrape = world(0.35, 4, 14, { voices = 2, minInterval = 1 }),
+	burrower_rumble = world(0.6, 8, 60, { voices = 2, minInterval = 0.5 }),
+	burrower_erupt = world(0.7, 10, 90, { voices = 3, minInterval = 0.3 }),
 	beacon_activate = world(0.6, 10, 140, { assetId = "rbxassetid://139219084211522", voices = 2, minInterval = 0.5 }),
 	beacon_hit = world(
 		0.45,

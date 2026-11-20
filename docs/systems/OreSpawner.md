@@ -75,3 +75,19 @@ spawner has a third placement mode, `Transient`, beside `Deposit` and `LegacyReg
     deposit" on every retry.
 - Source: [OreSpawner](../../src/server/Systems/OreSpawner.luau). (verify) placement on real
   terrain in Play.
+
+## Node lookups, flags and creation listeners (2026-11-20)
+
+Added for the Burrower ambush ([BurrowerSystem](BurrowerSystem.md)).
+- **`nodesById`** keeps every live node by NodeId. It's kept on creation, stage swaps, depletion and
+  transient removal.
+- **Lookups:** `GetNodeInfo(nodeId)`, `GetNodesNear(position, radius)` and `GetAllNodes()` return a
+  `NodeInfo`: model, collider position, radius, material, sizes, `unmined`, level, placement mode,
+  transient, opening coal, eligible. The last two walk every node, so they're for occasional
+  queries.
+- **`OnNodeCreated(callback)`** fires for each new node (not stage swaps). Callbacks must not yield.
+- **`SetNodeFlag(nodeId, attribute, value, tag?)`** puts a mark on a rock. Every later stage's model
+  carries it, re-applied in `setNodeAttributes` and `replaceNodeStage`. A nil value clears it.
+- **`GetPickupItemTypes(material)`** returns the Fragment and Chunk item types.
+
+Source: [OreSpawner](../../src/server/Systems/OreSpawner.luau).

@@ -5741,3 +5741,58 @@ controls spec decision, then the raid pacing measurement.
   3. The detailed phase 2 spec (Burrower, Nest, Lava Tube) from the agreed decisions.
 - **Open questions:** should the run's first light blend run the sun backwards, or start day 1
   near today's 15.25 afternoon? Let the human decide in the look review.
+
+## 2026-11-20 - Claude - Exploration phase 2 approved; step 2 (Burrower behaviour and rock tell) built
+
+- **Asked:** "Approve, your picks" for [exploration-phase-2](specs/exploration-phase-2.md):
+  - the Burrower crawls after the player;
+  - Bismuth as the Lava Tube's second ore;
+  - the Nest guards wake at 18 studs;
+  - the enemy cap rises to 25 after a phone measurement;
+  - a kill drops a full rock's worth of ore.
+- **Step 1 (art):** sent to the asset session "Art, sounds and effects for exploration content":
+  the Crawl clip, the creature rig export with Motor6Ds and a HumanoidRootPart, eight
+  KeyframeSequences, the uploads and the install. It has authored the Crawl clip and is waiting for
+  the human's OK on the preview. Its work is on its own branch, `claude/phase1-assets-34ae1f`.
+- **Step 2 (this session), behind `BurrowerConfig.ENABLED = false`:**
+  - [BurrowerSystem](systems/BurrowerSystem.md) and `BurrowerRules`, with tests (279 checks).
+  - `BurrowerPresentationController`.
+  - EnemySystem hooks: external control, damage-taken scale, home.
+  - EnemyFactory: weaponless creatures and a code placeholder.
+  - OreSpawner: node lookups, flags and creation listeners.
+  - `MiningSystem.OnNodeHit`.
+  - The death cause `Burrower`.
+  - Debug commands `OccupyNearestRock`, `TriggerBurrower` and `BurrowerStatus`.
+  - Health bars are hidden while it's buried.
+  - An Index entry, gated on the flag.
+  - The global cap goes from 19 to 21.
+- **Checks:**
+  - All 72 offline runners pass. Three fixtures were updated for new fields.
+  - Strict luau-lsp is clean on every changed file. The remaining errors are older ones in other
+    files.
+  - **Review** (a fresh subagent) found:
+    - rocks rolled only before the run went Active (fixed: a run-start roll plus a once-per-rock
+      roll);
+    - a hit that mined a rock out lost its Burrower (fixed: the mark keeps a rock snapshot);
+    - the hidden placeholder still blocked hits and players (fixed: no collision or queries while
+      buried, and a non-colliding placeholder body);
+    - the Index entry shipped early (gated);
+    - the ground probe saw only Terrain (fixed: Exclude, probed from the reference height);
+    - clips would play on the corpse;
+    - the Flare stunned a controlled Burrower;
+    - the client shake could leave a rock offset;
+    - infinite-mode re-arming.
+  - **Studio:** see [the system note](systems/BurrowerSystem.md#studio-check-2026-11-20). The tell,
+    windup, both eruptions, daze, dive and surfacing, the fight's bites, moving rocks with carried
+    health, and the 2-item bonus on a Small rock were all seen, with no errors. The check found the
+    eruption-reach problem, fixed with the head-centred eruption and emerging beside the rock.
+- **Status:** step 2 is done and committed, not pushed.
+- **Not checked:** the x2 and x0 damage scale from a real hit, a dive that travels a distance, the
+  natural roll with the flag on, a phone, two players.
+- **Next steps:**
+  1. When the asset session reports the rig installed, wire its clip IDs into
+     `ENEMIES.BurrowerAlien` and `BURROWER.ANIMATIONS`, remove `codePlaceholder`, and Studio-check
+     the real clips.
+  2. Step 3: the Nest and Lava Tube sites in world generation, with placeholders, behind a flag.
+     Give the sweep's time before running it.
+- **Open questions:** none new.

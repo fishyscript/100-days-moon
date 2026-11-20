@@ -8,6 +8,7 @@ local TapeCatalog = require(script.Parent:WaitForChild("TapeCatalog"))
 local MeteorConfig = require(script.Parent:WaitForChild("MeteorConfig"))
 local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
 local SignalBeaconConfig = require(script.Parent:WaitForChild("SignalBeaconConfig"))
+local BurrowerConfig = require(script.Parent:WaitForChild("BurrowerConfig"))
 local FoundationConfig = require(script.Parent:WaitForChild("FoundationConfig"))
 local WorldLightingConfig = require(script.Parent:WaitForChild("WorldLightingConfig"))
 local ClassConfig = require(script.Parent:WaitForChild("ClassConfig"))
@@ -1309,11 +1310,13 @@ local GameConfig = {
 		SHIELD_PATH_LABEL = "ActiveShield",
 		AUTO_SPAWN_TEST_ENEMY = false,
 		TEST_ENEMY_TYPE = "SwordAlien",
-		TYPES = { "SwordAlien", "RifleAlien", "BruteAlien", "SapperAlien" },
+		TYPES = { "SwordAlien", "RifleAlien", "BruteAlien", "SapperAlien", "BurrowerAlien" },
 		-- Raids (RAIDS.GLOBAL_LIVING_ENEMY_CAP 12) + POI guards (MAP_GENERATION.CONTENT
-		-- .MAX_LIVING_POI_ENEMIES 4) + the Signal Beacon's attackers (BEACON.ATTACKERS.ENEMY_BUDGET 3),
-		-- so no source can starve another. Was 16 before the beacon (2026-11-18).
-		GLOBAL_LIVING_CAP = 19,
+		-- .MAX_LIVING_POI_ENEMIES 4) + the Signal Beacon's attackers (BEACON.ATTACKERS.ENEMY_BUDGET 3)
+		-- + Burrowers (BURROWER.BUDGET 2), so no source can starve another. Was 16 before the beacon
+		-- (2026-11-18) and 19 before the Burrower (2026-11-20). Unmeasured on phones: measure before
+		-- BURROWER.ENABLED goes on (docs/specs/exploration-phase-2.md, open question 4).
+		GLOBAL_LIVING_CAP = 21,
 		DAMAGE_AGGRO_SECONDS = 8,
 		UPDATE_INTERVAL_SECONDS = 0.1,
 		PATH_RECOMPUTE_SECONDS = 0.75,
@@ -1666,6 +1669,55 @@ local GameConfig = {
 			walkAnimationId = "rbxassetid://83376480029221",
 			jumpAnimationId = "rbxassetid://93426427170207",
 			fallAnimationId = "rbxassetid://124398676887659",
+		},
+		-- The Burrower (docs/specs/exploration-phase-2.md). BurrowerSystem drives it while it is buried,
+		-- erupting, dazed or diving; this definition is its fight above ground (crawl and bite), run by
+		-- the melee AI. It never goes for the generator (spawned with canTargetShield false).
+		BurrowerAlien = {
+			attackMode = "Melee",
+			displayName = "BURROWER",
+			templateName = "BurrowerAlien",
+			-- No weapon: it bites. A code-built stand-in is used until the rig is installed.
+			equipment = { kind = "None" },
+			codePlaceholder = true,
+			-- Its clips are uploaded with the rig (docs/assets/burrower.md); until then empty IDs are
+			-- allowed and simply not played.
+			allowMissingAnimations = true,
+			-- AnalyticsBuckets death cause for its bite.
+			damageCause = "Burrower",
+			maxHealth = 120,
+			walkSpeed = 10,
+			playerAcquireRadius = 25,
+			playerLoseRadius = 30,
+			shieldAcquireRadius = 90,
+			shieldLoseRadius = 110,
+			-- From where it last surfaced (BurrowerSystem moves its home when it does).
+			leashRadius = 30,
+			wanderRadius = 4,
+			wanderPauseMinSeconds = 1,
+			wanderPauseMaxSeconds = 3,
+			attackRange = 5.5,
+			attackDamage = 15,
+			attackCooldownSeconds = 1.6,
+			attackWindupSeconds = 0.45,
+			attackRecoverySeconds = 0.6,
+			attackConeDegrees = 100,
+			-- Never used (no generator target) but the melee definition must be positive.
+			shieldDamageRawUnits = 1,
+			corpseFuelValue = 20,
+			corpseExpires = true,
+			agentRadius = 2.5,
+			agentHeight = 3,
+			agentCanJump = false,
+			agentCanClimb = false,
+			waypointSpacing = 4,
+			-- ExposedIdle, Bite, Crawl, and Crawl again for jump and fall (it never jumps).
+			idleAnimationId = "",
+			attackAnimationId = "",
+			attackAnimationMarker = "Strike",
+			walkAnimationId = "",
+			jumpAnimationId = "",
+			fallAnimationId = "",
 		},
 	},
 
@@ -3700,6 +3752,8 @@ local GameConfig = {
 	CRASHED_PROBE = CrashedProbeConfig,
 	-- The Signal Beacon (docs/specs/exploration-content.md); see SignalBeaconConfig.
 	BEACON = SignalBeaconConfig,
+	-- The Burrower ore ambush (docs/specs/exploration-phase-2.md); see BurrowerConfig.
+	BURROWER = BurrowerConfig,
 	POI_VISUALS = {
 		CRIMSON_PULSE = {
 			TAG = "CrimsonCenterVein",

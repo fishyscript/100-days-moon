@@ -25,6 +25,8 @@ function tableAfter(source, marker, from = 0) {
 const enemiesAt = gameConfig.indexOf('\n\tENEMIES = {');
 if (enemiesAt < 0) throw new Error('Missing ENEMIES');
 const healthBar = tableAfter(gameConfig, '\n\t\tHEALTH_BAR = {', enemiesAt);
+// The Burrower's buried states hide its bar (EnemyHealthBarController).
+const burrowerStates = tableAfter(fs.readFileSync('src/shared/Config/BurrowerConfig.luau', 'utf8'), '\n\tSTATES = {', 0);
 const billboardAt = gameConfig.indexOf('\n\t\tGENERATOR_BILLBOARD = {');
 if (billboardAt < 0) throw new Error('Missing GENERATOR_BILLBOARD');
 const style = tableAfter(gameConfig, '\n\t\t\tSTYLE = {', billboardAt);
@@ -37,6 +39,7 @@ const prefix = shared.slice(0, boundary)
   .replace('-- LOAD_PRODUCTION_SOURCES', Object.entries(sources).map(([name, source]) => `sources.${name} = ${quote(source)}`).join('\n'));
 const body = fs.readFileSync('tools/hud/enemy-health-bar-tests.luau', 'utf8').replace('-- LOAD_PRODUCTION_CONFIG', [
   `GameConfig.ENEMIES.HEALTH_BAR = ${healthBar}`,
+  `GameConfig.BURROWER = { STATES = ${burrowerStates} }`,
   `GameConfig.HUD.GENERATOR_BILLBOARD.STYLE = ${style}`,
 ].join('\n'));
 const output = path.resolve('tmp/hud/enemy-health-bar-tests.luau');

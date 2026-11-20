@@ -248,3 +248,25 @@ other than the generator. Sources: [EnemySystem](../../src/server/Systems/EnemyS
   Sapper behaving as before.
 - **Living cap:** `ENEMIES.GLOBAL_LIVING_CAP` went from 16 to 19 for the beacon's own budget of 3
   (raid 12 + POI 4 + beacon 3).
+
+## External control, damage scale and home (2026-11-20)
+
+These were added for the Burrower ([BurrowerSystem](BurrowerSystem.md),
+[spec](../specs/exploration-phase-2.md)).
+- **`SetExternalControl(model, controlled)`** hands an alien's behaviour to another system. While
+  controlled, the AI loop skips it, its own tracks are stopped, hits don't knock it back, and the
+  Flare doesn't stun it. It can still be damaged and killed. Released, it resumes from Idle.
+- **`SetDamageTakenScale(model, scale)`** scales the damage it takes from every source. At 0, hits
+  do nothing and give no feedback.
+- **`SetHome(model, cframe)`** moves the point its leash, wander and return-home are measured from.
+- **Definition fields:**
+  - `allowMissingAnimations`: empty clip IDs are allowed and simply not played.
+  - `damageCause`: the death cause its strikes tag, "Alien" when unset.
+- **EnemyFactory:**
+  - Equipment kind `None` means a weaponless biter.
+  - `codePlaceholder = true` builds a code stand-in when the template isn't installed. It has a
+    ground-level root, a non-colliding box body, `Root` and `Neck` joints, and the
+    `CodePlaceholder` attribute.
+
+Source: [EnemySystem](../../src/server/Systems/EnemySystem.luau),
+[EnemyFactory](../../src/server/Modules/EnemyFactory.luau).

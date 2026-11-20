@@ -5,6 +5,7 @@
 -- IndexRules; this file holds only the entry order and the index's own text.
 
 local TapeCatalog = require(script.Parent:WaitForChild("TapeCatalog"))
+local BurrowerConfig = require(script.Parent:WaitForChild("BurrowerConfig"))
 
 export type EntryKind = "Ore" | "Food" | "Item" | "Alien" | "Tape"
 export type FixedSource = "StartingGear"
@@ -39,6 +40,15 @@ local function tapeEntries(): { EntryDefinition }
 	local list: { EntryDefinition } = {}
 	for _, tapeId in TapeCatalog.ORDER do
 		table.insert(list, { id = tapeId, kind = "Tape" :: EntryKind })
+	end
+	return entries(list)
+end
+
+-- The aliens in order; the Burrower joins once its ambush is switched on
+-- (BurrowerConfig.ENABLED, docs/specs/exploration-phase-2.md).
+local function alienEntries(list: { EntryDefinition }, burrower: EntryDefinition): { EntryDefinition }
+	if BurrowerConfig.ENABLED then
+		table.insert(list, burrower)
 	end
 	return entries(list)
 end
@@ -111,7 +121,7 @@ local IndexConfig = {
 			{ id = "MedGel", kind = "Item" },
 			{ id = "Scanner", kind = "Item" },
 		}),
-		Aliens = entries({
+		Aliens = alienEntries({
 			{
 				id = "SwordAlien",
 				kind = "Alien",
@@ -136,6 +146,11 @@ local IndexConfig = {
 				specialty = "Small and fast. It ignores the crew, runs to the generator and latches on, draining fuel until it is killed.",
 				counter = "Kill it first. It never fights back and two knife hits finish it; a hit also knocks it off the generator.",
 			},
+		}, {
+			id = "BurrowerAlien",
+			kind = "Alien",
+			specialty = "Hides inside ore rocks from Shield Level 3. Mine its rock and it bursts out, dives under the ground and comes up beside you.",
+			counter = "Watch for a rock that shakes now and then. Step back when the rock trembles, then hit it while it's dazed: it takes double damage. A kill drops a rock's worth of extra ore.",
 		}),
 		Tapes = tapeEntries(),
 	}),

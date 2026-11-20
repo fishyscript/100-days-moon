@@ -47,6 +47,9 @@ function Tests.Run(): TestReport
 			"MeteorShower",
 			"StartBeacon",
 			"CompleteBeacon",
+			"OccupyNearestRock",
+			"TriggerBurrower",
+			"BurrowerStatus",
 		}
 	do
 		local command, reason = Rules.Parse(raw, limit)
@@ -628,6 +631,17 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 					return false, f.showerRefusal
 				end
 				return true, "Meteors=4"
+			end,
+		}
+		f.modules.BurrowerSystem = {
+			StudioOccupyNearest = function(_player: any): (boolean, string)
+				return true, "Deposit-1:Iron:Medium:L3:12studs"
+			end,
+			StudioTrigger = function(_player: any): (boolean, string)
+				return true, "Deposit-1:12studs"
+			end,
+			StudioDescribe = function(): string
+				return "occupied=1 living=0 nest=true"
 			end,
 		}
 		f.modules.SignalBeaconSystem = {

@@ -144,6 +144,29 @@ type NodeRecord = {
 	nodeId: string,
 	targetRadius: number,
 	rewardMultiplier: number,
+	-- Marks other systems put on the rock (SetNodeFlag): attributes and tags re-applied to every
+	-- stage's model. The Burrower ambush uses one.
+	flags: { [string]: any },
+	flagTags: { [string]: boolean },
+}
+
+-- A rock as other systems see it (GetNodeInfo, GetNodesNear, OnNodeCreated).
+export type NodeInfo = {
+	nodeId: string,
+	model: Model,
+	position: Vector3,
+	targetRadius: number,
+	material: string,
+	originalSize: NodeSize,
+	currentSize: NodeSize,
+	-- Still at its starting stage and full health.
+	unmined: boolean,
+	requiredLevel: number,
+	placementMode: string,
+	transient: boolean,
+	openingCoal: boolean,
+	-- Its band is shown and it can be mined.
+	eligible: boolean,
 }
 
 local MINING = GameConfig.MINING
@@ -198,6 +221,9 @@ local obstaclePlacementOverlapParams: OverlapParams? = nil
 -- re-checked for eligibility, respawned or counted as exhausted.
 local transientNodes: { [string]: NodeRecord } = {}
 local transientSerial = 0
+-- Every live node by NodeId (stage swaps keep the record).
+local nodesById: { [string]: NodeRecord } = {}
+local nodeCreatedCallbacks: { (NodeInfo) -> () } = {}
 
 local function getContentAccessLevel(): number
 	-- Level 0 is an onboarding power state, not a locked exploration tier.
@@ -1143,6 +1169,39 @@ local function setNodeAttributes(record: NodeRecord)
 		if record.stageAnchors then (if fallbackReason then "Center" else "Footprint") else nil
 	)
 	model:SetAttribute("OrganicGroundingFallbackReason", fallbackReason)
+	for attributeName, value in record.flags do
+		model:SetAttribute(attributeName, value)
+	end
+end
+
+local function applyFlagTags(record: NodeRecord, model: Model)
+	for tag in record.flagTags do
+		CollectionService:AddTag(model, tag)
+	end
+end
+
+local function removeFlagTags(record: NodeRecord, model: Model)
+	for tag in record.flagTags do
+		CollectionService:RemoveTag(model, tag)
+	end
+end
+
+local function describeNode(record: NodeRecord): NodeInfo
+	return {
+		nodeId = record.nodeId,
+		model = record.model,
+		position = record.collider.Position,
+		targetRadius = record.targetRadius,
+		material = record.material,
+		originalSize = record.originalSize,
+		currentSize = record.currentSize,
+		unmined = record.currentSize == record.originalSize and record.health >= MINING.STAGE_HEALTH,
+		requiredLevel = record.region.requiredLevel,
+		placementMode = record.region.placementMode,
+		transient = record.region.placementMode == "Transient",
+		openingCoal = record.region.openingCoal == true,
+		eligible = record.region.eligible,
+	}
 end
 
 local function createNode(
@@ -1170,9 +1229,12 @@ local function createNode(
 		nodeId = if region.placementMode ~= "LegacyRegion" then region.id else HttpService:GenerateGUID(false),
 		targetRadius = targetRadius,
 		rewardMultiplier = region.yieldMultiplier,
+		flags = {},
+		flagTags = {},
 	}
 	setNodeAttributes(record)
 	nodesByModel[model] = record
+	nodesById[record.nodeId] = record
 	region.liveCount += 1
 	region.liveMaterialCounts[material] = (region.liveMaterialCounts[material] or 0) + 1
 	CollectionService:AddTag(model, ORE_NODE_TAG)
@@ -1182,6 +1244,17 @@ local function createNode(
 	end
 	OreSpawner.ApplyRevealTag(model)
 	model.Parent = folder
+	if #nodeCreatedCallbacks > 0 then
+		local info = describeNode(record)
+		for _, callback in nodeCreatedCallbacks do
+			local succeeded, message = xpcall(function()
+				callback(info)
+			end, debug.traceback)
+			if not succeeded then
+				warn(`[OreSpawner] Node-created callback failed:\n{message}`)
+			end
+		end
+	end
 	return record
 end
 
@@ -1362,8 +1435,10 @@ local function replaceNodeStage(record: NodeRecord, nextSize: NodeSize): Model
 		CollectionService:AddTag(newModel, extraTag)
 	end
 	OreSpawner.ApplyRevealTag(newModel)
+	applyFlagTags(record, newModel)
 	newModel.Parent = folder
 
+	removeFlagTags(record, oldModel)
 	nodesByModel[oldModel] = nil
 	nodesByModel[newModel] = record
 	CollectionService:RemoveTag(oldModel, ORE_NODE_TAG)
@@ -1466,7 +1541,9 @@ function OreSpawner.TryDamage(target: Instance?, damage: number, _impactPosition
 	oldModel:SetAttribute("Health", 0)
 	oldModel:SetAttribute("Stage", "Depleted")
 	oldModel:SetAttribute("RemainingMaterialYield", 0)
+	removeFlagTags(record, oldModel)
 	nodesByModel[oldModel] = nil
+	nodesById[record.nodeId] = nil
 	record.region.liveCount -= 1
 	local previousMaterialCount = record.region.liveMaterialCounts[record.material] or 0
 	record.region.liveMaterialCounts[record.material] = math.max(0, previousMaterialCount - 1)
@@ -1700,6 +1777,8 @@ function OreSpawner.RemoveTransientNode(nodeId: string): boolean
 	transientNodes[nodeId] = nil
 	local model = record.model
 	nodesByModel[model] = nil
+	nodesById[nodeId] = nil
+	removeFlagTags(record, model)
 	record.region.liveCount = math.max(0, record.region.liveCount - 1)
 	record.region.liveMaterialCounts[record.material] = 0
 	record.region.eligible = false
@@ -1715,6 +1794,77 @@ end
 
 function OreSpawner.IsTransientNodeAlive(nodeId: string): boolean
 	return transientNodes[nodeId] ~= nil
+end
+
+function OreSpawner.GetNodeInfo(nodeId: string): NodeInfo?
+	local record = nodesById[nodeId]
+	return if record then describeNode(record) else nil
+end
+
+-- Live nodes whose collider is within `radius` studs of `position` (horizontal). Walks every node,
+-- so it's for occasional queries (a Burrower picking a rock), not per-frame work.
+function OreSpawner.GetNodesNear(position: Vector3, radius: number): { NodeInfo }
+	local found: { NodeInfo } = {}
+	if not isFiniteNumber(radius) or radius < 0 then
+		return found
+	end
+	for _, record in nodesById do
+		local offset = record.collider.Position - position
+		if offset.X * offset.X + offset.Z * offset.Z <= radius * radius then
+			table.insert(found, describeNode(record))
+		end
+	end
+	return found
+end
+
+-- Every live node (the Burrower's roll when a run starts). Walks every node.
+function OreSpawner.GetAllNodes(): { NodeInfo }
+	local found: { NodeInfo } = {}
+	for _, record in nodesById do
+		table.insert(found, describeNode(record))
+	end
+	return found
+end
+
+-- Called for each node as it is created (deposits when their level activates, meteor nodes), not
+-- for a stage swap. Callbacks must not yield.
+function OreSpawner.OnNodeCreated(callback: (NodeInfo) -> ()): ()
+	table.insert(nodeCreatedCallbacks, callback)
+end
+
+-- Puts a mark on a rock that every later stage's model carries: the attribute, and `tag` while the
+-- value is set. A nil value removes both. Returns false for an unknown node.
+function OreSpawner.SetNodeFlag(nodeId: string, attributeName: string, value: any, tag: string?): boolean
+	local record = nodesById[nodeId]
+	if record == nil then
+		return false
+	end
+	record.flags[attributeName] = value
+	record.model:SetAttribute(attributeName, value)
+	if tag ~= nil then
+		if value ~= nil then
+			record.flagTags[tag] = true
+			CollectionService:AddTag(record.model, tag)
+		else
+			record.flagTags[tag] = nil
+			CollectionService:RemoveTag(record.model, tag)
+		end
+	end
+	return true
+end
+
+function OreSpawner.GetNodeFlag(nodeId: string, attributeName: string): any
+	local record = nodesById[nodeId]
+	return if record then record.flags[attributeName] else nil
+end
+
+-- The world item types a material drops (its Fragment and Chunk forms).
+function OreSpawner.GetPickupItemTypes(material: string): (string?, string?)
+	local definition = RESOURCES[material]
+	if definition == nil then
+		return nil, nil
+	end
+	return definition.pickupItemTypes.Fragment, definition.pickupItemTypes.Chunk
 end
 
 function OreSpawner.Init()

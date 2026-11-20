@@ -29,13 +29,20 @@ type ToolEquipment = {
 	itemType: string,
 }
 
+-- A creature with no weapon (the Burrower bites).
+type NoEquipment = {
+	kind: "None",
+}
+
 type EnemyDefinition = {
 	displayName: string,
 	templateName: string,
 	maxHealth: number,
 	walkSpeed: number,
 	attackMode: "Melee" | "Projectile",
-	equipment: AuthoredPartEquipment | ToolEquipment,
+	equipment: AuthoredPartEquipment | ToolEquipment | NoEquipment,
+	-- Built in code when the template isn't installed yet (see buildPlaceholder).
+	codePlaceholder: boolean?,
 	-- A uniform scale and a glow colour, so one template can serve a second enemy type.
 	modelScale: number?,
 	coreTintColor: Color3?,
@@ -68,6 +75,8 @@ local function hasValidEquipment(definition: any): boolean
 			and equipment.limbName ~= ""
 	elseif equipment.kind == "Tool" then
 		return type(equipment.itemType) == "string" and equipment.itemType ~= ""
+	elseif equipment.kind == "None" then
+		return definition.attackMode == "Melee"
 	end
 	return false
 end
@@ -82,7 +91,7 @@ local function getDefinition(enemyType: string): EnemyDefinition?
 		or type(definition.walkSpeed) ~= "number"
 		or (definition.attackMode ~= "Melee" and definition.attackMode ~= "Projectile")
 		or not hasValidEquipment(definition)
-		or (definition.attackMode == "Melee" and definition.equipment.kind ~= "AuthoredPart")
+		or (definition.attackMode == "Melee" and definition.equipment.kind ~= "AuthoredPart" and definition.equipment.kind ~= "None")
 		or (definition.modelScale ~= nil and (type(definition.modelScale) ~= "number" or definition.modelScale ~= definition.modelScale or definition.modelScale <= 0 or definition.modelScale == math.huge))
 		or (definition.coreTintColor ~= nil and typeof(definition.coreTintColor) ~= "Color3")
 	then
@@ -91,10 +100,77 @@ local function getDefinition(enemyType: string): EnemyDefinition?
 	return definition :: any
 end
 
+-- A stand-in for a creature whose rig isn't installed yet (ENEMIES.<type>.codePlaceholder): a low
+-- box body on a ground-level root, with the Root and Neck joints the real rig also has, so every
+-- code path that needs a Humanoid model runs before the art lands (docs/assets/burrower.md).
+local placeholderTemplates: { [string]: Model } = {}
+
+local function buildPlaceholder(definition: EnemyDefinition): Model
+	local cached: Model? = placeholderTemplates[definition.templateName]
+	if cached ~= nil then
+		return cached
+	end
+	local model = Instance.new("Model")
+	model.Name = definition.templateName
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = Vector3.new(4, 2, 7)
+	root.Transparency = 1
+	root.CanCollide = false
+	root.CFrame = CFrame.new(0, 1.1, 0)
+	root.Parent = model
+	local torso = Instance.new("Part")
+	torso.Name = "Torso"
+	torso.Size = Vector3.new(4.5, 2.2, 7.5)
+	torso.Color = Color3.fromRGB(104, 92, 78)
+	torso.Material = Enum.Material.Slate
+	-- Hits still land (CanQuery); only collisions are off, so the long body can't snag on a slope
+	-- or shove a player.
+	torso.CanCollide = false
+	torso.CFrame = CFrame.new(0, 1.2, 0)
+	torso.Parent = model
+	local head = Instance.new("Part")
+	head.Name = "Head"
+	head.Size = Vector3.new(2.6, 1.6, 2.2)
+	head.Color = Color3.fromRGB(88, 76, 64)
+	head.Material = Enum.Material.Slate
+	head.CanCollide = false
+	head.CFrame = CFrame.new(0, 1.5, -4.85)
+	head.Parent = model
+	local rootJoint = Instance.new("Motor6D")
+	rootJoint.Name = "Root"
+	rootJoint.Part0 = root
+	rootJoint.Part1 = torso
+	rootJoint.C0 = CFrame.new(0, 0.1, 0)
+	rootJoint.Parent = root
+	local neck = Instance.new("Motor6D")
+	neck.Name = "Neck"
+	neck.Part0 = torso
+	neck.Part1 = head
+	neck.C0 = CFrame.new(0, 0.3, -3.75)
+	neck.C1 = CFrame.new(0, 0, 1.1)
+	neck.Parent = torso
+	local humanoid = Instance.new("Humanoid")
+	humanoid.RigType = Enum.HumanoidRigType.R15
+	humanoid.HipHeight = 0.1
+	humanoid.Parent = model
+	model.PrimaryPart = root
+	model:SetAttribute("CodePlaceholder", true)
+	placeholderTemplates[definition.templateName] = model
+	return model
+end
+
 local function getTemplate(definition: EnemyDefinition): Model?
 	local assets = ServerStorage:FindFirstChild("Assets")
 	local enemies = if assets then assets:FindFirstChild(CONFIG.TEMPLATE_FOLDER_NAME) else nil
 	local template = if enemies then enemies:FindFirstChild(definition.templateName) else nil
+	if (template == nil or not template:IsA("Model")) and definition.codePlaceholder == true then
+		warnOnce(
+			definition.templateName,
+			`ServerStorage.Assets.{CONFIG.TEMPLATE_FOLDER_NAME}.{definition.templateName} is not installed; using a code placeholder`
+		)
+		return buildPlaceholder(definition)
+	end
 	if template == nil or not template:IsA("Model") then
 		warnOnce(
 			definition.templateName,
@@ -282,6 +358,8 @@ local function configureEquipment(
 	local equipment = definition.equipment
 	if equipment.kind == "AuthoredPart" then
 		return configureAuthoredPart(model, equipment, definition.attackMode == "Projectile")
+	elseif equipment.kind == "None" then
+		return nil, nil, nil
 	end
 	return configureTool(model, humanoid, equipment)
 end
@@ -377,7 +455,7 @@ function EnemyFactory.Create(enemyType: string, enemyId: string, spawnCFrame: CF
 	clone:PivotTo(spawnCFrame or template:GetPivot())
 	clone.Parent = getRuntimeFolder()
 	local equippedWeapon, muzzle, equipmentError = configureEquipment(clone, humanoid, definition)
-	if equippedWeapon == nil then
+	if equippedWeapon == nil and definition.equipment.kind ~= "None" then
 		clone:Destroy()
 		warnOnce(enemyType, `{template:GetFullName()} {equipmentError or "has invalid equipment"}`)
 		return nil

@@ -6,7 +6,7 @@
 local AnalyticsBuckets = {}
 
 export type RunEndCause = "Won" | "Wipe" | "GeneratorDestroyed" | "AllLeft"
-export type DeathCause = "Alien" | "Oxygen" | "Hunger" | "Meteor" | "Other"
+export type DeathCause = "Alien" | "Oxygen" | "Hunger" | "Meteor" | "Burrower" | "Other"
 export type RaidOutcome = "Cleared" | "Aborted" | "RunLost"
 export type DayMark = { day: number, step: number, name: string }
 
@@ -28,6 +28,8 @@ local DEATH_CAUSES: { [string]: DeathCause } = {
 	Hunger = "Hunger",
 	-- Meteor showers (MeteorShowerSystem, docs/specs/exploration-content.md).
 	Meteor = "Meteor",
+	-- The Burrower's eruption and bite (BurrowerSystem, docs/specs/exploration-phase-2.md).
+	Burrower = "Burrower",
 }
 local UNKNOWN = "Unknown"
 

@@ -62,12 +62,17 @@ local function getDisplayName(model: Model): string
 	return if type(displayName) == "string" then displayName else ""
 end
 
+-- A Burrower underground (or surfacing, or digging away) has no bar: it would give it away.
+local BURROWER_STATES = GameConfig.BURROWER.STATES
+local BURIED_STATES = { BURROWER_STATES.BURROWING, BURROWER_STATES.SURFACING, BURROWER_STATES.RETREATING }
+
 local function refreshVisibility(record: Record, cameraPosition: Vector3, hudVisible: boolean): ()
 	local root = record.root
 	local distance = if root then (root.Position - cameraPosition).Magnitude else math.huge
+	local buried = table.find(BURIED_STATES, record.model:GetAttribute("EnemyState")) ~= nil
 	local show = EnemyHealthBarRules.ShouldShow(
 		hudVisible,
-		record.alive,
+		record.alive and not buried,
 		root ~= nil,
 		distance,
 		record.bar.shown,

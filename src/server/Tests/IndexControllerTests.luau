@@ -469,7 +469,8 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		expect(ui.badge.Visible == true and ui.count.Text == "3", "badge counts NEW catalog entries only")
 		expect(ui.tabs.OresB.ProgressT.Text == "2/9", "ore progress ignores an invalid stage")
 		expect(ui.tabs.ItemsB.ProgressT.Text == "1/24", "item progress")
-		expect(ui.tabs.AliensB.ProgressT.Text == "2/4", "alien progress")
+		local alienTotal = if GameConfig.BURROWER.ENABLED then 5 else 4
+		expect(ui.tabs.AliensB.ProgressT.Text == `2/{alienTotal}`, "alien progress")
 		expect(ui.tabs.OresB.LabelT.Text == "ORES", "tab label")
 		expect(
 			ui.tabs.OresB.NewBadgeF.Visible and ui.tabs.ItemsB.NewBadgeF.Visible and ui.tabs.AliensB.NewBadgeF.Visible,
@@ -544,7 +545,10 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 
 		ui.tabs.AliensB.Activated:Fire()
 		cards = f.cards(ui)
-		expect(count(cards) == 4, `the aliens tab holds four cards (got {count(cards)})`)
+		expect(
+			count(cards) == (if GameConfig.BURROWER.ENABLED then 5 else 4),
+			`the aliens tab holds every alien card (got {count(cards)})`
+		)
 		expect(cards.SwordAlien.DefeatedF.Visible and not cards.RifleAlien.DefeatedF.Visible, "defeated check")
 		expect(cards.SwordAlien.NameT.Text == "Sword Alien", `alien card name (got {cards.SwordAlien.NameT.Text})`)
 		local alienModel = cards.SwordAlien.ModelM:FindFirstChild("SwordAlien") :: any

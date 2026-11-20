@@ -197,6 +197,7 @@ do
   sendAcceptedFeedback=function(_,sequence) feedback+=1; expect(sequence==0 or sequence==23,'feedback sequence retained') end,
   sendRejectedFeedback=function(_,_,reason) result=reason end,
   allowRequest=function() return true end,
+  nodeHitCallbacks={},
   validateRequestedTarget=function()
    expect(reserved,'swing reserved BEFORE aim validation')
    return if targetReason==0 then {node=ore,position=position,normal=position} else nil,targetReason

@@ -111,6 +111,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [MeteorShowerSystem](systems/MeteorShowerSystem.md)
 - [SignalBeaconSystem](systems/SignalBeaconSystem.md)
 - [DayNight](systems/DayNight.md)
+- [BurrowerSystem](systems/BurrowerSystem.md)
 - [BraceletOnboardingSystem](systems/BraceletOnboardingSystem.md)
 - [CameraMode](systems/CameraMode.md)
 - [CampConstructionSystem](systems/CampConstructionSystem.md)

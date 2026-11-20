@@ -217,11 +217,13 @@ end
 
 local function testEnemyDefinitions()
 	local enemyTypes = GameConfig.ENEMIES.TYPES
-	expect(#enemyTypes == 4, "registered enemy type count changed")
+	expect(#enemyTypes == 5, "registered enemy type count changed")
 	expect(enemyTypes[1] == "SwordAlien", "SwordAlien must remain the first registered enemy type")
 	expect(enemyTypes[2] == "RifleAlien", "RifleAlien is not registered")
 	expect(enemyTypes[3] == "BruteAlien", "BruteAlien is not registered")
 	expect(enemyTypes[4] == "SapperAlien", "SapperAlien is not registered")
+	-- The Burrower (docs/specs/exploration-phase-2.md); its rules are in BurrowerRulesTests.
+	expect(enemyTypes[5] == "BurrowerAlien", "BurrowerAlien is not registered")
 
 	local brute = GameConfig.ENEMIES.BruteAlien
 	expect(brute.attackMode == "Melee", "BruteAlien must be melee")

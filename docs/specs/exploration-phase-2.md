@@ -396,3 +396,31 @@ Each step is its own commit, with its own checks and review:
 4. **Raise the enemy cap from 19 to 25** (ambush 2 + Nest 4), with a phone measurement before
    the flags go on?
 5. **Extra ore on a kill:** a full rock's worth of that rock's ore, 6, 4 or 2 items by size?
+
+## As built
+
+### Step 2: the Burrower's behaviour and the rock tell (2026-11-20)
+
+The full record is in [BurrowerSystem](../systems/BurrowerSystem.md). Differences from the text
+above:
+
+- **A separate system, not a branch in EnemySystem's AI.** `BurrowerSystem` drives the buried,
+  erupting, dazed, diving, surfacing and retreating states through
+  `EnemySystem.SetExternalControl`. Above ground it hands the Burrower back to the existing melee
+  AI, which does the crawl, bite, pathing and leash. EnemySystem gained only small hooks: external
+  control, a damage-taken scale, and a movable home.
+- **Its eruption is centred on its head, and it bursts out beside the rock.** An 8-stud body
+  surfacing "4 studs from the player" otherwise puts its eruption circle out of reach, and bursting
+  out on the miner's side lands it on a close miner. Found in the Studio check.
+- **The extra ore follows the mining config:** one full rock's worth
+  (`ROCKS.BONUS_ROCK_MULTIPLIER = 1` of `MINING.REWARDS`), which is 6, 4 or 2 items today.
+- **Rocks roll when the run starts and as later rocks appear,** once per rock per run. Most rocks
+  exist before the run starts, and a rock that respawns in infinite mode must not re-arm. Found in
+  review.
+- **The Burrower's Index entry and death clip wait.** The entry appears with
+  `BurrowerConfig.ENABLED`. The Death clip waits for the rig, so until then it ragdolls like the
+  other aliens.
+- **A code placeholder body until the rig is installed.** The asset session is making the export
+  (step 1).
+- **The enemy cap is 21 for now:** the Burrower's budget of 2 on top of 19. The Nest's 4 come with
+  step 4.

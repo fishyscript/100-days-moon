@@ -305,15 +305,16 @@ local function validateConfig()
 	then
 		error("[POIEncounterSystem] POI encounter configuration is invalid", 2)
 	end
-	-- The Signal Beacon has its own attacker budget on top (SignalBeaconConfig.ATTACKERS), so a
-	-- beacon fight can never leave a raid or a POI guard short.
+	-- The Signal Beacon and the Burrower have their own budgets on top (SignalBeaconConfig.ATTACKERS,
+	-- BurrowerConfig.BUDGET), so neither can leave a raid or a POI guard short.
 	if
 		GameConfig.RAIDS.GLOBAL_LIVING_ENEMY_CAP
 			+ CONTENT.MAX_LIVING_POI_ENEMIES
 			+ GameConfig.BEACON.ATTACKERS.ENEMY_BUDGET
+			+ GameConfig.BURROWER.BUDGET
 		> GameConfig.ENEMIES.GLOBAL_LIVING_CAP
 	then
-		error("[POIEncounterSystem] Raid, POI and beacon enemy caps exceed the global living-enemy cap", 2)
+		error("[POIEncounterSystem] Raid, POI, beacon and Burrower enemy caps exceed the global living-enemy cap", 2)
 	end
 end
 

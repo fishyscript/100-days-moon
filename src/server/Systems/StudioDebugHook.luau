@@ -30,6 +30,7 @@ local RunOpeningSystem = require(script.Parent.RunOpeningSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local SignalBeaconSystem = require(script.Parent.SignalBeaconSystem)
+local BurrowerSystem = require(script.Parent.BurrowerSystem)
 local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
 
@@ -950,6 +951,42 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 			error(`BeaconRefused:{detail}`, 0)
 		end
 		return `BeaconCompleted:{detail}`
+	elseif command.verb == "OccupyNearestRock" then
+		-- Marks the ore rock nearest the first living participant as hiding a Burrower, at any level
+		-- and with BURROWER.ENABLED off (docs/specs/exploration-phase-2.md). Its shake is the client
+		-- tell; TriggerBurrower sets it off.
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		local player = firstLivingParticipant()
+		if player == nil then
+			error("NoLivingParticipant", 0)
+		end
+		local marked, detail = BurrowerSystem.StudioOccupyNearest(player)
+		if not marked then
+			error(`OccupyRefused:{detail}`, 0)
+		end
+		return `RockOccupied:{detail}`
+	elseif command.verb == "TriggerBurrower" then
+		-- The first pickaxe hit on the occupied rock nearest the first living participant, as if they
+		-- had mined it (a locked screen can't swing). Progress is on BurrowerStatus.
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		local player = firstLivingParticipant()
+		if player == nil then
+			error("NoLivingParticipant", 0)
+		end
+		local triggered, detail = BurrowerSystem.StudioTrigger(player)
+		if not triggered then
+			error(`TriggerRefused:{detail}`, 0)
+		end
+		return `BurrowerTriggered:{detail}`
+	elseif command.verb == "BurrowerStatus" then
+		-- Read-only: occupied rocks and each living Burrower's state, health and dives left.
+		return BurrowerSystem.StudioDescribe()
 	elseif command.verb == "IndexStatus" then
 		-- Read-only: the first player's saved Items & Aliens Index.
 		local player = Players:GetPlayers()[1]
@@ -1064,7 +1101,7 @@ local function readCommand(): boolean
 			reason = if RunIntroSystem.IsPlaying() then nil else "IntroNotPlaying"
 		elseif not reason and command.verb == "DeliverCoal" then
 			reason = coalRejection()
-		elseif not reason and command.verb == "IndexStatus" then
+		elseif not reason and (command.verb == "IndexStatus" or command.verb == "BurrowerStatus") then
 			reason = nil
 		elseif not reason then
 			reason = normalRunRejection(command.verb == "StartRaid" or command.verb == "MeteorShower")

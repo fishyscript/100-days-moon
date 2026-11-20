@@ -96,7 +96,9 @@ generator: Life Support Critical), `RepairGenerator:<seconds>`, `CraftAndUse:<re
 real fabricator session; prompts never show on a locked screen), `OpenCache`, `MeteorShower`
 (starts a meteor shower now, skipping the schedule), `StartBeacon` (switches on the Signal Beacon
 nearest the first player, skipping reachability, and stands them in its ring), `CompleteBeacon`
-(forces the active beacon's success), `SkipIntro` or `IndexStatus`. Poll `StudioDebugRevision`,
+(forces the active beacon's success), `OccupyNearestRock` (marks the ore rock nearest the first
+player as hiding a Burrower, at any level and with the flag off), `TriggerBurrower` (the first
+pickaxe hit on the nearest occupied rock), `BurrowerStatus`, `SkipIntro` or `IndexStatus`. Poll `StudioDebugRevision`,
 `StudioDebugStatus` and `StudioDebugDetail` for the result.
 
 ## How work flows

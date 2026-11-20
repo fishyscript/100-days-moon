@@ -43,11 +43,14 @@ local function testCatalog()
 		end
 	end
 	local probeOn = GameConfig.CRASHED_PROBE.ENABLED
-	expectEqual(total, if probeOn then 46 else 45, "catalog size")
+	-- The Burrower's entry appears with its ambush (BurrowerConfig.ENABLED).
+	local burrowerOn = GameConfig.BURROWER.ENABLED
+	expectEqual(total, (if probeOn then 46 else 45) + (if burrowerOn then 1 else 0), "catalog size")
 	expectEqual(#IndexConfig.TABS, 4, "tab count")
 	expectEqual(#tabEntries.Ores, 9, "ore count")
 	expectEqual(#tabEntries.Items, 24, "item count")
-	expectEqual(#tabEntries.Aliens, 4, "alien count")
+	-- Sword, Rifle, Brute, Sapper, and the Burrower once switched on (docs/specs/exploration-phase-2.md).
+	expectEqual(#tabEntries.Aliens, if burrowerOn then 5 else 4, "alien count")
 	-- One per Data Tape (TapeCatalog); TapeRulesTests covers their text and rules.
 	expectEqual(#tabEntries.Tapes, if probeOn then 9 else 8, "tape count")
 	for entryId, count in seen do
@@ -66,6 +69,10 @@ local function testCatalog()
 	end
 	expectEqual(IndexRules.GetKind("Pickaxe"), "Item", "starting pickaxe is an item entry")
 	for _, enemyType in GameConfig.ENEMIES.TYPES do
+		if enemyType == GameConfig.BURROWER.ENEMY_TYPE and not burrowerOn then
+			expect(not IndexRules.IsEntry(enemyType), "the Burrower has no entry until it is switched on")
+			continue
+		end
 		expectEqual(IndexRules.GetKind(enemyType), "Alien", `{enemyType} is an alien entry`)
 	end
 	expect(not IndexRules.IsEntry("EmergencyFuelCell"), "unspawned emergency fuel cell is left out")
@@ -364,7 +371,7 @@ local function testCounts()
 	end
 	expectEqual(progress("Ores"), "2/9", "ore progress")
 	expectEqual(progress("Items"), "1/24", "item progress")
-	expectEqual(progress("Aliens"), "1/4", "alien progress")
+	expectEqual(progress("Aliens"), if GameConfig.BURROWER.ENABLED then "1/5" else "1/4", "alien progress")
 	expectEqual(progress("Unknown"), "0/0", "unknown tab")
 
 	local snapshot = IndexRules.BuildSnapshot(index)

@@ -71,6 +71,10 @@ type EnemyDefinitionCommon = {
 	walkAnimationSpeed: number?,
 	-- Set on aliens that latch onto the generator and drain fuel instead of fighting (EnemyLatchRules).
 	generatorFuelDrainPerSecond: number?,
+	-- Empty animation IDs are allowed (and not played) until a new rig's clips are uploaded.
+	allowMissingAnimations: boolean?,
+	-- The AnalyticsBuckets death cause its strikes tag on a player ("Alien" when unset).
+	damageCause: string?,
 }
 
 type MeleeEnemyDefinition = EnemyDefinitionCommon & {
@@ -157,6 +161,10 @@ type EnemyRecord = {
 	sourceId: string,
 	-- Scales the damage this enemy deals to players; health is scaled at spawn.
 	damageMultiplier: number,
+	-- Another system drives it (SetExternalControl): the AI loop skips it and it takes no knockback.
+	externallyControlled: boolean,
+	-- Scales the damage it takes (SetDamageTakenScale): 0 ignores hits, 2 doubles them.
+	damageTakenScale: number,
 	nextWanderAt: number,
 	pathRevision: number,
 	pathRunning: boolean,
@@ -292,23 +300,31 @@ end
 
 local function validateDefinition(enemyType: string, definition: EnemyDefinition)
 	local rawDefinition = definition :: any
+	local allowMissing = rawDefinition.allowMissingAnimations == true
 	if
 		type(rawDefinition.displayName) ~= "string"
 		or rawDefinition.displayName == ""
 		or type(rawDefinition.templateName) ~= "string"
 		or rawDefinition.templateName == ""
 		or type(rawDefinition.idleAnimationId) ~= "string"
-		or rawDefinition.idleAnimationId == ""
+		or (rawDefinition.idleAnimationId == "" and not allowMissing)
 		or type(rawDefinition.attackAnimationId) ~= "string"
 		or type(rawDefinition.attackAnimationMarker) ~= "string"
 		or type(rawDefinition.walkAnimationId) ~= "string"
-		or rawDefinition.walkAnimationId == ""
+		or (rawDefinition.walkAnimationId == "" and not allowMissing)
 		or type(rawDefinition.jumpAnimationId) ~= "string"
-		or rawDefinition.jumpAnimationId == ""
+		or (rawDefinition.jumpAnimationId == "" and not allowMissing)
 		or type(rawDefinition.fallAnimationId) ~= "string"
-		or rawDefinition.fallAnimationId == ""
+		or (rawDefinition.fallAnimationId == "" and not allowMissing)
 	then
 		error(`[EnemySystem] {enemyType} has a missing name, template, or animation`, 2)
+	end
+	if
+		rawDefinition.allowMissingAnimations ~= nil and type(rawDefinition.allowMissingAnimations) ~= "boolean"
+		or rawDefinition.damageCause ~= nil
+			and (type(rawDefinition.damageCause) ~= "string" or rawDefinition.damageCause == "")
+	then
+		error(`[EnemySystem] {enemyType} has an invalid allowMissingAnimations or damageCause`, 2)
 	end
 	local positiveValues: { [string]: number } = {
 		maxHealth = definition.maxHealth,
@@ -354,7 +370,7 @@ local function validateDefinition(enemyType: string, definition: EnemyDefinition
 		error(`[EnemySystem] {enemyType} wander pauses are invalid`, 2)
 	end
 	if definition.attackMode == "Melee" then
-		if definition.attackAnimationId == "" then
+		if definition.attackAnimationId == "" and not allowMissing then
 			error(`[EnemySystem] {enemyType}.attackAnimationId cannot be empty`, 2)
 		end
 		requirePositive(definition.attackConeDegrees, `{enemyType}.attackConeDegrees`)
@@ -612,6 +628,10 @@ local function loadTrack(
 	priority: Enum.AnimationPriority,
 	looped: boolean
 ): AnimationTrack?
+	if animationId == "" then
+		-- Not uploaded yet (allowMissingAnimations).
+		return nil
+	end
 	local animation = Instance.new("Animation")
 	animation.Name = name
 	animation.AnimationId = animationId
@@ -2018,7 +2038,10 @@ local function beginMeleeAttack(
 			local targetHumanoid = canHitPlayer(record, player)
 			if targetHumanoid and RunState.CanPlayerTakeDamage(player) then
 				local healthBefore = targetHumanoid.Health
-				player:SetAttribute(AnalyticsConfig.LAST_DAMAGE_CAUSE_ATTRIBUTE, "Alien")
+				player:SetAttribute(
+					AnalyticsConfig.LAST_DAMAGE_CAUSE_ATTRIBUTE,
+					record.definition.damageCause or "Alien"
+				)
 				targetHumanoid:TakeDamage(record.definition.attackDamage * record.damageMultiplier)
 				if targetHumanoid.Health < healthBefore and player.Parent == Players then
 					Packets.CombatDamageFeedback.sendTo({
@@ -2279,6 +2302,9 @@ local function updateObjectiveApproach(record: EnemyRecord, objective: Objective
 end
 
 local function updateAliveRecord(record: EnemyRecord)
+	if record.externallyControlled then
+		return
+	end
 	if not RunState.IsActive() then
 		cancelPath(record)
 		if record.attacking then
@@ -2857,6 +2883,8 @@ local function spawnEnemy(
 		generatorFocusArrived = false,
 		forceShieldTarget = forceShieldTarget,
 		damageMultiplier = statMultiplier,
+		externallyControlled = false,
+		damageTakenScale = 1,
 		canTargetShield = canTargetShield,
 		isLatcher = EnemyLatchRules.IsLatcher(definition.generatorFuelDrainPerSecond),
 		latched = false,
@@ -2956,6 +2984,15 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 		}
 	end
 
+	amount *= record.damageTakenScale
+	if amount <= 0 then
+		-- Out of reach (a Burrower underground): no damage and no hit feedback.
+		return {
+			applied = false,
+			killed = false,
+			healthRatio = math.clamp(record.humanoid.Health / record.humanoid.MaxHealth, 0, 1),
+		}
+	end
 	local previousHealth = record.humanoid.Health
 	record.humanoid:TakeDamage(amount)
 	local health = record.humanoid.Health
@@ -2989,7 +3026,11 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 			end
 			playOptionalSound(record, PRESENTATION.HIT_SOUND_NAME, nil)
 			emitOptionalParticles(record, PRESENTATION.HIT_PARTICLE_NAME, PRESENTATION.HIT_EMIT_COUNT)
-			if sourcePlayer and (options == nil or options.applyKnockback ~= false) then
+			if
+				sourcePlayer
+				and not record.externallyControlled
+				and (options == nil or options.applyKnockback ~= false)
+			then
 				applyKnockback(record, sourcePlayer)
 			end
 		end
@@ -2999,6 +3040,75 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 		killed = health <= 0,
 		healthRatio = math.clamp(health / record.humanoid.MaxHealth, 0, 1),
 	}
+end
+
+-- Hands an alien's behaviour to another system or back (BurrowerSystem drives the Burrower while it
+-- is buried, erupting, dazed or diving). While controlled, the AI loop skips it, its own clips are
+-- stopped so the controller's play alone, and hits don't knock it back; it can still be damaged and
+-- killed as usual. Released, it resumes from Idle with the melee AI. Returns false for an unknown
+-- or dead alien.
+function EnemySystem.SetExternalControl(model: Model, controlled: boolean): boolean
+	local record = recordsByModel[model]
+	if record == nil or record.dead then
+		return false
+	end
+	if record.externallyControlled == controlled then
+		return true
+	end
+	record.externallyControlled = controlled
+	cancelPath(record)
+	clearKnockbackVelocity(record)
+	record.knockbackUntil = -math.huge
+	if record.attacking then
+		record.attacking = false
+		record.attackingGenerator = false
+		record.attackTargetPlayer = nil
+		record.attackRevision += 1
+		disconnectAttackMarker(record)
+		setAttackTrail(record, false)
+	end
+	releaseAttackFacing(record)
+	releaseMeleeInnerSlot(record)
+	if controlled then
+		stopAllAnimations(record)
+		setTargetPlayer(record, nil)
+		record.model:SetAttribute("TargetUserId", 0)
+	else
+		invalidatePath(record)
+		setState(record, "Idle")
+		updateLocomotion(record)
+	end
+	return true
+end
+
+function EnemySystem.IsExternallyControlled(model: Model): boolean
+	local record = recordsByModel[model]
+	return record ~= nil and record.externallyControlled
+end
+
+-- Scales the damage an alien takes from every source (0 ignores hits, 2 doubles them).
+function EnemySystem.SetDamageTakenScale(model: Model, scale: number): boolean
+	local record = recordsByModel[model]
+	if record == nil or record.dead or not isFiniteNumber(scale) or scale < 0 then
+		return false
+	end
+	record.damageTakenScale = scale
+	return true
+end
+
+-- Moves the point its leash, wander and return-home are measured from (a Burrower that surfaced
+-- somewhere new).
+function EnemySystem.SetHome(model: Model, home: CFrame): boolean
+	local record = recordsByModel[model]
+	if record == nil or record.dead then
+		return false
+	end
+	local position = home.Position
+	if not (isFiniteNumber(position.X) and isFiniteNumber(position.Y) and isFiniteNumber(position.Z)) then
+		return false
+	end
+	record.spawnCFrame = home
+	return true
 end
 
 -- Holds every living alien within `radius` studs of `position` still for `seconds` (the Flare,
@@ -3026,6 +3136,7 @@ function EnemySystem.StunInRadius(position: Vector3, radius: number, seconds: nu
 			record.dead
 			or record.root.Parent == nil
 			or record.root.Anchored
+			or record.externallyControlled
 			or now < record.stunImmuneUntil
 			or (record.root.Position - position).Magnitude > radius
 		then

@@ -81,3 +81,10 @@ against the miner and to free the node's slot. Meteor nodes are ordinary OreSpaw
 [OreSpawner](OreSpawner.md#transient-nodes-for-meteor-showers-2026-11-18)), so hits, drops,
 the quest `MineHit` count and Index discovery need no change. Source:
 [MiningSystem](../../src/server/Systems/MiningSystem.luau).
+
+## Node hit listeners (2026-11-20)
+
+`MiningSystem.OnNodeHit(callback(player, nodeId))` fires after every accepted hit on a node,
+before the hit-accepted and node-depleted callbacks, guarded by `xpcall`. On the hit that mines a
+rock out, the node is already gone from OreSpawner. [BurrowerSystem](BurrowerSystem.md) sets off
+occupied rocks from it. Source: [MiningSystem](../../src/server/Systems/MiningSystem.luau).

@@ -29,7 +29,7 @@ local function model()
  Destroy=function(self) self.destroyed=true end}
 end
 local record={model=model(),nodeId="opening-1",material="Coal",currentSize="Large",originalSize="Large",health=1,
- resourceDefinition={category="Metal",pickupItemTypes={Fragment="CoalFragment",Chunk="CoalChunk"}},rewardMultiplier=99,
+ resourceDefinition={category="Metal",pickupItemTypes={Fragment="CoalFragment",Chunk="CoalChunk"}},rewardMultiplier=99,flags={},flagTags={},
  region={id="opening-1",placementMode="Deposit",requiredLevel=1,eligible=true,openingCoal=true,liveCount=1,exhaustedCount=0,liveMaterialCounts={Coal=1}},collider={Position={}}}
 ${region(ore,'local function getRemainingMaterialYield(', '\nlocal function createNode(')}
 for _,case in {{"Large","Large",9},{"Large","Medium",8},{"Large","Small",7},{"Medium","Medium",6},{"Medium","Small",5},{"Small","Small",3}} do
@@ -43,6 +43,7 @@ record.originalSize="Large"; record.currentSize="Large"; setNodeAttributes(recor
 expect(record.model:GetAttribute("OpeningRequiredCoal")==true and record.model:GetAttribute("RemainingMaterialYield")==9,"initial opening yield not published")
 local oreNodesFolder={}
 local nodesByModel={}
+local nodesById={}
 local CollectionService={AddTag=function() end,RemoveTag=function() end}
 local ORE_NODE_TAG,MINEABLE_ORE_TAG="OreNode","MineableOre"
 local ORE_REVEAL={TAG="OreReveal"}

@@ -52,6 +52,8 @@ local requestWindows: { [Player]: RequestWindow } = {}
 local hitAcceptedCallbacks: { (Player, string) -> () } = {}
 -- Fired when a hit mines a node out: player, NodeId, ore type.
 local nodeDepletedCallbacks: { (Player, string, string) -> () } = {}
+-- Fired for every accepted hit on a node: player, NodeId (the Burrower ambush).
+local nodeHitCallbacks: { (Player, string) -> () } = {}
 local lineOfSightParams = RaycastParams.new()
 lineOfSightParams.FilterType = Enum.RaycastFilterType.Exclude
 lineOfSightParams.IgnoreWater = false
@@ -453,6 +455,17 @@ local function applyAcceptedHit(
 		})
 	end
 	sendAcceptedFeedback(player, sequence, validatedTarget, result)
+	local hitNodeId = result.nodeId
+	if hitNodeId ~= nil then
+		for _, callback in nodeHitCallbacks do
+			local succeeded, message = xpcall(function()
+				callback(player, hitNodeId)
+			end, debug.traceback)
+			if not succeeded then
+				warn(`[MiningSystem] Node-hit callback failed:\n{message}`)
+			end
+		end
+	end
 	local oreType = result.material
 	if oreType ~= nil then
 		for _, callback in hitAcceptedCallbacks do
@@ -517,6 +530,13 @@ end
 -- NodeId and its ore type. MeteorShowerSystem logs MeteorNodeMined from it.
 function MiningSystem.OnNodeDepleted(callback: (Player, string, string) -> ())
 	table.insert(nodeDepletedCallbacks, callback)
+end
+
+-- Fires after every accepted hit on a node, with the miner and the node's NodeId, before the
+-- hit-accepted and node-depleted callbacks. BurrowerSystem triggers occupied rocks from it.
+-- Callbacks must not yield.
+function MiningSystem.OnNodeHit(callback: (Player, string) -> ())
+	table.insert(nodeHitCallbacks, callback)
 end
 
 function MiningSystem.StudioMineNode(player: Player, target: Instance): (boolean, string, Model?)

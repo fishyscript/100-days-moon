@@ -27,6 +27,17 @@ The motes and ground mist that go with it live in [AmbienceFXController](../../s
 
 `FLASHLIGHT` supplies enablement, priority, offset/rig size, brightness/range/angle/color/shadows and names. Sources: [GameConfig](../../src/shared/Config/GameConfig.luau), [WorldLightingSystem](../../src/server/Systems/WorldLightingSystem.luau), [CameraFlashlightController](../../src/client/Controllers/CameraFlashlightController.luau).
 
+## Day and night (2026-11-19)
+
+The NORMAL profile's clock time 15.25 is now the starting point, not the run's light.
+[DayNightController](DayNight.md) moves `ClockTime`, `Ambient`, `OutdoorAmbient` and
+`Brightness` on each client during an active run after the opening, over the values this
+system writes at Init. This system is unchanged. Under the `NeutralTerrain` diagnostic the
+controller stands down, and its profile replicates over the client's values. Under
+`NoAtmosphere` and `NoPostProcessing` it puts the NORMAL values back. Config:
+`WorldLightingConfig.DAY_NIGHT`. Source:
+[DayNightController](../../src/client/Controllers/DayNightController.luau).
+
 ## Known issues
 
 - Settings step 9 adds a client-only [GraphicsQuality](../../src/shared/Modules/GraphicsQuality.luau)

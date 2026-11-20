@@ -1,0 +1,306 @@
+--!strict
+
+-- Day and night, step 1 (docs/specs/day-night.md): moves the sun through each day and darkens
+-- raid nights on this client, from the replicated day and raid attributes (DayNightRules).
+-- It writes Lighting.ClockTime, Ambient, OutdoorAmbient and Brightness over the server's NORMAL
+-- profile (WorldLightingSystem writes those once at Init, and again only for Studio
+-- diagnostics), and publishes its darkness for MoodLightingController's NIGHT grade.
+--
+-- Modes: Moving in an active run after the opening; Holding at run end (the light stays as it
+-- ended); Base before that, and under the NoAtmosphere and NoPostProcessing diagnostics (the
+-- fixed profile, restored if this controller had changed it); Off under the NeutralTerrain
+-- diagnostic, whose own lighting profile replicates over these properties.
+
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local AmbienceConfig = require(ReplicatedStorage.Shared.Config.AmbienceConfig)
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local WorldLightingConfig = require(ReplicatedStorage.Shared.Config.WorldLightingConfig)
+local DayNightRules = require(ReplicatedStorage.Shared.Modules.DayNightRules)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
+
+local CONFIG = WorldLightingConfig.DAY_NIGHT
+local BASE = WorldLightingConfig.PROFILES.NORMAL.lighting
+local NIGHT = CONFIG.NIGHT
+local RULES_CONFIG: DayNightRules.Config = DayNightRules.BuildConfig(
+	CONFIG :: any,
+	AmbienceConfig.MOOD.DUSK_SECONDS,
+	AmbienceConfig.MOOD.DUSK_MAX_DAY_FRACTION,
+	GameConfig.RAIDS.WARNING.CALLOUT_SECONDS
+)
+-- The mood grade steps its weights this finely; finer darkness changes don't need a re-grade.
+local GRADE_STEPS: number = AmbienceConfig.MOOD.WEIGHT_STEPS
+local RAID_ATTRIBUTES = GameConfig.RAIDS.ATTRIBUTES
+local CYCLES_ATTRIBUTE = GameConfig.RAIDS.WARNING.CYCLES_ATTRIBUTE_NAME
+local DAY_ENDS_AT_ATTRIBUTE = GameConfig.RUN.DAY_ENDS_AT_ATTRIBUTE
+local TRANSITION_ENDS_AT_ATTRIBUTE = GameConfig.HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE
+local OPENING = GameConfig.RUN_OPENING
+local MODES = WorldLightingConfig.MODES
+
+type Mode = "Off" | "Base" | "Moving" | "Holding"
+-- The direction is fixed when the blend starts, so a moving target can't flip it part-way.
+type Blend = { clock: number, darkness: number, startedAt: number, forward: boolean }
+
+local DayNightController = {
+	Priority = CONFIG.CONTROLLER_PRIORITY,
+}
+
+local darknessChanged = Instance.new("BindableEvent")
+-- Fires when the darkness crosses one of the mood grade's weight steps.
+DayNightController.DarknessChanged = darknessChanged.Event
+
+local started = false
+local mode: Mode = "Base"
+local hasEvaluated = false
+local wroteLighting = false
+local appliedClock: number? = nil
+local appliedDarkness = 0
+local publishedDarkness = 0
+local publishedStep = 0
+local lastStepAt: number? = nil
+local blend: Blend? = nil
+
+local function isFinite(value: unknown): boolean
+	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
+end
+
+local function lerp(a: number, b: number, t: number): number
+	return a + (b - a) * t
+end
+
+local function smooth(t: number): number
+	local x = math.clamp(t, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- The signed hours from one clock to another the short way round.
+local function shortestHours(from: number, to: number): number
+	local difference = (to - from) % 24
+	return if difference > 12 then difference - 24 else difference
+end
+
+local function numberAttribute(name: string): number?
+	local value = Workspace:GetAttribute(name)
+	return if isFinite(value) then value :: number else nil
+end
+
+local function validateConfig(): ()
+	local message = DayNightRules.Validate(RULES_CONFIG) or DayNightRules.ValidatePresentation(CONFIG :: any)
+	if message ~= nil then
+		error(`[DayNightController] WorldLightingConfig.DAY_NIGHT: {message}`, 2)
+	end
+	if typeof(NIGHT.ambient) ~= "Color3" or typeof(NIGHT.outdoorAmbient) ~= "Color3" then
+		error("[DayNightController] WorldLightingConfig.DAY_NIGHT.NIGHT colors must be Color3", 2)
+	end
+	if not isFinite(GRADE_STEPS) or GRADE_STEPS <= 0 then
+		error("[DayNightController] AmbienceConfig.MOOD.WEIGHT_STEPS must be positive", 2)
+	end
+end
+
+-- The diagnostic mode as WorldLightingSystem resolves it: Studio only, and an unknown value is
+-- Normal.
+local function diagnosticMode(): string
+	if not (RunService:IsStudio() or WorldLightingConfig.DIAGNOSTICS.ALLOW_OUTSIDE_STUDIO) then
+		return MODES.NORMAL
+	end
+	local map = Workspace:FindFirstChild(WorldLightingConfig.GAME_MAP_NAME)
+	if map == nil or map:GetAttribute(WorldLightingConfig.ATTRIBUTES.DIAGNOSTICS_ENABLED) ~= true then
+		return MODES.NORMAL
+	end
+	local requested = map:GetAttribute(WorldLightingConfig.ATTRIBUTES.DIAGNOSTIC_MODE)
+	if
+		requested == MODES.NEUTRAL_TERRAIN
+		or requested == MODES.NO_ATMOSPHERE
+		or requested == MODES.NO_POST_PROCESSING
+	then
+		return requested :: string
+	end
+	return MODES.NORMAL
+end
+
+local function desiredMode(): Mode
+	if not CONFIG.ENABLED then
+		return "Base"
+	end
+	local diagnostic = diagnosticMode()
+	if diagnostic == MODES.NEUTRAL_TERRAIN then
+		return "Off"
+	elseif diagnostic ~= MODES.NORMAL then
+		return "Base"
+	end
+	local runState = Workspace:GetAttribute("RunState")
+	if runState == "Won" or runState == "Lost" then
+		if mode == "Moving" or mode == "Holding" then
+			return "Holding"
+		end
+		return "Base"
+	end
+	if runState == "Active" and Workspace:GetAttribute(OPENING.ATTRIBUTES.PHASE) == OPENING.PHASES.NORMAL_RUN then
+		return "Moving"
+	end
+	return "Base"
+end
+
+local function snapshot(now: number): DayNightRules.Snapshot
+	return {
+		now = now,
+		dayLength = numberAttribute("DayLengthSeconds") or 0,
+		dayEndsAt = numberAttribute(DAY_ENDS_AT_ATTRIBUTE) or 0,
+		dayRemaining = numberAttribute("DayTimeRemaining"),
+		transitionEndsAt = numberAttribute(TRANSITION_ENDS_AT_ATTRIBUTE) or 0,
+		raidNext = Workspace:GetAttribute(CYCLES_ATTRIBUTE) == 0,
+		raidNight = Workspace:GetAttribute(RAID_ATTRIBUTES.NIGHT_ACTIVE) == true,
+		raidNightChangedAt = numberAttribute(RAID_ATTRIBUTES.NIGHT_CHANGED_AT) or 0,
+	}
+end
+
+local function publishDarkness(darkness: number): ()
+	publishedDarkness = darkness
+	local stepIndex = math.floor(darkness * GRADE_STEPS + 0.5)
+	if stepIndex ~= publishedStep then
+		publishedStep = stepIndex
+		darknessChanged:Fire()
+	end
+end
+
+local function applyLighting(clock: number, darkness: number): ()
+	local previousClock = appliedClock
+	if previousClock == nil or math.abs(shortestHours(previousClock, clock)) > CONFIG.CLOCK_EPSILON_HOURS then
+		Lighting.ClockTime = clock
+		appliedClock = clock
+	end
+	if not wroteLighting or math.abs(darkness - appliedDarkness) > CONFIG.DARKNESS_EPSILON then
+		Lighting.Ambient = BASE.ambient:Lerp(NIGHT.ambient, darkness)
+		Lighting.OutdoorAmbient = BASE.outdoorAmbient:Lerp(NIGHT.outdoorAmbient, darkness)
+		Lighting.Brightness = lerp(BASE.brightness, NIGHT.brightness, darkness)
+		appliedDarkness = darkness
+	end
+	wroteLighting = true
+	publishDarkness(darkness)
+end
+
+local function forgetApplied(): ()
+	wroteLighting = false
+	appliedClock = nil
+	appliedDarkness = 0
+	lastStepAt = nil
+	blend = nil
+	publishDarkness(0)
+end
+
+local function restoreBase(): ()
+	if wroteLighting then
+		Lighting.ClockTime = BASE.clockTime
+		Lighting.Ambient = BASE.ambient
+		Lighting.OutdoorAmbient = BASE.outdoorAmbient
+		Lighting.Brightness = BASE.brightness
+	end
+	forgetApplied()
+end
+
+-- One evaluation; returns how long to wait before the next.
+local function step(): number
+	local nextMode: Mode = desiredMode()
+	local previousMode: Mode = mode
+	mode = nextMode
+	if nextMode == "Off" then
+		if previousMode ~= "Off" then
+			forgetApplied()
+		end
+		hasEvaluated = true
+		return CONFIG.STEP_SECONDS
+	elseif nextMode == "Base" then
+		restoreBase()
+		hasEvaluated = true
+		return CONFIG.STEP_SECONDS
+	elseif nextMode == "Holding" then
+		return CONFIG.STEP_SECONDS
+	end
+
+	local target = DayNightRules.Evaluate(RULES_CONFIG, snapshot(Workspace:GetServerTimeNow()))
+
+	-- Joining a run already under way takes its sky as it is; seeing the run's light start (after
+	-- the opening, or after a diagnostic) blends into it from what is on screen.
+	if previousMode ~= "Moving" and previousMode ~= "Holding" and hasEvaluated then
+		local from = Lighting.ClockTime
+		blend = {
+			clock = from,
+			darkness = if wroteLighting then appliedDarkness else 0,
+			startedAt = os.clock(),
+			forward = shortestHours(from, target.clock) >= 0,
+		}
+	end
+	hasEvaluated = true
+
+	local clock = target.clock
+	local darkness = target.darkness
+	local now = os.clock()
+	local previousStep = lastStepAt
+	local elapsed = if previousStep ~= nil then now - previousStep else 0
+	local current = blend
+	if current ~= nil then
+		local t = (now - current.startedAt) / CONFIG.ACTIVATE_BLEND_SECONDS
+		if t >= 1 then
+			blend = nil
+		else
+			-- A backward blend whose target moves past its start waits there instead of wrapping.
+			local hours = if current.forward
+				then (clock - current.clock) % 24
+				else math.min(0, shortestHours(current.clock, clock))
+			local s = smooth(t)
+			clock = (current.clock + hours * s) % 24
+			darkness = lerp(current.darkness, darkness, s)
+		end
+	end
+	local lastClock = appliedClock
+	if blend == nil and wroteLighting and previousStep ~= nil and lastClock ~= nil then
+		clock = DayNightRules.LimitClock(
+			lastClock,
+			clock,
+			elapsed,
+			CONFIG.MAX_CLOCK_RATE_HOURS_PER_SECOND,
+			CONFIG.MAX_CLOCK_HOLD_HOURS
+		)
+	end
+	if wroteLighting and previousStep ~= nil then
+		local limit = CONFIG.MAX_DARKNESS_RATE_PER_SECOND * elapsed
+		darkness = appliedDarkness + math.clamp(darkness - appliedDarkness, -limit, limit)
+	end
+	lastStepAt = now
+	applyLighting(clock, darkness)
+
+	if blend ~= nil or DayNightRules.IsFastPhase(target.phase) then
+		return CONFIG.LAPSE_STEP_SECONDS
+	end
+	return if GraphicsQuality.IsOn() then CONFIG.PERFORMANCE_STEP_SECONDS else CONFIG.STEP_SECONDS
+end
+
+-- The current darkness, 0-1, for the mood grade.
+function DayNightController.GetDarkness(): number
+	return publishedDarkness
+end
+
+function DayNightController.Init(): ()
+	validateConfig()
+end
+
+function DayNightController.Start(): ()
+	if started then
+		return
+	end
+	started = true
+	task.spawn(function(): ()
+		while true do
+			local ok, result = pcall(step)
+			if not ok then
+				warn(`[DayNightController] Step failed: {result}`)
+			end
+			task.wait(if ok then result :: number else CONFIG.STEP_SECONDS)
+		end
+	end)
+end
+
+return DayNightController

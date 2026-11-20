@@ -325,3 +325,20 @@ are guarded by `xpcall`. [MeteorShowerSystem](MeteorShowerSystem.md) schedules s
 so showers count day changes exactly as raid cadence does and a Studio `JumpToDay` cadence sync
 reaches both. `recordDayAdvance` no longer returns early on a raid-free change; the raid branch
 is unchanged. Source: [RaidDirector](../../src/server/Systems/RaidDirector.luau).
+
+## Raid night (2026-11-19)
+
+For [day and night](DayNight.md) ([spec](../specs/day-night.md)), `setRaidNight` publishes
+`RaidNightActive` and `RaidNightChangedAt` (server time of each change). Only clients' lighting
+reads them; no rule does.
+
+- **Set true** in `recordDayAdvance` when a day change queues a raid, beside `RaidStartDay`.
+- **Set false** when a raid publishes `Cleared` or `Aborted` with no raid pending. A queued
+  second raid keeps the night through the first one's Cleared hold.
+- **Also set false** in `cancelRaids` (run end) and when a new run goes Active.
+- **Never set** by the opening's First Contact or Studio `StartRaid`: neither has a day change,
+  so those raids stay in daylight. To see a raid night in Studio, use `JumpToDay` to the day
+  before a raid, then `EndDay`.
+
+Reviewed 2026-11-19 (fresh subagent); every end path was traced. Source:
+[RaidDirector](../../src/server/Systems/RaidDirector.luau).

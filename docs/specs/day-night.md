@@ -1,6 +1,8 @@
 # Day and night, step 1: a moving sun and raid nights
 
-Status: **draft, waiting for the human's approval** before any code. The design was agreed
+Status: **approved** by the human in chat on 2026-11-19 ("Approve, your picks"), with the
+recommended answer to each open question: sun from 9:00 to 17:00, a moonlit-blue raid night,
+and a quick time-lapse night at a day change with no raid. The design was agreed
 in chat on 2026-11-19 (decisions 10, 11 and 13 in
 [exploration-content](exploration-content.md#design-decisions-for-phases-2-and-3)): the
 moving sun and raid nights ship first, ahead of phase 2, once the human approves the look.
@@ -114,8 +116,8 @@ the `NORMAL` profile toward a `NIGHT` set, and weights a new `NIGHT` mood grade.
   - It reads the base values from `WorldLightingConfig`, so the server's single write at
     Init doesn't fight it.
 - **`MoodLightingController`** gains a `NIGHT` grade, weighted by the same darkness from
-  `DayNightRules`. Dusk and night never stack: the stronger weight wins. Performance Mode's
-  half-strength grades apply as they do today.
+  `DayNightRules`. Dusk and night don't stack: the dusk grade fades out as the night grade
+  fades in. Performance Mode's half-strength grades apply as they do today.
 - **Why the client draws it:** the motion stays smooth, Performance Mode can step it more
   coarsely, and nothing replicates every second. The server decides only what the client
   can't know: that a raid is queued.
@@ -149,9 +151,10 @@ the `NORMAL` profile toward a `NIGHT` set, and weights a new `NIGHT` mood grade.
   - Dawn after `Aborted` as well as `Cleared`.
   - A late joiner mid-raid evaluates straight to night.
 - **The existing runners and the strict type check.**
-- **A Studio check driven from the server:** `EndDay`, `StartRaid` and `JumpToDay`, then read
-  `Lighting` from a client. The locked screen blocks screenshots, so **the look review needs
-  the human at the screen**.
+- **A Studio check driven from the server:** `EndDay` and `JumpToDay` to the day before a
+  raid, then `EndDay` into it, reading `Lighting` from a client. `StartRaid` has no day change,
+  so it never makes a raid night. The locked screen blocks screenshots, so **the look review
+  needs the human at the screen**.
 
 ## Acceptance checks (playtest, including touch)
 
@@ -208,3 +211,21 @@ the `NORMAL` profile toward a `NIGHT` set, and weights a new `NIGHT` mood grade.
    (recommended), or near-black with flashlights and the dome as the only real light?
 3. **The day change with no raid.** A quick time-lapse night through the day banner
    (recommended), or only today's dusk grade with no night at all?
+
+## As built (2026-11-19)
+
+The full record is in [DayNight](../systems/DayNight.md). Differences from the text above:
+
+- **Day 1 has no banner** (`DayTransitionEndsAt` is 0), so the short night runs only when the
+  banner belongs to the current day. Found in review.
+- **The sun only moves forward**, at most 6 h/s. A target up to 3 h behind is waited for: this
+  covers a rescue that cancels a raid dusk, or an attribute that arrives late. A target further
+  behind is chased forward, so a long hitch can't freeze the sun. Found in review.
+- **When the run's light starts, the sun blends in over 3 s** in a fixed direction. After the
+  opening, that runs the sun back from 15.25 to about 9:00. The look review decides whether
+  that stays.
+- **Diagnostics:** under `NeutralTerrain` the controller stands down, and the server's profile
+  replicates over the client's values. Under `NoAtmosphere` and `NoPostProcessing` it puts the
+  fixed profile back, because those modes don't touch these properties.
+- **The look review with the human hasn't happened yet.** Every look value is still a first
+  guess.

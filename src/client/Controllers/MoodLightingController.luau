@@ -21,6 +21,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local WorldLightingConfig = require(ReplicatedStorage.Shared.Config.WorldLightingConfig)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
+local DayNightController = require(script.Parent.DayNightController)
 
 export type FlashKind = "DomeEnter" | "DomeExit"
 
@@ -241,7 +242,10 @@ local function computeTarget(): Mix
 		if isRaidActive() then
 			addGrade(mix, MOOD.RAID, 1)
 		end
-		addGrade(mix, MOOD.DUSK, duskWeight())
+		-- The dusk grade fades out as the night's grows (docs/specs/day-night.md).
+		local night = stepWeight(DayNightController.GetDarkness())
+		addGrade(mix, MOOD.DUSK, duskWeight() * (1 - night))
+		addGrade(mix, MOOD.NIGHT, night)
 	end
 	return scaleMix(mix, intensity())
 end
@@ -607,6 +611,7 @@ function MoodLightingController.Start(): ()
 		Workspace:GetAttributeChangedSignal(attribute):Connect(requestEvaluate)
 	end
 	Workspace:GetAttributeChangedSignal("CurrentDay"):Connect(onDayChanged)
+	DayNightController.DarknessChanged:Connect(requestEvaluate)
 	GraphicsQuality.Changed:Connect(function(): ()
 		syncBlurExistence()
 		-- The blur may be new, so re-apply even when the scaled target looks unchanged.

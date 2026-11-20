@@ -225,6 +225,9 @@ return table.freeze({
 		LOW_FUEL_DOME = grade(-0.02, 0, -0.06, Color3.fromRGB(220, 234, 255), 0),
 		RAID = grade(-0.02, 0.05, -0.04, Color3.fromRGB(255, 226, 232), 0),
 		DUSK = grade(-0.05, 0.02, -0.08, Color3.fromRGB(214, 222, 255), 0),
+		-- Weighted by DayNightController's darkness (docs/specs/day-night.md); the dusk grade fades
+		-- out as this fades in.
+		NIGHT = grade(-0.02, 0.04, -0.12, Color3.fromRGB(205, 216, 255), 0),
 		DEAD = grade(-0.04, -0.02, -0.65, Color3.fromRGB(230, 230, 236), 0),
 		RUN_WON = grade(0.04, 0.03, 0.1, Color3.fromRGB(255, 243, 222), 0),
 		RUN_LOST = grade(-0.05, -0.03, -0.75, Color3.fromRGB(232, 232, 232), 0),

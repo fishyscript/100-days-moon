@@ -55,6 +55,7 @@ local pendingRaid: RaidDefinition? = nil
 local raidTaskRunning = false
 local raidRevision = 0
 local presentationRevision = 0
+local raidNightActive = false
 local nextRaidDirectionSeed = 1
 local initialized = false
 local openingHostilesNotBefore: number? = nil
@@ -449,8 +450,22 @@ local function validateConfig()
 	end
 end
 
+-- A raid night lasts from the day change that queues a raid until the last queued raid ends.
+-- Clients draw the sky from it (docs/specs/day-night.md); no rule reads it.
+local function setRaidNight(active: boolean)
+	if active == raidNightActive then
+		return
+	end
+	raidNightActive = active
+	Workspace:SetAttribute(ATTRIBUTES.NIGHT_CHANGED_AT, Workspace:GetServerTimeNow())
+	Workspace:SetAttribute(ATTRIBUTES.NIGHT_ACTIVE, active)
+end
+
 local function initializePresentation()
 	presentationRevision = 0
+	raidNightActive = false
+	Workspace:SetAttribute(ATTRIBUTES.NIGHT_ACTIVE, false)
+	Workspace:SetAttribute(ATTRIBUTES.NIGHT_CHANGED_AT, 0)
 	Workspace:SetAttribute(ATTRIBUTES.STATE, STATES.IDLE)
 	Workspace:SetAttribute(ATTRIBUTES.ID, "")
 	Workspace:SetAttribute(ATTRIBUTES.NUMBER, 0)
@@ -861,6 +876,10 @@ startRaid = function(raid: RaidDefinition)
 		end
 
 		RaidArrival.ClearDropPresentation()
+		-- The day resumes now (DayCycle), so the sun rises with it unless another raid is queued.
+		if pendingRaid == nil then
+			setRaidNight(false)
+		end
 		local messageSeconds: number
 		if outcome == "Cleared" then
 			if raid.number == 1 then
@@ -973,6 +992,7 @@ local function recordDayAdvance(previousDay: number, currentDay: number)
 	publishRaidOutlook()
 	if shouldRaid then
 		Workspace:SetAttribute(CONFIG.WARNING.RAID_DAY_ATTRIBUTE_NAME, currentDay)
+		setRaidNight(true)
 
 		recurringRaidsScheduled += 1
 		local difficulty = getRecurringDifficulty(currentDay)
@@ -1086,6 +1106,7 @@ local function cancelRaids()
 	RunState.SetCinematicActive(false)
 	RaidCutsceneSystem.ClearImmediate()
 	publishIdle()
+	setRaidNight(false)
 end
 
 function RaidDirector.Init()
@@ -1108,6 +1129,7 @@ function RaidDirector.Init()
 			normalCyclesCompleted = 0
 			recurringRaidsScheduled = 0
 			Workspace:SetAttribute(CONFIG.WARNING.RAID_DAY_ATTRIBUTE_NAME, nil)
+			setRaidNight(false)
 		elseif state == "Won" or state == "Lost" then
 			cancelRaids()
 		end

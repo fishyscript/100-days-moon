@@ -1803,6 +1803,10 @@ local GameConfig = {
 		DROP_INTENSITY = 0.35,
 		ATTRIBUTES = {
 			STATE = "RaidState",
+			-- True from the day change that queues a raid until the last queued raid ends; the time
+			-- of each change beside it. Lighting only (docs/specs/day-night.md).
+			NIGHT_ACTIVE = "RaidNightActive",
+			NIGHT_CHANGED_AT = "RaidNightChangedAt",
 			ID = "RaidId",
 			NUMBER = "RaidNumber",
 			WAVE = "RaidWave",

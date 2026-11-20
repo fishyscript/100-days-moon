@@ -1,0 +1,101 @@
+# Day and night (moving sun and raid nights)
+
+## Purpose
+
+Moves the sun through each day and fights raids at night, on each client, with no rule
+changes. Built 2026-11-19 from the approved spec [day-night](../specs/day-night.md) (step 1;
+Lunar Nights and the Stalker are phase 3 of [exploration-content](../specs/exploration-content.md)).
+
+## Code
+
+- [DayNightRules](../../src/shared/Modules/DayNightRules.luau) (pure) turns the server time and
+  the replicated day and raid attributes into a phase, a clock time and a darkness (0–1).
+  - **Day:** 9:00 to 17:00 with the day's progress.
+  - **Dusk:** the mood grade's dusk window. The clock goes 17:00 to 18:30 and the darkness
+    goes to 0.3.
+  - **ShortNight:** a time-lapse through the day banner at a day change with no raid. The
+    darkness peaks at 0.6, and it ends on the new day's own sun. It only runs when the banner
+    belongs to this day, so day 1 (no banner) stays in daylight.
+  - **RaidDusk:** the 30 s raid callout, at most 25% of the day. It is fully dark by the change.
+  - **RaidNight:** clock 0:00, darkness 1.
+  - **Dawn:** 8 s after the raid night ends.
+  - `LimitClock` keeps the sun moving forward only, at most 6 h/s. It waits for a target up to
+    3 h behind, and chases a target further behind (in practice ahead, after a long hitch).
+  - Tests: [DayNightRulesTests](../../src/server/Tests/DayNightRulesTests.luau), 35,042 checks
+    in the default rules runner.
+- [DayNightController](../../src/client/Controllers/DayNightController.luau) writes
+  `Lighting.ClockTime`, `Ambient`, `OutdoorAmbient` and `Brightness` locally from a stepped
+  `task` loop (0.25 s, 0.1 s in fast phases, 1 s in Performance Mode).
+  - **Modes:**
+    - **Moving:** in an active run after the opening.
+    - **Holding:** at run end.
+    - **Base:** before the opening ends, and under the `NoAtmosphere` / `NoPostProcessing`
+      diagnostics. It restores the NORMAL profile if it had changed it.
+    - **Off:** under `NeutralTerrain`, whose profile replicates over these properties.
+  - **Blending:** a player who sees the run's light start (after the opening, or after a
+    diagnostic) gets a 3 s blend in a fixed direction. A player who joins mid-run gets the sky
+    as it is.
+  - **Darkness rate limit:** 1 per second, which smooths an attribute that arrives late.
+  - It fires `DarknessChanged` per mood weight step.
+- [MoodLightingController](../../src/client/Controllers/MoodLightingController.luau) adds the
+  `NIGHT` grade, weighted by the controller's darkness. The `DUSK` grade fades out as it fades in.
+- [RaidDirector](RaidDirector.md#raid-night-2026-11-19) publishes `RaidNightActive` and
+  `RaidNightChangedAt`.
+
+## Remotes and data
+
+No remotes and nothing saved. The client reads these Workspace attributes:
+- `DayLengthSeconds`, `DayEndsAt`, `DayTimeRemaining` and `DayTransitionEndsAt` (DayCycle).
+- `RaidCyclesUntilNext` (0 means the next change starts a raid).
+- `RaidNightActive` and `RaidNightChangedAt`.
+
+## Config
+
+- **`WorldLightingConfig.DAY_NIGHT`:**
+  - The sun's clock times.
+  - The dusk and short-night darkness.
+  - The dawn length and the raid dusk's day fraction.
+  - The activation blend.
+  - The darkness and clock rate limits, and the clock hold.
+  - The step times and epsilons.
+  - The `NIGHT` lighting: ambient (40, 46, 74), outdoor ambient (60, 70, 108), brightness 0.6.
+- **`AmbienceConfig.MOOD.NIGHT`:** the grade.
+- **`GameConfig.RAIDS.ATTRIBUTES`:** `NIGHT_ACTIVE` and `NIGHT_CHANGED_AT`.
+- **Shared windows:** the dusk window comes from `AmbienceConfig.MOOD` and the raid dusk from
+  `RAIDS.WARNING.CALLOUT_SECONDS`, so the sun matches the grade and the callout.
+
+## Studio check (2026-11-19)
+
+Game place, fast mode (30 s days), solo, driven from the server, with `Lighting` read from the
+client every 0.35–0.5 s. Session log 2026-11-19.
+
+- **Day 1 after `SkipOpening`:** brightness 1.2 the whole time, with the sun moving about
+  0.34 h/s. No night. This ran before the blend-direction fix, so the 3 s blend from 15.25 was
+  not sampled.
+- **Day change with no raid:**
+  - Dusk took the clock from 17.0 to 18.47 and brightness from 1.20 to 1.02.
+  - The time-lapse went through midnight with a minimum brightness of 0.84.
+  - It ended on the day's sun, about 10.2, at 4.3 s.
+- **Raid day change:**
+  - The raid dusk ran from 7.5 s out, with the clock going 16.7 to 24 and brightness 1.2 to 0.6.
+  - At the change, `RaidNightActive` became true, with clock 0 and brightness 0.6.
+  - The night held through the banner, `Cinematic`, `Dropping` and `Active`.
+- **Raid cleared** (enemies killed from the server): a dawn, back to brightness 1.20 by about
+  8 s, then the day sun.
+- **Diagnostics:**
+  - `NeutralTerrain` left the server's 14.5 and brightness 2 alone.
+  - `NoAtmosphere` put back 15.25 and 1.2.
+  - Back to Normal, it blended into the day-5 raid night that was under way.
+- **Console:** no errors from these systems.
+
+## Known issues and not checked
+
+- **Nothing seen on screen.** Studio's locked screen blocks screenshots. Still to judge: the
+  look, readability on a phone (acceptance check 3), the raid cinematic at night, and the
+  Atmosphere haze at night **(verify)**.
+- **The run's first blend runs the sun back** from 15.25 to about 9:00 over 3 s when power is
+  restored. That's a look-review call.
+- **Not tested:** two clients, a late joiner in Studio, Performance Mode frame rate, a
+  rescue during a raid dusk, and Life Support Critical at night.
+- **The limiter and backward-blend fixes** made after the Studio run are covered offline only;
+  the Studio client ran the earlier version.

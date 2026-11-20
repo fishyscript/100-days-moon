@@ -5683,3 +5683,61 @@ controls spec decision, then the raid pacing measurement.
   pathing on uneven ground).
 - **Lesson:** full 100-seed sweeps were re-run after every small fix and took about five hours in
   all; targeted checks of the affected seeds would have been enough after the first proof.
+
+## 2026-11-19 - Claude - Phases 2-3 design agreed; day and night step 1 built
+
+- **Asked:**
+  - A report on phase 1 and the plans for phases 2 and 3.
+  - The Burrower should "sometimes jump out of ores", with subtle tells that veteran players
+    spot.
+  - "would it be a good idea to make a day night system?", then "just add it to phase 2 or 3
+    and let's keep making decisions on phase 2 and 3".
+  - The human answered the 14 design decisions (three changed), then said "Yes to both" to the
+    two follow-ups and "Approve, your picks" to [day-night](specs/day-night.md).
+- **Changed (design):** [exploration-content](specs/exploration-content.md) records every agreed
+  decision. In brief:
+  - **Burrower:** an ambush in some ore rocks of the level-3 ring and beyond, only while the
+    Nest lives. The tell is a small rock shake every few seconds.
+    - Only mining sets it off. Mining pays normal ore; the kill drops the extra ore.
+    - It dives and resurfaces near the player once or twice, then fights until killed. It
+      moves to another rock only if the player runs away. Never in raids.
+  - **Nest:** each guard killed calls in more aliens with the raid drop effect and no cutscene,
+    capped by the core's death or a total per Nest.
+  - **Lava Tube:** a surface model, and the dark is mood only. An air pocket refills each
+    player's oxygen once per run.
+  - **Phase 3 is now "the night and the Stalker":**
+    - A moving sun and raid nights, which ship first.
+    - Lunar Nights from about day 10, every 8-12 changes.
+    - The Stalker hunts only on Lunar Nights. A catch is a pounce for half health.
+- **Changed (code):** day and night step 1 ([DayNight](systems/DayNight.md)):
+  - `DayNightRules` and its tests.
+  - `DayNightController` (client lighting).
+  - The mood controller's `NIGHT` grade.
+  - The RaidDirector `RaidNightActive` / `RaidNightChangedAt` pair.
+  - Config in `WorldLightingConfig.DAY_NIGHT`, `AmbienceConfig.MOOD.NIGHT` and
+    `RAIDS.ATTRIBUTES`.
+- **Checks:**
+  - All 72 offline runners pass, including `DayNightRulesTests` (35,042 checks after the fixes).
+  - Strict luau-lsp is clean on every changed file. DecorCatalog's existing errors are
+    unrelated.
+  - **Review:** two passes by a fresh subagent. Fixed:
+    - An unwanted night at day 1.
+    - Two diagnostic modes freezing the sky.
+    - No clock limiter, and then the limiter freezing the sun after a hitch.
+    - A backward blend wrapping through the night.
+    - The `NIGHT_CLOCK` validation.
+    - The mood weight steps.
+    - Offline presentation validation.
+  - **Studio:** fast mode, solo, read from the client. Covered day 1, dusk, the short night,
+    the raid dusk, the raid night, the dawn and the diagnostics, with no console errors
+    ([details](systems/DayNight.md#studio-check-2026-11-19)). The client in Studio ran the
+    version before the last limiter and blend fix.
+- **Status:** built and committed, not pushed. **The look review with the human is still due:**
+  sun range, night darkness, the grade, the raid cinematic at night, and the run's first blend.
+  Studio's locked screen blocks screenshots, so it needs the human at the screen.
+- **Next steps:**
+  1. The look review with the human, then tune `DAY_NIGHT` and `MOOD.NIGHT`.
+  2. A phone check: readability at 30 studs during a raid night, and frame rate.
+  3. The detailed phase 2 spec (Burrower, Nest, Lava Tube) from the agreed decisions.
+- **Open questions:** should the run's first light blend run the sun backwards, or start day 1
+  near today's 15.25 afternoon? Let the human decide in the look review.

@@ -95,6 +95,53 @@ local WorldLightingConfig = {
 		COLOR = Color3.fromRGB(235, 245, 255),
 		SHADOWS = false,
 	},
+	-- Day and night, step 1 (docs/specs/day-night.md): DayNightController moves the sun through
+	-- each day and darkens raids, on the client, over the NORMAL profile below. Clock times are
+	-- Lighting.ClockTime hours. The look values are first guesses for the human's look review.
+	DAY_NIGHT = {
+		ENABLED = true,
+		CONTROLLER_PRIORITY = 68,
+		-- The sun's path through a counting day, then through the dusk window to the horizon.
+		DAY_START_CLOCK = 9,
+		DUSK_START_CLOCK = 17,
+		SUNSET_CLOCK = 18.5,
+		-- Where the sky is held through a raid night (moonlight).
+		NIGHT_CLOCK = 0,
+		-- Darkness is a 0-1 weight from this profile's NORMAL lighting toward NIGHT.
+		DUSK_DARKNESS = 0.3,
+		SHORT_NIGHT_DARKNESS = 0.6,
+		-- A day change with no raid is a time-lapse night through the day banner, never shorter
+		-- than this.
+		SHORT_NIGHT_MIN_SECONDS = 4,
+		DAWN_SECONDS = 8,
+		-- The raid dusk lasts the raid callout (RAIDS.WARNING.CALLOUT_SECONDS), capped to this share
+		-- of the day (Studio fast mode's 30 s days).
+		RAID_DUSK_MAX_DAY_FRACTION = 0.25,
+		-- When the run's light starts moving after the opening, it blends from the fixed profile.
+		ACTIVATE_BLEND_SECONDS = 3,
+		-- Fastest darkness change per second; smooths an attribute arriving a frame late.
+		MAX_DARKNESS_RATE_PER_SECOND = 1,
+		-- Fastest the sun moves forward (the short night's time-lapse is about 3.3 h/s). It never
+		-- moves back: when the target falls behind (a rescue cancels a raid dusk, a Studio jump),
+		-- the sun waits for it.
+		MAX_CLOCK_RATE_HOURS_PER_SECOND = 6,
+		-- Only a target this close behind is waited for (a cancelled raid dusk is about 2 h); one
+		-- further behind is really ahead after a long hitch, and the sun chases it forward.
+		MAX_CLOCK_HOLD_HOURS = 3,
+		-- Stepped from a task loop, not a RunService callback: a moving sun redraws shadows.
+		STEP_SECONDS = 0.25,
+		LAPSE_STEP_SECONDS = 0.1,
+		PERFORMANCE_STEP_SECONDS = 1,
+		-- Lighting values below this change are not written.
+		CLOCK_EPSILON_HOURS = 0.005,
+		DARKNESS_EPSILON = 0.005,
+		-- Moonlit blue, readable without the flashlight (picked by the human, 2026-11-19).
+		NIGHT = {
+			ambient = Color3.fromRGB(40, 46, 74),
+			outdoorAmbient = Color3.fromRGB(60, 70, 108),
+			brightness = 0.6,
+		},
+	},
 	PROFILES = {
 		-- The "misty moonlight" look (picked by the human from Studio screenshots,
 		-- 2026-11-05): a lit silver-lavender haze that hides the distance, a glowing sun

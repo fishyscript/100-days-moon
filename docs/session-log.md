@@ -6533,3 +6533,16 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   mid-countdown; luau-lsp clean; a fresh-subagent review, its points fixed.
 - **Status:** committed, not pushed. The lobby place must be republished to ship it.
 - **Not checked:** two or more real players; a phone.
+
+### Grinder runner: corpse-restore stub (2026-11-21, Claude, side session)
+
+- **Asked:** make `node tools/bug-reports/run-grinder-tests.mjs` pass again; it died in the
+  corpse-restore case with `attempt to call a nil value`.
+- **Cause:** 58ed3a6 (Burrower death clip) made `restoreStoredCorpse` call `holdDeathPose(record)`
+  after a successful registration. The runner's `CorpseRestore` slice already includes that line;
+  the test's sandbox had no `holdDeathPose`, so it was nil. EnemySystem behaviour is unchanged.
+- **Done:** `tools/bug-reports/grinder-tests.luau` stubs `holdDeathPose` with a counter and checks
+  it runs once for each of the three successful restores (drop, spill, feed) and never for the
+  three refused ones. A mutant without the call fails that check.
+- **Checks:** grinder runner passes (26 restore assertions); all 72 `tools/*/run-*.mjs` runners pass.
+- **Status:** committed, not pushed.

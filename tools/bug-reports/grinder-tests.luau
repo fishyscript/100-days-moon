@@ -820,7 +820,13 @@ externalWorld.ResolveModelDropOffset = function(player, model)
 	return modelResolver(player, model)
 end
 local corpseRecord = { dead = true, corpseState = "Stored", model = restoredModel, root = restoredHandle }
+local heldPoses = 0
 local corpse = load("CorpseRestore", {
+	holdDeathPose = function(record)
+		if record == corpseRecord then
+			heldPoses += 1
+		end
+	end,
 	recordsById = { corpse = corpseRecord },
 	getStoredCorpseFolder = function()
 		return storedFolder
@@ -885,6 +891,8 @@ expectRestored(
 	"failed corpse registration did not roll back storage"
 )
 failRegistration = false
+-- Three restores succeeded (drop, spill, feed); the three refused ones must not re-pose the corpse.
+expectRestored(heldPoses == 3, "corpse death pose was not re-held exactly once per successful restore")
 
 local astronautRecord = { state = "Stored", model = restoredModel, root = restoredHandle }
 local astronaut = load("AstronautRestore", {

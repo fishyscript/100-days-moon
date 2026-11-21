@@ -108,6 +108,16 @@ Presentation: the chamber alone, three-quarter view from slightly above looking 
 - The vent crack sits at the back, about 3 studs to one side of centre. Colours: basalt #4A4846,
   light basalt #686460, rubble #5C5650, vent glow #5BF2FA.
 
+**One-piece alternative (the one used)**
+
+The human made the tube as one model instead of the kit, with this text-to-3D prompt (no image),
+target about 15,000 triangles and 1024 px textures:
+```text
+A lunar lava tube cave for a sci-fi survival game, made as one long hollow rock tunnel a player can walk inside. A low rocky hill about 13 people long and 5 people wide. At the front, a dark arched cave mouth about 3 people wide and 2 people tall, with a gentle rubble ramp down onto a flat floor. Inside, a straight tunnel with a smooth rounded arched ceiling about 2 people tall and a flat walkable floor about 3 people wide, opening at the back into a domed dead-end chamber about 4 people wide. A narrow crack in the back wall glows faint cyan. Dark grey basalt with smooth ropy lava-flow ridges, lighter grey ledges, grey dust on the floor. Hollow inside with thick walls, open only at the front. Stylized-realistic, clean faceted rock with crisp bevels, game-ready low poly, flat bottom.
+```
+It came back as a cutaway, with one wall and half the roof missing for about 30 studs, and too small
+inside. Claude repaired it in Blender: [lava-tube.md](../../../docs/assets/lava-tube.md).
+
 ## 4. Intro fireball (the falling shuttle wreck)
 
 The fire and smoke trail are effects I'll add, so both prompts leave them out of the model.

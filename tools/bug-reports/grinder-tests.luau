@@ -308,8 +308,9 @@ do
 	local corpse = { kind = "EnemyCorpse", corpseId = "c", enemyType = "SwordAlien", fuelValue = 20 }
 	expectFeed(feed(player, corpse), "a corpse aimed at the generator did not go in")
 	expectFeed(
-		asked[2].itemType == "EnemyCorpse" and asked[2].fuelValue == 20,
-		"a corpse feed lost its kind or fuel value"
+		-- The enemy type, as the corpse's ItemType at the intake (its fuel credit multiplier).
+		asked[2].itemType == "SwordAlien" and asked[2].fuelValue == 20,
+		"a corpse feed lost its enemy type or fuel value"
 	)
 	expectFeed(not feed(player, { kind = "Astronaut", astronautId = "a" }), "an astronaut was fed to the generator")
 	expectFeed(not feed(player, { kind = "WorldItem", itemType = "Lunar_MRE" }), "food was fed to the generator")

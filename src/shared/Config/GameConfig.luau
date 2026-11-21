@@ -1802,7 +1802,10 @@ local GameConfig = {
 			KIND_GROUP = "Group",
 		},
 		RECURRING_CADENCE = {
-			CYCLES_PER_RAID = 2,
+			-- A recurring raid every this many day changes (2 until 2026-11-21: a raid every 4 minutes left
+			-- too little time for the sites; human, chat: "the raids are still too often"). Corpses credit
+			-- GENERATOR.CORPSE_FUEL_CREDIT_MULTIPLIER more so fuel per minute holds.
+			CYCLES_PER_RAID = 3,
 			ID_PREFIX = "NightRaid",
 		},
 		-- Telling players when the next raid comes
@@ -3879,6 +3882,16 @@ local GameConfig = {
 		-- Chunk credits 56.25 against a Brute's 52.5 and a Sword or Rifle Alien's 30. Applied at
 		-- the intake for the same reason as FUEL_CREDIT_MULTIPLIER.
 		ORE_FUEL_CREDIT_MULTIPLIER = 2.5,
+		-- Alien corpses credit this much more again (2026-11-21, with raids every 3 day changes
+		-- instead of 2, so their fuel per minute holds: human, chat, "Yes, both"). A Sword, Rifle or
+		-- Sapper Alien now credits 45. Raw corpse values stay, so the opening's one-corpse restart
+		-- (ONBOARDING_FUEL_REQUIREMENT) is unchanged.
+		CORPSE_FUEL_CREDIT_MULTIPLIER = 1.5,
+		-- Per enemy type, in place of CORPSE_FUEL_CREDIT_MULTIPLIER. The Brute keeps 1 (52.5), so a Coal
+		-- Chunk (56.25) still credits more than any corpse (chat, 2026-11-06).
+		CORPSE_FUEL_CREDIT_MULTIPLIER_BY_TYPE = {
+			BruteAlien = 1,
+		},
 		MAX_LEVEL_SHIELD_RAW_CAPACITY = 1500,
 		MAX_LEVEL_REGEN_DELAY_SECONDS = 10,
 		MAX_LEVEL_REGEN_RAW_UNITS_PER_SECOND = 10,

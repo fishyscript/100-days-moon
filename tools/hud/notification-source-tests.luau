@@ -160,7 +160,7 @@ check(
 	Sources.LessonPayoff("RaidWarning"),
 	"lesson-payoff",
 	"Good",
-	"Aliens Attack Every 2 Days — Defend the Generator!",
+	"Aliens Attack Every 3 Days — Defend the Generator!",
 	CONFIG.GOOD_SECONDS
 )
 local rescuePayoff = Sources.LessonPayoff("RescueAstronaut")

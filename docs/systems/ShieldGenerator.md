@@ -384,3 +384,26 @@ For the Sapper ([EnemySystem](EnemySystem.md)).
   At zero the generator needs a restart as usual; the restart charge is not drained.
 - It never changes generator health.
 - **Tests:** `SapperRulesTests`.
+
+## Corpse fuel credit (2026-11-21)
+
+- With raids every 3 day changes instead of 2 ([RaidDirector](RaidDirector.md#raids-every-3-days-2026-11-21)),
+  corpses credit `GENERATOR.CORPSE_FUEL_CREDIT_MULTIPLIER` (1.5) more at the intake, so the fuel
+  they bring per minute holds: a Sword, Rifle or Sapper Alien 30 -> 45.
+- `CORPSE_FUEL_CREDIT_MULTIPLIER_BY_TYPE` overrides it per enemy type. The Brute keeps 1 (52.5), so
+  a Coal Chunk (56.25) still credits more than any corpse (chat, 2026-11-06). The human approved
+  1.5x for every corpse; the Brute exception keeps that earlier rule and is theirs to flip.
+- `getFuelCredit` treats any `ENEMIES` entry with a `corpseFuelValue` as a corpse type (a corpse's
+  ItemType is its enemy type). `SackSystem.feedGenerator` now passes the enemy type for a bracelet
+  feed too, so its room check uses the same credit.
+- Raw corpse values are unchanged, so the opening's one-corpse restart
+  (`ONBOARDING_FUEL_REQUIREMENT == SwordAlien.corpseFuelValue`) and `RunOpeningSystem`'s check stay
+  as they were.
+- `validateConfig` refuses a per-type entry that isn't a corpse type or isn't a positive number.
+- **Not only raid corpses:** aliens outside raids (Burrowers, Nest guards and reinforcements) don't
+  follow the cadence, so their fuel simply goes up 1.5x (a Burrower 30 -> 45). Raid Brutes keep 1x
+  but come less often, so they bring about a third less fuel per minute. (From the review.)
+- **Tests:** `tools/bug-reports/run-fuel-tests.mjs` (a Sword corpse 45, a Brute 52.5, a Coal Chunk
+  above the Brute, a fuel cell only 30, the class bonus stacking). The grinder runner's bracelet
+  feed check now expects the enemy type (`grinder-tests.luau`); that runner still stops earlier at
+  its `CorpseRestore` slice (a separate fix in another session), so the changed line is unrun.

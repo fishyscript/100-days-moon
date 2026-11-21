@@ -316,8 +316,9 @@ Level 1 (Studio, 2026-11-18), every other site's at level 2 or later. They are o
   throughout this sequence, then fuel it with a corpse. Startup ends the shared
   opening and starts a full normal 120-second Day 1; the fabricator and Material
   Grinder construct over the next 2.4 seconds.
-- Recurring attacks follow every second completed normal day cycle counted
-  from startup Day 1. Startup itself does not count. Cadence follows elapsed
+- Recurring attacks follow every third completed normal day cycle counted
+  from startup Day 1 (every second until 2026-11-21; `RAIDS.RECURRING_CADENCE.CYCLES_PER_RAID`,
+  [RaidDirector](systems/RaidDirector.md#raids-every-3-days-2026-11-21)). Startup itself does not count. Cadence follows elapsed
   cycles, so astronaut day bonuses cannot skip or multiply raids. The server
   publishes a day-announcement deadline covering fade-in, every increment, hold
   and fade-out before advancing the replicated day. Recurring raid warnings

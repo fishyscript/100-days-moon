@@ -409,7 +409,8 @@ local function feedGenerator(player: Player, item: StoredItem): (boolean, Stored
 	if item.kind == "WorldItem" then
 		itemType, fuelValue = item.itemType, WorldItemSystem.GetStoredFuelValue(item.itemType)
 	elseif item.kind == "EnemyCorpse" then
-		itemType, fuelValue = item.kind, item.fuelValue
+		-- The enemy type, as the corpse's ItemType at the intake (its credit multiplier).
+		itemType, fuelValue = item.enemyType, item.fuelValue
 	else
 		return false, nil
 	end

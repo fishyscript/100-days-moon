@@ -105,7 +105,8 @@ remain pending.
 ## Infinite mode (2026-11-05)
 
 - In infinite runs the recurring cadence gets `RunModeRules.GetRaidFinalDay` = no last
-  day, so raids continue past 100: one every 2 normal days, at the LastStand tier.
+  day, so raids continue past 100: one every `CYCLES_PER_RAID` normal days (3 since
+  2026-11-21), at the LastStand tier.
 - Each queued raid carries `statMultiplier = RunModeRules.GetRaidStatMultiplier(mode,
   day)`, which is 1 + 0.1 for every 10 days past 100. `RaidArrival.Deploy` passes it to
   `EnemySystem.Spawn`, which scales MaxHealth (rounded) and the damage the alien deals to
@@ -371,3 +372,20 @@ Source: [RaidDirector](../../src/server/Systems/RaidDirector.luau).
   [RaidPresentationController](../../src/client/Controllers/RaidPresentationController.luau)
   `reconcileNestArrival` at any raid state. There's no camera kick, and the sweep plays only within 40
   studs. The raid drop path is unchanged.
+
+## Raids every 3 days (2026-11-21)
+
+- **Asked** (human, chat): raids still too often after the new content; agreed to "a raid every 3
+  days, with corpse fuel raised 1.5x" ("Yes, both").
+- `RAIDS.RECURRING_CADENCE.CYCLES_PER_RAID` 2 -> 3: a recurring raid every third normal day change,
+  6 minutes of day clock instead of 4 (the clock still pauses during a raid). About 33 raids in a
+  100-day run instead of 50. Difficulty still comes from the displayed day, so the tier curve is
+  unchanged. Everything reading the cadence follows: the "raid next" countdown and callout
+  (`RaidCyclesUntilNext`), the lesson payoff copy (now "Aliens Attack Every 3 Days"), and the
+  meteor shower schedule (showers keep off raid days).
+- Corpse fuel: [ShieldGenerator](ShieldGenerator.md#corpse-fuel-credit-2026-11-21).
+- **Tests:** `RaidCadenceRulesTests` (a raid on the 3rd and 6th changes), `MeteorShowerRulesTests`
+  (no shower on a raid day; the minimum and forced maximum spacing move one change past a raid
+  change), the HUD copy test.
+- **Checked in Studio:** after SkipOpening, `RaidCyclesUntilNext` went 2, 1, 0 over two day
+  changes, and the third started `NightRaid1_Scouts` on day 4.

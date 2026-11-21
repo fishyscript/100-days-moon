@@ -59,12 +59,23 @@ local MAX_FUEL_PERCENT = GameConfig.GENERATOR.MAX_FUEL_PERCENT
 local ONBOARDING_FUEL_REQUIREMENT = GameConfig.GENERATOR.ONBOARDING_FUEL_REQUIREMENT
 local FUEL_CREDIT_MULTIPLIER: number = GameConfig.GENERATOR.FUEL_CREDIT_MULTIPLIER
 local ORE_FUEL_CREDIT_MULTIPLIER: number = GameConfig.GENERATOR.ORE_FUEL_CREDIT_MULTIPLIER
+local CORPSE_FUEL_CREDIT_MULTIPLIER: number = GameConfig.GENERATOR.CORPSE_FUEL_CREDIT_MULTIPLIER
+local CORPSE_FUEL_CREDIT_MULTIPLIER_BY_TYPE: { [string]: number } =
+	GameConfig.GENERATOR.CORPSE_FUEL_CREDIT_MULTIPLIER_BY_TYPE :: any
 -- Every mined pickup's item type, so the intake can credit ore apart from corpses and cells.
 local ORE_PICKUP_ITEM_TYPES: { [string]: boolean } = {}
 local MINED_RESOURCES: { [string]: { pickupItemTypes: { [string]: string } } } = GameConfig.MINING.RESOURCES :: any
 for _, definition in MINED_RESOURCES do
 	for _, itemType in definition.pickupItemTypes do
 		ORE_PICKUP_ITEM_TYPES[itemType] = true
+	end
+end
+-- Every enemy type that leaves a fuel corpse. A corpse reaches the intake with its enemy type as
+-- ItemType (SackSystem.feedGenerator passes the same for a bracelet feed).
+local CORPSE_ITEM_TYPES: { [string]: boolean } = {}
+for enemyType, definition in GameConfig.ENEMIES :: { [string]: any } do
+	if type(definition) == "table" and type(definition.corpseFuelValue) == "number" then
+		CORPSE_ITEM_TYPES[enemyType] = true
 	end
 end
 local RESTART_FUEL_REQUIREMENT = GameConfig.GENERATOR.RESTART_FUEL_REQUIREMENT
@@ -756,11 +767,24 @@ local function validateConfig()
 	then
 		error("[ShieldGenerator] Generator level range is invalid", 2)
 	end
+	if type(CORPSE_FUEL_CREDIT_MULTIPLIER_BY_TYPE) == "table" then
+		for enemyType, multiplier in CORPSE_FUEL_CREDIT_MULTIPLIER_BY_TYPE do
+			if CORPSE_ITEM_TYPES[enemyType] ~= true or not isFinite(multiplier) or multiplier <= 0 then
+				error(
+					`[ShieldGenerator] GENERATOR.CORPSE_FUEL_CREDIT_MULTIPLIER_BY_TYPE.{enemyType} must name a corpse type and be positive`,
+					2
+				)
+			end
+		end
+	end
 	if
 		not isFinite(FUEL_CREDIT_MULTIPLIER)
 		or FUEL_CREDIT_MULTIPLIER <= 0
 		or not isFinite(ORE_FUEL_CREDIT_MULTIPLIER)
 		or ORE_FUEL_CREDIT_MULTIPLIER <= 0
+		or not isFinite(CORPSE_FUEL_CREDIT_MULTIPLIER)
+		or CORPSE_FUEL_CREDIT_MULTIPLIER <= 0
+		or type(CORPSE_FUEL_CREDIT_MULTIPLIER_BY_TYPE) ~= "table"
 		or type(FUEL_INTAKE_CONFIG.BLOCK_NEAR_ENEMIES) ~= "boolean"
 		or not isFinite(ONBOARDING_FUEL_REQUIREMENT)
 		or ONBOARDING_FUEL_REQUIREMENT <= 0
@@ -1002,6 +1026,9 @@ local function getFuelCredit(itemType: unknown, fuelValue: number, interactor: P
 	local fuelMultiplier = if interactor then ClassState.GetModifier(interactor, "generatorFuelCreditMultiplier") else 1
 	local sourceMultiplier = if type(itemType) == "string" and ORE_PICKUP_ITEM_TYPES[itemType] == true
 		then ORE_FUEL_CREDIT_MULTIPLIER
+		elseif
+			type(itemType) == "string" and CORPSE_ITEM_TYPES[itemType] == true
+		then CORPSE_FUEL_CREDIT_MULTIPLIER_BY_TYPE[itemType] or CORPSE_FUEL_CREDIT_MULTIPLIER
 		else 1
 	return fuelValue * fuelMultiplier * FUEL_CREDIT_MULTIPLIER * sourceMultiplier
 end

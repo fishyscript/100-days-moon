@@ -6533,3 +6533,26 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   mid-countdown; luau-lsp clean; a fresh-subagent review, its points fixed.
 - **Status:** committed, not pushed. The lobby place must be republished to ship it.
 - **Not checked:** two or more real players; a phone.
+
+### Bigger chunks; raids every 3 days with more corpse fuel (2026-11-21, Claude, main session)
+
+- **Asked:** "can you make chunks bigger than fragments?"; raids are still too often, how to handle
+  it; then "Yes, both" to raids every 3 days with corpse fuel raised 1.5x.
+- **Chunks:** metal chunk templates were smaller than fragments; `MINING.PICKUP_SCALE` scales metal
+  chunks 1.6x at spawn ([WorldItemSystem](systems/WorldItemSystem.md#chunks-bigger-than-fragments-2026-11-21)).
+  Committed separately.
+- **Raids:** `CYCLES_PER_RAID` 2 -> 3 ([RaidDirector](systems/RaidDirector.md#raids-every-3-days-2026-11-21)).
+  Corpses credit 1.5x more, except the Brute, kept at 52.5 so coal still beats every corpse (the
+  human's 2026-11-06 rule; flagged to them)
+  ([ShieldGenerator](systems/ShieldGenerator.md#corpse-fuel-credit-2026-11-21)).
+- **Checks:** 60 rules suites; RaidCadenceRulesTests; fuel, HUD copy and onboarding runners; Studio:
+  the third day change started the first recurring raid. luau-lsp: nothing new. Review (a fresh
+  subagent, full tier): fixed the grinder test's bracelet-feed expectation (unrunnable until that
+  runner's `CorpseRestore` slice is fixed in its own session), added a fuel-cell credit case and
+  per-type validation. Its design note: Burrower and Nest corpses get the 1.5x without fewer of
+  them; raid Brutes bring less per minute.
+- **Also:** reviews are now sized to the risk (none, quick or full; `CLAUDE.md`, human: "Yes,
+  tiered"), committed separately.
+- **Status:** committed, not pushed.
+- **Not checked:** fuel balance over a real run (whether the generator keeps up at levels 3-4); a
+  real chunk dropped by a mined node.

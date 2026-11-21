@@ -21,7 +21,8 @@ function RaidCadenceRulesTests.Run(): TestReport
 	local cyclesPerRaid = GameConfig.RAIDS.RECURRING_CADENCE.CYCLES_PER_RAID
 	local completedCycles = 0
 	local casesTested = 0
-	expectEqual(cyclesPerRaid, 2, "configured cycles per raid")
+	-- 3 since 2026-11-21 (raids were too frequent at 2).
+	expectEqual(cyclesPerRaid, 3, "configured cycles per raid")
 	casesTested += 1
 
 	local nextCount, shouldRaid =
@@ -31,34 +32,31 @@ function RaidCadenceRulesTests.Run(): TestReport
 	completedCycles = nextCount
 	casesTested += 1
 
-	nextCount, shouldRaid =
-		RaidCadenceRules.RecordDayAdvance(1, 2, completedCycles, firstNormalDay, cyclesPerRaid, finalDay)
-	expectEqual(nextCount, 1, "first normal cycle count")
-	expectEqual(shouldRaid, false, "first normal cycle raid")
-	completedCycles = nextCount
-	casesTested += 1
-
-	nextCount, shouldRaid =
-		RaidCadenceRules.RecordDayAdvance(2, 3, completedCycles, firstNormalDay, cyclesPerRaid, finalDay)
-	expectEqual(nextCount, 2, "second normal cycle count")
-	expectEqual(shouldRaid, true, "second normal cycle raid")
-	completedCycles = nextCount
-	casesTested += 1
-
-	-- Astronaut bonuses can jump the displayed counter by several days, but one
-	-- elapsed day cycle still advances the recurring cadence exactly once.
-	nextCount, shouldRaid =
-		RaidCadenceRules.RecordDayAdvance(4, 8, completedCycles, firstNormalDay, cyclesPerRaid, finalDay)
-	expectEqual(nextCount, 3, "bonus day jump cycle count")
-	expectEqual(shouldRaid, false, "bonus day jump raid")
-	completedCycles = nextCount
-	casesTested += 1
-
-	nextCount, shouldRaid =
-		RaidCadenceRules.RecordDayAdvance(8, 12, completedCycles, firstNormalDay, cyclesPerRaid, finalDay)
-	expectEqual(nextCount, 4, "second bonus day jump cycle count")
-	expectEqual(shouldRaid, true, "second bonus day jump raid")
-	casesTested += 1
+	-- One recurring raid every third normal day change.
+	local steps = {
+		{ from = 1, to = 2, count = 1, raid = false, label = "first normal cycle" },
+		{ from = 2, to = 3, count = 2, raid = false, label = "second normal cycle" },
+		{ from = 3, to = 4, count = 3, raid = true, label = "third normal cycle" },
+		-- Astronaut bonuses can jump the displayed counter by several days, but one
+		-- elapsed day cycle still advances the recurring cadence exactly once.
+		{ from = 4, to = 8, count = 4, raid = false, label = "bonus day jump" },
+		{ from = 8, to = 12, count = 5, raid = false, label = "second bonus day jump" },
+		{ from = 12, to = 16, count = 6, raid = true, label = "third bonus day jump" },
+	}
+	for _, step in steps do
+		nextCount, shouldRaid = RaidCadenceRules.RecordDayAdvance(
+			step.from,
+			step.to,
+			completedCycles,
+			firstNormalDay,
+			cyclesPerRaid,
+			finalDay
+		)
+		expectEqual(nextCount, step.count, `{step.label} cycle count`)
+		expectEqual(shouldRaid, step.raid, `{step.label} raid`)
+		completedCycles = nextCount
+		casesTested += 1
+	end
 
 	nextCount, shouldRaid = RaidCadenceRules.RecordDayAdvance(
 		finalDay - 1,
@@ -73,7 +71,7 @@ function RaidCadenceRulesTests.Run(): TestReport
 	casesTested += 1
 
 	nextCount, shouldRaid =
-		RaidCadenceRules.RecordDayAdvance(12, 12, completedCycles, firstNormalDay, cyclesPerRaid, finalDay)
+		RaidCadenceRules.RecordDayAdvance(16, 16, completedCycles, firstNormalDay, cyclesPerRaid, finalDay)
 	expectEqual(nextCount, completedCycles, "duplicate advance cycle count")
 	expectEqual(shouldRaid, false, "duplicate advance raid")
 	casesTested += 1

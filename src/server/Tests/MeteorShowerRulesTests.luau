@@ -1,7 +1,7 @@
 --!strict
 
 -- Meteor showers (docs/specs/exploration-content.md, phase 1): the schedule against the real raid
--- cadence (astronaut skips, raids every second change, infinite runs, seeded reproducibility, the
+-- cadence (astronaut skips, a raid every CYCLES_PER_RAID changes, infinite runs, seeded reproducibility, the
 -- one-day-ahead announcement), the start gates, impact timing, landing points, damage, node
 -- lifetime and cap, the ore per generator level, and config validation.
 
@@ -258,10 +258,8 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 		expect(#normal.showers >= 8, `a normal run has showers (seed {seed}: {#normal.showers})`)
 		checkSpacing(normal, SCHEDULE, `normal seed {seed}`)
 		for _, shower in normal.showers do
-			expect(
-				shower.day % CYCLES_PER_RAID == 0,
-				"with no rescues a shower lands on an even day, between raid days"
-			)
+			-- Day d follows change d - 1, and a change that is a multiple of the cadence starts a raid.
+			expect((shower.day - 1) % CYCLES_PER_RAID ~= 0, "with no rescues a shower never lands on a raid day")
 		end
 	end
 	-- Astronaut skips: every change jumps 8 extra days, or rescues pile up during the run.
@@ -339,20 +337,21 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 		always.SLOT_CHANCE = 1
 		local everySlot = simulate({ seed = 3, changes = 60, startDay = 10, infinite = true, schedule = always })
 		for index = 2, #everySlot.showers do
-			expect(
-				everySlot.showers[index].change - everySlot.showers[index - 1].change == SCHEDULE.MIN_CHANGES_BETWEEN,
-				"chance 1 showers at the minimum spacing"
-			)
+			-- At the minimum spacing, or one change later when that change starts a raid (raid changes are
+			-- never back to back while the cadence is above 1).
+			local minimumChange = everySlot.showers[index - 1].change + SCHEDULE.MIN_CHANGES_BETWEEN
+			local expected = if minimumChange % CYCLES_PER_RAID == 0 then minimumChange + 1 else minimumChange
+			expect(everySlot.showers[index].change == expected, "chance 1 showers at the minimum spacing")
 		end
 		local never = table.clone(SCHEDULE) :: any
 		never.SLOT_CHANCE = 0
 		local forcedOnly = simulate({ seed = 3, changes = 60, startDay = 10, infinite = true, schedule = never })
 		expect(#forcedOnly.showers >= 5, "forced showers still come with chance 0")
 		for index = 2, #forcedOnly.showers do
-			expect(
-				forcedOnly.showers[index].change - forcedOnly.showers[index - 1].change == SCHEDULE.MAX_CHANGES_BETWEEN,
-				"chance 0 showers at the maximum spacing"
-			)
+			-- Forced at the maximum spacing, or one change later when that change starts a raid.
+			local maximumChange = forcedOnly.showers[index - 1].change + SCHEDULE.MAX_CHANGES_BETWEEN
+			local expected = if maximumChange % CYCLES_PER_RAID == 0 then maximumChange + 1 else maximumChange
+			expect(forcedOnly.showers[index].change == expected, "chance 0 showers at the maximum spacing")
 		end
 	end
 	-- Hand-built steps: the announcement, a raid on an announced change, a skipped change, a new run.

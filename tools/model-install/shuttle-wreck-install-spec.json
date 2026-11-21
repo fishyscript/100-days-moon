@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "placeId": 114300851838412,
+  "coordinateConversion": "(-Bx, Bz, By)",
+  "name": "ShuttleWreck_Selene12",
+  "importModelName": "ShuttleWreck_Selene12",
+  "sourceFBX": "assets/models/intro-shuttle-wreck/IntroShuttleWreck.fbx",
+  "fbxSha256": "e131a23c1c60668a38ed0881eb9819f41f2a5f66ceea0c6bf4d8e9c42eab942b",
+  "folder": [
+    "Shared",
+    "Assets",
+    "Cinematics",
+    "RunIntro"
+  ],
+  "brief": "docs/assets/intro-shuttle-wreck.md",
+  "mesh": {
+    "name": "ISW_Hull",
+    "installName": "Hull",
+    "triangles": 5047,
+    "bounds": {
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        1.71208,
+        1.22108,
+        5.0
+      ],
+      "min": [
+        -0.85604,
+        -0.61054,
+        -2.5
+      ],
+      "max": [
+        0.85604,
+        0.61054,
+        2.5
+      ]
+    }
+  },
+  "attachments": [
+    {
+      "name": "Trail",
+      "position": [
+        -0.0501,
+        0.0,
+        -1.9
+      ]
+    },
+    {
+      "name": "EngineLeft",
+      "position": [
+        -0.4658,
+        0.3913,
+        2.5
+      ]
+    },
+    {
+      "name": "EngineRight",
+      "position": [
+        0.4558,
+        0.3923,
+        2.5
+      ]
+    }
+  ],
+  "triangles": 5047,
+  "specId": "dded804aa452176a7bf4cf216c061984bf84a173fb4f338b5abc156401de329e"
+}

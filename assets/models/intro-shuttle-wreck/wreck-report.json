@@ -1,0 +1,57 @@
+{
+ "schema": "intro-shuttle-wreck-1",
+ "source": "IntroShuttleWreck_source.glb",
+ "axes": "Blender: 1 BU = 1 stud, torn end -Y, engines +Y, +Z up; Roblox (-X, Z, Y); origin = bounding-box centre",
+ "length": 5.0,
+ "scale": 5.264782,
+ "welded_vertices": 3725,
+ "triangles": 5047,
+ "bounds_min": [
+  -0.85604,
+  -2.5,
+  -0.61054
+ ],
+ "bounds_max": [
+  0.85604,
+  2.5,
+  0.61054
+ ],
+ "attachments": {
+  "Trail": {
+   "blender": [
+    0.0501,
+    -1.9,
+    0.0
+   ],
+   "roblox": [
+    -0.0501,
+    0.0,
+    -1.9
+   ]
+  },
+  "EngineLeft": {
+   "blender": [
+    0.4658,
+    2.5,
+    0.3913
+   ],
+   "roblox": [
+    -0.4658,
+    0.3913,
+    2.5
+   ]
+  },
+  "EngineRight": {
+   "blender": [
+    -0.4558,
+    2.5,
+    0.3923
+   ],
+   "roblox": [
+    0.4558,
+    0.3923,
+    2.5
+   ]
+  }
+ }
+}

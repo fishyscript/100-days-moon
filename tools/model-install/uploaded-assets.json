@@ -140,7 +140,9 @@
   "sfx/burrower_death": "779a99199b552cd4ed118008516ccbb7846ddf301258726bbacda66e6570e56d",
   "sfx/nest_core_hit": "ff01919fdadd22c911adfe42bc15c344a819ef77bbf2ae788261ce5780135df9",
   "sfx/nest_core_destroyed": "0cb83ec1dca1c4cbb2bf9295a7597adc7a290586530007d8b2b74dc0542aa66a",
-  "sfx/lava_vent_hiss": "45ae8e72f435d9eb7b3086ac05767c3a3d0164b880896a98001e88da84de952f"
+  "sfx/lava_vent_hiss": "45ae8e72f435d9eb7b3086ac05767c3a3d0164b880896a98001e88da84de952f",
+  "LavaTube_Main": "89fad6baf4f40bd7c616823be273e55f0cfa613d4161bcd88dd0a2aa6907708d",
+  "ShuttleWreck_Selene12": "e131a23c1c60668a38ed0881eb9819f41f2a5f66ceea0c6bf4d8e9c42eab942b"
  },
  "animations": {
   "Scythe/attack": "112208216679368",
@@ -262,5 +264,7 @@
  "AlienNest_Mound": "123925634609986",
  "NestCore": "100378055513749",
  "NestCoreStage2": "116478734789367",
- "NestCoreStage3": "120930940901704"
+ "NestCoreStage3": "120930940901704",
+ "LavaTube_Main": "137255899261242",
+ "ShuttleWreck_Selene12": "74818331075137"
 }

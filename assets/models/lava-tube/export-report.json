@@ -1,0 +1,56 @@
+{
+ "schema": "creature-export-1",
+ "fbx": "LavaTube_Main.fbx",
+ "fbxSha256": "89fad6baf4f40bd7c616823be273e55f0cfa613d4161bcd88dd0a2aa6907708d",
+ "axes": "Blender: 1 BU = 1 stud, +X right, -Y front, +Z up",
+ "mapSize": 1024,
+ "objects": 3,
+ "triangles": 6339,
+ "parts": [
+  {
+   "name": "LT_Shell",
+   "material": "Material_0",
+   "triangles": 3276,
+   "bounds_min": [
+    -12.6,
+    -31.3898,
+    0.0
+   ],
+   "bounds_max": [
+    12.6,
+    30.5,
+    18.1969
+   ]
+  },
+  {
+   "name": "LT_Lining",
+   "material": "LT_LiningMat",
+   "triangles": 2955,
+   "bounds_min": [
+    -10.05,
+    -22.5,
+    0.1
+   ],
+   "bounds_max": [
+    10.05,
+    28.0,
+    13.8713
+   ]
+  },
+  {
+   "name": "LT_VentGlow",
+   "material": "LT_LiningMat",
+   "triangles": 108,
+   "bounds_min": [
+    -3.5196,
+    27.88,
+    1.4
+   ],
+   "bounds_max": [
+    -2.6768,
+    28.02,
+    8.8
+   ]
+  }
+ ]
+}

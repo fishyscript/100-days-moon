@@ -41,8 +41,11 @@ class UploadTests(unittest.TestCase):
         core = {"importModelName": "NestCore", "sourceFBX": "assets/models/nest-core/NestCore.fbx"}
         stages = [{"importModelName": f"NestCoreStage{n}", "sourceFBX": f"assets/models/nest-core/NestCoreStage{n}.fbx"}
                   for n in (2, 3)]
+        tube = {"importModelName": "LavaTube_Main", "sourceFBX": "assets/models/lava-tube/LavaTube_Main.fbx"}
+        wreck = {"importModelName": "ShuttleWreck_Selene12",
+                 "sourceFBX": "assets/models/intro-shuttle-wreck/IntroShuttleWreck.fbx"}
         for item in (self.enemy, cache, self.shuttle, cabin, hammer, *field_items, beacon, burrower, nest, core,
-                     *stages):
+                     *stages, tube, wreck):
             path = self.repo / item["sourceFBX"]
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"fixture FBX" * 128)
@@ -102,6 +105,10 @@ class UploadTests(unittest.TestCase):
         for n in (2, 3):
             self.assertEqual(dict(upload.targets())[f"NestCoreStage{n}"],
                              self.repo / f"assets/models/nest-core/NestCoreStage{n}.fbx")
+        self.assertEqual(dict(upload.targets())["LavaTube_Main"],
+                         self.repo / "assets/models/lava-tube/LavaTube_Main.fbx")
+        self.assertEqual(dict(upload.targets())["ShuttleWreck_Selene12"],
+                         self.repo / "assets/models/intro-shuttle-wreck/IntroShuttleWreck.fbx")
         code, output = self.main("--dry-run", "--only", "Alien_Scythe")
         self.assertEqual(code, 0)
         self.assertIn("aliens-v2", output)

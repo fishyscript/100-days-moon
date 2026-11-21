@@ -6249,3 +6249,39 @@ The human's generated models, cleaned and installed for the main session to wire
   - the sound picks;
   - a phone measurement of the Nest fight;
   - then flags on and the acceptance pass.
+
+## 2026-11-21 - Claude (side session) - Lava Tube repaired and installed; intro shuttle wreck installed
+
+The human's last two generated models, cleaned, uploaded by the human and installed in the game
+dev place in Edit (Rojo 34872 checked to serve the main checkout first). Branch
+`claude/phase1-assets-34ae1f`. Briefs: [lava-tube.md](assets/lava-tube.md) and
+[intro-shuttle-wreck.md](assets/intro-shuttle-wreck.md).
+
+- **Lava Tube** (`ServerStorage.Assets.POIs.LavaTube_Main`, asset 137255899261242):
+  - The generator made a cutaway (one wall and half the roof missing for 30 studs) with a 10-wide
+    inside. The human chose "repair it here".
+  - Closed by mirroring the intact half, and widened round the chamber. A new lining sized to the
+    contract (14-wide tunnel, 18.5-wide chamber, floor at 1) is textured by baking the generator's
+    own inner surfaces. `VentGlow` is a Neon crack on the end wall at x 3.
+  - 6,339 triangles, 3 visual objects, 40 colliders (the budget), footprint 26 × 64 unchanged.
+  - Only `Entrance_01` moved (z −28 to −24). The rocks clear the walls by 0.5–0.6.
+  - A fresh reviewer found holes over the mouth arch, floor gaps at the flare, slots at the back
+    and an unchecked CollisionFidelity step. All were fixed and the builder checks each one; a
+    re-review confirmed them. The thin slits left (camera rays only) and the outside push-in are in
+    the brief.
+- **Shuttle wreck** (`ReplicatedStorage.Shared.Assets.Cinematics.RunIntro.ShuttleWreck_Selene12`,
+  asset 74818331075137):
+  - Welded, turned (torn end −Z), 5 studs long for the near stage.
+  - Attachments `Trail`, `EngineLeft`, `EngineRight`.
+  - The reviewer showed the intro camera sees it end-on from the engines, so the brief's wiring
+    notes keep the sky-stage fire trail, put the light at `EngineLeft`, keep the size at 5 or more,
+    and preload it.
+- **Tools:** `build_tube.py`, `render_tube.py`, `build_tube_install_spec.py`,
+  `install_lava_tube.luau`, `build_wreck.py`, `render_wreck.py`, `build_wreck_install_spec.py`,
+  `install_shuttle_wreck.luau`, and uploader targets. Both installers now stage the model and wait
+  for CollisionFidelity Box before swapping.
+- **Not changed:** game code, config or flags.
+- **Status:** done, ready for implementation (wiring is the main session's).
+- **Open (verify):** both are unseen in Play. The tube: game light, phone, walking it. The wreck: in
+  the shot.
+- **Next (this session):** the six exploration effects ([exploration-effects.md](assets/exploration-effects.md)).

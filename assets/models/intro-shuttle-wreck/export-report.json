@@ -1,0 +1,42 @@
+{
+ "schema": "creature-export-1",
+ "fbx": "IntroShuttleWreck.fbx",
+ "fbxSha256": "e131a23c1c60668a38ed0881eb9819f41f2a5f66ceea0c6bf4d8e9c42eab942b",
+ "axes": "Blender: 1 BU = 1 stud, +X right, -Y front, +Z up; rest pose",
+ "material": "Material_0",
+ "maps": [
+  "Color",
+  "Metalness",
+  "Normal",
+  "Roughness"
+ ],
+ "mapSize": 1024,
+ "objects": 1,
+ "triangles": 5047,
+ "bounds_min": [
+  -0.85604,
+  -2.5,
+  -0.61054
+ ],
+ "bounds_max": [
+  0.85604,
+  2.5,
+  0.61054
+ ],
+ "parts": [
+  {
+   "name": "ISW_Hull",
+   "triangles": 5047,
+   "bounds_min": [
+    -0.85604,
+    -2.5,
+    -0.61054
+   ],
+   "bounds_max": [
+    0.85604,
+    2.5,
+    0.61054
+   ]
+  }
+ ]
+}

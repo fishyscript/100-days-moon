@@ -6639,3 +6639,26 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   world recovers on a fallback seed (about 30 s to playable). Pre-existing, logged in the spec.
 - **Status:** committed, not pushed. Next: the lobby Index button and bigger Quests and Settings
   screens (human, chat).
+
+### Lobby: Index button and bigger Quests and Settings (2026-11-21, Claude, main session)
+
+- **Asked:** "there's no index button at the moment in the lobby. Add one. Also scale up the quest
+  and settings UI for the lobby."
+- **Done:** an Index button copied from the artist's Quest button, the column fitted to five
+  buttons at 80% size, and the Index's code screen built beside the artist's HUD
+  ([LobbyHUDController](systems/LobbyHUDController.md#the-index-button-2026-11-21),
+  [IndexSystem](systems/IndexSystem.md#the-lobby-button-and-screen-with-the-artists-hud-2026-11-21)).
+  QuestsF and SettingsF 1.3x ([LobbyQuestSystem](systems/LobbyQuestSystem.md#bigger-panel-2026-11-21),
+  [LobbySettings](systems/LobbySettings.md#bigger-panel-2026-11-21)).
+- **Note:** the AGENTS.md UI rule leaves layout to the artist; the human asked for these directly.
+  The artist may want to restyle the button (a colour icon) or the column.
+- **Also:** the artist's HUD hides while the Index is open (a `LobbyIndexOpen` player attribute,
+  the same pattern as the class menu). The side column showed through the dim and the gear
+  overlapped the Index's Close button. The dim already blocked taps; an earlier reading said
+  Settings opened through it, but it checked `SettingsF.Visible`, which stays true, instead of
+  `LobbySettingsUI.Enabled`.
+- **Checks:** IndexControllerTests and IndexRulesTests; all 60 rules suites; luau-lsp clean. Lobby
+  Play in Studio on desktop, a Galaxy A06 (705 x 339) and an iPad Air (1178 x 819): the five buttons
+  are clear of the coins and the 1.3x panels fit. Two quick reviews (Sonnet): the main change, then
+  the HUD hide.
+- **Status:** committed, not pushed. The lobby place must be republished.

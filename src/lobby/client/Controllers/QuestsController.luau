@@ -16,6 +16,7 @@ local QuestNetwork = require(ReplicatedStorage.Shared.Modules.QuestNetwork)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local LobbyHUDController = require(script.Parent.LobbyHUDController)
 local QuestLink = require(script.Parent.Parent.Modules.QuestLink)
+local LobbyPanelScale = require(script.Parent.Parent.UI.LobbyPanelScale)
 local QuestsView = require(script.Parent.Parent.UI.QuestsView)
 
 local UI = QuestConfig.UI
@@ -254,6 +255,7 @@ local function tryBind()
 	if panel == nil or not panel:IsA("GuiObject") then
 		return
 	end
+	LobbyPanelScale.Apply(panel, UI.PANEL_SIZE_SCALE)
 	local bound = QuestsView.new(panel, { onClaim = claim, onClose = Controller.Close }, reducedMotion)
 	if bound == nil then
 		if not warnedIncomplete then

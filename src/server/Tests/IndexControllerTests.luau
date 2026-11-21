@@ -326,6 +326,15 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 				new = function(playerGui: any): ()
 					table.insert(f.layoutsBuilt, playerGui)
 				end,
+				newScreen = function(playerGui: any): ()
+					table.insert(f.layoutsBuilt, playerGui)
+				end,
+			},
+			-- These cases bind a hand-built HUD with its own IndexB, so nothing is added.
+			LobbyIndexButton = {
+				Ensure = function(_hud: any): any
+					return nil
+				end,
 			},
 		}
 		local env = setmetatable({
@@ -568,8 +577,11 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		f.snapshot({ { id = "SwordAlien", stage = 2, isNew = false } })
 		expect(ui.count.Text == "0" and ui.badge.Visible == false, "a server snapshot replaces local state")
 
+		local openAttribute = IndexConfig.UI.HUD_BUTTON.OPEN_ATTRIBUTE
+		expect(f.player:GetAttribute(openAttribute) == true, "an open index marks the player for the lobby HUD")
 		ui.close.Activated:Fire()
 		expect(count(f.cards(ui)) == 0, "closing destroys the cards and their models")
+		expect(f.player:GetAttribute(openAttribute) == false, "closing clears the open mark")
 		ui.indexButton.Activated:Fire()
 		f.flush()
 		expect(ui.screen.Enabled == true, "a stale close delay cannot hide a reopened screen")
@@ -597,6 +609,10 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		)
 		ui.hud:Destroy()
 		expect(ui.screen.Enabled == false, "losing the HUD hides the bound screen")
+		expect(
+			f.player:GetAttribute(IndexConfig.UI.HUD_BUTTON.OPEN_ATTRIBUTE) == false,
+			"losing the HUD clears the open mark"
+		)
 		expect(ui.indexButton.Activated:Count() == 0, "the old button's connections are dropped")
 	end
 	do
@@ -673,12 +689,11 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		expect(pressScale.Scale == 1, "hiding mid-press restores the button's size")
 	end
 	do
+		-- The artist's LobbyHUD alone: the index screen is built in code (LobbyIndexButton adds the
+		-- button to that HUD), and nothing warns.
 		local f = fixture({ starterScreens = true })
-		expect(#f.layoutsBuilt == 0, "a place that ships its own screens gets no code-built copy")
-		expect(
-			#f.warnings == 1 and string.find(f.warnings[1], "only one of", 1, true) ~= nil,
-			"shipping only one of the two screens warns"
-		)
+		expect(#f.layoutsBuilt == 1, "a place that ships only the artist's HUD gets the code-built screen")
+		expect(#f.warnings == 0, "shipping only the artist's HUD doesn't warn")
 	end
 	do
 		-- The layout's sizing is pure maths; the Roblox build is checked in Studio.

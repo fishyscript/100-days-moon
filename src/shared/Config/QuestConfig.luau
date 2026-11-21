@@ -67,6 +67,9 @@ return table.freeze({
 	UI = table.freeze({
 		HUD_GUI_NAME = "LobbyHUD",
 		PANEL_NAME = "QuestsF",
+		-- The artist's QuestsF grows by this when it binds (LobbyPanelScale; human, 2026-11-21:
+		-- "scale up the quest and settings UI").
+		PANEL_SIZE_SCALE = 1.3,
 		HUD_BUTTON_KEY = "Quest",
 		REDUCED_MOTION_ATTRIBUTE = "ReducedHudMotion",
 		OPEN_SECONDS = 0.2,

@@ -15,11 +15,13 @@ local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
+local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
 local LobbyHUDConfig = require(ReplicatedStorage.Shared.Config.LobbyHUDConfig)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local DailyLink = require(script.Parent.Parent.Modules.DailyLink)
 local QuestLink = require(script.Parent.Parent.Modules.QuestLink)
 local ShopLink = require(script.Parent.Parent.Modules.ShopLink)
+local LobbyIndexButton = require(script.Parent.Parent.UI.LobbyIndexButton)
 
 type ButtonView = {
 	key: string,
@@ -84,10 +86,11 @@ local ALERT_SOURCES: { [string]: AlertSource } = {
 	Daily = DailyLink,
 }
 local REDUCED_MOTION_ATTRIBUTE = HUDConfig.MOTION.REDUCED_MOTION_ATTRIBUTE
--- The class menu and the party picker take the whole screen; the HUD steps aside.
+-- The class menu, the party picker and the index take the whole screen; the HUD steps aside.
 local BLOCKING_ATTRIBUTES = {
 	GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE,
 	GameConfig.LOBBY_QUEUE.SELECTION_ACTIVE_ATTRIBUTE_NAME,
+	IndexConfig.UI.HUD_BUTTON.OPEN_ATTRIBUTE,
 }
 local OUT = MOTION.EASE_DIRECTION
 
@@ -454,6 +457,8 @@ local function invite(view: ButtonView)
 	end)
 end
 handlers.Invite = invite
+-- IndexController opens the Index on the button's Activated; this controller only gives it motion.
+handlers.Index = function(_view: ButtonView) end
 
 -- Shop and the coin + open the shop on their page. With no shop listening yet, the
 -- press is refused so it doesn't feel dead.
@@ -696,6 +701,7 @@ function tryBind()
 	if hud == nil or not hud:IsA("ScreenGui") then
 		return
 	end
+	LobbyIndexButton.Ensure(hud)
 	local views: { ButtonView } = {}
 	for _, spec in LobbyHUDConfig.BUTTONS do
 		local found = find(hud, spec.path)

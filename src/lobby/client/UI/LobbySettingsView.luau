@@ -13,6 +13,7 @@ local LobbySettingsConfig = require(ReplicatedStorage.Shared.Config.LobbySetting
 local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
+local LobbyPanelScale = require(script.Parent.LobbyPanelScale)
 
 local NAMES = HUDConfig.PANELS
 local SETTINGS = HUDConfig.SETTINGS
@@ -72,6 +73,9 @@ end
 
 function LobbySettingsView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () -> boolean): View?
 	local panelInstance = child(gui, LobbySettingsConfig.PANEL_NAME)
+	if panelInstance ~= nil and panelInstance:IsA("GuiObject") then
+		LobbyPanelScale.Apply(panelInstance, LobbySettingsConfig.PANEL_SIZE_SCALE)
+	end
 	local holder = child(panelInstance, NAMES.HOLDER_NAME)
 	local scrollInstance = child(holder, NAMES.SCROLLING_NAME)
 	local closeInstance = child(child(holder, NAMES.BOTTOM_NAME), NAMES.CLOSE_NAME)

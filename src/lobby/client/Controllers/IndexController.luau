@@ -18,6 +18,7 @@ local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local IndexLayout = require(script.Parent.Parent.UI.IndexLayout)
+local LobbyIndexButton = require(script.Parent.Parent.UI.LobbyIndexButton)
 
 type EntryState = {
 	stage: number,
@@ -30,6 +31,9 @@ type SnapshotEntry = {
 }
 type Binding = {
 	hud: ScreenGui,
+	-- The code-built HUD is the Index's own; the artist's LobbyHUD belongs to LobbyHUDController,
+	-- which hides it and gives its buttons motion.
+	ownsHud: boolean,
 	screen: ScreenGui,
 	indexButton: GuiButton,
 	badge: GuiObject?,
@@ -58,6 +62,7 @@ local BLOCKING_ATTRIBUTES = {
 	GameConfig.LOBBY_QUEUE.SELECTION_ACTIVE_ATTRIBUTE_NAME,
 }
 local PRESS_SCALE_NAME = "IndexPressScale"
+local OPEN_ATTRIBUTE = UI.HUD_BUTTON.OPEN_ATTRIBUTE
 local Packets = Network.Packets
 local IndexRequestAction = Network.IndexRequestAction
 
@@ -512,6 +517,7 @@ local function open()
 		return
 	end
 	isOpen = true
+	localPlayer:SetAttribute(OPEN_ATTRIBUTE, true)
 	closeToken += 1
 	SoundCues.play("ui_open")
 	current.screen.Enabled = true
@@ -532,6 +538,7 @@ local function close(announce: boolean?)
 		SoundCues.play("ui_close")
 	end
 	isOpen = false
+	localPlayer:SetAttribute(OPEN_ATTRIBUTE, false)
 	detailId = nil
 	mountedDetailId = nil
 	stopSpin()
@@ -557,7 +564,9 @@ local function syncBlocking()
 		return
 	end
 	local blocked = isBlocked()
-	current.hud.Enabled = not blocked
+	if current.ownsHud then
+		current.hud.Enabled = not blocked
+	end
 	if blocked then
 		-- A press cut off by the hide never gets its release.
 		local pressScale = current.indexButton:FindFirstChild(PRESS_SCALE_NAME)
@@ -577,6 +586,7 @@ local function unbind()
 	end
 	binding = nil
 	isOpen = false
+	localPlayer:SetAttribute(OPEN_ATTRIBUTE, false)
 	detailId = nil
 	mountedDetailId = nil
 	stopSpin()
@@ -599,7 +609,8 @@ function tryBind()
 	if hud == nil or screen == nil or not hud:IsA("ScreenGui") or not screen:IsA("ScreenGui") then
 		return
 	end
-	local indexButton = child(hud, "IndexB")
+	local ownButton = child(hud, "IndexB")
+	local indexButton: Instance? = ownButton or LobbyIndexButton.Ensure(hud)
 	local root = child(screen, "RootF")
 	local tabs = child(root, "TabsF")
 	local grid = child(root, "GridF")
@@ -629,6 +640,7 @@ function tryBind()
 	local closeButton = child(root, "CloseB")
 	local current: Binding = {
 		hud = hud,
+		ownsHud = ownButton ~= nil,
 		screen = screen,
 		indexButton = indexButton,
 		badge = if badge ~= nil and badge:IsA("GuiObject") then badge else nil,
@@ -646,7 +658,10 @@ function tryBind()
 	binding = current
 	local connections = current.connections
 	table.insert(connections, indexButton.Activated:Connect(open))
-	addPressFeedback(indexButton, connections)
+	-- On the artist's HUD, LobbyHUDController already scales the button (one UIScale per button).
+	if current.ownsHud then
+		addPressFeedback(indexButton, connections)
+	end
 	if current.closeButton ~= nil then
 		table.insert(
 			connections,
@@ -760,8 +775,11 @@ function IndexController.Start()
 		local hudShipped, screenShipped = shipped(UI.HUD_GUI_NAME), shipped(UI.SCREEN_GUI_NAME)
 		if not hudShipped and not screenShipped then
 			IndexLayout.new(playerGui)
-		elseif hudShipped ~= screenShipped then
-			warn("[IndexController] The place ships only one of LobbyHUD and IndexUI; the index needs both")
+		elseif hudShipped and not screenShipped then
+			-- The artist's HUD (with LobbyIndexButton's button) and the code-built index screen.
+			IndexLayout.newScreen(playerGui)
+		elseif not hudShipped then
+			warn("[IndexController] The place ships IndexUI without LobbyHUD; the index needs both")
 		end
 		tryBind()
 	end)

@@ -29,6 +29,8 @@ return table.freeze({
 		button("Quest", { "SideButtons", "QuestBH", "Button" }, "Icon", -8),
 		button("Daily", { "SideButtons", "DailyBH", "Button" }, "Icon", -8),
 		button("Invite", { "SideButtons", "InviteBH", "Button" }, "Icon", -8),
+		-- Added by LobbyIndexButton (the artist's HUD has none); IndexController opens the Index.
+		button("Index", { "SideButtons", "IndexBH", "Button" }, "Icon", -8),
 		button("Coins", { "CurrencyH", "Holder", "IconB" }, "Plus", 90),
 		button("Settings", { "SettingsBH", "Button" }, "", 45),
 	} :: { ButtonSpec }),

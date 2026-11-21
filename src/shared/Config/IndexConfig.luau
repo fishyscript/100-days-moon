@@ -200,6 +200,31 @@ local IndexConfig = {
 	UI = table.freeze({
 		HUD_GUI_NAME = "LobbyHUD",
 		SCREEN_GUI_NAME = "IndexUI",
+		-- The artist's LobbyHUD has no Index button, so LobbyIndexButton copies their Quest button into
+		-- the side column (human, 2026-11-21). Names are the artist's.
+		HUD_BUTTON = table.freeze({
+			COLUMN_NAME = "SideButtons",
+			TEMPLATE_HOLDER_NAME = "QuestBH",
+			-- The tile art comes from this button instead: the Index icon is flat white and barely shows
+			-- on the Quest tile's light orange (Studio, 2026-11-21). nil keeps the template's tile.
+			TILE_FROM_HOLDER_NAME = "DailyBH",
+			HOLDER_NAME = "IndexBH",
+			BUTTON_NAME = "Button",
+			ICON_NAME = "Icon",
+			LABEL_NAME = "BName",
+			ALERT_NAME = "AlertF",
+			ALERT_TEXT_NAME = "T",
+			FITTED_ATTRIBUTE = "IndexButtonFitted",
+			-- Every side button shrinks to this so five fit in the column's own space: at 0.8 the column
+			-- keeps its height, clear of the coin counter below and the top bar above (a full-size fifth
+			-- button covered the coins, and 0.9 still overlapped them by 10 px; Studio, 2026-11-21).
+			ROW_SCALE = 0.8,
+			-- Set on the local player while the index is open, so LobbyHUDController hides the artist's
+			-- HUD like it does for the class menu and party picker. Otherwise the side column shows
+			-- through the dim and the Settings gear overlaps the index's Close button (Studio,
+			-- 2026-11-21; the dim already blocks taps on it).
+			OPEN_ATTRIBUTE = "LobbyIndexOpen",
+		}),
 		OPEN_SECONDS = 0.2,
 		OPEN_SCALE = 0.96,
 		CLOSE_SECONDS = 0.15,

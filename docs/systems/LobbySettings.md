@@ -74,3 +74,9 @@ All in lobby Play, with simulated clicks and drags:
 - **(verify)** The restore to a volume below 100%, such as 40% set in the game. Studio
   test code can't drive the client's own `PlayerSettingsClient`.
 - **One-time copy:** if the game's `SettingsF` art changes, the lobby copy doesn't follow.
+
+## Bigger panel (2026-11-21)
+
+- `LobbySettingsConfig.PANEL_SIZE_SCALE` (1.3) grows the artist's `SettingsF` when
+  LobbySettingsView binds ([LobbyPanelScale](../../src/lobby/client/UI/LobbyPanelScale.luau)).
+  Studio: 0.228 x 0.462 to 0.296 x 0.600 of the screen.

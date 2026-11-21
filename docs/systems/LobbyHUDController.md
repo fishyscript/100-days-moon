@@ -177,3 +177,30 @@ The blocking attributes come from `GameConfig.LOBBY_CLASSES.ACTIVE_ATTRIBUTE` an
 - Whether the side buttons should hide while the shop is open is an open review question
   in the shop session's notes. If the human says yes, it belongs here, next to the class
   menu and party picker hide.
+
+## The Index button (2026-11-21)
+
+- **Asked** (human, chat): "there's no index button at the moment in the lobby. Add one."
+- [LobbyIndexButton](../../src/lobby/client/UI/LobbyIndexButton.luau) copies the artist's
+  `SideButtons.QuestBH` into `SideButtons.IndexBH` at the bottom of the column (the rows sort by
+  child order, all LayoutOrder 0): the Index icon (`IndexConfig.UI.LAYOUT.ASSETS.INDEX_ICON`), the
+  label "Index", the `DailyBH` tile (the icon is flat white and barely showed on the Quest tile's
+  light orange), and the `AlertF` "!" moved into the button as `NewBadgeF` > `CountT` for the
+  Index's NEW count. An `IndexBH` the artist adds later is used as it is.
+- **Fit:** the column keeps its height and every side button shrinks to
+  `IndexConfig.UI.HUD_BUTTON.ROW_SCALE` (0.8; 91 to 73 px at 1365 x 768). A full-size fifth button
+  covered the coin counter, and 0.9 still overlapped it by 10 px; growing upward would reach the
+  top bar on phones. Studio: the five buttons end at 507 px, the coins start at 522.
+- This controller calls `Ensure` before binding and gives the button motion (`BUTTONS` key
+  `Index`, a no-op handler); IndexController opens the Index on `Activated`.
+- `LobbyHUD` has ResetOnSpawn on, so each copy gets the button again when it binds
+  (`FITTED_ATTRIBUTE` stops a second fit on the same copy).
+- **While the Index is open** the HUD steps aside, as for the class menu and party picker:
+  IndexController sets `IndexConfig.UI.HUD_BUTTON.OPEN_ATTRIBUTE` (`LobbyIndexOpen`) on the local
+  player, and it is in this controller's `BLOCKING_ATTRIBUTES`. Without it the side column showed
+  through the Index's dim and the Settings gear overlapped the Index's Close button. Taps on the
+  gear were already blocked by the dim (Studio click test, 2026-11-21).
+- **Device check** (Studio device simulator, 2026-11-21): Galaxy A06 (705 x 339) and iPad Air
+  (1178 x 819). The five buttons are clear of the coins on both, and the 1.3x Quests and Settings
+  panels fit (Settings is the tallest, at 305 of 339 px on the phone).
+- (verify) a colour Index icon to match the artist's set: needs a new image upload.

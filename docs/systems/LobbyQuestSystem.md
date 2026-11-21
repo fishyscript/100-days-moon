@@ -98,3 +98,10 @@ coins, shown in the artist's `LobbyHUD.QuestsF`. Spec:
   so the claims weren't pressed again.
 - Old servers drop the `Quests` table when saving; publish both places
   together.
+
+## Bigger panel (2026-11-21)
+
+- `QuestConfig.UI.PANEL_SIZE_SCALE` (1.3) grows the artist's `QuestsF` when QuestsController binds
+  ([LobbyPanelScale](../../src/lobby/client/UI/LobbyPanelScale.luau): it multiplies Size once per
+  copy, since QuestsView animates a UIScale on the panel). Human, chat: "scale up the quest and
+  settings UI for the lobby". Studio: 0.275 x 0.574 to 0.357 x 0.747 of the screen.

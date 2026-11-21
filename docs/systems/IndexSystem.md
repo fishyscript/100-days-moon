@@ -329,3 +329,17 @@ pixel metrics. The screen labels (`TITLE`, `CLOSE`, `BACK`, `NEW_BADGE`,
   ([EnemySystem](EnemySystem.md#objective-targets-2026-11-18)).
 - A beacon Sapper or Sword Alien therefore still counts as Defeated in the Index. Raid and POI kills
   fire both signals, as before. [IndexSystem.luau](../../src/server/Systems/IndexSystem.luau)
+
+## The lobby button and screen with the artist's HUD (2026-11-21)
+
+- With the artist's `LobbyHUD` shipped and no `IndexUI`, IndexController now builds just the
+  code index screen (`IndexLayout.newScreen`) and binds the button
+  [LobbyIndexButton](../../src/lobby/client/UI/LobbyIndexButton.luau) adds
+  ([LobbyHUDController](LobbyHUDController.md#the-index-button-2026-11-21)); before, it warned "only
+  one of LobbyHUD and IndexUI" and the lobby had no Index at all.
+- On the artist's HUD (`ownsHud` false) it leaves the HUD's Enabled to LobbyHUDController and adds
+  no press UIScale (LobbyHUDController scales that button). `IndexControllerTests` updated (the
+  HUD-only place builds the screen, no warning).
+- While open it sets `LobbyIndexOpen` (`IndexConfig.UI.HUD_BUTTON.OPEN_ATTRIBUTE`) on the local
+  player, and clears it on close and on unbind, so LobbyHUDController hides the artist's HUD
+  ([LobbyHUDController](LobbyHUDController.md#the-index-button-2026-11-21)).

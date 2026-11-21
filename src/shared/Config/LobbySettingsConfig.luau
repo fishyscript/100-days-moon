@@ -10,6 +10,8 @@ local FoundationConfig = require(ReplicatedStorage.Shared.Config.FoundationConfi
 return table.freeze({
 	GUI_NAME = "LobbySettingsUI",
 	PANEL_NAME = "SettingsF",
+	-- The artist's SettingsF grows by this when it binds (LobbyPanelScale; human, 2026-11-21).
+	PANEL_SIZE_SCALE = 1.3,
 	-- LobbyHUDConfig's key for SideButtons.SettingsBH.
 	HUD_BUTTON_KEY = "Settings",
 	CLOSE_ACTION_NAME = "LobbySettingsClose",

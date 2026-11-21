@@ -117,7 +117,9 @@ Volumes are first guesses, not yet heard in Play.
 
 - [ ] Tutorial step-card and payoff icons: text only today ([FoundationUIController](../systems/FoundationUIController.md)).
 - [ ] A Sapper marker on the generator fuel bar ([exploration-content](../specs/exploration-content.md)).
-- [ ] An Index button in the lobby HUD: there's no button at all ([LobbyHUDController](../systems/LobbyHUDController.md)).
+- [x] An Index button in the lobby HUD. Done in code 2026-11-21: a copy of the Quest button
+  ([LobbyHUDController](../systems/LobbyHUDController.md#the-index-button-2026-11-21)). Still wanted: a
+  colour Index icon from the artist.
 - [ ] A warning icon over low vitals: a pulse only today ([new-game-hud](../specs/new-game-hud.md), "Later").
 - [ ] Bismuth and Gold material icons, once a recipe uses them (`tools/ui/color_icons.mjs` covers
   seven ores).

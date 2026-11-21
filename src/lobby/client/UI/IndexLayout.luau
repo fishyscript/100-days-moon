@@ -24,7 +24,8 @@ export type Plan = {
 	columnHeight: number,
 }
 export type Layout = {
-	hud: ScreenGui,
+	-- nil for newScreen (the artist's LobbyHUD holds the button).
+	hud: ScreenGui?,
 	screen: ScreenGui,
 	Resize: (size: Vector2?) -> (),
 	Destroy: () -> (),
@@ -376,8 +377,11 @@ local function styleCounter(counter: TextLabel)
 	end
 end
 
-local function build(parent: Instance): Layout
-	local hud, indexButton = buildHud()
+local function build(parent: Instance, includeHud: boolean): Layout
+	local hud: ScreenGui?, indexButton: ImageButton? = nil, nil
+	if includeHud then
+		hud, indexButton = buildHud()
+	end
 	local screen = Instance.new("ScreenGui")
 	screen.Name, screen.Enabled, screen.ResetOnSpawn = UI.SCREEN_GUI_NAME, false, false
 	screen.IgnoreGuiInset, screen.ScreenInsets = true, Enum.ScreenInsets.DeviceSafeInsets
@@ -539,6 +543,9 @@ local function build(parent: Instance): Layout
 	table.insert(connections, grid.ChildAdded:Connect(prepareCard))
 
 	local function resizeHud(size: Vector2?)
+		if hud == nil or indexButton == nil then
+			return
+		end
 		local area = size or hud.AbsoluteSize
 		if area.X <= 0 or area.Y <= 0 then
 			return
@@ -644,13 +651,15 @@ local function build(parent: Instance): Layout
 			end
 		end)
 	)
-	table.insert(
-		connections,
-		hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-			resizeHud()
-		end)
-	)
-	hud.Parent = parent
+	if hud ~= nil then
+		table.insert(
+			connections,
+			hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+				resizeHud()
+			end)
+		)
+		hud.Parent = parent
+	end
 	screen.Parent = parent
 	resize()
 
@@ -663,7 +672,9 @@ local function build(parent: Instance): Layout
 				connection:Disconnect()
 			end
 			table.clear(connections)
-			hud:Destroy()
+			if hud ~= nil then
+				hud:Destroy()
+			end
 			screen:Destroy()
 		end,
 	}
@@ -671,7 +682,12 @@ end
 
 -- Creates both ScreenGuis under the player's PlayerGui.
 function IndexLayout.new(playerGui: Instance): Layout
-	return build(playerGui)
+	return build(playerGui, true)
+end
+
+-- Creates only the index screen, for a place that ships the artist's LobbyHUD.
+function IndexLayout.newScreen(playerGui: Instance): Layout
+	return build(playerGui, false)
 end
 
 return IndexLayout

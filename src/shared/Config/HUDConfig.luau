@@ -159,6 +159,11 @@ return table.freeze({
 			table.freeze({ startsAt = 41.3, endsAt = 43.2, text = "PILOT: Control, something's coming up fast—" }),
 			table.freeze({ startsAt = 46.4, endsAt = 50.9, text = "CONTROL: Selene 12, respond. Selene 12?" }),
 		}),
+		-- Infinite runs have no relief ship and no day 100, so these lines replace the caption at the
+		-- same index (same window and radio squelch). Read by RunIntroController.
+		INFINITE_CAPTION_TEXT = table.freeze({
+			[4] = "PILOT: No relief is coming. Hold out as long as you can. Going in.",
+		}),
 		-- Keeps clear of Skip on both sides, so the caption stays centred on a phone.
 		CAPTION_SIDE_INSET = 174,
 		CAPTION_MAX_WIDTH = 900,

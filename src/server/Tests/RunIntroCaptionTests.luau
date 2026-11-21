@@ -62,6 +62,22 @@ function Tests.Run(): { casesTested: number }
 			`caption {index}'s speaker has a colour`
 		)
 	end
+	-- Infinite runs swap a line's text in the same window, so it has to fit that window too.
+	for index, text in intro.INFINITE_CAPTION_TEXT do
+		local entry = intro.CAPTIONS[index]
+		expect(entry ~= nil, `infinite caption {index} replaces a real caption`)
+		local real = Caption.Format(text, intro.CAPTION_SPEAKER_COLORS)
+		local typing = Caption.GetRemainingSeconds(real, real.speakerGraphemes, intro.CAPTION_TYPE_CHARS_PER_SECOND)
+		local window = entry.endsAt - entry.startsAt
+		expect(
+			typing + 1 <= window,
+			`infinite caption {index} types in {math.floor(typing * 10) / 10} s of its {window} s`
+		)
+		local perSecond = utf8.len(text) :: number / window
+		expect(perSecond <= 23, `infinite caption {index} reads at {math.floor(perSecond)} characters a second`)
+		expect(Caption.Split(text) == Caption.Split(entry.text), `infinite caption {index} keeps its speaker`)
+		expect(not string.find(text, "100", 1, true), `infinite caption {index} has no day 100`)
+	end
 	return { casesTested = count }
 end
 return Tests

@@ -143,3 +143,19 @@ made by the human and installed by the asset session. Sources:
   an `Update` after `Stop` did nothing. A fresh subagent reviewed it (no bugs; its three nits fixed).
 - **Not checked:** the whole intro on screen (locked screen), so how the wreck reads at the camera's
   distance, and whether 5 studs is the right size.
+
+## Infinite runs drop the relief ship line (2026-11-21)
+
+- **Report:** infinite mode has no relief ship, so the intro's "Relief ship reaches you in 100
+  days" didn't make sense.
+- `HUDConfig.RUN_INTRO.INFINITE_CAPTION_TEXT` replaces caption 4 in infinite runs with "PILOT: No relief
+  is coming. Hold out as long as you can. Going in." (same window and squelch).
+  `RunIntroController.updateCaption` picks it when `Workspace.RunMode` is `Infinite`, which
+  `RunSessionSystem` sets while the run is still Waiting.
+- `RunIntroCaptionTests` checks each replacement types inside its window, reads at no more than 23
+  characters a second, keeps its speaker and has no "100".
+- Checked in Studio: an infinite run (`StudioRunMode=Infinite`, `StudioPlayRunIntro=true`) showed
+  the new line after the first three.
+- Still saying day 100 in infinite runs (not changed; the human asked about the cutscene): the
+  loader tip "Survive 100 Days!", the guide's "REACH DAY 100", and the goal ladder's last step
+  "Survive to Day 100".

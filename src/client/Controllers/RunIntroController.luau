@@ -465,11 +465,14 @@ local function updateCaption(current: Session, elapsed: number)
 		end
 		-- Typed from scene time, so a late client sees as much of the line as everyone else.
 		local entry = HUD_INTRO.CAPTIONS[index]
+		-- RunMode is set while the run is still Waiting, before the intro starts (RunSessionSystem).
+		local infinite = Workspace:GetAttribute(GameConfig.RUN.MODE_ATTRIBUTE) == GameConfig.RUN.MODES.INFINITE
+		local text = if infinite then HUD_INTRO.INFINITE_CAPTION_TEXT[index] or entry.text else entry.text
 		local rate = HUD_INTRO.CAPTION_TYPE_CHARS_PER_SECOND
-		local formatted = Caption.Format(entry.text, HUD_INTRO.CAPTION_SPEAKER_COLORS)
+		local formatted = Caption.Format(text, HUD_INTRO.CAPTION_SPEAKER_COLORS)
 		local visible = Caption.GetVisibleGraphemes(formatted, elapsed - entry.startsAt, rate, current.reducedMotion)
 		RunIntroStore.SetState({
-			caption = entry.text,
+			caption = text,
 			captionVisibleFrom = visible,
 			captionTypeSeconds = if current.reducedMotion
 				then 0

@@ -265,14 +265,15 @@ Workspace as `Burrower`, run `out/install_burrower.generated.luau`, then
 
 ## Open (verify)
 
-- **Crawl swing phase:** the leg solve folds the claws' upper arms through up to about 165°
-  (`Shoulder` X 4° → ±180°, `Elbow` to −155°) and swings the rear thighs over the hip
-  (`RearHip` X to −150°) while those limbs swing forward. The upper limbs are short against
-  the lower ones (upper arm 0.52 vs forearm 1.31 studs in side view; rear thigh 0.27 vs shin
-  0.41), so pulling the claw or foot in close forces a deep fold, and the rear legs' 0.25-stud
-  lift goes past the shortest reach at mid-swing. Planted frames are fine. Found 2026-11-20
-  after the human approved the preview; it didn't stand out at full speed. A fix (smaller
-  lifts and strokes, joint limits) changes only the Crawl and needs one re-upload.
+- **Crawl swing phase (kept by the human's choice):** the leg solve folds the claws' upper arms
+  through up to about 165° (`Shoulder` X 4° → ±180°, `Elbow` to −155°) and swings the rear
+  thighs over the hip (`RearHip` X to −150°) while those limbs swing forward. The upper limbs
+  are short against the lower ones (upper arm 0.52 vs forearm 1.31 studs in side view; rear
+  thigh 0.27 vs shin 0.41), so pulling the claw or foot in close forces a deep fold. Planted
+  frames are fine, and it doesn't stand out at full speed. A rework was previewed on
+  2026-11-20: claws off the ground, four legs with 0.2 s steps, hip swings of 70–79°. The human
+  preferred the original ("no the old one looked way better", chat 2026-11-20), so the uploaded
+  Crawl (101649494467355) stays and the rework wasn't kept.
 - **Clip sampling drops a half-frame end:** `author_anims.py` (and the creature kit's
   `anim_lib.py`) sample `round(duration × fps)` frames, and Python rounds halves to even. DigAway
   (1.15 s × 30 = 34.5) gets 34, so its 1.15 s key at z −4.5 is never sampled and the clip ends

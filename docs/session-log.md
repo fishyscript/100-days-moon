@@ -5790,15 +5790,15 @@ asked for by the main session. Branch `claude/phase1-assets-34ae1f`. Brief:
     - a self-confirming Motor6D check, replaced by the Blender reference, which catches a wrong
       Euler order;
     - two misleading diagnostics.
-- **Status:** installed and recorded. **Open:** after approval, the Crawl's swing phase turned
-  out to fold the claws' upper arms through about 165° and swing the rear thighs over the hip
-  (brief "Open"). The human decides whether to fix it; only the Crawl would change, with one
-  re-upload.
+- **Status:** done: installed and recorded. After approval, the Crawl's swing phase turned out
+  to fold the claws' upper arms through about 165° and swing the rear thighs over the hip
+  (brief "Open"). The human asked for a rework, previewed: claws off the ground, four legs
+  with 0.2 s steps, hip swings 70–79°. The human preferred the original ("no the old one
+  looked way better"), so the uploaded Crawl stays. The rework was reverted, not committed.
 - **Next steps:**
   1. The main session wires the clip IDs and the template into `GameConfig` and `EnemySystem`,
      then runs Play tests. Check `HipHeight` 0 on terrain.
   2. An Index entry for `BurrowerAlien`, so the model shows in the lobby.
-  3. If wanted: the Crawl swing fix, a re-upload, then `--pose-check`.
 - **Open questions:** whether the `_R` = creature's-left naming matters to any game code that
   picks a claw by side.
 - **Also found by the final review:** DigAway's last sample is 1.133 s at 4.16 studs down, not

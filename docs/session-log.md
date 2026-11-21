@@ -6569,3 +6569,41 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   three refused ones. A mutant without the call fails that check.
 - **Checks:** grinder runner passes (26 restore assertions); all 72 `tools/*/run-*.mjs` runners pass.
 - **Status:** committed, not pushed.
+
+### Shop receipts: callbacks on Roblox's retry (2026-11-21, Claude, side session)
+
+- **Asked** (from the analytics session): fix the gap its reviewer found. A gift receipt
+  retried after its first save confirm timed out fired no callback, so the buyer got no "Sent"
+  or "Returned" notice and the `Shop` funnel never logged step 2.
+- **Found:** the saved receipt can't tell a sent gift from a returned one (`RecordGiftSent` and
+  `ReturnGift` both only add the PurchaseId and clear `SendingGifts[id]`). Also, a timed-out
+  save usually lands later, so the retry stops at the `hasSavedMarker` early return, which fired
+  no callback for products either. Asked before changing receipt code; the user chose "In-memory
+  map, both" (relayed by the analytics session).
+- **Done:** [LobbyShopSystem](systems/LobbyShopSystem.md#callbacks-on-a-retry-2026-11-21).
+  `ShopReceipts` keeps a per-server `unannounced` table (PurchaseId → the grant that landed,
+  the gift's recipient, or the returned gift's outcome), written when the receipt is applied,
+  taken after a confirmed save on the normal path, in `confirmEarlier` and at the early return,
+  and dropped on `PlayerRemoving` (never written for a buyer who left mid-receipt). Each
+  callback fires once, so overlapping calls no longer fire `onGrant` twice, and a retry's notice
+  shows what landed rather than the config grant. No saved data changed; granting and sending
+  are still guarded only by the receipt record.
+- **Checks:** `ShopReceiptsTests` 158 (was 93; retried gift sent, returned and returned-pass,
+  each with the save not landed and landed late; overlapping gift calls through the send path;
+  a capped grant's retry; a throwing callback; a late save found in a new server; a buyer who
+  left; once-only notices in the existing cases), `AnalyticsLobbyTests` 65; 71 of 72 runners,
+  the same as before the change (`run-grinder-tests.mjs` already failed). luau-lsp with the game
+  and lobby sourcemaps: nothing in the changed files or their callers. StyLua clean for the
+  changed files; `WorldItemReleaseRulesTests.luau` was already unformatted and belongs to another
+  session's work.
+- **Review** (a fresh Claude subagent): no blockers. Fixed: an entry written after its buyer
+  left was never cleared. Added the tests it asked for (the capped retry, the throwing callback,
+  the new-server late save, the gift overlap through the send path).
+- **Status:** committed on `claude/beautiful-mclaren-bd5076`, not pushed. Nothing run in Studio.
+- **Limit:** Roblox's docs say a `NotProcessedYet` receipt is retried only on the buyer's rejoin
+  or next developer-product purchase, with no timed retry. So the notice and funnel step 2 come
+  at their next purchase in the same server; after a rejoin, a server close, or with no further
+  purchase they're still missing (as before; nothing is granted twice).
+- **Next steps (proposal, not built):** announce when a timed-out save lands, by watching for the
+  receipt's marker after the confirm times out, so the common case gets its notice without a
+  second purchase. Purchase-receipt code, so the user decides.

@@ -9,6 +9,12 @@
 -- confirmed. Each grant has its own save marker, so a retry can tell "saved"
 -- (granted), "applied here but not saved yet" (save again, never grant again)
 -- and "not applied" apart.
+--
+-- The follow-up callbacks (the buyer's notice, the Shop funnel's step 2) fire
+-- once per receipt, after a confirmed save, from what this server applied. The
+-- saved receipt can't say whether a gift was sent or returned, so this server
+-- keeps the result until it's announced, even when a confirm times out and
+-- Roblox's retry is the call that finds the receipt saved.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +25,12 @@ local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local CoinFlowAnalytics = require(script.Parent.Parent.Analytics.CoinFlowAnalytics)
 
 export type Decision = "Granted" | "NotProcessedYet"
+
+-- A receipt this server applied whose callback hasn't fired yet.
+export type Unannounced =
+	{ kind: "Grant", userId: number, key: string, grant: ShopRules.Grant }
+	| { kind: "GiftSent", userId: number, key: string, recipientUserId: number }
+	| { kind: "GiftReturned", userId: number, key: string, outcome: ShopRules.GiftOutcome }
 
 export type Deps = {
 	getPlayer: (userId: number) -> Player?,
@@ -53,11 +65,42 @@ export type Deps = {
 	onGiftSent: (player: Player, key: string, recipientUserId: number) -> (),
 	onGiftReturned: (player: Player, key: string, outcome: ShopRules.GiftOutcome) -> (),
 	report: (message: string) -> (),
+	-- This server's applied receipts whose callback hasn't fired, by PurchaseId.
+	-- Only this server can announce them: a profile loaded elsewhere either has
+	-- the receipt in its last save or applies (and announces) it again itself.
+	unannounced: { [string]: Unannounced },
 }
 
 local ShopReceipts = {}
 
 local started = false
+
+-- Keeps a just-applied receipt's result for `announce`. Skipped when the buyer
+-- left during an earlier yield: their leave cleanup has already run, so the
+-- entry would never be cleared.
+local function remember(player: Player, purchaseId: string, entry: Unannounced, deps: Deps)
+	if deps.getPlayer(player.UserId) == player then
+		deps.unannounced[purchaseId] = entry
+	end
+end
+
+-- Fires the callback for a receipt this server applied, once its save is
+-- confirmed. The entry is taken before the callback runs, so two calls for one
+-- receipt can't both fire it.
+local function announce(player: Player, purchaseId: string, deps: Deps)
+	local entry = deps.unannounced[purchaseId]
+	if entry == nil then
+		return
+	end
+	deps.unannounced[purchaseId] = nil
+	if entry.kind == "Grant" then
+		deps.onGrant(player, entry.key, entry.grant)
+	elseif entry.kind == "GiftSent" then
+		deps.onGiftSent(player, entry.key, entry.recipientUserId)
+	elseif entry.kind == "GiftReturned" then
+		deps.onGiftReturned(player, entry.key, entry.outcome)
+	end
+end
 
 -- Decides one receipt. Returns "Granted" only when the grant is in a confirmed save.
 function ShopReceipts.Handle(receipt: any, deps: Deps): Decision
@@ -81,6 +124,8 @@ function ShopReceipts.Handle(receipt: any, deps: Deps): Decision
 	local purchaseId: string = receipt.PurchaseId
 	local marker = deps.getMarker(purchaseId)
 	if deps.hasSavedMarker(player, marker) then
+		-- A save whose confirm timed out may have landed since.
+		announce(player, purchaseId, deps)
 		return "Granted"
 	end
 	-- Applied earlier in this server but not saved yet: save it, never grant
@@ -90,11 +135,7 @@ function ShopReceipts.Handle(receipt: any, deps: Deps): Decision
 		if not deps.saveAndConfirm(player, marker) then
 			return "NotProcessedYet"
 		end
-		local earlierKey = deps.findProductKey(receipt.ProductId)
-		local grant = if earlierKey then ShopRules.GetProductGrant(earlierKey, deps.isRestricted(player)) else nil
-		if earlierKey and grant then
-			deps.onGrant(player, earlierKey, grant)
-		end
+		announce(player, purchaseId, deps)
 		return "Granted"
 	end
 	if ShopRules.HasReceipt(ShopRules.Normalize(data.Shop), purchaseId) then
@@ -124,6 +165,7 @@ function ShopReceipts.Handle(receipt: any, deps: Deps): Decision
 		deps.report(`[ShopReceipts] {productKey} not applied: {reason}`)
 		return "NotProcessedYet"
 	end
+	remember(player, purchaseId, { kind = "Grant", userId = player.UserId, key = productKey, grant = grant }, deps)
 	local bought = ShopRules.GetProductGrant(productKey, restricted)
 	if bought and (grant.coins < bought.coins or grant.lucky < bought.lucky) then
 		deps.report(`[ShopReceipts] {productKey} for {receipt.PlayerId} was cut by a balance ceiling`)
@@ -135,7 +177,7 @@ function ShopReceipts.Handle(receipt: any, deps: Deps): Decision
 	if not deps.saveAndConfirm(player, marker) then
 		return "NotProcessedYet"
 	end
-	deps.onGrant(player, productKey, grant)
+	announce(player, purchaseId, deps)
 	return "Granted"
 end
 
@@ -194,12 +236,18 @@ function ShopReceipts.HandleGift(
 		if not ShopRules.RecordGiftSent(data, purchaseId, giftKey, recipientUserId) then
 			return "NotProcessedYet"
 		end
+		remember(
+			player,
+			purchaseId,
+			{ kind = "GiftSent", userId = player.UserId, key = giftKey, recipientUserId = recipientUserId },
+			deps
+		)
 		deps.deliverHere(recipientUserId, message)
 		deps.publishProfile(player)
 		if not deps.saveAndConfirm(player, marker) then
 			return "NotProcessedYet"
 		end
-		deps.onGiftSent(player, giftKey, recipientUserId)
+		announce(player, purchaseId, deps)
 		return "Granted"
 	end
 	-- A pass returned to a buyer who owns it becomes coins, so wait for the check.
@@ -218,6 +266,12 @@ function ShopReceipts.HandleGift(
 		deps.report(`[ShopReceipts] Gift {giftKey} not returned: {reason}`)
 		return "NotProcessedYet"
 	end
+	remember(
+		player,
+		purchaseId,
+		{ kind = "GiftReturned", userId = player.UserId, key = giftKey, outcome = outcome },
+		deps
+	)
 	deps.report(`[ShopReceipts] Gift {giftKey} from {player.UserId} had no saved recipient; given to the buyer`)
 	if outcome.coins > 0 then
 		CoinFlowAnalytics.Tag(player, AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gift, AnalyticsConfig.ECONOMY.SKUS.Gift)
@@ -226,8 +280,19 @@ function ShopReceipts.HandleGift(
 	if not deps.saveAndConfirm(player, marker) then
 		return "NotProcessedYet"
 	end
-	deps.onGiftReturned(player, giftKey, outcome)
+	announce(player, purchaseId, deps)
 	return "Granted"
+end
+
+-- Drops a leaving player's unannounced receipts. A retry comes in their next
+-- session, which finds the receipt saved (nothing to announce) or, if the save
+-- was lost, applies and announces it again.
+function ShopReceipts.ForgetPlayer(userId: number, deps: Deps)
+	for purchaseId, entry in deps.unannounced do
+		if entry.userId == userId then
+			deps.unannounced[purchaseId] = nil
+		end
+	end
 end
 
 -- Sets ProcessReceipt for this place. `onGrant` is the place's own follow-up:
@@ -298,7 +363,11 @@ function ShopReceipts.Start(callbacks: StartCallbacks)
 		report = function(message: string)
 			warn(message)
 		end,
+		unannounced = {},
 	}
+	Players.PlayerRemoving:Connect(function(player: Player)
+		ShopReceipts.ForgetPlayer(player.UserId, deps)
+	end)
 	MarketplaceService.ProcessReceipt = function(receipt: any): Enum.ProductPurchaseDecision
 		local ok, decision = pcall(ShopReceipts.Handle, receipt, deps)
 		if not ok then

@@ -47,5 +47,9 @@ for each one: [prompts](../../assets/concepts/models-to-make-2026-11-20/prompts.
 
 ## Already done
 
+- **Alien Nest mound and Nest Core** (three damage stages): made by the human, cleaned up and
+  installed by the asset session, wired 2026-11-21 ([alien-nest](alien-nest.md),
+  [nest-core](nest-core.md)).
+
 - **Burrower:** model, eight animations, death animation and lobby Index model, installed and wired
   2026-11-20 ([burrower](burrower.md)).

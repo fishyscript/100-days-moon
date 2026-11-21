@@ -300,10 +300,9 @@ Added for the Alien Nest's core ([NestSystem](NestSystem.md), spec step 4). Sour
     checks pass.
   - **Not in `ENEMIES.TYPES`:** those are the fighters that the Index, the Signal Beacon and
     `EnemyCombatTests` iterate.
-- **EnemyFactory `placeholderBall = { diameter, color }`:** with `codePlaceholder`, the stand-in is a
-  hidden 1-stud root with a Neon ball `Head` welded on. The core's is 4.6 studs, enclosing the Nest
-  model's own 4-stud `Core` part, so rays reach it first. The health bar sits above the Head. Until
-  an authored `NestCore` template is installed it warns once, like the Burrower's placeholder.
+- **EnemyFactory `placeholderBall`** (removed 2026-11-21): the core's code stand-in, a 4.6-stud Neon
+  ball `Head` on a hidden root, used until the authored `NestCore` template was installed
+  ([NestSystem](NestSystem.md#the-authored-mound-and-core-wired-2026-11-21)).
 - **The cap:** `GLOBAL_LIVING_CAP` went from 21 to 25 for the Nest's own budget of 4 (raid 12 + POI
   4 + beacon 3 + Burrower 2 + Nest 4).
 - **Only a player hurts it:** `Damage` scales an inert enemy's damage to 0 without a source player,

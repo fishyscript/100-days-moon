@@ -29,9 +29,8 @@ anchors an inert enemy's root.
   "NestCore")` now returns the orb's centre, so EnemyFactory uses the template instead of
   building its code stand-in. Stages 2 and 3 were re-installed on 2026-11-21 with the review
   fix's `Pivot` offset (below); stage 1 didn't change.
-- **Not wired:** `placeholderBall` and `codePlaceholder` in `ENEMIES.NestCore`, the
-  NestRulesTests check that the stand-in is wider than 4, and the stage swap are the main
-  session's step.
+- **Wired 2026-11-21** by the main session: the stand-in is gone and the stages swap at 2/3 and
+  1/3 health ([NestSystem](../systems/NestSystem.md#the-authored-mound-and-core-wired-2026-11-21)).
 
 ## Stage 1: the enemy template
 
@@ -85,7 +84,8 @@ name, and EnemyFactory looks templates up by `templateName` only.
 | 2 | 2,900 (Head 928, Cage 1,972) | 6.15 × 6.58 × 5.48 | 4.186 | 2.39 |
 | 3 | 2,899 (Head 696, Heart 232, Cage 1,971) | 5.72 × 6.58 × 5.51 | 4.186 | 2.39 |
 
-**Swapping a stage in (code, not built):**
+**Swapping a stage in** (built 2026-11-21 as `NestCoreStages.Apply`; see
+[NestSystem](../systems/NestSystem.md#the-authored-mound-and-core-wired-2026-11-21)):
 1. On the live core, keep `HumanoidRootPart` and the Humanoid. Destroy the current `Head`, `Cage`
    and `Heart`.
 2. For each part in `NestCoreStages.Stage<N>` other than `Pivot`:
@@ -94,7 +94,8 @@ name, and EnemyFactory looks templates up by `templateName` only.
    - set `Anchored = false`;
    - weld it to the root with a WeldConstraint;
    - parent it to the live model.
-3. Copy anything attached to the old `Head` (a health bar, for example) onto the new `Head`.
+3. Nothing needs copying from the old `Head` (checked 2026-11-21): EnemySystem looks `Head` up by
+   name each time, and EnemyHealthBarController re-measures its bar when a new `Head` is added.
 
 ## Source and cleanup
 

@@ -6,7 +6,8 @@
 -- One Nest per run, in the level-4 ring, only with ExplorationPhase2Config.SITES_ENABLED; with no
 -- Nest in the world nothing here runs. Once the site's level is reached and a living run player
 -- comes within its activation radius, the core (the inert NestCore enemy) appears at the Core socket
--- and a Rifle Alien stands guard at Guard_03. Two Burrowers wait buried at Guard_01/02 and wake
+-- (taking its damage looks, NestCoreStages, as it loses health) and a Rifle Alien stands guard at
+-- Guard_03. Two Burrowers wait buried at Guard_01/02 and wake
 -- (BurrowerSystem.SpawnGuard) when a player comes within WAKE_RADIUS_STUDS of the core. Each Nest
 -- alien killed calls in one more, landing at a drop socket with the raid landing effect
 -- (NestArrival), until the core dies or the crew's total has landed; at most BUDGET are alive at
@@ -22,7 +23,9 @@ local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local AnalyticsBuckets = require(ReplicatedStorage.Shared.Modules.AnalyticsBuckets)
 local NestRules = require(ReplicatedStorage.Shared.Modules.NestRules)
+local EnemyFactory = require(script.Parent.Parent.Modules.EnemyFactory)
 local FieldNotice = require(script.Parent.Parent.Modules.FieldNotice)
+local NestCoreStages = require(script.Parent.Parent.Modules.NestCoreStages)
 local NestArrival = require(script.Parent.Parent.Modules.NestArrival)
 local RunEventLog = require(script.Parent.Parent.Modules.RunEventLog)
 local BurrowerSystem = require(script.Parent.BurrowerSystem)
@@ -51,6 +54,8 @@ local CONFIG = GameConfig.NEST
 local SOCKETS = CONFIG.SOCKETS
 local REINFORCEMENTS = CONFIG.REINFORCEMENTS
 local ARRIVAL = CONFIG.ARRIVAL
+local CORE_STAGES = CONFIG.CORE_STAGES
+local SPAWN = CONFIG.SPAWN
 local MAP = GameConfig.MAP_GENERATION
 local CONTENT = MAP.CONTENT
 local POIS: any = GameConfig.POIS
@@ -63,6 +68,12 @@ local NestSystem = {
 local initialized = false
 local site: Site? = nil
 local random = Random.new()
+-- CORE_STAGES.STAGES' thresholds, highest first (filled in Init, after the config check).
+local stageFractions: { number } = {}
+local spawnProbe = RaycastParams.new()
+spawnProbe.FilterType = Enum.RaycastFilterType.Exclude
+-- Only what a body stands on: the site's socket markers and visual meshes don't collide.
+spawnProbe.RespectCanCollide = true
 
 -- Per run; resetRun clears all of it on every run state change. runToken stops delayed landings and
 -- death handlers from an earlier run.
@@ -70,6 +81,8 @@ local runToken = 0
 local activated = false
 local coreModel: Model? = nil
 local coreDead = false
+-- How many of CORE_STAGES.STAGES the core's look has reached (0: the template's full-health look).
+local coreStage = 0
 local coreSpawnWarned = false
 local riflePending = true
 local guardsWoken = false
@@ -86,6 +99,7 @@ local inbound = 0
 local dropSerial = 0
 local nextArrivalAt = 0
 local scanWarned = false
+local stageSwapWarned = false
 -- The player the last core hit set the Nest's aliens on, until chaseUntil (os.clock()).
 local chaseTarget: Player? = nil
 local chaseUntil = -math.huge
@@ -164,6 +178,7 @@ local function resetRun()
 	activated = false
 	coreModel = nil
 	coreDead = false
+	coreStage = 0
 	coreSpawnWarned = false
 	riflePending = true
 	guardsWoken = false
@@ -226,11 +241,29 @@ local function hasRoom(): boolean
 	return NestRules.HasRoom(countLiving() + inbound, CONFIG.BUDGET, EnemySystem.HasLivingCapacity(1))
 end
 
--- Facing out from the core, toward where the crew comes from.
-local function facingOut(socket: BasePart, center: Vector3): CFrame
-	local position = socket.Position
+-- Where a fighter appears at a socket: SPAWN.LIFT_STUDS over the ground under it (terrain or the
+-- site's colliders; the socket's own height when the probe finds nothing), facing out from the core
+-- toward where the crew comes from. It drops the last bit onto its feet.
+local function standingSpot(socket: BasePart, center: Vector3): CFrame
+	local exclude: { Instance } = {}
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(exclude, player.Character)
+		end
+	end
+	local runtime = Workspace:FindFirstChild("Runtime")
+	if runtime then
+		table.insert(exclude, runtime)
+	end
+	spawnProbe.FilterDescendantsInstances = exclude
+	local origin = socket.Position + Vector3.yAxis * SPAWN.PROBE_UP_STUDS
+	local hit = Workspace:Raycast(origin, Vector3.yAxis * -(SPAWN.PROBE_UP_STUDS + SPAWN.PROBE_DOWN_STUDS), spawnProbe)
+	local groundY = if hit then hit.Position.Y else socket.Position.Y
+	local position = Vector3.new(socket.Position.X, groundY + SPAWN.LIFT_STUDS, socket.Position.Z)
 	local away = Vector3.new(position.X - center.X, 0, position.Z - center.Z)
-	return if away.Magnitude > 1e-3 then CFrame.lookAt(position, position + away.Unit) else socket.CFrame
+	return if away.Magnitude > 1e-3
+		then CFrame.lookAt(position, position + away.Unit)
+		else CFrame.new(position) * socket.CFrame.Rotation
 end
 
 -- An alien at a socket, as POI guards spawn (never sent at the generator). Nil when there was no
@@ -320,7 +353,7 @@ local function landReinforcement(token: number)
 				pending = math.max(0, pending - 1)
 				return
 			end
-			local model = spawnAlien(current, chooseReinforcementType(), facingOut(socket, current.core.Position))
+			local model = spawnAlien(current, chooseReinforcementType(), standingSpot(socket, current.core.Position))
 			if model ~= nil then
 				pending = math.max(0, pending - 1)
 				landed += 1
@@ -355,8 +388,8 @@ local function onCoreDied(token: number)
 	table.clear(pendingGuardSockets)
 	chaseTarget = nil
 	chaseUntil = -math.huge
-	-- The glowing body goes at once, leaving the site's own dull Core part (step 6 adds the destroy
-	-- effect); EnemySystem removes the body shortly.
+	-- The body goes at once, leaving the mound's cup empty (step 6 adds the destroy effect);
+	-- EnemySystem removes it shortly.
 	local model = coreModel
 	if model ~= nil then
 		for _, descendant in model:GetDescendants() do
@@ -386,7 +419,7 @@ local function trySpawnRifle(current: Site)
 	if not riflePending or not hasRoom() then
 		return
 	end
-	local model = spawnAlien(current, CONFIG.RIFLE_GUARD_TYPE, facingOut(current.rifleGuard, current.core.Position))
+	local model = spawnAlien(current, CONFIG.RIFLE_GUARD_TYPE, standingSpot(current.rifleGuard, current.core.Position))
 	if model ~= nil then
 		riflePending = false
 		track(model)
@@ -426,6 +459,24 @@ local function onHitByPlayer(model: Model, player: Player)
 	end
 end
 
+-- The core takes the look of the last damage stage its health has reached; stages only go forward
+-- (it never heals), and a big hit can skip one. A swap that fails keeps the old look and is tried
+-- again on the next hit; it can never stop the fight (guarded, and run after the guards' wake).
+local function updateCoreStage(model: Model, health: number, maxHealth: number)
+	local stage = NestRules.CoreStageIndex(health, maxHealth, stageFractions)
+	local root = model.PrimaryPart
+	if stage <= coreStage or root == nil then
+		return
+	end
+	local ok, result = xpcall(NestCoreStages.Apply, debug.traceback, model, root, CORE_STAGES.STAGES[stage].model)
+	if ok and result == true then
+		coreStage = stage
+	elseif not ok and not stageSwapWarned then
+		stageSwapWarned = true
+		warn(`[NestSystem] Core stage swap failed:\n{tostring(result)}`)
+	end
+end
+
 local function spawnCore(current: Site)
 	local model = spawnAlien(current, CONFIG.CORE_ENEMY_TYPE, CFrame.new(current.core.Position))
 	if model == nil then
@@ -442,21 +493,20 @@ local function spawnCore(current: Site)
 		humanoid.Died:Once(function()
 			onCoreDied(token)
 		end)
-		-- Guards guard: a shot at the core wakes them (onHitByPlayer then sets them on the shooter).
-		local healthChanged: RBXScriptConnection? = nil
-		healthChanged = humanoid.HealthChanged:Connect(function(health: number)
-			if token ~= runToken or coreDead or guardsWoken then
-				if healthChanged then
-					healthChanged:Disconnect()
-				end
+		-- Goes with the core's body (EnemySystem destroys it after death).
+		humanoid.HealthChanged:Connect(function(health: number)
+			-- Not on the killing hit: HealthChanged fires before Died, the dying core keeps its look
+			-- until onCoreDied hides it, and buried guards stay quiet once the core is dead. The live
+			-- Health too: with deferred signals a queued earlier hit can run after the kill.
+			if token ~= runToken or coreDead or health <= 0 or humanoid.Health <= 0 then
 				return
 			end
-			-- Not on the killing hit: HealthChanged fires before Died, and buried guards stay quiet
-			-- once the core is dead.
-			if health > 0 and health < humanoid.MaxHealth then
+			-- Guards guard: a shot at the core wakes them (onHitByPlayer then sets them on the shooter).
+			if not guardsWoken and health < humanoid.MaxHealth then
 				wake(current)
 				spawnPendingGuards(current)
 			end
+			updateCoreStage(model, health, humanoid.MaxHealth)
 		end)
 	end
 end
@@ -540,7 +590,7 @@ function NestSystem.StudioDescribe(): string
 	end
 	local guardsText = if guardsWoken then "Woken" elseif coreDead then "Quiet" else "Buried"
 	local activeText = if activated then "true" else `false({getClosedReason(current) or "NoPlayerInRange"})`
-	return `site={current.instanceId} active={activeText} core={coreText} guards={guardsText}`
+	return `site={current.instanceId} active={activeText} core={coreText} stage={coreStage + 1} guards={guardsText}`
 		.. ` pendingGuards={#pendingGuardSockets} rifle={if riflePending then "Pending" else "Spawned"}`
 		.. ` living={countLiving()}/{CONFIG.BUDGET} landed={landed}/{reinforcementTotal} calling={pending}`
 		.. ` relief={RaidDirector.IsRaidReliefPending()} nestAlive={BurrowerSystem.IsNestAlive()}`
@@ -630,8 +680,25 @@ function NestSystem.Init()
 			error(`[NestSystem] Unknown enemy type {enemyType}`, 2)
 		end
 	end
+	for _, stage in CORE_STAGES.STAGES do
+		table.insert(stageFractions, stage.atOrBelowHealthFraction)
+	end
 	bindSite()
 	if site ~= nil then
+		if EnemyFactory.GetTemplatePivot(CONFIG.CORE_ENEMY_TYPE) == nil then
+			warn(
+				`[NestSystem] The {CONFIG.CORE_ENEMY_TYPE} template is not installed: the core can't spawn, so the Nest can't be destroyed`
+			)
+		end
+		local missingStages = NestCoreStages.FindMissing()
+		if #missingStages > 0 then
+			warn(
+				`[NestSystem] Core damage stages not installed (the core keeps its look): {table.concat(
+					missingStages,
+					", "
+				)}`
+			)
+		end
 		EnemySystem.OnHitByPlayer(onHitByPlayer)
 		Players.PlayerRemoving:Connect(function(player: Player)
 			if chaseTarget == player then

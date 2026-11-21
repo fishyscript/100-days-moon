@@ -38,11 +38,13 @@ no Nest in the world, so `NestSystem` binds nothing and its loop never starts. S
   This is POIEncounterSystem's gate. Then:
   - **The core** spawns at the `Core` socket: `EnemySystem.Spawn("NestCore", ...)`, the inert
     enemy ([EnemySystem](EnemySystem.md#inert-enemies-and-the-nest-core-2026-11-20)). It never
-    despawns; a failed spawn warns once and retries each scan.
+    despawns; a failed spawn warns once and retries each scan. It takes its damage looks as it loses
+    health (see "The authored mound and core wired" below).
   - **The reinforcement total** is fixed: `NestRules.ReinforcementTotal(6, 2, participants)`, so 6 +
     2 per run participant after the first.
   - **The Rifle Alien** stands at `Guard_03`, facing out from the core, spawned as POI guards are
-    (`canTargetShield = false`, source `Nest/<POIInstanceId>`).
+    (`canTargetShield = false`, source `Nest/<POIInstanceId>`), `SPAWN.LIFT_STUDS` over the ground
+    under the socket (`standingSpot`; reinforcements too).
 - **The buried guards:**
   - They wake once, while the core lives, when a living player comes within `WAKE_RADIUS_STUDS` (18)
     of the core socket (3D distance; `NestRules.ShouldWake`), or when the core first loses health
@@ -143,6 +145,9 @@ In [StudioDebugHook](StudioDebugHook.md#nest-commands-2026-11-20):
   `SwordAlien`, retry 1 s.
 - `RAID_RELIEF_TIERS` (1) and `NOTICE_TEXT`.
 - `ARRIVAL`: the attribute names, lead 1.5 s, gap 0.5 s, lighting radius 40.
+- `CORE_STAGES` (2026-11-21): the stage folder (`NestCoreStages`), the pivot part's name (`Pivot`),
+  and the stages, highest threshold first: `Stage2` at 2/3 health or less, `Stage3` at 1/3.
+- `SPAWN` (2026-11-21): `LIFT_STUDS` 4.5, `PROBE_UP_STUDS` 3, `PROBE_DOWN_STUDS` 20.
 
 `NestRules.ValidateConfig` checks it at `Init`. The content profile `AlienNest`
 ([POICatalog](../../src/shared/Config/POICatalog.luau)) holds `encounterActivationRadiusStuds = 100`
@@ -150,8 +155,8 @@ and the held `NestCache`. The global living cap rose 21 to 25 for `BUDGET`.
 
 ## Tests
 
-[NestRulesTests](../../src/server/Tests/NestRulesTests.luau) (130 checks, in the default rules run;
-passes with `--sites on` too):
+[NestRulesTests](../../src/server/Tests/NestRulesTests.luau) (158 checks since 2026-11-21, in the
+default rules run; passes with `--sites on` too):
 - config validation and the agreed numbers;
 - the core and guard definitions;
 - the budget sum;
@@ -161,6 +166,9 @@ passes with `--sites on` too):
 - drop sockets;
 - relief tiers;
 - the lighting rule;
+- the core's damage stages (`CoreStageIndex` at and around 200 and 100 of 300, bad input) and their
+  config checks;
+- the spawn lift above the Rifle Alien's 3.91-stud legs;
 - the site's held cache and sockets.
 
 [RaidPresentationRuntimeTests](../../src/server/Tests/RaidPresentationRuntimeTests.luau) covers the
@@ -186,8 +194,9 @@ from the server with the test player's health raised. Full record in the spec's
 ## Known issues
 
 - **Not checked in Studio** (verify):
-  - the landing effect and sound on screen (locked screen), the health bar over the ball;
-  - melee reach on the mound: the core sits 7 studs up, so a player must climb;
+  - the landing effect and sound on screen (locked screen), the health bar over the core and
+    after a stage swap;
+  - melee reach on the mound: the core's centre sits 8.61 studs up, so a player must climb;
   - rock marks clearing when the core dies (none were occupied in the check);
   - relief dropping a higher tier (the check's next raid was Scouts, the floor);
   - a phone; two clients.
@@ -245,7 +254,10 @@ The human answered the ranged-play question with 2A ([spec](../specs/exploration
 - **Found in the check, not caused by this change:** the Nest's Rifle Alien was stuck before the
   first hit, so the check didn't show it closing in. See "Known bug: Nest aliens spawn buried".
 
-## Known bug: Nest aliens spawn buried (found 2026-11-20, not fixed)
+## Known bug: Nest aliens spawn buried (found 2026-11-20, fixed 2026-11-21)
+
+**Fixed 2026-11-21:** they now spawn `SPAWN.LIFT_STUDS` over the ground found under the socket. See
+"The authored mound and core wired" below. The original notes follow.
 
 Parked by the human ("if it's not game breaking let's worry about it later"). Must be fixed
 before the flags go on. Found by Claude in Studio (game place, both flags on for the check only,
@@ -270,3 +282,57 @@ seed 104729, level 4).
 - **Likely fix:** in `spawnAlien`, raycast down from the socket to the ground and lift by the
   template's pivot-above-feet plus a little clearance (or a config lift, as the beacon does), then
   re-run the Studio check including a killed guard's reinforcement.
+
+## The authored mound and core wired (2026-11-21)
+
+The human's models, cleaned up and installed by the asset session ([alien-nest](../assets/alien-nest.md),
+[nest-core](../assets/nest-core.md)), merged as a fast-forward to f3768c2 at the human's request
+("Yes, wire the Nest"). Sources: [NestSystem](../../src/server/Systems/NestSystem.luau),
+[NestCoreStages](../../src/server/Modules/NestCoreStages.luau), [NestRules](../../src/shared/Modules/NestRules.luau),
+[NestConfig](../../src/shared/Config/NestConfig.luau), [GameConfig](../../src/shared/Config/GameConfig.luau)
+(`ENEMIES.NestCore`), [EnemyFactory](../../src/server/Modules/EnemyFactory.luau).
+- **The mound:** `ServerStorage.Assets.POIs.AlienNest_Mound`, the registry's only AlienNest variant,
+  so `NEST.PLACEHOLDER` isn't built with the flag on. The same 30 × 30 footprint. Its `Core` socket
+  rose from 7 to 8.61 (the authored core's centre, its cage on the cup floor) and `Loot_01` moved
+  6.5 studs left. No code reads those positions except through the sockets. It has no `Core` part,
+  so when the core dies the cup is left empty (step 6's destroy effect isn't built).
+- **The core:** `ENEMIES.NestCore` lost `codePlaceholder` and `placeholderBall`. EnemyFactory's
+  ball builder and its validation are gone (the box placeholder stays for other types).
+  The template is `HumanoidRootPart` (the orb's centre), `Head` (Neon) and `Cage`.
+- **Damage stages:** `NestRules.CoreStageIndex(health, max, fractions)` gives how many stages the
+  health has reached. The core's `HealthChanged` handler (`updateCoreStage`) applies a new one
+  through `NestCoreStages.Apply`:
+  - It clones the stage's parts (all but `Pivot`) to the same offsets from the live root as from the
+    stage's `Pivot`, unanchored, massless, non-colliding, in the root's collision group, and welds
+    each to the root.
+  - It removes the old parts and the root's welds to them.
+  - The health bar re-measures from the new `Head` (EnemyHealthBarController listens for it).
+
+  Stages only go forward, a big hit can skip one, and the killing hit doesn't swap. The guards'
+  wake runs first, and a swap that throws or finds no stage is caught, keeps the old look and is
+  retried on the next hit. A missing stage or core template warns at `Init`. `NestStatus` shows
+  `stage=` (1 to 3).
+- **Buried spawns fixed:** the Rifle guard and reinforcements spawn through `standingSpot`. It
+  raycasts down from `PROBE_UP_STUDS` over the socket to `PROBE_DOWN_STUDS` under it, colliding
+  parts only (`RespectCanCollide`), skipping characters and `Workspace.Runtime`. It spawns them
+  `LIFT_STUDS` (4.5) over the hit, or over the socket if nothing is found, facing out from the core.
+  The tallest root over its feet among the types that can land here is the Rifle Alien's 3.91,
+  measured on the templates 2026-11-21 (Sword 3.57, Brute 2.90, Sapper 2.50, excluded anyway). The
+  Burrower guards were never affected (`BurrowerSystem.SpawnGuard`).
+- **Checks:**
+  - **Offline:** the rules runner passes 60 suites with defaults, `--sites on` and `--probe off`.
+    luau-lsp shows no errors in touched files.
+  - **Studio** (game place, sites flag on for the check only, fast mode, solo, seed 104729,
+    level 4 by `AddFuel`, `GoToSite:AlienNest`):
+    - Variant `Mound`; the core at the `Core` socket at 300/300, stage 1.
+    - The Rifle Alien `Running` on Slate with its root 3.9 studs over the ground, not buried.
+    - Health set to 200: stage 2's `Head` and `Cage` swapped in, their offsets from the root matching
+      the stage model to 0.0001 studs, two welds (the template's two gone). Guards woke as before.
+    - A real `HitNestCore` after the swap landed (200 → 199).
+    - Health set to 100: stage 3's `Head`, `Cage` and `Heart`, three welds, `NestStatus` stage=3.
+    - The Rifle Alien killed: a Sword Alien landed 2.6 s later and stood `Running` on Slate, root
+      3.5 studs over the ground. The run then ended because the player died to the woken guards.
+    - No errors from these systems.
+- **Not checked:** how the stages and the health bar look on a rendering client (locked screen); the
+  core's death with a swapped stage (the run had ended; `onCoreDied` hides every part as before);
+  walking up the mound; a phone; two players.

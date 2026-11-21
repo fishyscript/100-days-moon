@@ -95,6 +95,9 @@ unit scale (0.96 × 0.96 × 0.28).
 
 ## Wiring notes
 
+Wired 2026-11-21 by the main session, buried-spawn fix included
+([NestSystem](../systems/NestSystem.md#the-authored-mound-and-core-wired-2026-11-21)).
+
 - **Placement:** with the flags on, the registry's variant list for AlienNest is
   `AlienNest_Mound` alone, so the placeholder isn't built. `NEST.PLACEHOLDER` stays in config and
   is only used with no variant. Its `Core` and `Loot_01` positions differ from the prefab's.

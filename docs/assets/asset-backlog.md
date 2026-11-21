@@ -37,12 +37,14 @@ The [phase 2 spec](../specs/exploration-phase-2.md#art-and-sound) asks for all o
   plus a `lobby.project.json` mapping).
 
 ### Sites
-- [ ] **Alien Nest mound with a glowing Core part.** Organic: reference prompts, then your mesh.
+- [x] **Alien Nest mound.** Done 2026-11-21 ([alien-nest](alien-nest.md)), wired with no Core part.
+  Was: **Alien Nest mound with a glowing Core part.** Organic: reference prompts, then your mesh.
   Plugs in as `ServerStorage.Assets.POIs.AlienNest_<Variant>` (`src/shared/Config/POICatalog.luau`).
   It must keep the placeholder's sockets: `Core`, `Guard_01..03`, `Drop_01..04`, `Loot_01`
   (`NEST.PLACEHOLDER` in `src/shared/Config/ExplorationPhase2Config.luau`). Footprint 30 x 30; a
   different footprint needs a new world-generation sweep. No brief yet.
-- [ ] **Nest core** (the target players destroy). Since step 4 it's its own enemy, `NestCore`, with
+- [x] **Nest core.** Done 2026-11-21 ([nest-core](nest-core.md)): three looks, swapped at 2/3 and
+  1/3 health. Was: **Nest core** (the target players destroy). Since step 4 it's its own enemy, `NestCore`, with
   a code stand-in: a 4.6-stud glowing ball around the mound's `Core` part
   (`placeholderBall` in `ENEMIES.NestCore`, `src/server/Modules/EnemyFactory.luau`). The real one
   installs as `ServerStorage.Assets.Enemies.NestCore` and needs a damaged look, or a state change

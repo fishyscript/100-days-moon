@@ -6199,3 +6199,53 @@ The human's generated models, cleaned and installed for the main session to wire
     re-rendered.
   - Studio check: Rojo 34872 was serving the main checkout. `ValidateTemplate` and `Build()`
     passed, the stage pivots are at the offset, and nothing was left in Workspace.
+
+### The Nest's authored mound and core wired, and the buried-spawn fix (2026-11-21, Claude, main session)
+
+- **Asked:** "Yes, wire the Nest".
+- **Merged:** `claude/phase1-assets-34ae1f` as a fast-forward to f3768c2. That brought the asset
+  session's mound and three core stages, their tools and their briefs ([alien-nest](assets/alien-nest.md),
+  [nest-core](assets/nest-core.md)); no `src/` changes came with it.
+- **Wired** ([NestSystem](systems/NestSystem.md#the-authored-mound-and-core-wired-2026-11-21)):
+  - `ENEMIES.NestCore` drops `codePlaceholder` and `placeholderBall`; EnemyFactory's ball builder is
+    gone.
+  - Damage stages: `NestConfig.CORE_STAGES` (Stage2 at 2/3 health, Stage3 at 1/3),
+    `NestRules.CoreStageIndex`, and a new server module `NestCoreStages` that swaps the live
+    core's parts for a stage's. It runs from the core's `HealthChanged` handler, after the guards'
+    wake and guarded, so a failed swap only keeps the old look. `NestStatus` shows `stage=`.
+  - The buried-spawn bug (parked 2026-11-20) is fixed. The Rifle guard and reinforcements spawn
+    `NestConfig.SPAWN.LIFT_STUDS` (4.5) over the ground found by a raycast under the socket. The
+    tallest root over its feet that can land there is the Rifle Alien's 3.91.
+  - Init warns if the core template or a stage is missing.
+- **Checks:**
+  - **Offline:** the rules runner passes 60 suites with defaults, `--sites on` and `--probe off`.
+    luau-lsp shows no errors in touched files; stylua is clean.
+  - **Studio** (sites flag on for the check only, seed 104729, solo, level 4, `GoToSite:AlienNest`):
+    - The Mound variant loaded, with the core at its socket.
+    - The Rifle Alien stood `Running` on Slate instead of buried.
+    - Stage 2 swapped in at 200 health and stage 3 at 100, the parts' offsets exact; a real hit
+      still landed after the swap.
+    - A reinforcement Sword Alien landed 2.6 s after the Rifle Alien's death and stood on the ground.
+    - The player then died to the woken guards, ending the run.
+    - No errors from these systems.
+  - **Review:** a fresh subagent found no blockers. Fixed:
+    - the guards now wake before the swap, which is guarded and retried if it fails;
+    - the handler also checks the live Health (deferred signals);
+    - Init warns about a missing core template;
+    - a non-Archivable stage part is refused;
+    - the brief's "copy what's attached to Head" step is corrected (nothing needs copying).
+
+    The fixes were checked offline (tests, types), not in Studio again.
+- **Status:** done and committed, not pushed. Both phase-2 flags stay off.
+- **Not checked:** how the stages and the health bar look on a rendering client (locked screen); the
+  core's death after a swap (the run ended first); walking up the mound; a phone; two players.
+- **Noticed, not caused by this:** `rbxassetid://76684861582177` logged "Asset content
+  representation is being generated" during Play. Nothing in Edit or `src/` references it; it may
+  be a fresh upload still processing (verify).
+- **Next steps:**
+  - the Lava Tube and shuttle wreck: the human uploads them, the asset session installs them, then
+    they get wired here when the human says to merge;
+  - the core's destroy effect (the cup is empty after it dies) and the other effects;
+  - the sound picks;
+  - a phone measurement of the Nest fight;
+  - then flags on and the acceptance pass.

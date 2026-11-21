@@ -1756,10 +1756,8 @@ local GameConfig = {
 			inert = true,
 			maxHealth = NestConfig.CORE_HEALTH,
 			walkSpeed = 0,
-			-- Until an authored core is installed, a glowing ball a little larger than the Nest model's
-			-- own 4-stud Core part, so it encloses it and every hit lands on the enemy first.
-			codePlaceholder = true,
-			placeholderBall = { diameter = 4.6, color = Color3.fromRGB(255, 52, 72) },
+			-- The authored core (ServerStorage.Assets.Enemies.NestCore, docs/assets/nest-core.md); its
+			-- damage looks are NEST.CORE_STAGES.
 		},
 	},
 

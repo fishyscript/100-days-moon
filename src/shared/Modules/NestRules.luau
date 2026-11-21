@@ -113,6 +113,24 @@ function Rules.ChaseSecondsLeft(chaseUntil: number, now: number): number
 	return chaseUntil - now
 end
 
+-- How many of the core's damage stages its health has reached: 0 for the full-health look, else the
+-- index of the last stage whose threshold the health is at or below. `fractions` runs from the
+-- highest threshold down (NestConfig.CORE_STAGES.STAGES).
+function Rules.CoreStageIndex(health: number, maxHealth: number, fractions: { number }): number
+	if not isFinite(health) or not isFinite(maxHealth) or maxHealth <= 0 then
+		return 0
+	end
+	local ratio = health / maxHealth
+	local reached = 0
+	for index, fraction in fractions do
+		if ratio > fraction then
+			break
+		end
+		reached = index
+	end
+	return reached
+end
+
 -- A landing sweeps the local player's lighting only when their character (nil: none) is close.
 function Rules.ShouldSweepLighting(distance: number?, radius: number): boolean
 	return distance ~= nil and isFinite(distance) and isFinite(radius) and (distance :: number) <= radius
@@ -148,6 +166,44 @@ function Rules.ValidateConfig(config: { [string]: any }): { string }
 	end
 	nonNegativeInteger(config.RAID_RELIEF_TIERS, "RAID_RELIEF_TIERS")
 	name(config.NOTICE_TEXT, "NOTICE_TEXT")
+	local stages = config.CORE_STAGES
+	if type(stages) ~= "table" then
+		table.insert(errors, "CORE_STAGES is required")
+	else
+		name(stages.FOLDER, "CORE_STAGES.FOLDER")
+		name(stages.PIVOT_NAME, "CORE_STAGES.PIVOT_NAME")
+		local list = stages.STAGES
+		if type(list) ~= "table" or #list == 0 then
+			table.insert(errors, "CORE_STAGES.STAGES must list at least one stage")
+		else
+			local previous = 1
+			for index, stage in list do
+				local label = `CORE_STAGES.STAGES[{index}]`
+				if type(stage) ~= "table" then
+					table.insert(errors, `{label} must be a table`)
+					continue
+				end
+				name(stage.model, `{label}.model`)
+				local fraction = stage.atOrBelowHealthFraction
+				if not isFinite(fraction) or fraction <= 0 or fraction >= previous then
+					table.insert(
+						errors,
+						`{label}.atOrBelowHealthFraction must be in (0, 1) and below the stage before it`
+					)
+				else
+					previous = fraction
+				end
+			end
+		end
+	end
+	local spawn = config.SPAWN
+	if type(spawn) ~= "table" then
+		table.insert(errors, "SPAWN is required")
+	else
+		positive(spawn.LIFT_STUDS, "SPAWN.LIFT_STUDS")
+		positive(spawn.PROBE_UP_STUDS, "SPAWN.PROBE_UP_STUDS")
+		positive(spawn.PROBE_DOWN_STUDS, "SPAWN.PROBE_DOWN_STUDS")
+	end
 	local sockets = config.SOCKETS
 	if type(sockets) ~= "table" then
 		table.insert(errors, "SOCKETS is required")

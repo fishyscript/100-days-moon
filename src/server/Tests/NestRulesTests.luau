@@ -3,7 +3,8 @@
 -- The Alien Nest fight (docs/specs/exploration-phase-2.md, build step 4): config validation, the
 -- core and guard definitions, the enemy budgets, the guards' wake, the reinforcement total and
 -- calls, the types drawn from a raid tier, drop sockets, the raid relief's tier, the landing's
--- lighting rule, and the held Crimson cache in the site's content.
+-- lighting rule, the core's damage stages, the fighters' spawn lift, and the held Crimson cache in
+-- the site's content.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -56,6 +57,22 @@ function NestRulesTests.Run(): { casesTested: number }
 	invalid({ "REINFORCEMENTS", "DELAY_SECONDS" }, 0, "a zero reinforcement delay")
 	invalid({ "REINFORCEMENTS", "BASE_TOTAL" }, 1.5, "a fractional base total")
 	invalid({ "ARRIVAL", "LEAD_SECONDS" }, REINFORCEMENTS.DELAY_SECONDS + 1, "a landing lead past the delay")
+	invalid({ "CORE_STAGES" }, nil, "missing core stages")
+	invalid({ "CORE_STAGES", "FOLDER" }, "", "an empty stage folder")
+	invalid({ "CORE_STAGES", "STAGES" }, {}, "no stages")
+	invalid(
+		{ "CORE_STAGES", "STAGES" },
+		{ { model = "Stage2", atOrBelowHealthFraction = 1 / 3 }, { model = "Stage3", atOrBelowHealthFraction = 2 / 3 } },
+		"stage thresholds out of order"
+	)
+	invalid(
+		{ "CORE_STAGES", "STAGES" },
+		{ { model = "Stage2", atOrBelowHealthFraction = 1 } },
+		"a stage at full health"
+	)
+	invalid({ "CORE_STAGES", "STAGES" }, { { model = "", atOrBelowHealthFraction = 0.5 } }, "an unnamed stage")
+	invalid({ "SPAWN", "LIFT_STUDS" }, 0, "no spawn lift")
+	invalid({ "SPAWN", "PROBE_DOWN_STUDS" }, 0 / 0, "a NaN spawn probe")
 	invalid({ "ARRIVAL", "AT_ATTRIBUTE" }, ARRIVAL.POSITION_ATTRIBUTE, "two arrival attributes with one name")
 
 	-- The agreed numbers
@@ -79,7 +96,10 @@ function NestRulesTests.Run(): { casesTested: number }
 	check(core.attackMode == "Melee" and core.equipment.kind == "None", "it carries nothing")
 	check(core.walkSpeed == 0, "it never moves")
 	check(table.find(GameConfig.ENEMIES.TYPES, CONFIG.CORE_ENEMY_TYPE) == nil, "it isn't a registered fighter")
-	check(core.placeholderBall ~= nil and core.placeholderBall.diameter > 4, "its stand-in encloses the 4-stud Core")
+	check(
+		core.codePlaceholder == nil and core.placeholderBall == nil,
+		"the authored core is required (no stand-in ball)"
+	)
 	for _, enemyType in { CONFIG.RIFLE_GUARD_TYPE, REINFORCEMENTS.FALLBACK_TYPE } do
 		check(table.find(GameConfig.ENEMIES.TYPES, enemyType) ~= nil, `{enemyType} is a registered fighter`)
 	end
@@ -122,6 +142,31 @@ function NestRulesTests.Run(): { casesTested: number }
 	check(Rules.ChaseSecondsLeft(-math.huge, 10) == 0, "no chase")
 	check(Rules.ChaseSecondsLeft(0 / 0, 10) == 0, "a NaN end")
 	check(Rules.ChaseSecondsLeft(18, 0 / 0) == 0, "a NaN clock")
+
+	-- The core's damage stages: 300 health, a new look at 200 and at 100
+	local fractions: { number } = {}
+	for _, stage in CONFIG.CORE_STAGES.STAGES do
+		table.insert(fractions, stage.atOrBelowHealthFraction)
+	end
+	check(#fractions == 2, "two damage stages after the full-health look")
+	check(
+		CONFIG.CORE_STAGES.STAGES[1].model == "Stage2" and CONFIG.CORE_STAGES.STAGES[2].model == "Stage3",
+		"the installed stage names"
+	)
+	local maxHealth = CONFIG.CORE_HEALTH
+	check(Rules.CoreStageIndex(maxHealth, maxHealth, fractions) == 0, "full health keeps the authored look")
+	check(Rules.CoreStageIndex(201, maxHealth, fractions) == 0, "above two thirds")
+	check(Rules.CoreStageIndex(200, maxHealth, fractions) == 1, "at two thirds: stage 2")
+	check(Rules.CoreStageIndex(101, maxHealth, fractions) == 1, "above one third")
+	check(Rules.CoreStageIndex(100, maxHealth, fractions) == 2, "at one third: stage 3")
+	check(Rules.CoreStageIndex(1, maxHealth, fractions) == 2, "nearly dead")
+	check(Rules.CoreStageIndex(0 / 0, maxHealth, fractions) == 0, "NaN health")
+	check(Rules.CoreStageIndex(100, 0, fractions) == 0, "no max health")
+	check(Rules.CoreStageIndex(100, maxHealth, {}) == 0, "no stages")
+
+	-- The fighters spawn over the ground: above the tallest root over its feet (the Rifle Alien's
+	-- 3.91, measured on the template 2026-11-21), with clearance
+	check(CONFIG.SPAWN.LIFT_STUDS > 3.91, "the spawn lift clears the Rifle Alien's legs")
 
 	-- How many reinforcements
 	local function totalFor(participants: number): number

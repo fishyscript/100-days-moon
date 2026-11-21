@@ -10,6 +10,18 @@ local NestConfig = {
 	-- attack, no kill rewards, outside ENEMIES.GLOBAL_LIVING_CAP).
 	CORE_ENEMY_TYPE = "NestCore",
 	CORE_HEALTH = 300,
+	-- The core's damage looks (docs/assets/nest-core.md, "Damage stages"): swap-source Models in
+	-- ServerStorage.Assets.Enemies.<FOLDER>, each with a PIVOT_NAME part where the template's root
+	-- falls. The authored template is the full-health look; the core takes a stage's look once its
+	-- health is at or below that fraction of its max. Highest fraction first.
+	CORE_STAGES = {
+		FOLDER = "NestCoreStages",
+		PIVOT_NAME = "Pivot",
+		STAGES = {
+			{ model = "Stage2", atOrBelowHealthFraction = 2 / 3 },
+			{ model = "Stage3", atOrBelowHealthFraction = 1 / 3 },
+		},
+	},
 	-- Every Nest enemy's EnemySourceId is "<prefix>/<POIInstanceId>".
 	SOURCE_ID_PREFIX = "Nest",
 	-- How often NestSystem checks activation, the guards' wake and spawn retries.
@@ -33,6 +45,16 @@ local NestConfig = {
 	-- joins in. Each hit starts it again, so a rifle can't take the core from beyond their reach.
 	CORE_HIT_CHASE_SECONDS = 8,
 	RIFLE_GUARD_TYPE = "RifleAlien",
+
+	-- Where the Rifle guard and the reinforcements appear: LIFT_STUDS over the ground found under
+	-- their socket (a ray from PROBE_UP_STUDS above it to PROBE_DOWN_STUDS below). The sockets sit
+	-- about half a stud over the floor and a fighter's root stands up to 3.91 studs over its feet
+	-- (the Rifle Alien), so spawning at the socket buried their legs.
+	SPAWN = {
+		LIFT_STUDS = 4.5,
+		PROBE_UP_STUDS = 3,
+		PROBE_DOWN_STUDS = 20,
+	},
 
 	-- Nest aliens alive at once (the guards and reinforcements, not the core): the Nest's own share
 	-- of ENEMIES.GLOBAL_LIVING_CAP.

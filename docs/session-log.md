@@ -6481,3 +6481,17 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
 - **Next steps:** the human's answer on the terrain strip; a playtest of the four fixes; the
   publish list (flags on or off, tape texts if on, the unowned change in
   `WorldItemReleaseRulesTests.luau`, publish both places together).
+
+### Lobby: same-zone cooldown and far exits (2026-11-21, Claude, main session)
+
+- **Asked:** "make it so that there is a cooldown between joining the same queue zone and also
+  when you leave / disband a party, spawn them from further away. Also ensure that edge cases are
+  accounted for such as leaving the game when in a solo party, etc."
+- **Done:** [LobbyPartyQueueSystem](systems/LobbyPartyQueueSystem.md#same-zone-cooldown-and-far-exits-2026-11-21):
+  a 5 s same-zone cooldown for whoever cancels, leaves, disbands or is kicked; far, checked release
+  spots (16 studs out, level floor, clear path, standing room, clear of zones, spread for a group);
+  leaving the game cleans up without moving or blocking the leaver.
+- **Checks:** 127 offline queue checks; lobby Play on all six zones; a solo party kicked
+  mid-countdown; luau-lsp clean; a fresh-subagent review, its points fixed.
+- **Status:** committed, not pushed. The lobby place must be republished to ship it.
+- **Not checked:** two or more real players; a phone.

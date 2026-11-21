@@ -147,6 +147,27 @@ local GameConfig = {
 		CONTAINMENT_PROXY_NAME = "LobbyQueueContainmentProxy",
 		CONTAINMENT_PROXY_SIZE = Vector3.new(3, 5, 3),
 		CANCEL_REENTRY_COOLDOWN_SECONDS = 0.75,
+		-- After leaving a party (cancel, leave, kick, disband, the leader leaving the game), the same
+		-- zone refuses that player for this long; other zones only wait CANCEL_REENTRY_COOLDOWN_SECONDS.
+		SAME_ZONE_REJOIN_COOLDOWN_SECONDS = 5,
+		-- Players leaving a party land this far past the zone's edge, searched inward in SEARCH_STEP
+		-- steps until a spot would come within a zone's reach; EXIT_OFFSET_STUDS (the old exit, unchecked)
+		-- is the fallback when no spot is clear.
+		LEAVE_EXIT_OFFSET_STUDS = 16,
+		LEAVE_EXIT_SEARCH_STEP_STUDS = 2,
+		-- Side-by-side spacing when a whole party is released at once, so nobody lands on anybody.
+		LEAVE_EXIT_SPREAD_STUDS = 4,
+		-- A spot counts only with walkable floor under it, standing room, and this much space from
+		-- every queue zone (beyond TOUCH_TOLERANCE_STUDS), so a released player can't land in one.
+		LEAVE_EXIT_ZONE_CLEARANCE_STUDS = 3,
+		LEAVE_EXIT_PROBE_UP_STUDS = 6,
+		LEAVE_EXIT_PROBE_DOWN_STUDS = 24,
+		LEAVE_EXIT_MIN_FLOOR_NORMAL_Y = 0.75,
+		LEAVE_EXIT_FLOOR_GAP_STUDS = 0.5,
+		-- The spot's floor must sit within this of the zone's floor (no counter tops, booth roofs or pits),
+		-- and a ray at PATH_HEIGHT above the floors must reach it from the zone (no landing behind a wall).
+		LEAVE_EXIT_MAX_FLOOR_STEP_STUDS = 3,
+		LEAVE_EXIT_PATH_HEIGHT_STUDS = 2.5,
 		REQUEST_COOLDOWN_SECONDS = 0.15,
 		CHARACTER_LOAD_TIMEOUT_SECONDS = 10,
 		UI = {

@@ -83,6 +83,12 @@ local zones: { ZoneState } = {}
 local queueCenter = Vector3.zero
 local zoneByPlayer: { [Player]: ZoneState } = {}
 local reentryBlockedUntil: { [Player]: number } = {}
+-- Per player, per zone index: when that zone accepts them again after they left its party.
+local sameZoneBlockedUntil: { [Player]: { [number]: number } } = {}
+-- Players inside PlayerRemoving: their party is cleaned up, but they are not moved or blocked.
+local leavingPlayers: { [Player]: boolean } = {}
+-- Zone parts and barriers, skipped when looking for a released player's floor and standing room.
+local exitProbeExclusions: { Instance } = {}
 local lastQueueRequestAt: { [Player]: number } = {}
 local lastRosterRequestAt: { [Player]: number } = {}
 local containmentProxyByPlayer: { [Player]: ContainmentProxyState } = {}
@@ -278,24 +284,157 @@ local function getCenterCFrame(state: ZoneState): CFrame
 	return CFrame.lookAt(worldPosition, worldPosition + getHorizontalLookVector(state.zonePart), Vector3.yAxis)
 end
 
-local function getExitCFrame(state: ZoneState): CFrame
-	local zonePart = state.zonePart
-	local toCenter = queueCenter - zonePart.Position
-	local horizontal = Vector3.new(toCenter.X, 0, toCenter.Z)
-	local direction = if horizontal.Magnitude > 0.001 then horizontal.Unit else -getHorizontalLookVector(zonePart)
-	local localDirection = zonePart.CFrame:VectorToObjectSpace(direction)
-	local halfSize = zonePart.Size * 0.5
-	-- Intersect the inward ray with the padded zone bounds to clear its barriers.
-	local distance = math.min(
-		if math.abs(localDirection.X) > 0
-			then (halfSize.X + CONFIG.EXIT_OFFSET_STUDS) / math.abs(localDirection.X)
-			else math.huge,
-		if math.abs(localDirection.Z) > 0
-			then (halfSize.Z + CONFIG.EXIT_OFFSET_STUDS) / math.abs(localDirection.Z)
-			else math.huge
+-- How far along a horizontal direction from the zone's centre its bounds, padded by offset, end.
+local function getExitDistance(state: ZoneState, direction: Vector3, offset: number): number
+	local localDirection = state.zonePart.CFrame:VectorToObjectSpace(direction)
+	local halfSize = state.zonePart.Size * 0.5
+	return math.min(
+		if math.abs(localDirection.X) > 0 then (halfSize.X + offset) / math.abs(localDirection.X) else math.huge,
+		if math.abs(localDirection.Z) > 0 then (halfSize.Z + offset) / math.abs(localDirection.Z) else math.huge
 	)
-	local worldPosition = getCenterCFrame(state).Position + direction * distance
+end
+
+local function getInwardDirection(state: ZoneState): Vector3?
+	local toCenter = queueCenter - state.zonePart.Position
+	local horizontal = Vector3.new(toCenter.X, 0, toCenter.Z)
+	return if horizontal.Magnitude > 0.001 then horizontal.Unit else nil
+end
+
+-- The original exit: just past the zone's barriers toward the queue centre, unchecked. The far
+-- search below falls back to it.
+local function getExitCFrame(state: ZoneState): CFrame
+	local direction = getInwardDirection(state) or -getHorizontalLookVector(state.zonePart)
+	local worldPosition = getCenterCFrame(state).Position
+		+ direction * getExitDistance(state, direction, CONFIG.EXIT_OFFSET_STUDS)
 	return CFrame.lookAt(worldPosition, worldPosition + direction, Vector3.yAxis)
+end
+
+local function isNearAnyZone(position: Vector3): boolean
+	local padding = CONFIG.TOUCH_TOLERANCE_STUDS + CONFIG.LEAVE_EXIT_ZONE_CLEARANCE_STUDS
+	for _, zone in zones do
+		local localPosition = zone.zonePart.CFrame:PointToObjectSpace(position)
+		local halfSize = zone.zonePart.Size * 0.5
+		if math.abs(localPosition.X) <= halfSize.X + padding and math.abs(localPosition.Z) <= halfSize.Z + padding then
+			return true
+		end
+	end
+	return false
+end
+
+-- A root CFrame on walkable floor near position, level with the zone's floor, reachable from the
+-- zone in a straight line and with room to stand; or nil.
+local function findStandingCFrame(
+	state: ZoneState,
+	zoneFloorY: number,
+	position: Vector3,
+	facing: Vector3,
+	rayParams: RaycastParams,
+	overlapParams: OverlapParams
+): CFrame?
+	if isNearAnyZone(position) then
+		return nil
+	end
+	-- Probed from just above the zone's floor height, so a tall zone volume doesn't matter.
+	local origin = Vector3.new(position.X, zoneFloorY + CONFIG.LEAVE_EXIT_PROBE_UP_STUDS, position.Z)
+	local hit = Workspace:Raycast(
+		origin,
+		-Vector3.yAxis * (CONFIG.LEAVE_EXIT_PROBE_UP_STUDS + CONFIG.LEAVE_EXIT_PROBE_DOWN_STUDS),
+		rayParams
+	)
+	if hit == nil or hit.Normal.Y < CONFIG.LEAVE_EXIT_MIN_FLOOR_NORMAL_Y then
+		return nil
+	end
+	if math.abs(hit.Position.Y - zoneFloorY) > CONFIG.LEAVE_EXIT_MAX_FLOOR_STEP_STUDS then
+		return nil
+	end
+	local pathHeight = Vector3.yAxis * CONFIG.LEAVE_EXIT_PATH_HEIGHT_STUDS
+	local pathStart = Vector3.new(state.zonePart.Position.X, zoneFloorY, state.zonePart.Position.Z) + pathHeight
+	local pathEnd = hit.Position + pathHeight
+	if Workspace:Raycast(pathStart, pathEnd - pathStart, rayParams) ~= nil then
+		return nil
+	end
+	local standingSize = CONFIG.CONTAINMENT_PROXY_SIZE
+	local boxCenter = hit.Position + Vector3.yAxis * (CONFIG.LEAVE_EXIT_FLOOR_GAP_STUDS + standingSize.Y * 0.5)
+	if #Workspace:GetPartBoundsInBox(CFrame.new(boxCenter), standingSize, overlapParams) > 0 then
+		return nil
+	end
+	local rootPosition = hit.Position + Vector3.yAxis * CONFIG.CENTER_HEIGHT_OFFSET_STUDS
+	return CFrame.lookAt(rootPosition, rootPosition + facing, Vector3.yAxis)
+end
+
+-- Where a player leaving this zone's party lands: LEAVE_EXIT_OFFSET_STUDS past its edge, toward the
+-- queue centre first and then its other sides, searched inward until a spot would come within a
+-- zone's reach. slot/slotCount spread a whole released party side by side. Runs once per release
+-- (refused re-entries use the cheap getExitCFrame), never per frame.
+local function getReleaseCFrame(state: ZoneState, slot: number, slotCount: number): CFrame
+	local zonePart = state.zonePart
+	local center = getCenterCFrame(state).Position
+	local look = getHorizontalLookVector(zonePart)
+	local right = look:Cross(Vector3.yAxis)
+	local directions = { look, -look, right, -right }
+	local inward = getInwardDirection(state)
+	if inward ~= nil then
+		local towardCenter: Vector3 = inward
+		table.sort(directions, function(a: Vector3, b: Vector3): boolean
+			return a:Dot(towardCenter) > b:Dot(towardCenter)
+		end)
+		-- When the centre lies straight off one side, that side is already first.
+		if directions[1]:Dot(towardCenter) < 0.999 then
+			table.insert(directions, 1, towardCenter)
+		end
+	end
+
+	-- The floor ray ignores characters (nobody stands on a head); the standing-room box counts them,
+	-- so a released player never lands inside a bystander or a party member released before them.
+	local rayExclusions = table.clone(exitProbeExclusions)
+	for _, other in Players:GetPlayers() do
+		local character = other.Character
+		if character ~= nil then
+			table.insert(rayExclusions, character)
+		end
+	end
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.FilterDescendantsInstances = rayExclusions
+	rayParams.RespectCanCollide = true
+	local overlapParams = OverlapParams.new()
+	overlapParams.FilterType = Enum.RaycastFilterType.Exclude
+	overlapParams.FilterDescendantsInstances = exitProbeExclusions
+	overlapParams.RespectCanCollide = true
+
+	-- The real floor under the zone: authored zones are tall volumes, so their top face is not it.
+	local zoneTop = zonePart.Position + Vector3.yAxis * (zonePart.Size.Y * 0.5)
+	local underZone = Workspace:Raycast(
+		zoneTop + Vector3.yAxis,
+		-Vector3.yAxis * (zonePart.Size.Y + 1 + CONFIG.LEAVE_EXIT_PROBE_DOWN_STUDS),
+		rayParams
+	)
+	local zoneFloorY = if underZone ~= nil then underZone.Position.Y else zonePart.Position.Y - zonePart.Size.Y * 0.5
+
+	local spreadSlot = slot - (slotCount + 1) * 0.5
+	local spreads: { number } = if spreadSlot == 0 then { 0 } else { spreadSlot, 0 }
+	for _, spread in spreads do
+		for _, direction in directions do
+			local lateral = direction:Cross(Vector3.yAxis) * spread * CONFIG.LEAVE_EXIT_SPREAD_STUDS
+			local nearest = getExitDistance(state, direction, CONFIG.EXIT_OFFSET_STUDS)
+			local distance = getExitDistance(state, direction, CONFIG.LEAVE_EXIT_OFFSET_STUDS)
+			while distance >= nearest - 0.001 do
+				local found = findStandingCFrame(
+					state,
+					zoneFloorY,
+					center + direction * distance + lateral,
+					direction,
+					rayParams,
+					overlapParams
+				)
+				if found ~= nil then
+					return found
+				end
+				distance -= CONFIG.LEAVE_EXIT_SEARCH_STEP_STUDS
+			end
+		end
+	end
+	return getExitCFrame(state)
 end
 
 local function movePlayerTo(player: Player, targetCFrame: CFrame)
@@ -313,8 +452,40 @@ local function centerPlayer(state: ZoneState, player: Player)
 	movePlayerTo(player, getCenterCFrame(state))
 end
 
-local function releasePlayer(state: ZoneState, player: Player)
-	movePlayerTo(player, getExitCFrame(state))
+local function releasePlayer(state: ZoneState, player: Player, slot: number?, slotCount: number?)
+	if leavingPlayers[player] then
+		return
+	end
+	movePlayerTo(player, getReleaseCFrame(state, slot or 1, slotCount or 1))
+end
+
+-- Leaving a party keeps that zone closed to the player for SAME_ZONE_REJOIN_COOLDOWN_SECONDS.
+local function blockSameZone(player: Player, state: ZoneState)
+	if leavingPlayers[player] or player.Parent ~= Players then
+		return
+	end
+	local blocked = sameZoneBlockedUntil[player]
+	if blocked == nil then
+		blocked = {}
+		sameZoneBlockedUntil[player] = blocked
+	end
+	blocked[state.index] = os.clock() + CONFIG.SAME_ZONE_REJOIN_COOLDOWN_SECONDS
+end
+
+local function isSameZoneBlocked(player: Player, state: ZoneState): boolean
+	local blocked = sameZoneBlockedUntil[player]
+	local blockedUntil = if blocked ~= nil then blocked[state.index] else nil
+	if blockedUntil == nil then
+		return false
+	end
+	if os.clock() < blockedUntil then
+		return true
+	end
+	blocked[state.index] = nil
+	if next(blocked) == nil then
+		sameZoneBlockedUntil[player] = nil
+	end
+	return false
 end
 
 local function destroyContainmentProxy(player: Player)
@@ -398,7 +569,10 @@ local function updateCountdown(state: ZoneState)
 	end
 end
 
-local function resetZone(state: ZoneState, releaseMembers: boolean)
+-- releaseMembers moves the members out. blockedPlayer, the one who ended the party (cancelled or
+-- disbanded), also can't rejoin this zone for SAME_ZONE_REJOIN_COOLDOWN_SECONDS; the members they
+-- released land far out but may queue again at once.
+local function resetZone(state: ZoneState, releaseMembers: boolean, blockedPlayer: Player?)
 	local runId = state.runId
 	local shouldCancelReservation = runId ~= nil and not state.runReservationCommitted
 	local membersToClear = table.clone(state.memberOrder)
@@ -426,12 +600,19 @@ local function resetZone(state: ZoneState, releaseMembers: boolean)
 		task.spawn(RunSessionRouting.CancelReservationAsync, runId)
 	end
 
+	local released: { Player } = {}
 	for _, player in membersToClear do
 		clearPlayerMembership(player, state)
-		if releaseMembers and player.Parent == Players then
-			reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
-			releasePlayer(state, player)
+		if releaseMembers and player.Parent == Players and not leavingPlayers[player] then
+			table.insert(released, player)
 		end
+	end
+	for slot, player in released do
+		reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
+		if player == blockedPlayer then
+			blockSameZone(player, state)
+		end
+		releasePlayer(state, player, slot, #released)
 	end
 
 	table.clear(state.members)
@@ -485,6 +666,7 @@ local function removePlayer(state: ZoneState, player: Player, releaseFromZone: b
 	state.memberCount = math.max(0, state.memberCount - 1)
 	if releaseFromZone and player.Parent == Players then
 		reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
+		blockSameZone(player, state)
 		releasePlayer(state, player)
 	end
 	if state.memberCount == 0 then
@@ -504,7 +686,13 @@ local function finishTeleportIfComplete(state: ZoneState)
 	end
 end
 
-local function failPendingTeleportPlayer(state: ZoneState, player: Player, reason: string)
+local function failPendingTeleportPlayer(
+	state: ZoneState,
+	player: Player,
+	reason: string,
+	slot: number?,
+	slotCount: number?
+)
 	if state.phase ~= "Teleporting" or not state.pendingTeleportMembers[player] then
 		return
 	end
@@ -550,7 +738,7 @@ local function failPendingTeleportPlayer(state: ZoneState, player: Player, reaso
 	end
 	if player.Parent == Players then
 		reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
-		releasePlayer(state, player)
+		releasePlayer(state, player, slot, slotCount)
 	end
 
 	if next(state.pendingTeleportMembers) == nil then
@@ -739,7 +927,7 @@ local function beginPartyTeleport(state: ZoneState)
 			print(
 				`[PartyQueueSystem] Studio reserved mock run {route.runId}; skipping teleport and resetting the queue`
 			)
-			resetZone(state, true)
+			resetZone(state, true, nil)
 			return
 		end
 
@@ -787,11 +975,13 @@ local function beginPartyTeleport(state: ZoneState)
 						for player in state.pendingTeleportMembers do
 							table.insert(remainingPlayers, player)
 						end
-						for _, player in remainingPlayers do
+						for slot, player in remainingPlayers do
 							failPendingTeleportPlayer(
 								state,
 								player,
-								"teleport completion was not observed before the cleanup deadline"
+								"teleport completion was not observed before the cleanup deadline",
+								slot,
+								#remainingPlayers
 							)
 						end
 						finishTeleportIfComplete(state)
@@ -883,9 +1073,10 @@ local function tryEnterZone(state: ZoneState, hit: BasePart)
 	end
 
 	local blockedUntil = reentryBlockedUntil[player]
-	if blockedUntil and os.clock() < blockedUntil then
-		-- Keep a rejected reentry outside so its next valid touch can admit it.
-		releasePlayer(state, player)
+	if isSameZoneBlocked(player, state) or (blockedUntil and os.clock() < blockedUntil) then
+		-- Keep a rejected reentry outside so its next valid touch can admit it. The cheap near exit:
+		-- this can repeat on every touch during a cooldown.
+		movePlayerTo(player, getExitCFrame(state))
 		return
 	end
 	reentryBlockedUntil[player] = nil
@@ -893,7 +1084,7 @@ local function tryEnterZone(state: ZoneState, hit: BasePart)
 	if state.phase == "Selecting" then
 		-- A second character may already overlap the zone when its barriers lock.
 		reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
-		releasePlayer(state, player)
+		movePlayerTo(player, getExitCFrame(state))
 		return
 	end
 
@@ -953,7 +1144,7 @@ local function handleCancel(player: Player)
 	end
 
 	reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
-	resetZone(state, true)
+	resetZone(state, true, player)
 end
 
 local function allowRequest(player: Player, requestTimes: { [Player]: number }): boolean
@@ -1038,7 +1229,7 @@ local function handleRosterRequest(request: PartyRosterRequest, player: Player?)
 
 	if target == state.leader then
 		if player == state.leader then
-			resetZone(state, true)
+			resetZone(state, true, player)
 		end
 		return
 	end
@@ -1059,11 +1250,9 @@ local function setupPlayer(player: Player)
 		if state.phase == "Teleporting" and state.pendingTeleportMembers[player] then
 			failPendingTeleportPlayer(state, player, "pending expedition recap requires acknowledgement")
 		elseif state.leader == player then
-			resetZone(state, true)
+			resetZone(state, true, player)
 		else
 			removePlayer(state, player, true)
-			updateBillboard(state)
-			publishRoster(state)
 		end
 	end
 	player:GetAttributeChangedSignal("PendingRunRecapCheckPending"):Connect(function()
@@ -1098,8 +1287,15 @@ local function setupPlayer(player: Player)
 end
 
 local function handlePlayerRemoving(player: Player)
+	-- The leaver is cleaned out of their party but never moved or given a cooldown: their
+	-- character is going away, and these tables must not keep them.
+	leavingPlayers[player] = true
 	local state = zoneByPlayer[player]
-	if state then
+	-- Guarded so a failure here can never keep the Player in the tables cleared below.
+	local cleaned: boolean, cleanupError: any = pcall(function(): ()
+		if state == nil then
+			return
+		end
 		if state.phase == "Teleporting" then
 			state.pendingTeleportMembers[player] = nil
 			state.teleportAttempts[player] = nil
@@ -1115,13 +1311,19 @@ local function handlePlayerRemoving(player: Player)
 				publishRoster(state)
 			end
 		elseif state.leader == player then
-			resetZone(state, true)
+			-- A solo party just resets; the rest of a larger one is released far out, free to requeue.
+			resetZone(state, true, nil)
 		else
 			removePlayer(state, player, false)
 		end
+	end)
+	if not cleaned then
+		warn(`[PartyQueueSystem] Cleaning up {player.Name}'s queue on leave failed: {cleanupError}`)
 	end
 
 	reentryBlockedUntil[player] = nil
+	sameZoneBlockedUntil[player] = nil
+	leavingPlayers[player] = nil
 	lastQueueRequestAt[player] = nil
 	lastRosterRequestAt[player] = nil
 	destroyContainmentProxy(player)
@@ -1154,6 +1356,17 @@ local function validateConfig()
 		or CONFIG.CONTAINMENT_PROXY_SIZE.Z <= 0
 		or CONFIG.BARRIER_PART_COUNT < 1
 		or CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS < 0
+		or not (CONFIG.SAME_ZONE_REJOIN_COOLDOWN_SECONDS >= 0)
+		or not (CONFIG.LEAVE_EXIT_OFFSET_STUDS >= CONFIG.EXIT_OFFSET_STUDS)
+		or not (CONFIG.LEAVE_EXIT_SEARCH_STEP_STUDS > 0)
+		or not (CONFIG.LEAVE_EXIT_SPREAD_STUDS >= 0)
+		or not (CONFIG.LEAVE_EXIT_ZONE_CLEARANCE_STUDS >= 0)
+		or not (CONFIG.LEAVE_EXIT_PROBE_UP_STUDS > 0)
+		or not (CONFIG.LEAVE_EXIT_PROBE_DOWN_STUDS > 0)
+		or not (CONFIG.LEAVE_EXIT_MIN_FLOOR_NORMAL_Y > 0 and CONFIG.LEAVE_EXIT_MIN_FLOOR_NORMAL_Y <= 1)
+		or not (CONFIG.LEAVE_EXIT_FLOOR_GAP_STUDS >= 0)
+		or not (CONFIG.LEAVE_EXIT_MAX_FLOOR_STEP_STUDS >= 0)
+		or not (CONFIG.LEAVE_EXIT_PATH_HEIGHT_STUDS > 0)
 		or CONFIG.REQUEST_COOLDOWN_SECONDS < 0
 		or CONFIG.CHARACTER_LOAD_TIMEOUT_SECONDS <= 0
 		or RUN_SESSION_CONFIG.ROUTE_WRITE_RETRY_SECONDS <= 0
@@ -1275,6 +1488,10 @@ local function resolveZones()
 			runReservationCommitted = false,
 		}
 		table.insert(zones, state)
+		table.insert(exitProbeExclusions, zonePart)
+		for _, barrierPart in barrierParts do
+			table.insert(exitProbeExclusions, barrierPart)
+		end
 		centerSum += zonePart.Position
 		state.countdownBillboard.Enabled = false
 		state.countdownText.Text = ""

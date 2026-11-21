@@ -11,6 +11,8 @@ const sources = {
     handleRosterRequest=handleRosterRequest, resetZone=resetZone, handlePlayerRemoving=handlePlayerRemoving,
     handleTeleportInitFailed=handleTeleportInitFailed, zoneByPlayer=zoneByPlayer,
     configureCollisionGroups=configureCollisionGroups, IsTeleportPending=PartyQueueSystem.IsTeleportPending,
+    zones=zones, sameZoneBlockedUntil=sameZoneBlockedUntil, reentryBlockedUntil=reentryBlockedUntil,
+    leavingPlayers=leavingPlayers, handleCancel=handleCancel,
   }`),
 };
 // Bundle only the queue table; its end is immediately before the next top-level config key.

@@ -73,3 +73,50 @@ Zones listed in `LOBBY_QUEUE.INFINITE_ZONE_INDICES` (5 and 6) launch infinite ru
 - `IsTeleportPending(player)` is a read-only check for [RejoinSystem](LobbyRejoinSystem.md): it's true only while the player's zone is `Teleporting` and still lists them as a pending member. Source: [queue](../../src/lobby/server/Systems/PartyQueueSystem.luau).
 - (verify) Published multi-player tests must cover failed/partial arrivals and retry deadlines; the [Studio branch](../../src/lobby/server/Systems/PartyQueueSystem.luau) intentionally skips real teleports.
 - (verify) `PartyMenuPresentation` has no require consumer in the current `src` snapshot; confirm whether the alternate [templates/helper](../../src/lobby/client/UI/PartyMenuPresentation.luau) should remain. The active selector/roster expect different authored hierarchies.
+
+## Same-zone cooldown and far exits (2026-11-21)
+
+- **Asked** (human, chat): a cooldown before rejoining the same queue zone; players who leave or
+  disband a party land farther away; edge cases such as leaving the game in a solo party covered.
+- **Cooldown:** the player who ends their own membership can't rejoin that zone for
+  `LOBBY_QUEUE.SAME_ZONE_REJOIN_COOLDOWN_SECONDS` (5): cancelling the size menu, leaving, being
+  kicked, or disbanding (the leader). Members released by someone else (a disband, the leader
+  leaving the game) land far out but may queue again at once; so may a player whose teleport
+  failed, and the Studio mock teleport blocks nobody. Other zones keep only the short
+  `CANCEL_REENTRY_COOLDOWN_SECONDS` (0.75). A refused touch is pushed just outside with the cheap
+  old exit (`getExitCFrame`), since it repeats on every touch; there is no message (the lobby has
+  no toast to show one).
+- **Far exit** (`getReleaseCFrame`, once per release): `LEAVE_EXIT_OFFSET_STUDS` (16) past the
+  zone's edge, toward the queue centre first and then the zone's other sides, stepping inward by
+  `LEAVE_EXIT_SEARCH_STEP_STUDS` until a spot would come within a zone's reach. A spot needs:
+  - walkable floor (`LEAVE_EXIT_MIN_FLOOR_NORMAL_Y`) within `LEAVE_EXIT_MAX_FLOOR_STEP_STUDS` (3) of
+    the real floor under the zone. The authored zones are tall volumes (about 17 studs), so their
+    top face is not the floor: the first Studio run found every spot rejected until the floor was
+    measured under the zone;
+  - a clear straight ray from the zone at `LEAVE_EXIT_PATH_HEIGHT_STUDS` (no landing behind a wall);
+  - room to stand: a `CONTAINMENT_PROXY_SIZE` box that also counts other players;
+  - `LEAVE_EXIT_ZONE_CLEARANCE_STUDS` from every zone, so nobody lands in a second zone.
+
+  A released party, or several players failing a teleport at once, are spread
+  `LEAVE_EXIT_SPREAD_STUDS` apart. With no spot found it falls back to the old near exit.
+- **Leaving the game:** `handlePlayerRemoving` marks the leaver (`leavingPlayers`) so their party
+  is cleaned up without moving their character or giving them a cooldown; the cleanup runs in a
+  `pcall`, so the per-player tables are always cleared after it. A solo leader quitting resets the
+  zone (countdown stopped, nothing reserved); a leader quitting a bigger party releases the rest;
+  a member quitting shrinks the party.
+- **Checked:**
+  - `tools/bug-reports/run-lobby-queue-tests.mjs`: 127 checks, new cases for self-leave, kick (and
+    a different zone still open), cancel, disband spread (members not blocked), solo quit in Open
+    and Selecting, leader and member quits, teleport failure, the Studio mock, no floor, blocked
+    room, a raised counter, a wall, and a neighbouring zone.
+  - Lobby Play in Studio, all six zones: enter, cancel, landed 16.0 studs past the edge with the
+    root 3 studs above floor 1 stud from the zone's, clear of every zone; walking back in about 1 s
+    later was refused and pushed 5 studs out; zone 1 accepted again after 5 s; leaving an open party
+    the same; a solo party kicked mid-countdown left the zone AVAILABLE with its countdown off.
+  - Review (a fresh subagent): its points are in (the floor window and path ray, the cheap
+    refusal push, blocking only the actor, spread for teleport failures, the guarded cleanup).
+- **Not checked:** two or more real players (the spread and a leader quitting with guests are
+  offline only); a phone. Seen in the lobby console and older than this change:
+  `[IndexController] The place ships only one of LobbyHUD and IndexUI` and asset 203785492's type
+  mismatch. ByteNet "attempt to index nil with 'reader'" client errors appeared only when a test
+  script required `Network` on the client (a second copy); a clean session had none.

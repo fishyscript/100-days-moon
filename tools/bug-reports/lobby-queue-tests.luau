@@ -34,6 +34,16 @@ vectorMeta.__index = function(a, key)
 	if key == "Unit" then
 		return a / a.Magnitude
 	end
+	if key == "Cross" then
+		return function(u, v)
+			return vector(u.Y * v.Z - u.Z * v.Y, u.Z * v.X - u.X * v.Z, u.X * v.Y - u.Y * v.X)
+		end
+	end
+	if key == "Dot" then
+		return function(u, v)
+			return u.X * v.X + u.Y * v.Y + u.Z * v.Z
+		end
+	end
 end
 local Vector = { new = vector, zero = vector(), yAxis = vector(0, 1, 0) }
 local function frame(position)
@@ -145,7 +155,28 @@ local function fixture(options)
 		Players = Players,
 		ReplicatedStorage = node("ReplicatedStorage"),
 		ServerScriptService = node("ServerScriptService"),
-		Workspace = {},
+		-- A flat floor at Y = 0 everywhere unless a case removes it or blocks standing room.
+		Workspace = {
+			Raycast = function(_, origin, direction)
+				if math.abs(direction.X) + math.abs(direction.Z) > 0.001 then -- A path check: open unless a wall is set.
+					if options.wallBetween and options.wallBetween(origin, origin + direction) then
+						return { Position = origin, Normal = vector(0, 0, 1) }
+					end
+					return nil
+				end
+				if options.noFloor then
+					return nil
+				end
+				local floorY = if options.floorYAt then options.floorYAt(origin) else 0
+				return { Position = vector(origin.X, floorY, origin.Z), Normal = vector(0, 1, 0) }
+			end,
+			GetPartBoundsInBox = function(_, boxFrame)
+				if options.blockedAt and options.blockedAt(boxFrame.Position) then
+					return { {} }
+				end
+				return {}
+			end,
+		},
 		TeleportService = teleport,
 		RunService = {
 			IsStudio = function()
@@ -172,6 +203,10 @@ local function fixture(options)
 	}
 	Players.GetPlayerFromCharacter = function(_, character)
 		return character.player
+	end
+	local createdPlayers = {}
+	Players.GetPlayers = function()
+		return createdPlayers
 	end
 	local function instance(className)
 		return {
@@ -228,7 +263,21 @@ local function fixture(options)
 				lookAt = function(position)
 					return frame(position)
 				end,
+				new = function(position)
+					return frame(position)
+				end,
 			},
+			RaycastParams = {
+				new = function()
+					return {}
+				end,
+			},
+			OverlapParams = {
+				new = function()
+					return {}
+				end,
+			},
+			Enum = node("Enum"),
 			Instance = { new = instance },
 			task = taskDouble,
 			os = {
@@ -305,6 +354,7 @@ local function fixture(options)
 			end,
 		}
 		character.player = p
+		table.insert(createdPlayers, p)
 		local hit = {
 			FindFirstAncestorOfClass = function()
 				return character
@@ -324,9 +374,29 @@ local function fixture(options)
 		end
 		return yielded
 	end
+	-- Another zone sharing this queue (cooldowns are per zone index).
+	local function otherZone(index, position)
+		local other = table.clone(state)
+		other.index = index
+		other.phase = "Available"
+		other.members = {}
+		other.memberOrder = {}
+		other.memberCount = 0
+		other.capacity = 0
+		other.pendingTeleportMembers = {}
+		other.teleportAttempts = {}
+		other.teleportRetryScheduled = {}
+		other.partyText = { Text = "AVAILABLE" }
+		other.countdownBillboard = { Enabled = false }
+		other.countdownText = { Text = "", TextColor3 = AUTHORED_COLOR }
+		other.barrierParts = { {} }
+		other.zonePart = { Position = position, Size = vector(20, 2, 20), CFrame = frame(position) }
+		return other
+	end
 	return {
 		queue = queue,
 		state = state,
+		otherZone = otherZone,
 		player = player,
 		roster = roster,
 		actions = actions,
@@ -487,10 +557,7 @@ do
 	local guest, hit = f.player(20)
 	f.queue.tryEnterZone(f.state, hit)
 	check(f.state.countdownText.Text == "00:18", "Filling a crew skipped time or retroactively accelerated it")
-	check(
-		f.state.countdownText.TextColor3 == AUTHORED_COLOR,
-		"Filling a crew changed the authored colour"
-	)
+	check(f.state.countdownText.TextColor3 == AUTHORED_COLOR, "Filling a crew changed the authored colour")
 	f.resumeOne()
 	f.advance(1)
 	f.resumeOne()
@@ -515,10 +582,7 @@ do
 	f.queue.tryEnterZone(f.state, hit)
 	check(f.state.countdownText.Text == "00:03", "Late full crew changed the remaining time")
 	f.queue.handlePlayerRemoving(guest)
-	check(
-		f.state.countdownText.TextColor3 == AUTHORED_COLOR,
-		"Leaving a full crew changed the authored colour"
-	)
+	check(f.state.countdownText.TextColor3 == AUTHORED_COLOR, "Leaving a full crew changed the authored colour")
 	f.advance(3)
 	f.resumeOne()
 	check(f.state.phase == "Teleporting", "Late departure prevented the countdown from finishing")
@@ -634,7 +698,10 @@ do
 		check(f.state.partyText.Text == "INFINITE 1 / 2", `Zone {zoneIndex} open text`)
 		f.countdown()
 		f.resumeOne()
-		check(#f.reserveRequests == 1 and f.reserveRequests[1].mode == "Infinite", `Zone {zoneIndex} reserves an infinite run`)
+		check(
+			#f.reserveRequests == 1 and f.reserveRequests[1].mode == "Infinite",
+			`Zone {zoneIndex} reserves an infinite run`
+		)
 		check(f.teleportRequests[1].options.data.mode == nil, "The mode is not in teleport data")
 		f.queue.handlePlayerRemoving(leader)
 		check(f.state.partyText.Text == "INFINITE", `Zone {zoneIndex} resets to INFINITE`)
@@ -649,6 +716,242 @@ do
 		f.queue.handlePlayerRemoving(leader)
 		check(f.state.partyText.Text == "AVAILABLE", `Zone {zoneIndex} resets to AVAILABLE`)
 	end
+end
+
+-- Leaving a party: the same zone refuses the player for SAME_ZONE_REJOIN_COOLDOWN_SECONDS, other
+-- zones only for the short reentry block, and released players land LEAVE_EXIT_OFFSET_STUDS out.
+local NEAR_EXIT = 10 + CONFIG.EXIT_OFFSET_STUDS
+local FAR_EXIT = 10 + CONFIG.LEAVE_EXIT_OFFSET_STUDS
+local function horizontalDistance(root)
+	local position = root.CFrame.Position
+	return math.sqrt(position.X ^ 2 + position.Z ^ 2)
+end
+
+do -- A member who leaves can't walk back into the same party until the cooldown ends.
+	local f = fixture()
+	local leader = openQueue(f, 3)
+	local guest, guestHit, guestRoot = f.player(20)
+	f.queue.tryEnterZone(f.state, guestHit)
+	check(f.state.memberCount == 2, "Guest did not join the open party")
+	f.queue.handleRosterRequest({ action = f.actions.Remove, targetUserId = guest.UserId }, guest)
+	check(f.state.memberCount == 1 and f.queue.zoneByPlayer[guest] == nil, "Self-leave kept the guest")
+	check(
+		math.abs(horizontalDistance(guestRoot) - FAR_EXIT) < 0.01,
+		"Self-leave did not land the guest at the far exit"
+	)
+	f.advance(1)
+	guestRoot.CFrame = frame(vector(0, 3, 0))
+	f.queue.tryEnterZone(f.state, guestHit)
+	check(f.state.memberCount == 1, "Left guest rejoined the same zone inside the cooldown")
+	check(math.abs(horizontalDistance(guestRoot) - NEAR_EXIT) < 0.01, "Refused guest was not pushed just outside")
+	f.advance(CONFIG.SAME_ZONE_REJOIN_COOLDOWN_SECONDS)
+	guestRoot.CFrame = frame(vector(0, 3, 0))
+	f.queue.tryEnterZone(f.state, guestHit)
+	check(f.state.memberCount == 2, "Guest could not rejoin after the cooldown")
+	check(f.queue.sameZoneBlockedUntil[guest] == nil, "An expired cooldown entry was kept")
+	check(f.roster[leader].members[2].userId == 20, "Rejoined guest missing from the roster")
+end
+
+do -- A kicked member gets the same cooldown; a different zone takes them after the short block.
+	local f = fixture()
+	local leader = openQueue(f, 3)
+	local guest, guestHit, guestRoot = f.player(20)
+	f.queue.tryEnterZone(f.state, guestHit)
+	f.queue.handleRosterRequest({ action = f.actions.Remove, targetUserId = guest.UserId }, leader)
+	check(f.queue.zoneByPlayer[guest] == nil, "Kick kept the guest")
+	local other = f.otherZone(2, vector(500, 0, 0))
+	f.advance(CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS + 0.01)
+	guestRoot.CFrame = frame(vector(0, 3, 0))
+	f.queue.tryEnterZone(f.state, guestHit)
+	check(f.queue.zoneByPlayer[guest] == nil, "Kicked guest walked straight back into the same party")
+	guestRoot.CFrame = frame(vector(500, 3, 0))
+	f.queue.tryEnterZone(other, guestHit)
+	check(f.queue.zoneByPlayer[guest] == other, "Same-zone cooldown blocked a different zone")
+end
+
+do -- Cancelling the size menu blocks the leader from that zone for the full cooldown.
+	local f = fixture()
+	local leader, leaderHit, leaderRoot = f.player(10)
+	f.queue.tryEnterZone(f.state, leaderHit)
+	f.queue.handleCancel(leader)
+	check(f.state.phase == "Available" and f.queue.zoneByPlayer[leader] == nil, "Cancel did not reset the zone")
+	check(math.abs(horizontalDistance(leaderRoot) - FAR_EXIT) < 0.01, "Cancel did not use the far exit")
+	f.advance(CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS + 0.01)
+	leaderRoot.CFrame = frame(vector(0, 3, 0))
+	f.queue.tryEnterZone(f.state, leaderHit)
+	check(f.state.phase == "Available", "Cancelled leader reopened the same zone inside the cooldown")
+end
+
+do -- A disband releases everyone, spread apart and far out, and blocks them all.
+	local f = fixture()
+	local leader = openQueue(f, 3)
+	local roots = {}
+	local guests = {}
+	for id = 20, 21 do
+		local guest, hit, root = f.player(id)
+		f.queue.tryEnterZone(f.state, hit)
+		table.insert(roots, root)
+		table.insert(guests, guest)
+	end
+	check(f.state.memberCount == 3, "Disband fixture did not fill")
+	f.queue.handleRosterRequest({ action = f.actions.Remove, targetUserId = leader.UserId }, leader)
+	check(f.state.phase == "Available" and f.state.memberCount == 0, "Disband left the zone occupied")
+	for i, root in roots do
+		check(horizontalDistance(root) > NEAR_EXIT, `Disbanded member {i} landed at the old near exit`)
+		check(f.queue.sameZoneBlockedUntil[guests[i]] == nil, `Disbanded member {i} was punished with a cooldown`)
+	end
+	check(f.queue.sameZoneBlockedUntil[leader] ~= nil, "The disbanding leader has no same-zone cooldown")
+	local a, b = roots[1].CFrame.Position, roots[2].CFrame.Position
+	check((a - b).Magnitude >= CONFIG.LEAVE_EXIT_SPREAD_STUDS - 0.01, "Disbanded members landed on top of each other")
+end
+
+do -- Leaving the game in a solo party resets the zone and leaves nothing behind for the leaver.
+	local f = fixture()
+	local leader = openQueue(f, 1)
+	local leaderRoot = leader.Character:FindFirstChild("HumanoidRootPart")
+	local before = leaderRoot.CFrame.Position
+	f.queue.handlePlayerRemoving(leader)
+	check(f.state.phase == "Available" and f.state.memberCount == 0, "Solo leader quitting left the zone occupied")
+	check(f.state.partyText.Text == "AVAILABLE" and f.state.countdownText.Text == "", "Solo quit left zone text behind")
+	check(f.queue.zoneByPlayer[leader] == nil, "Solo quit kept the zone membership")
+	check(
+		f.queue.sameZoneBlockedUntil[leader] == nil and f.queue.reentryBlockedUntil[leader] == nil,
+		"Solo quit leaked a cooldown"
+	)
+	check(f.queue.leavingPlayers[leader] == nil, "Solo quit stayed marked as leaving")
+	check(leaderRoot.CFrame.Position == before, "A quitting player's character was moved")
+	f.resumeOne() -- The countdown thread notices the reset and ends.
+	check(#f.reserveRequests == 0, "A reset solo party still reserved a run")
+end
+
+do -- Leaving the game in a size menu (selecting) resets the zone too.
+	local f = fixture()
+	local leader, leaderHit = f.player(10)
+	f.queue.tryEnterZone(f.state, leaderHit)
+	f.queue.handlePlayerRemoving(leader)
+	check(f.state.phase == "Available" and f.state.leader == nil, "Quitting while choosing a size left the zone locked")
+end
+
+do -- The leader quitting releases the rest like a disband; the leaver is not moved or blocked.
+	local f = fixture()
+	local leader = openQueue(f, 2)
+	local guest, guestHit, guestRoot = f.player(20)
+	f.queue.tryEnterZone(f.state, guestHit)
+	f.queue.handlePlayerRemoving(leader)
+	check(f.state.phase == "Available" and f.queue.zoneByPlayer[guest] == nil, "Leader quit kept the guest queued")
+	check(
+		math.abs(horizontalDistance(guestRoot) - FAR_EXIT) < 0.01,
+		"Guest of a quitting leader was not released far out"
+	)
+	check(f.queue.sameZoneBlockedUntil[guest] == nil, "Guest of a quitting leader was given a cooldown")
+	check(f.queue.sameZoneBlockedUntil[leader] == nil, "The quitting leader kept a cooldown entry")
+	check(not f.roster[guest].active, "Guest kept an active roster after the leader quit")
+end
+
+do -- A member quitting just shrinks the party.
+	local f = fixture()
+	openQueue(f, 3)
+	local guest, guestHit = f.player(20)
+	f.queue.tryEnterZone(f.state, guestHit)
+	f.queue.handlePlayerRemoving(guest)
+	check(f.state.memberCount == 1 and f.state.phase == "Open", "Member quit broke the party")
+	check(f.queue.sameZoneBlockedUntil[guest] == nil, "Quitting member kept a cooldown entry")
+end
+
+do -- A failed teleport is not the player's leave: only the short reentry block applies.
+	local f = fixture({ teleportFailures = 3 })
+	local leader, leaderHit, leaderRoot = f.player(10)
+	f.queue.tryEnterZone(f.state, leaderHit)
+	f.queue.handleConfirm(leader, 2)
+	f.countdown()
+	for _ = 1, 3 do
+		f.resumeOne()
+		f.advance(1)
+	end
+	check(f.state.phase == "Available", "Retry exhaustion did not release the queue")
+	check(f.queue.sameZoneBlockedUntil[leader] == nil, "A failed teleport put the player on the same-zone cooldown")
+	f.advance(CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS)
+	leaderRoot.CFrame = frame(vector(0, 3, 0))
+	f.queue.tryEnterZone(f.state, leaderHit)
+	check(f.queue.zoneByPlayer[leader] == f.state, "After a failed teleport the player could not queue again")
+end
+
+do -- The Studio mock teleport releases the party without a cooldown.
+	local f = fixture({ studio = true })
+	local leader = openQueue(f, 1)
+	f.countdown()
+	f.resumeOne()
+	check(f.state.phase == "Available" and f.queue.zoneByPlayer[leader] == nil, "Studio mock did not reset the queue")
+	check(f.queue.sameZoneBlockedUntil[leader] == nil, "Studio mock teleport put the party on a cooldown")
+end
+
+do -- No floor out there: the release falls back to the old near exit instead of a drop.
+	local f = fixture({ noFloor = true })
+	local leader, leaderHit, leaderRoot = f.player(10)
+	f.queue.tryEnterZone(f.state, leaderHit)
+	f.queue.handleCancel(leader)
+	check(
+		math.abs(horizontalDistance(leaderRoot) - NEAR_EXIT) < 0.01,
+		"No-floor release did not fall back to the near exit"
+	)
+end
+
+do -- Blocked standing room steps the exit inward rather than into a wall.
+	local f = fixture({
+		blockedAt = function(position)
+			return math.abs(position.Z) > 20
+		end,
+	})
+	local leader, leaderHit, leaderRoot = f.player(10)
+	f.queue.tryEnterZone(f.state, leaderHit)
+	f.queue.handleCancel(leader)
+	local distance = horizontalDistance(leaderRoot)
+	check(distance <= 20 and distance >= NEAR_EXIT - 0.01, "Release ignored blocked standing room")
+end
+
+do -- A spot next to another queue zone is skipped, so a release never joins a second zone.
+	local f = fixture()
+	local neighbour = f.otherZone(2, vector(0, 0, -36))
+	table.insert(f.queue.zones, f.state)
+	table.insert(f.queue.zones, neighbour)
+	local leader, leaderHit, leaderRoot = f.player(10)
+	f.queue.tryEnterZone(f.state, leaderHit)
+	f.queue.handleCancel(leader)
+	local position = leaderRoot.CFrame.Position
+	local localToNeighbour = position - neighbour.zonePart.Position
+	local padding = 10 + CONFIG.TOUCH_TOLERANCE_STUDS + CONFIG.LEAVE_EXIT_ZONE_CLEARANCE_STUDS
+	check(
+		not (math.abs(localToNeighbour.X) <= padding and math.abs(localToNeighbour.Z) <= padding),
+		"Release landed inside another queue zone's reach"
+	)
+end
+
+do -- A spot on a raised counter (floor well above the zone's) is skipped for a level one.
+	local f = fixture({
+		floorYAt = function(position)
+			return if math.abs(position.Z) > 20 then 6 else 1
+		end,
+	})
+	local leader, leaderHit, leaderRoot = f.player(10)
+	f.queue.tryEnterZone(f.state, leaderHit)
+	f.queue.handleCancel(leader)
+	local position = leaderRoot.CFrame.Position
+	check(
+		math.abs(position.Z) <= 20 and math.abs(position.Y - (1 + CONFIG.CENTER_HEIGHT_OFFSET_STUDS)) < 0.01,
+		"Release landed on a raised counter"
+	)
+end
+
+do -- A spot behind a wall (no straight walk from the zone) is skipped.
+	local f = fixture({
+		wallBetween = function(_, target)
+			return math.abs(target.Z) > 20
+		end,
+	})
+	local leader, leaderHit, leaderRoot = f.player(10)
+	f.queue.tryEnterZone(f.state, leaderHit)
+	f.queue.handleCancel(leader)
+	check(horizontalDistance(leaderRoot) <= 20, "Release landed behind a wall")
 end
 
 print("PartyQueueSystem PASS", cases)

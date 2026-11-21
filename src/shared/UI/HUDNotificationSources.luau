@@ -86,11 +86,12 @@ local payoffCopy: { [string]: string } = {
 local GOAL_STEP_PREFIX = "GOAL:"
 local GOAL_RANK_BASE = 100
 
-local function goalText(goal: GoalLadderRules.Goal): string
+-- infinite: an infinite run goes on past the day goal, so it reads "Survive Past Day".
+local function goalText(goal: GoalLadderRules.Goal, infinite: boolean?): string
 	if goal.kind == "GeneratorLevel" then
 		return string.format(COPY.GOAL_GENERATOR_LEVEL, goal.value)
 	elseif goal.kind == "Day" then
-		return string.format(COPY.GOAL_DAY, goal.value)
+		return string.format(if infinite == true then COPY.GOAL_DAY_INFINITE else COPY.GOAL_DAY, goal.value)
 	end
 	return if goal.value == 1 then COPY.GOAL_RESCUE_ONE else string.format(COPY.GOAL_RESCUES, goal.value)
 end
@@ -134,13 +135,15 @@ function Sources.TouchAction(source: string, reason: string?, touchEnabled: bool
 	return if text ~= nil then message(config.KEY_PREFIX .. source, text, "Problem", config.LIFETIME_SECONDS) else nil
 end
 
--- `stored` is the bracelet's item count, for the store-ore lesson's count.
+-- `stored` is the bracelet's item count, for the store-ore lesson's count; `infinite` is whether
+-- this is an infinite run (the caller reads the run mode, so this module stays engine-free).
 function Sources.Objective(
 	cueId: string?,
 	phase: string?,
 	pickaxeClaimed: boolean,
 	coal: number,
-	stored: number?
+	stored: number?,
+	infinite: boolean?
 ): Message?
 	-- The goal line is quiet: an ordinary pill that never pops at the centre.
 	if cueId ~= nil and string.sub(cueId, 1, 4) == "Goal" then
@@ -148,7 +151,7 @@ function Sources.Objective(
 		if goal == nil then
 			return nil
 		end
-		local value = message("objective", goalText(goal), "Tip", nil)
+		local value = message("objective", goalText(goal, infinite), "Tip", nil)
 		value.step = GOAL_STEP_PREFIX .. goal.id
 		value.spotlight = false
 		return value

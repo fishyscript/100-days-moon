@@ -5,6 +5,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
@@ -597,14 +598,26 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			table.insert(bindingConnections, layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitCanvas))
 			task.defer(fitCanvas)
 		end
-		for index, section in HUDConfig.GUIDE.SECTIONS do
+		-- An infinite run's version of a section; rows refresh if the mode arrives after binding.
+		local guide = HUDConfig.GUIDE
+		local function sectionText(index: number, section: any): (string, string)
+			local infinite = Workspace:GetAttribute(guide.RUN_MODE_ATTRIBUTE) == guide.INFINITE_RUN_MODE
+			local override = if infinite then guide.INFINITE_SECTIONS[index] else nil
+			local chosen = override or section
+			return chosen.title, chosen.body
+		end
+		local modeLabels: { { index: number, section: any, title: TextLabel, body: TextLabel } } = {}
+		for index, section in guide.SECTIONS do
 			local row = template:Clone()
 			local title, body = row:FindFirstChild(CONFIG.GUIDE_TITLE_NAME), row:FindFirstChild(CONFIG.GUIDE_BODY_NAME)
 			if title and title:IsA("TextLabel") and body and body:IsA("TextLabel") then
 				owned[row] = true
 				row.Name = string.format(CONFIG.GUIDE_ROW_NAME_FORMAT, index)
 				row.LayoutOrder = index
-				title.Text, body.Text = section.title, section.body
+				title.Text, body.Text = sectionText(index, section)
+				if guide.INFINITE_SECTIONS[index] ~= nil then
+					table.insert(modeLabels, { index = index, section = section, title = title, body = body })
+				end
 				-- TextScaled blows short bodies up; cap every body to the same size per row height.
 				local cap = Instance.new("UITextSizeConstraint")
 				cap.Name = CONFIG.GUIDE_BODY_CAP_NAME
@@ -619,6 +632,16 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			else
 				row:Destroy()
 			end
+		end
+		if #modeLabels > 0 then
+			table.insert(
+				bindingConnections,
+				Workspace:GetAttributeChangedSignal(guide.RUN_MODE_ATTRIBUTE):Connect(function(): ()
+					for _, entry in modeLabels do
+						entry.title.Text, entry.body.Text = sectionText(entry.index, entry.section)
+					end
+				end)
+			)
 		end
 	end
 

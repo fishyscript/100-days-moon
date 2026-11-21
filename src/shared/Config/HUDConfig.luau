@@ -579,6 +579,15 @@ return table.freeze({
 				body = "Stay alive for 100 days to win!",
 			}),
 		}),
+		-- Infinite runs replace the section at the same index (HUDPanels; no day 100 to win at).
+		INFINITE_SECTIONS = table.freeze({
+			[7] = table.freeze({
+				title = "7/ KEEP GOING",
+				body = "Infinite Mode has no last day. After day 100 the aliens keep getting stronger.",
+			}),
+		}),
+		RUN_MODE_ATTRIBUTE = GameConfig.RUN.MODE_ATTRIBUTE,
+		INFINITE_RUN_MODE = GameConfig.RUN.MODES.INFINITE,
 	}),
 	SETTINGS = table.freeze({
 		KEYS = table.freeze({
@@ -1078,6 +1087,8 @@ return table.freeze({
 			-- Goal line (tutorial overhaul Part 3), filled from FOUNDATION.TUTORIAL.GOAL_LADDER.
 			GOAL_GENERATOR_LEVEL = "Reach Generator Lv %d",
 			GOAL_DAY = "Survive to Day %d",
+			-- Infinite runs go on past the day goal (HUDNotificationSources.goalText).
+			GOAL_DAY_INFINITE = "Survive Past Day %d",
 			GOAL_RESCUE_ONE = "Rescue an Astronaut",
 			GOAL_RESCUES = "Rescue %d Astronauts",
 			PAYOFF_STORE_ORE = "Carry More per Trip",

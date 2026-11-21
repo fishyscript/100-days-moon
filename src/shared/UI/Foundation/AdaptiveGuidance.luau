@@ -1535,12 +1535,15 @@ local function AdaptiveGuidance(props: any)
 		else ""
 	local fullGuidance = props.fullGuidance ~= false and savedFullGuidance
 	local isLessonCue = cue ~= nil and string.sub(cue.id, 1, 6) == "Lesson"
+	-- An infinite run's goal line reads "Survive Past Day" (HUDNotificationSources stays engine-free).
+	local infiniteRun = Workspace:GetAttribute(GameConfig.RUN.MODE_ATTRIBUTE) == GameConfig.RUN.MODES.INFINITE
 	local objective = HUDNotificationSources.Objective(
 		if cue ~= nil and cue.instruction ~= nil then cue.id else nil,
 		props.phase,
 		openingState.pickaxeClaimed == true,
 		openingState.braceletCoal or 0,
-		lessons.stored
+		lessons.stored,
+		infiniteRun
 	)
 	-- A finished lesson whose card a pause cleared (low oxygen, a raid) doesn't pop its card
 	-- again just before its payoff; a card a blocker kept (a menu) stays for its done mark.

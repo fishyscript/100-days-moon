@@ -124,6 +124,23 @@ function Tests.Run(): { casesTested: number }
 		expect(normalized ~= nil and normalized.mode == "Normal", `bad route mode {index} is normal, not rejected`)
 	end
 
+	-- Infinite runs' text: the loader's mode names match the run's, and every override replaces a
+	-- real tip or guide section (and the tip drops the day-100 goal).
+	local loading = GameConfig.HUD.LOADING_SCREEN
+	expect(loading.RUN_MODE_ATTRIBUTE == GameConfig.RUN.MODE_ATTRIBUTE, "the loader reads the run's mode attribute")
+	expect(loading.INFINITE_RUN_MODE == GameConfig.RUN.MODES.INFINITE, "the loader knows the infinite mode's name")
+	for index, tip in loading.INFINITE_TIPS do
+		expect(type(loading.TIPS[index]) == "string", `infinite tip {index} replaces a real tip`)
+		expect(type(tip) == "string" and tip ~= "" and not string.find(tip, "100", 1, true), `infinite tip {index}`)
+	end
+	local guide = require(ReplicatedStorage.Shared.Config.HUDConfig).GUIDE
+	expect(guide.RUN_MODE_ATTRIBUTE == GameConfig.RUN.MODE_ATTRIBUTE, "the guide reads the run's mode attribute")
+	expect(guide.INFINITE_RUN_MODE == GameConfig.RUN.MODES.INFINITE, "the guide knows the infinite mode's name")
+	for index, section in guide.INFINITE_SECTIONS do
+		expect(guide.SECTIONS[index] ~= nil, `infinite guide section {index} replaces a real section`)
+		expect(type(section.title) == "string" and type(section.body) == "string", `infinite guide section {index}`)
+	end
+
 	return { casesTested = count }
 end
 return Tests

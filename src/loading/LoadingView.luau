@@ -7,6 +7,7 @@
 
 local Players = game:GetService("Players")
 local TextService = game:GetService("TextService")
+local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 
 local LoadingTimeline = require(script.Parent.LoadingTimeline)
@@ -61,6 +62,13 @@ function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () 
 	local scale = 1
 	local tipIndex = 1
 	local tipWidths: { [string]: number } = {}
+	-- An infinite run's version of a tip, read when it shows (the mode can arrive after the loader).
+	local function tipAt(index: number): string
+		local infinite = config.RUN_MODE_ATTRIBUTE ~= nil
+			and Workspace:GetAttribute(config.RUN_MODE_ATTRIBUTE) == config.INFINITE_RUN_MODE
+		local override = if infinite and config.INFINITE_TIPS then config.INFINITE_TIPS[index] else nil
+		return if type(override) == "string" then override else config.TIPS[index]
+	end
 	local lastPercent = -1
 	local tweens: { Tween } = {}
 	local connections: { RBXScriptConnection } = {}
@@ -346,7 +354,11 @@ function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () 
 		measuredSize = size
 		table.clear(tipWidths)
 		spawnThread(function(): ()
-			for _, tip in config.TIPS do
+			local allTips = table.clone(config.TIPS)
+			for _, tip in config.INFINITE_TIPS or {} do
+				table.insert(allTips, tip)
+			end
+			for _, tip in allTips do
 				local params = Instance.new("GetTextBoundsParams")
 				params.Text = tip
 				params.Font = heavy
@@ -478,7 +490,7 @@ function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () 
 	local function runTips(): ()
 		task.wait(if reduced() then 0 else MOTION.PILL_IN.DELAY)
 		while alive and not exiting do
-			local tip = config.TIPS[tipIndex]
+			local tip = tipAt(tipIndex)
 			local startedAt = os.clock()
 			local quiet = reduced()
 			tipText.Text = tip
@@ -629,7 +641,7 @@ function LoadingView.Mount(host: GuiObject, config: any, onSequenceComplete: () 
 	)
 
 	layout()
-	tipText.Text = config.TIPS[tipIndex]
+	tipText.Text = tipAt(tipIndex)
 	placeTip(tipText.Text, false)
 	playEntry()
 	startShootingStars()

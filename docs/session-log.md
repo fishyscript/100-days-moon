@@ -6607,3 +6607,23 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
 - **Next steps (proposal, not built):** announce when a timed-out save lands, by watching for the
   receipt's marker after the confirm times out, so the common case gets its notice without a
   second purchase. Purchase-receipt code, so the user decides.
+
+### Infinite mode's day-100 texts; asset 203785492 traced (2026-11-21, Claude, main session)
+
+- **Asked:** "what's actually left before publish and I start ads?" (answered in chat: the
+  phase-2 flag decision and tape texts, a phone playtest of today's changes, the terrain answer, a
+  data and purchase test in a test universe, the lobby Index button, the unowned
+  `WorldItemReleaseRulesTests.luau` change, publishing both places; then for ads Audience > Reach
+  and the Highly Engaged threshold, the creator requirements and questionnaire, store assets,
+  analytics checks, and small Engagement-first spending, from `~/roblox-kb` 06 and 08). Then
+  "Yes, fix both".
+- **Done:** infinite runs' loading tip, guide section 7 and goal line no longer promise a day-100
+  win ([RunIntro](systems/RunIntro.md#infinite-runs-the-other-day-100-texts-2026-11-21)).
+- **Asset 203785492:** Roblox says it is "Pop Close Sound", an audio asset from 2015 (looked up
+  with `MarketplaceService:GetProductInfo`). Not in the repo (`git grep`), not in either place's
+  scripts (`script_grep`), Sounds or saved instances, and not on any instance a script can reach in
+  a running game, the player's character and avatar description included. It fires at client
+  start in both places, which points at a Studio plugin (Workspace carries `rodeoStudioId`
+  attributes from one). Not fixable in the game; (verify) that a live server's Developer Console
+  (F9) doesn't show it.
+- **Status:** committed, not pushed.

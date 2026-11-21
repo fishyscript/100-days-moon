@@ -2683,6 +2683,14 @@ local GameConfig = {
 				"Defend the Generator When Aliens Raid",
 				"Survive 100 Days!",
 			},
+			-- Infinite runs have no day 100 to win at: these replace the tip at the same index. The loader
+			-- reads RUN_MODE_ATTRIBUTE when it shows a tip (the mode may replicate after it starts). Same
+			-- values as RUN.MODE_ATTRIBUTE and RUN.MODES.INFINITE (RunModeRulesTests checks).
+			INFINITE_TIPS = {
+				[6] = "Survive as Long as You Can!",
+			},
+			RUN_MODE_ATTRIBUTE = "RunMode",
+			INFINITE_RUN_MODE = "Infinite",
 			TIP_SECONDS = 2.8,
 			TIP_TYPE_CHARS_PER_SECOND = 40,
 			-- SoundCues cue for each typed letter (throttled by the cue's minInterval).

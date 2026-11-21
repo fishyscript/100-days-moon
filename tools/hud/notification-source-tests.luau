@@ -134,6 +134,9 @@ do
 	expect(value ~= nil and value.spotlight == false, "The goal line never pops: " .. id)
 	expect(value ~= nil and value.step == "GOAL:" .. string.sub(id, 5), "A goal's step names the goal: " .. id)
 end
+-- Infinite runs go on past the day goal; other goals read the same.
+check(Sources.Objective("GoalDay100", PHASES.NORMAL_RUN, true, 0, 0, true), "objective", "Tip", "Survive Past Day 100", nil)
+check(Sources.Objective("GoalRescue1", PHASES.NORMAL_RUN, true, 0, 0, true), "objective", "Tip", "Rescue an Astronaut", nil)
 expect(Sources.Objective("GoalNope", PHASES.NORMAL_RUN, true, 0, 0) == nil, "An unknown goal shows nothing")
 expect(Sources.IsObjectiveProgress("GOAL:GeneratorLevel3", "GOAL:Day10"), "Reaching a goal marks it done")
 expect(Sources.IsObjectiveProgress("OBJECTIVE_EQUIP_BRACELET", "GOAL:GeneratorLevel3"), "The first goal marks the bracelet step done")

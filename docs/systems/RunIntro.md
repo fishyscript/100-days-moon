@@ -156,6 +156,28 @@ made by the human and installed by the asset session. Sources:
   characters a second, keeps its speaker and has no "100".
 - Checked in Studio: an infinite run (`StudioRunMode=Infinite`, `StudioPlayRunIntro=true`) showed
   the new line after the first three.
-- Still saying day 100 in infinite runs (not changed; the human asked about the cutscene): the
-  loader tip "Survive 100 Days!", the guide's "REACH DAY 100", and the goal ladder's last step
-  "Survive to Day 100".
+- The other day-100 texts in infinite runs were fixed the same day (below,
+  "Infinite runs: the other day-100 texts").
+
+## Infinite runs: the other day-100 texts (2026-11-21)
+
+- **Asked** (human, chat): "Yes, fix both" (the leftover day-100 texts and a bad asset ID).
+- **Loading tip:** `HUD.LOADING_SCREEN.INFINITE_TIPS[6]` = "Survive as Long as You Can!" in place
+  of "Survive 100 Days!". `LoadingView.tipAt` reads `RUN_MODE_ATTRIBUTE` each time a tip shows,
+  since the loader can start before `RunMode` replicates; the lobby has no `RunMode`, so it keeps
+  the normal tips. Widths are measured for both lists.
+- **Guide:** `HUDConfig.GUIDE.INFINITE_SECTIONS[7]` = "7/ KEEP GOING: Infinite Mode has no last
+  day. After day 100 the aliens keep getting stronger." `HUDPanels` picks it when the guide binds
+  and refreshes the row if `RunMode` changes later.
+- **Goal line:** `NOTIFICATIONS.COPY.GOAL_DAY_INFINITE` = "Survive Past Day %d".
+  `HUDNotificationSources.Objective` takes an `infinite` flag (the module stays engine-free; its
+  test allows only ReplicatedStorage), which `AdaptiveGuidance` reads from `RunMode` just before
+  the call (outside the region the foundation test copies).
+- **Checks:** `RunModeRulesTests` (the loader's and guide's mode names match `RUN`, every override
+  replaces a real tip or section, the tip has no "100"); the notification source test ("Survive
+  Past Day 100" in an infinite run); the HUD panels, foundation, guidance and loading runners; all
+  60 rules suites. A quick review (Sonnet): fine; its one note is that the goal line reads
+  `RunMode` on render without listening for it, so a goal shown before the mode replicates would
+  keep the normal wording until the next render (goals start long after join, so not changed).
+  Studio: an infinite run (`StudioRunMode=Infinite`) showed guide section 7 as "7/ KEEP GOING".
+  The loading tip in a live join is (verify): the loader finished before it could be read.

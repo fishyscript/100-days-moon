@@ -1767,8 +1767,14 @@ local GameConfig = {
 	},
 
 	RAIDS = {
-		WARNING_SECONDS = 8.25,
-		DROP_LEAD_SECONDS = 2,
+		-- The raid cutscene's minimum length after its prep lead. 4.5 (was 8.25 until 2026-11-21, which
+		-- held the camera on empty ground for about 3.4 s before the landing) keeps only the fades, the
+		-- run-up and the dust hold: gameplay about 4.85 s after the cutscene is published.
+		WARNING_SECONDS = 4.5,
+		-- First contact's hostile floor is warning + WARNING_SECONDS + this. It matches the cutscene's
+		-- prep lead (PRESENTATION.CUTSCENE.PREPARE_LEAD_SECONDS), so the floor is the cutscene's own
+		-- length and adds no empty camera time (2 until 2026-11-21: about 1.9 s of empty ground).
+		DROP_LEAD_SECONDS = 0.35,
 		LANDING = {
 			DROP_LEAD_SECONDS = 2,
 			KIND_LANDING = "Landing",
@@ -2007,7 +2013,8 @@ local GameConfig = {
 					LINE_OF_SIGHT_RAISE_STEP_STUDS = 8,
 					LINE_OF_SIGHT_MAX_RAISE_STUDS = 32,
 					LANDING_RUNUP_SECONDS = 1.18,
-					IMPACT_HOLD_SECONDS = 1.6,
+					-- The dust hold after the aliens land (1.6 until 2026-11-21).
+					IMPACT_HOLD_SECONDS = 1,
 				},
 				SHOT_ATTRIBUTES = {
 					RAID_ID = "RaidId",

@@ -260,7 +260,9 @@ return table.freeze({
 		SHADOW_OFFSET = 2,
 		SHADOW_TRANSPARENCY = 0.5,
 		DAY_HOLD_SECONDS = 2.6,
-		RAID_MAX_SECONDS = 4,
+		-- The raid banner's longest hold (4 until 2026-11-21). In a raid cutscene the final fade hides it
+		-- first, about 2.45 s after it appears; 3 leaves the typed subtitle readable without one.
+		RAID_MAX_SECONDS = 3,
 		COPY = table.freeze({
 			DAY_TITLE = "Day {n}",
 			DAY_SUBTITLE = "A New Day Begins",

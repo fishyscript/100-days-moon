@@ -34,10 +34,10 @@ function Tests.Run(): { casesTested: number }
 			minimumDurationSeconds = if fast then raids.STUDIO_FAST_MODE.WARNING_SECONDS else raids.WARNING_SECONDS,
 		}
 		local plan = Timeline.Build(100, config)
-		near(plan.gameplayAt, if fast then 101.97 else 108.6, "total duration")
-		near(plan.impactAt, if fast then 101.35 else 106.05, "impact time")
+		near(plan.gameplayAt, if fast then 101.97 else 104.85, "total duration")
+		near(plan.impactAt, if fast then 101.35 else 102.9, "impact time")
 		near(plan.impactAt - plan.landingAt, 1.18, "full landing run-up")
-		near(plan.finalFadeOutAt - plan.impactAt, if fast then 0.5 else 1.6, "dust hold")
+		near(plan.finalFadeOutAt - plan.impactAt, if fast then 0.5 else 1, "dust hold")
 		near(plan.cameraAt, if fast then 100.17 else 101.45, "opening fades unchanged")
 		expect(plan.cameraAt <= plan.landingAt, "padding precedes landing")
 		expect(

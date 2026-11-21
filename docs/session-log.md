@@ -6443,3 +6443,41 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
 - **Not covered by a debug command:** a real pickaxe hit (`TriggerBurrower` skips
   `MiningSystem.OnNodeHit`) and a player-credited enemy kill. Small debug commands would close
   both if wanted.
+
+### Playtest bugs before publishing (2026-11-21, Claude, main session)
+
+- **Asked:** the human playtested and reported: the terrain looks messed up; the Store Ore card
+  starts at 1/2 because of the bracelet's food; the player sometimes walks in place while
+  standing still; infinite mode's intro talks about a relief ship; the raid cutscene's banner and
+  the aliens' arrival take too long. Also: what's left before publishing.
+- **Terrain:** not found to be a generator change. The terrain code is unchanged since the last
+  push (ea05eb3) apart from phase-2 code behind the off flag. What did change: this session left
+  `Workspace.GameMap.WorldSeedOverride = 104729` in the dev place, so every Studio Play built the
+  same map. Removed (it only applies in Studio). On that seed a long dark straight-edged strip
+  runs north from spawn toward the crashed lander. It isn't a raid corridor (routes rebuilt from
+  the manifest), a part, or a shadow from any visible part (ray-box test toward the sun); with
+  every part hidden a faint terrain outline stays. Screenshots went to the human; waiting on
+  whether that's what they meant (verify).
+- **Fixed:**
+  - Store Ore counts mined ore only: `SackOreCount` and `SackFuelCount`
+    ([SackSystem](systems/SackSystem.md#ore-and-fuel-counts-2026-11-21),
+    [FoundationUIController](systems/FoundationUIController.md#store-ore-counts-ore-only-2026-11-21)).
+  - Walk in place: not reproduced; the idle repair now retries and no longer fights a slow walk
+    ([PlayerAnimationController](systems/PlayerAnimationController.md#idle-repair-retries-2026-11-21)).
+  - Infinite intro: caption 4 replaced in infinite runs
+    ([RunIntro](systems/RunIntro.md#infinite-runs-drop-the-relief-ship-line-2026-11-21)).
+  - Raid cutscene: 8.6 s → 4.85 s (first contact 10.25 s → 4.85 s), banner hold 4 → 3 s
+    ([RaidCutsceneSystem](systems/RaidCutsceneSystem.md#shorter-raid-cutscene-2026-11-21)).
+- **Checks:** all 60 rules suites; `run-day-one-lessons-tests.mjs`; in Studio
+  `PlayerMovementRulesTests` (26), a forced stale walk repaired twice, the infinite caption shown
+  in an infinite run, the new sack attributes published, no new console warnings. luau-lsp shows
+  no errors in touched lines. Review (a fresh subagent): the first-contact raid still padded about
+  1.9 s of empty ground (fixed: `RAIDS.DROP_LEAD_SECONDS` 0.35, equal to the cutscene's prep lead);
+  holding a phone thumbstick while anchored might flicker walk/idle (verify on a phone).
+- **Status:** committed as four commits, not pushed. Phase-2 flags still off.
+- **Not checked:** the ore card from a real bracelet plus ration (no debug command gives the
+  bracelet); the cutscene's feel (Studio fast mode has its own timings, screen locked); the
+  human's walk-in-place case.
+- **Next steps:** the human's answer on the terrain strip; a playtest of the four fixes; the
+  publish list (flags on or off, tape texts if on, the unowned change in
+  `WorldItemReleaseRulesTests.luau`, publish both places together).

@@ -131,7 +131,11 @@ function FoundationRunRulesTests.Run(): TestReport
 	local dropLeadSeconds = GameConfig.RAIDS.DROP_LEAD_SECONDS
 	local weaponToHostileSeconds = firstContact.WEAPON_TO_HOSTILE_SECONDS
 	local preludeLeadSeconds = firstContact.PRELUDE_MIN_LEAD_SECONDS
-	expect(warningSeconds == 8.25 and dropLeadSeconds == 2, "first-contact warning envelope changed")
+	expect(warningSeconds == 4.5 and dropLeadSeconds == 0.35, "first-contact warning envelope changed")
+	expect(
+		dropLeadSeconds == (GameConfig.RAIDS.PRESENTATION :: any).CUTSCENE.PREPARE_LEAD_SECONDS,
+		"the first-contact floor pads the raid cutscene with empty camera time"
+	)
 	expect(weaponToHostileSeconds == 25, "weapon-to-hostile guarantee changed")
 	expect(
 		firstContact.REQUIRED_GENERATOR_LEVEL == GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL,
@@ -150,7 +154,10 @@ function FoundationRunRulesTests.Run(): TestReport
 		"silhouette grounding or presentation duration changed"
 	)
 	expect(
-		DayProgressionRules.GetPreWarningLeadSeconds(weaponToHostileSeconds, warningSeconds, dropLeadSeconds) == 14.75,
+		math.abs(
+			DayProgressionRules.GetPreWarningLeadSeconds(weaponToHostileSeconds, warningSeconds, dropLeadSeconds)
+				- 20.15
+		) < 1e-9,
 		"first-contact pre-warning lead drifted"
 	)
 	local earlyWarningAt = DayProgressionRules.ResolveFirstContactWarningAt(
@@ -164,7 +171,8 @@ function FoundationRunRulesTests.Run(): TestReport
 	)
 	expect(earlyWarningAt == 120, "early weapon delayed the minimum day-one warning")
 	expect(
-		DayProgressionRules.GetHostilesNotBefore(earlyWarningAt, warningSeconds, dropLeadSeconds) == 130.25,
+		math.abs(DayProgressionRules.GetHostilesNotBefore(earlyWarningAt, warningSeconds, dropLeadSeconds) - 124.85)
+			< 1e-9,
 		"early weapon hostile boundary drifted"
 	)
 	local lateWarningAt = DayProgressionRules.ResolveFirstContactWarningAt(
@@ -176,9 +184,9 @@ function FoundationRunRulesTests.Run(): TestReport
 		dropLeadSeconds,
 		preludeLeadSeconds
 	)
-	expect(lateWarningAt == 144.75, "late weapon did not receive the configured pre-warning lead")
+	expect(math.abs(lateWarningAt - 150.15) < 1e-9, "late weapon did not receive the configured pre-warning lead")
 	expect(
-		DayProgressionRules.GetHostilesNotBefore(lateWarningAt, warningSeconds, dropLeadSeconds) == 155,
+		math.abs(DayProgressionRules.GetHostilesNotBefore(lateWarningAt, warningSeconds, dropLeadSeconds) - 155) < 1e-9,
 		"late weapon hostile boundary was earlier than 25 seconds"
 	)
 	local lateShieldWarningAt = DayProgressionRules.ResolveFirstContactWarningAt(

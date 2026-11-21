@@ -25,3 +25,25 @@ No new remote or saved data. `Workspace.Runtime.RaidCutsceneState` and its singl
 ## Verification boundary
 
 Pure timeline and pose coverage lives in [timeline tests](../../src/server/Tests/RaidCutsceneTimelineTests.luau) and [shot tests](../../src/server/Tests/RaidCutsceneShotRulesTests.luau), both registered in the [rules runner](../../tools/expedition-integration/run-rules-tests.mjs). Studio fast-mode playtest, 2026-10-25: first contact and a level-1 OuterPressure raid each set the local cutscene flag, held the scripted camera on the side shot, started the landing during `Cinematic` 1.17 s before impact, and spawned the first alien as the flag cleared; frames from the recurring shot (camera held at the published pose) show the dome at the frame edge and the glow, streak, impact and dust in open ground. Still (verify): the full-speed 8.6 s intro, other fronts and slopes, late joins and cancellation, generator construction, lobby, phone/tablet/desktop performance, reduced motion and CameraShake off. Acceptance source: [spec](../specs/raid-landing-cinematic.md#playtest-acceptance).
+
+## Shorter raid cutscene (2026-11-21)
+
+- **Report:** the "Fight Off the Aliens!" part and the aliens' arrival took too long.
+- `RAIDS.WARNING_SECONDS` 8.25 → 4.5 and `LANDING_SHOT.IMPACT_HOLD_SECONDS` 1.6 → 1. With the
+  other fades unchanged the camera reveals at 1.45 s, the landing starts at 1.72 s (was 4.87 s,
+  after about 3.4 s on empty ground), impact at 2.9 s and gameplay at 4.85 s (was 8.6 s).
+- The banner hold `HUDConfig.BANNER.RAID_MAX_SECONDS` 4 → 3; in the cutscene the final fade hides it
+  first, about 2.45 s after it shows, and 3 keeps the typed subtitle readable without a cutscene.
+- First contact (the "Fight Off the Aliens!" raid): its hostile floor was warning + 8.25 + 2 s,
+  which the timeline filled with empty ground before the landing. `RAIDS.DROP_LEAD_SECONDS` 2 → 0.35
+  (the cutscene's `PREPARE_LEAD_SECONDS`, checked equal in `FoundationRunRulesTests`), so the floor is
+  the cutscene's own 4.85 s (was 10.25 s). The 25 s weapon-to-hostile guarantee holds: the warning
+  now starts 20.15 s after the first weapon instead of 14.75 s. A review caught the first-contact
+  padding.
+- Tests updated: `RaidCutsceneTimelineTests` (104.85 / 102.9 / 1), `RaidCutsceneRuntimeTests`
+  (cancel times inside the new cutscene, the re-cue case stops before the next wave's drop at
+  107.8), `FoundationRunRulesTests` (4.5, 0.35, 20.15, 124.85, 150.15). That last suite also has an older
+  shield-fuel failure at its line 225 that this change doesn't touch (it isn't in the runner's
+  default list).
+- Not seen in Studio (locked screen; Studio fast mode uses its own timings). Verify the feel in a
+  playtest.

@@ -406,7 +406,8 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		f.step(111)
 		expect(#f.spawns > 0 and f.spawns[1].at >= 110.25, "opening first spawn respects floor")
 	end
-	for _, cancelAt in { 100.1, 106.1, 108.5 } do
+	-- During the prep, just after impact (102.9) and just before gameplay (104.85).
+	for _, cancelAt in { 100.1, 102.95, 104.75 } do
 		local f = fixture({ cancelAt = cancelAt })
 		f.director.TestStart()
 		f.step(120)
@@ -439,13 +440,14 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 	do
 		local f = fixture({ raiseAt = 102 })
 		f.director.TestStart()
-		f.step(109)
+		-- Before the next wave's drop (published at 107.8 with the 4.85 s cutscene).
+		f.step(106)
 		expect(
 			#f.drops == 2 and f.drops[2].position ~= f.drops[1].position,
 			"shield upgrade republishes moved first drop"
 		)
 		expect(f.drops[2].at >= f.drops[2].publishedAt + 2, "re-cue retains landing lead")
-		expect(#f.spawns > 0 and f.spawns[1].at >= 108.6, "re-cue cannot bypass gameplay floor")
+		expect(#f.spawns > 0 and f.spawns[1].at >= 104.85, "re-cue cannot bypass gameplay floor")
 	end
 	do
 		local f = fixture({})

@@ -62,7 +62,7 @@ for _, name in
 do
 	table.insert(SOURCES, { id = name, source = find(tools, name) })
 end
--- Field items and the Data Tape (docs/assets/field-items.md), once installed. Skipped while
+-- Field items, the Data Tape (docs/assets/field-items.md) and the Burrower, once installed. Skipped while
 -- missing, so the dump still runs before their upload. IndexOnly holds models the game never
 -- spawns.
 local indexOnly = assets:FindFirstChild("IndexOnly")
@@ -72,6 +72,8 @@ for _, optional in
 		{ id = "MedGel", parent = worldItems },
 		{ id = "Scanner", parent = worldItems },
 		{ id = "DataTape", parent = indexOnly },
+		-- The Burrower (docs/assets/burrower.md), once installed.
+		{ id = "BurrowerAlien", parent = enemies },
 	} :: { { id: string, parent: Instance? } }
 do
 	local source = if optional.parent then optional.parent:FindFirstChild(optional.id) else nil

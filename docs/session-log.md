@@ -6046,3 +6046,66 @@ controls spec decision, then the raid pacing measurement.
 - **Also:** Studio dropped its MCP connection while a Play session was running; the flags are off in
   the files. The asset session was asked to hold its Burrower install while the human moves asset
   making to another AI.
+
+## 2026-11-20 - Claude (side session) - Burrower export, Crawl clip and install
+
+Step 1 of the approved [exploration phase 2 spec](specs/exploration-phase-2.md#build-order),
+asked for by the main session. Branch `claude/phase1-assets-34ae1f`. Brief:
+[burrower.md](assets/burrower.md), section "Roblox contract".
+
+- **Crawl clip:** the above-ground chase at 10 studs/s
+  ([author_crawl.py](../assets/models/burrower/author_crawl.py), creature kit).
+  - A 0.4 s in-place scuttle at 60 fps. Each foot and claw is placed by a two-joint solve with
+    a Z turn.
+  - Slip on the kit's check: 0.75–1.24 studs/s. On planted frames: back-speed error up to
+    0.04 studs/s, sideways drift up to 0.011 studs.
+  - The human approved the look ("Crawl looks right").
+- **Creature export (new, generic for `creature-rig-1` bodies):**
+  - [export_fbx.py](../assets/models/creature-kit/export_fbx.py) writes the rest-pose parts as
+    one FBX, splitting the baked maps for Open Cloud.
+  - [build_creature_export.py](../tools/model-install/build_creature_export.py) writes:
+    - the install spec;
+    - eight KeyframeSequences, with `Strike` kept at 0.50 s and 0.45 s;
+    - with `--pose-check`, a Studio pose check.
+  - The KeyframeSequences are checked against Blender's posed parts
+    ([pose_reference.py](../assets/models/creature-kit/pose_reference.py)).
+  - [install_creature.luau](../tools/model-install/install_creature.luau) builds the template:
+    a Humanoid, a ground-level `HumanoidRootPart` (2.66 × 1 × 8) and 27 Motor6Ds named after
+    the joints.
+- **Uploads:** done by the human. Model 105102800964875 and eight Animation assets
+  (`uploaded-assets.json`, keys `Burrower/<clip>`).
+- **Studio:** worked in Edit mode, with the main session's go and later the human's "Go ahead".
+  - Installed `ServerStorage.Assets.Enemies.BurrowerAlien`.
+  - The pose check on a temporary clone played the uploaded clips: within 0.06° and 0.0004
+    studs of Blender (DigAway's last frame is at 1.133 s). Both markers read back at their
+    authored times.
+  - Ran a read-only dump for the Index.
+- **Lobby:** [BurrowerAlien.rbxmx](../assets/models/index/BurrowerAlien.rbxmx), posed at
+  ExposedIdle. Mapped in `lobby.project.json`, with a 180° turn in `IndexConfig.MODELS`.
+- **Not changed:** `GameConfig`, `EnemySystem`, or anything else under `src/server` or
+  `src/shared/Config` except that one `IndexConfig` line (the main session wires the IDs).
+- **Checks:**
+  - Uploader tests 11/11.
+  - Rules tests pass.
+  - `rojo build lobby.project.json` works.
+  - `stylua --check src` flags only the existing `WorldItemReleaseRulesTests.luau`.
+  - luau-lsp is clean on the generated installer and check.
+  - **Review:** one fresh subagent pass on the exporter. Fixed:
+    - rear feet sliding 0.16 studs sideways;
+    - a self-confirming Motor6D check, replaced by the Blender reference, which catches a wrong
+      Euler order;
+    - two misleading diagnostics.
+- **Status:** done: installed and recorded. After approval, the Crawl's swing phase turned out
+  to fold the claws' upper arms through about 165° and swing the rear thighs over the hip
+  (brief "Open"). The human asked for a rework, previewed: claws off the ground, four legs
+  with 0.2 s steps, hip swings 70–79°. The human preferred the original ("no the old one
+  looked way better"), so the uploaded Crawl stays. The rework was reverted, not committed.
+- **Next steps:**
+  1. The main session wires the clip IDs and the template into `GameConfig` and `EnemySystem`,
+     then runs Play tests. Check `HipHeight` 0 on terrain.
+  2. An Index entry for `BurrowerAlien`, so the model shows in the lobby.
+- **Open questions:** whether the `_R` = creature's-left naming matters to any game code that
+  picks a claw by side.
+- **Also found by the final review:** DigAway's last sample is 1.133 s at 4.16 studs down, not
+  the authored 1.15 s at 4.5: the samplers round half-frames to even (brief "Open"). The body
+  still ends fully underground.

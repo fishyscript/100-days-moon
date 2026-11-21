@@ -447,6 +447,7 @@ local IndexConfig = {
 			RifleAlien = 180,
 			BruteAlien = 180,
 			SapperAlien = 180,
+			BurrowerAlien = 180,
 			Pickaxe = 90,
 			SpaceKnife = 90,
 			EnergyRifle = 90,

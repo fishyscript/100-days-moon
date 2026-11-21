@@ -71,6 +71,7 @@
         "SwordAlien": { "$path": "assets/models/index/SwordAlien.rbxmx" },
         "RifleAlien": { "$path": "assets/models/index/RifleAlien.rbxmx" },
         "SapperAlien": { "$path": "assets/models/index/SapperAlien.rbxmx" },
+        "BurrowerAlien": { "$path": "assets/models/index/BurrowerAlien.rbxmx" },
         "Flare": { "$path": "assets/models/index/Flare.rbxmx" },
         "MedGel": { "$path": "assets/models/index/MedGel.rbxmx" },
         "Scanner": { "$path": "assets/models/index/Scanner.rbxmx" },

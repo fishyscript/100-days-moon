@@ -1,0 +1,1125 @@
+{
+  "schemaVersion": 1,
+  "placeId": 114300851838412,
+  "rigSchema": "creature-rig-1",
+  "coordinateConversion": "(-Bx, Bz, By)",
+  "name": "BurrowerAlien",
+  "body": "Burrower",
+  "importModelName": "Burrower",
+  "sourceFBX": "assets/models/burrower/Burrower.fbx",
+  "fbxSha256": "875d0fe0eb19c34b0b95ddcc9a5c2e1aa70bb19b54890ea4733e3f43380aac18",
+  "folder": [
+    "Assets",
+    "Enemies"
+  ],
+  "brief": "docs/assets/burrower.md",
+  "hipHeight": 0,
+  "rootPart": {
+    "name": "HumanoidRootPart",
+    "center": [
+      0.0,
+      0.5,
+      0.0019999999999997797
+    ],
+    "size": [
+      2.66,
+      1.0,
+      8.0
+    ]
+  },
+  "parts": [
+    {
+      "name": "Torso",
+      "mesh": "BUR_Torso",
+      "triangles": 642,
+      "bounds": {
+        "center": [
+          0.019935000000000036,
+          1.80365,
+          -0.22883
+        ],
+        "size": [
+          2.58421,
+          2.26906,
+          1.05766
+        ],
+        "min": [
+          -1.27217,
+          0.66912,
+          -0.75766
+        ],
+        "max": [
+          1.31204,
+          2.93818,
+          0.3
+        ]
+      }
+    },
+    {
+      "name": "Chest",
+      "mesh": "BUR_Chest",
+      "triangles": 694,
+      "bounds": {
+        "center": [
+          0.0029000000000000137,
+          1.91912,
+          -1.385
+        ],
+        "size": [
+          2.3057999999999996,
+          2.0941400000000003,
+          1.27
+        ],
+        "min": [
+          -1.15,
+          0.87205,
+          -2.02
+        ],
+        "max": [
+          1.1558,
+          2.96619,
+          -0.75
+        ]
+      }
+    },
+    {
+      "name": "Head",
+      "mesh": "BUR_Head",
+      "triangles": 370,
+      "bounds": {
+        "center": [
+          0.03145500000000001,
+          2.10656,
+          -3.0092350000000003
+        ],
+        "size": [
+          1.37475,
+          1.0760800000000001,
+          1.9784700000000002
+        ],
+        "min": [
+          -0.65592,
+          1.56852,
+          -3.99847
+        ],
+        "max": [
+          0.71883,
+          2.6446,
+          -2.02
+        ]
+      }
+    },
+    {
+      "name": "Jaw",
+      "mesh": "BUR_Jaw",
+      "triangles": 336,
+      "bounds": {
+        "center": [
+          0.03143499999999999,
+          1.37413,
+          -2.806165
+        ],
+        "size": [
+          1.35945,
+          0.69414,
+          1.57233
+        ],
+        "min": [
+          -0.64829,
+          1.02706,
+          -3.59233
+        ],
+        "max": [
+          0.71116,
+          1.7212,
+          -2.02
+        ]
+      }
+    },
+    {
+      "name": "Abdomen1",
+      "mesh": "BUR_Abdomen1",
+      "triangles": 580,
+      "bounds": {
+        "center": [
+          0.025044999999999984,
+          1.64255,
+          0.75
+        ],
+        "size": [
+          2.60865,
+          1.9831,
+          0.8999999999999999
+        ],
+        "min": [
+          -1.27928,
+          0.651,
+          0.3
+        ],
+        "max": [
+          1.32937,
+          2.6341,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "Abdomen2",
+      "mesh": "BUR_Abdomen2",
+      "triangles": 552,
+      "bounds": {
+        "center": [
+          0.018510000000000026,
+          1.43302,
+          1.525
+        ],
+        "size": [
+          2.1703,
+          1.6984599999999999,
+          0.6500000000000001
+        ],
+        "min": [
+          -1.06664,
+          0.58379,
+          1.2
+        ],
+        "max": [
+          1.10366,
+          2.28225,
+          1.85
+        ]
+      }
+    },
+    {
+      "name": "Abdomen3",
+      "mesh": "BUR_Abdomen3",
+      "triangles": 514,
+      "bounds": {
+        "center": [
+          0.0118950000000001,
+          1.3065149999999999,
+          2.2
+        ],
+        "size": [
+          2.16957,
+          1.45961,
+          0.6999999999999997
+        ],
+        "min": [
+          -1.07289,
+          0.57671,
+          1.85
+        ],
+        "max": [
+          1.09668,
+          2.03632,
+          2.55
+        ]
+      }
+    },
+    {
+      "name": "Tail1",
+      "mesh": "BUR_Tail1",
+      "triangles": 298,
+      "bounds": {
+        "center": [
+          0.010284999999999989,
+          1.09997,
+          2.825
+        ],
+        "size": [
+          1.49363,
+          1.04654,
+          0.5500000000000003
+        ],
+        "min": [
+          -0.73653,
+          0.5767,
+          2.55
+        ],
+        "max": [
+          0.7571,
+          1.62324,
+          3.1
+        ]
+      }
+    },
+    {
+      "name": "Tail2",
+      "mesh": "BUR_Tail2",
+      "triangles": 230,
+      "bounds": {
+        "center": [
+          0.022570000000000007,
+          0.913865,
+          3.550845
+        ],
+        "size": [
+          1.038,
+          0.8408900000000001,
+          0.9016899999999999
+        ],
+        "min": [
+          -0.49643,
+          0.49342,
+          3.1
+        ],
+        "max": [
+          0.54157,
+          1.33431,
+          4.00169
+        ]
+      }
+    },
+    {
+      "name": "ArmUpper_R",
+      "mesh": "BUR_ArmUpper_R",
+      "triangles": 152,
+      "bounds": {
+        "center": [
+          -1.483005,
+          1.125455,
+          -1.54048
+        ],
+        "size": [
+          0.66601,
+          0.92215,
+          0.7190399999999999
+        ],
+        "min": [
+          -1.81601,
+          0.66438,
+          -1.9
+        ],
+        "max": [
+          -1.15,
+          1.58653,
+          -1.18096
+        ]
+      }
+    },
+    {
+      "name": "ArmFore_R",
+      "mesh": "BUR_ArmFore_R",
+      "triangles": 266,
+      "bounds": {
+        "center": [
+          -1.6566100000000001,
+          0.787045,
+          -2.60102
+        ],
+        "size": [
+          1.37362,
+          0.9203700000000001,
+          1.40204
+        ],
+        "min": [
+          -2.34342,
+          0.32686,
+          -3.30204
+        ],
+        "max": [
+          -0.9698,
+          1.24723,
+          -1.9
+        ]
+      }
+    },
+    {
+      "name": "Claws_R",
+      "mesh": "BUR_Claws_R",
+      "triangles": 170,
+      "bounds": {
+        "center": [
+          -1.834245,
+          0.39242,
+          -3.483245
+        ],
+        "size": [
+          1.1953299999999998,
+          0.78484,
+          0.8513299999999999
+        ],
+        "min": [
+          -2.43191,
+          0.0,
+          -3.90891
+        ],
+        "max": [
+          -1.23658,
+          0.78484,
+          -3.05758
+        ]
+      }
+    },
+    {
+      "name": "MidThigh_R",
+      "mesh": "BUR_MidThigh_R",
+      "triangles": 150,
+      "bounds": {
+        "center": [
+          -1.2075,
+          0.796625,
+          0.26613000000000003
+        ],
+        "size": [
+          0.6767599999999999,
+          0.55325,
+          0.67488
+        ],
+        "min": [
+          -1.54588,
+          0.52,
+          -0.07131
+        ],
+        "max": [
+          -0.86912,
+          1.07325,
+          0.60357
+        ]
+      }
+    },
+    {
+      "name": "MidShin_R",
+      "mesh": "BUR_MidShin_R",
+      "triangles": 128,
+      "bounds": {
+        "center": [
+          -1.271905,
+          0.37,
+          0.22839
+        ],
+        "size": [
+          0.5502900000000001,
+          0.30000000000000004,
+          0.58058
+        ],
+        "min": [
+          -1.54705,
+          0.22,
+          -0.0619
+        ],
+        "max": [
+          -0.99676,
+          0.52,
+          0.51868
+        ]
+      }
+    },
+    {
+      "name": "MidFoot_R",
+      "mesh": "BUR_MidFoot_R",
+      "triangles": 88,
+      "bounds": {
+        "center": [
+          -1.249725,
+          0.116625,
+          0.26162500000000005
+        ],
+        "size": [
+          0.53445,
+          0.20675,
+          0.50971
+        ],
+        "min": [
+          -1.51695,
+          0.01325,
+          0.00677
+        ],
+        "max": [
+          -0.9825,
+          0.22,
+          0.51648
+        ]
+      }
+    },
+    {
+      "name": "RearThigh_R",
+      "mesh": "BUR_RearThigh_R",
+      "triangles": 110,
+      "bounds": {
+        "center": [
+          -1.0138449999999999,
+          0.746445,
+          1.8911
+        ],
+        "size": [
+          0.6113500000000001,
+          0.45289,
+          0.5519799999999999
+        ],
+        "min": [
+          -1.31952,
+          0.52,
+          1.61511
+        ],
+        "max": [
+          -0.70817,
+          0.97289,
+          2.16709
+        ]
+      }
+    },
+    {
+      "name": "RearShin_R",
+      "mesh": "BUR_RearShin_R",
+      "triangles": 134,
+      "bounds": {
+        "center": [
+          -1.08084,
+          0.37,
+          2.013305
+        ],
+        "size": [
+          0.5837,
+          0.30000000000000004,
+          0.69713
+        ],
+        "min": [
+          -1.37269,
+          0.22,
+          1.66474
+        ],
+        "max": [
+          -0.78899,
+          0.52,
+          2.36187
+        ]
+      }
+    },
+    {
+      "name": "RearFoot_R",
+      "mesh": "BUR_RearFoot_R",
+      "triangles": 78,
+      "bounds": {
+        "center": [
+          -1.12992,
+          0.11851,
+          2.140685
+        ],
+        "size": [
+          0.41392000000000007,
+          0.20298,
+          0.43357000000000023
+        ],
+        "min": [
+          -1.33688,
+          0.01702,
+          1.9239
+        ],
+        "max": [
+          -0.92296,
+          0.22,
+          2.35747
+        ]
+      }
+    },
+    {
+      "name": "ArmUpper_L",
+      "mesh": "BUR_ArmUpper_L",
+      "triangles": 162,
+      "bounds": {
+        "center": [
+          1.475625,
+          1.154185,
+          -1.44978
+        ],
+        "size": [
+          0.6512500000000001,
+          0.94159,
+          0.80044
+        ],
+        "min": [
+          1.15,
+          0.68339,
+          -1.85
+        ],
+        "max": [
+          1.80125,
+          1.62498,
+          -1.04956
+        ]
+      }
+    },
+    {
+      "name": "ArmFore_L",
+      "mesh": "BUR_ArmFore_L",
+      "triangles": 278,
+      "bounds": {
+        "center": [
+          1.71095,
+          0.842285,
+          -2.5754650000000003
+        ],
+        "size": [
+          1.37542,
+          1.0458500000000002,
+          1.45093
+        ],
+        "min": [
+          1.02324,
+          0.31936,
+          -3.30093
+        ],
+        "max": [
+          2.39866,
+          1.36521,
+          -1.85
+        ]
+      }
+    },
+    {
+      "name": "Claws_L",
+      "mesh": "BUR_Claws_L",
+      "triangles": 170,
+      "bounds": {
+        "center": [
+          1.8554,
+          0.472675,
+          -3.4216
+        ],
+        "size": [
+          1.13806,
+          0.62017,
+          0.73604
+        ],
+        "min": [
+          1.28637,
+          0.16259,
+          -3.78962
+        ],
+        "max": [
+          2.42443,
+          0.78276,
+          -3.05358
+        ]
+      }
+    },
+    {
+      "name": "MidThigh_L",
+      "mesh": "BUR_MidThigh_L",
+      "triangles": 160,
+      "bounds": {
+        "center": [
+          1.231835,
+          0.80974,
+          0.281365
+        ],
+        "size": [
+          0.65365,
+          0.57948,
+          0.7221500000000001
+        ],
+        "min": [
+          0.90501,
+          0.52,
+          -0.07971
+        ],
+        "max": [
+          1.55866,
+          1.09948,
+          0.64244
+        ]
+      }
+    },
+    {
+      "name": "MidShin_L",
+      "mesh": "BUR_MidShin_L",
+      "triangles": 104,
+      "bounds": {
+        "center": [
+          1.3023850000000001,
+          0.37,
+          0.21953999999999999
+        ],
+        "size": [
+          0.51101,
+          0.30000000000000004,
+          0.6167
+        ],
+        "min": [
+          1.04688,
+          0.22,
+          -0.08881
+        ],
+        "max": [
+          1.55789,
+          0.52,
+          0.52789
+        ]
+      }
+    },
+    {
+      "name": "MidFoot_L",
+      "mesh": "BUR_MidFoot_L",
+      "triangles": 76,
+      "bounds": {
+        "center": [
+          1.310365,
+          0.119585,
+          0.26649
+        ],
+        "size": [
+          0.5339100000000001,
+          0.20083,
+          0.5218
+        ],
+        "min": [
+          1.04341,
+          0.01917,
+          0.00559
+        ],
+        "max": [
+          1.57732,
+          0.22,
+          0.52739
+        ]
+      }
+    },
+    {
+      "name": "RearThigh_L",
+      "mesh": "BUR_RearThigh_L",
+      "triangles": 122,
+      "bounds": {
+        "center": [
+          1.08853,
+          0.75834,
+          1.901875
+        ],
+        "size": [
+          0.5857199999999999,
+          0.47668,
+          0.53983
+        ],
+        "min": [
+          0.79567,
+          0.52,
+          1.63196
+        ],
+        "max": [
+          1.38139,
+          0.99668,
+          2.17179
+        ]
+      }
+    },
+    {
+      "name": "RearShin_L",
+      "mesh": "BUR_RearShin_L",
+      "triangles": 124,
+      "bounds": {
+        "center": [
+          1.09641,
+          0.37,
+          2.04557
+        ],
+        "size": [
+          0.52138,
+          0.30000000000000004,
+          0.65804
+        ],
+        "min": [
+          0.83572,
+          0.22,
+          1.71655
+        ],
+        "max": [
+          1.3571,
+          0.52,
+          2.37459
+        ]
+      }
+    },
+    {
+      "name": "RearFoot_L",
+      "mesh": "BUR_RearFoot_L",
+      "triangles": 66,
+      "bounds": {
+        "center": [
+          1.19311,
+          0.11542,
+          2.1339699999999997
+        ],
+        "size": [
+          0.40762,
+          0.20916,
+          0.44584
+        ],
+        "min": [
+          0.9893,
+          0.01084,
+          1.91105
+        ],
+        "max": [
+          1.39692,
+          0.22,
+          2.35689
+        ]
+      }
+    }
+  ],
+  "joints": [
+    {
+      "name": "Root",
+      "part0": "HumanoidRootPart",
+      "part1": "Torso",
+      "position": [
+        -0.0,
+        1.6751,
+        -0.1193
+      ]
+    },
+    {
+      "name": "Spine1",
+      "part0": "Torso",
+      "part1": "Chest",
+      "position": [
+        0.0324,
+        1.6751,
+        -0.7518
+      ]
+    },
+    {
+      "name": "Neck",
+      "part0": "Chest",
+      "part1": "Head",
+      "position": [
+        0.014,
+        2.076,
+        -2.02
+      ]
+    },
+    {
+      "name": "JawHinge",
+      "part0": "Head",
+      "part1": "Jaw",
+      "position": [
+        -0.0,
+        1.7,
+        -2.15
+      ]
+    },
+    {
+      "name": "Spine2",
+      "part0": "Torso",
+      "part1": "Abdomen1",
+      "position": [
+        0.0219,
+        1.5353,
+        0.3
+      ]
+    },
+    {
+      "name": "Spine3",
+      "part0": "Abdomen1",
+      "part1": "Abdomen2",
+      "position": [
+        0.0344,
+        1.4464,
+        1.2
+      ]
+    },
+    {
+      "name": "Spine4",
+      "part0": "Abdomen2",
+      "part1": "Abdomen3",
+      "position": [
+        0.0125,
+        1.2594,
+        1.85
+      ]
+    },
+    {
+      "name": "Tail1",
+      "part0": "Abdomen3",
+      "part1": "Tail1",
+      "position": [
+        0.018,
+        1.1017,
+        2.55
+      ]
+    },
+    {
+      "name": "Tail2",
+      "part0": "Tail1",
+      "part1": "Tail2",
+      "position": [
+        0.0185,
+        0.9266,
+        3.1
+      ]
+    },
+    {
+      "name": "Shoulder_R",
+      "part0": "Chest",
+      "part1": "ArmUpper_R",
+      "position": [
+        -1.15,
+        1.2429,
+        -1.52
+      ]
+    },
+    {
+      "name": "Elbow_R",
+      "part0": "ArmUpper_R",
+      "part1": "ArmFore_R",
+      "position": [
+        -1.5326,
+        0.8874,
+        -1.9
+      ]
+    },
+    {
+      "name": "Wrist_R",
+      "part0": "ArmFore_R",
+      "part1": "Claws_R",
+      "position": [
+        -1.7168,
+        0.5188,
+        -3.16
+      ]
+    },
+    {
+      "name": "MidHip_R",
+      "part0": "Torso",
+      "part1": "MidThigh_R",
+      "position": [
+        -1.0729,
+        0.8729,
+        0.313
+      ]
+    },
+    {
+      "name": "MidKnee_R",
+      "part0": "MidThigh_R",
+      "part1": "MidShin_R",
+      "position": [
+        -1.2838,
+        0.52,
+        0.1627
+      ]
+    },
+    {
+      "name": "MidAnkle_R",
+      "part0": "MidShin_R",
+      "part1": "MidFoot_R",
+      "position": [
+        -1.2196,
+        0.22,
+        0.3215
+      ]
+    },
+    {
+      "name": "RearHip_R",
+      "part0": "Abdomen3",
+      "part1": "RearThigh_R",
+      "position": [
+        -0.8932,
+        0.7932,
+        1.8889
+      ]
+    },
+    {
+      "name": "RearKnee_R",
+      "part0": "RearThigh_R",
+      "part1": "RearShin_R",
+      "position": [
+        -1.0429,
+        0.52,
+        1.9064
+      ]
+    },
+    {
+      "name": "RearAnkle_R",
+      "part0": "RearShin_R",
+      "part1": "RearFoot_R",
+      "position": [
+        -1.0828,
+        0.22,
+        2.186
+      ]
+    },
+    {
+      "name": "Shoulder_L",
+      "part0": "Chest",
+      "part1": "ArmUpper_L",
+      "position": [
+        1.15,
+        1.3112,
+        -1.4679
+      ]
+    },
+    {
+      "name": "Elbow_L",
+      "part0": "ArmUpper_L",
+      "part1": "ArmFore_L",
+      "position": [
+        1.5078,
+        0.9607,
+        -1.85
+      ]
+    },
+    {
+      "name": "Wrist_L",
+      "part0": "ArmFore_L",
+      "part1": "Claws_L",
+      "position": [
+        1.8263,
+        0.5178,
+        -3.1595
+      ]
+    },
+    {
+      "name": "MidHip_L",
+      "part0": "Torso",
+      "part1": "MidThigh_L",
+      "position": [
+        1.1022,
+        0.9022,
+        0.343
+      ]
+    },
+    {
+      "name": "MidKnee_L",
+      "part0": "MidThigh_L",
+      "part1": "MidShin_L",
+      "position": [
+        1.3122,
+        0.52,
+        0.156
+      ]
+    },
+    {
+      "name": "MidAnkle_L",
+      "part0": "MidShin_L",
+      "part1": "MidFoot_L",
+      "position": [
+        1.2732,
+        0.22,
+        0.3247
+      ]
+    },
+    {
+      "name": "RearHip_L",
+      "part0": "Abdomen3",
+      "part1": "RearThigh_L",
+      "position": [
+        0.9436,
+        0.8436,
+        1.9009
+      ]
+    },
+    {
+      "name": "RearKnee_L",
+      "part0": "RearThigh_L",
+      "part1": "RearShin_L",
+      "position": [
+        1.1031,
+        0.52,
+        1.9207
+      ]
+    },
+    {
+      "name": "RearAnkle_L",
+      "part0": "RearShin_L",
+      "part1": "RearFoot_L",
+      "position": [
+        1.1438,
+        0.22,
+        2.1813
+      ]
+    }
+  ],
+  "maps": [
+    "Color",
+    "Metalness",
+    "Normal",
+    "Roughness"
+  ],
+  "bounds": {
+    "center": [
+      -0.0037399999999998546,
+      1.483095,
+      0.0016099999999998893
+    ],
+    "size": [
+      4.856339999999999,
+      2.96619,
+      8.000160000000001
+    ],
+    "min": [
+      -2.43191,
+      0.0,
+      -3.99847
+    ],
+    "max": [
+      2.42443,
+      2.96619,
+      4.00169
+    ]
+  },
+  "triangles": 6754,
+  "clips": {
+    "BuriedIdle": {
+      "duration": 3.0,
+      "loop": true,
+      "priority": "Idle",
+      "markers": {},
+      "fps": 30
+    },
+    "Bulge": {
+      "duration": 1.2,
+      "loop": false,
+      "priority": "Action",
+      "markers": {},
+      "fps": 30
+    },
+    "Erupt": {
+      "duration": 0.85,
+      "loop": false,
+      "priority": "Action",
+      "markers": {
+        "Strike": 0.5
+      },
+      "fps": 30
+    },
+    "ExposedIdle": {
+      "duration": 1.5,
+      "loop": true,
+      "priority": "Idle",
+      "markers": {},
+      "fps": 30
+    },
+    "Bite": {
+      "duration": 0.9,
+      "loop": false,
+      "priority": "Action",
+      "markers": {
+        "Strike": 0.45
+      },
+      "fps": 30
+    },
+    "DigAway": {
+      "duration": 1.15,
+      "loop": false,
+      "priority": "Action",
+      "markers": {},
+      "fps": 30
+    },
+    "Death": {
+      "duration": 1.5,
+      "loop": false,
+      "priority": "Action",
+      "markers": {},
+      "fps": 30
+    },
+    "Crawl": {
+      "duration": 0.4,
+      "loop": true,
+      "priority": "Movement",
+      "markers": {},
+      "fps": 60
+    }
+  },
+  "specId": "094f935c9d90a01282780864d1e5dbbfea3b28000ae3209cf32deec498d99fe6"
+}

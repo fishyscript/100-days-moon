@@ -36,12 +36,14 @@ class UploadTests(unittest.TestCase):
         field_items = [{"importModelName": f"FieldItem_{name}", "sourceFBX": f"assets/models/field-items/{name}.fbx"}
                        for name in ("Flare", "MedGel", "Scanner", "DataTape")]
         beacon = {"importModelName": "SignalBeacon", "sourceFBX": "assets/models/poi-v4/signal-beacon/SignalBeacon.fbx"}
-        for item in (self.enemy, cache, self.shuttle, cabin, hammer, *field_items, beacon):
+        burrower = {"importModelName": "Burrower", "sourceFBX": "assets/models/burrower/Burrower.fbx"}
+        for item in (self.enemy, cache, self.shuttle, cabin, hammer, *field_items, beacon, burrower):
             path = self.repo / item["sourceFBX"]
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"fixture FBX" * 128)
-        for slug, clips in (("scythe", ("idle", "walk")), ("lancer", ("toolHold",))):
-            directory = self.repo / "assets/models/aliens-v2" / slug / "anims"
+        for slug, clips in (("aliens-v2/scythe", ("idle", "walk")), ("aliens-v2/lancer", ("toolHold",)),
+                            ("burrower", ("Crawl",))):
+            directory = self.repo / "assets/models" / slug / "anims"
             directory.mkdir(parents=True)
             for clip in clips:
                 (directory / f"{clip}.rbxmx").write_text('<roblox version="4"><Item class="KeyframeSequence"/></roblox>')
@@ -62,7 +64,7 @@ class UploadTests(unittest.TestCase):
         with patch.object(upload, "request", side_effect=AssertionError("Network forbidden")):
             code, output = self.main("--animations", "--dry-run")
         self.assertEqual(code, 0)
-        for name in ("Alien_Scythe", "SupplyCache", "Scythe/idle", "Scythe/walk", "Lancer/toolHold"):
+        for name in ("Alien_Scythe", "SupplyCache", "Scythe/idle", "Scythe/walk", "Lancer/toolHold", "Burrower/Crawl"):
             self.assertIn(name, output)
         self.assertIn("Animation", output)
         self.assertIn("Moon Lancer toolHold", output)
@@ -88,6 +90,7 @@ class UploadTests(unittest.TestCase):
                          self.repo / "assets/models/repair-hammer/RepairHammer.fbx")
         self.assertEqual(dict(upload.targets())["FieldItem_Flare"],
                          self.repo / "assets/models/field-items/Flare.fbx")
+        self.assertEqual(dict(upload.targets())["Burrower"], self.repo / "assets/models/burrower/Burrower.fbx")
         code, output = self.main("--dry-run", "--only", "Alien_Scythe")
         self.assertEqual(code, 0)
         self.assertIn("aliens-v2", output)

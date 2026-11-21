@@ -6285,3 +6285,46 @@ dev place in Edit (Rojo 34872 checked to serve the main checkout first). Branch
 - **Open (verify):** both are unseen in Play. The tube: game light, phone, walking it. The wreck: in
   the shot.
 - **Next (this session):** the six exploration effects ([exploration-effects.md](assets/exploration-effects.md)).
+
+### Sounds wired, the Lava Tube and the intro wreck merged and wired (2026-11-21, Claude, main session)
+
+- **Asked:** the human's ten sound picks, "Done, wire them", then "once you finish this, continue
+  working through everything else".
+- **Sounds** (53025cf, d82ef79):
+  - The picks were recorded in the manifest.
+  - The human uploaded them; the first run failed with HTTP 401 (an invalid key in that shell) and
+    the second worked.
+  - The IDs are in `SoundCueConfig`. Volumes are unheard.
+- **Merged** the asset branch (97e352f): `LavaTube_Main` (9a3ede4) and `ShuttleWreck_Selene12`
+  (4eff996). The conflicts in this log and in uploaded-assets.json were resolved by keeping both
+  sides.
+- **Lava Tube:** no code change ([LavaTubeSystem](systems/LavaTubeSystem.md#the-authored-tube-2026-11-21)).
+  `ASSET_SET_VERSION` stays 10. The Play check (sites flag on locally):
+  - variant `Main`, 6 rocks and the cache;
+  - standing inside the mouth and mid-run;
+  - the air pocket's refill fired once.
+- **Intro wreck** ([RunIntro](systems/RunIntro.md#the-falling-wreck-2026-11-21)):
+  - `RunIntroEffects` drops the authored wreck instead of the Neon ball (`SKY_STAGE.WRECK`). It
+    falls back to the ball if the template is missing.
+  - Found in Play: the template's pivot carries a 90° import turn, so the code places it by its
+    hull's frame. The asset session was told twice; the template still has it.
+  - The glow moved to `EngineLeft` on the asset session's note.
+  - Checked on a Play client: the rotation matches the ship and the torn end leads.
+  - Review: a fresh subagent found no bugs; its three nits were fixed. The hull-frame change came
+    after the review and was checked in Play.
+- **Nest core's death after a damage-stage swap:** checked in Play. Every part hid, the Crimson
+  cache spawned, the relief was set, the rocks went quiet and the body was removed.
+- **Status:** committed, not pushed. Both phase-2 flags stay off.
+- **Not checked:**
+  - the whole intro on screen (locked screen);
+  - the tube's three re-review colliders, installed after the tube's check;
+  - the sounds in Play;
+  - a phone.
+- **In progress elsewhere:** the asset session is building the six effects (dust wisp, eruption
+  burst, dust trail, bulge, core hit/destroy, vent air); the main session wires them.
+- **Next steps:**
+  - wire the effects;
+  - the acceptance pass with the flags on;
+  - then ask the human about turning the flags on for good.
+- **Waiting on the human:** the two tape texts, the `ui_type_tick` and `player_hurt` picks, the
+  leftover blank sounds, the phone frame-rate check, the day-night look review.

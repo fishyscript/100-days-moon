@@ -9,7 +9,7 @@ Plays the 63.9-second cutscene at the start of every run (revision 2, 2026-11-05
 - the screen shakes and blurs, then the fireball falls and hits the ground on the horizon as the radio dies;
 - the crew walks away from camp, toward the crash, as the camera pulls back and the game title fades in with the music's crescendo, before the screen fades to black and the game starts.
 
-It runs inside the opening's Blackout phase, and everything on screen is client-local. The crew are copies of the party's own characters, with the local player in the centre. The shuttle, the hit and the trail are real. The only stand-in left is the falling fireball. Voices were dropped (chat, 2026-11-05), so the dialogue is captions only. The captions are outlined text with a coloured speaker and a typewriter reveal; Skip still uses the plain look. `USE_STAND_IN` used to keep it Studio-only (`shouldPlay` returned `RunService:IsStudio()`). It was turned off on 2026-11-05, after the first publish showed no cutscene in live servers (chat). Live servers now play it whenever the template `Shared.Assets.Cinematics.RunIntro` is in the place, with the fireball still a stand-in. A Studio Play with `StudioFastMode` off takes the same path, and it played through (Playing, then Finished, then the opening). Source: [spec, revision 2](../specs/run-intro-cutscene.md#revision-2-proposed-2026-11-05).
+It runs inside the opening's Blackout phase, and everything on screen is client-local. The crew are copies of the party's own characters, with the local player in the centre. The shuttle, the hit and the trail are real, and since 2026-11-21 the falling ship is the authored wreck (see "The falling wreck" below). Voices were dropped (chat, 2026-11-05), so the dialogue is captions only. The captions are outlined text with a coloured speaker and a typewriter reveal; Skip still uses the plain look. `USE_STAND_IN` used to keep it Studio-only (`shouldPlay` returned `RunService:IsStudio()`). It was turned off on 2026-11-05, after the first publish showed no cutscene in live servers (chat). Live servers now play it whenever the template `Shared.Assets.Cinematics.RunIntro` is in the place. A Studio Play with `StudioFastMode` off takes the same path, and it played through (Playing, then Finished, then the opening). Source: [spec, revision 2](../specs/run-intro-cutscene.md#revision-2-proposed-2026-11-05).
 
 ## Code
 
@@ -17,7 +17,7 @@ It runs inside the opening's Blackout phase, and everything on screen is client-
 - [RunOpeningSystem](../../src/server/Systems/RunOpeningSystem.luau): `beginRunOpening` calls `Prepare` before Blackout's only publish, then `Begin`. Its `waitForIntro` follows `IsFinished` in place of a fixed timestamp, so a skip works, and keeps retrying `placeInitialParticipant`.
 - [RunIntroController](../../src/client/Controllers/RunIntroController.luau) (priority 97, after RaidCutsceneController, whose `Init` resets the shared fade store): the black backdrop, leases, camera, captions and Skip.
 - [RunIntroShuttle](../../src/client/Modules/RunIntroShuttle.luau): a client-local clone of `Shared.Assets.Cinematics.RunIntro.Shuttle_Selene12`. During the chase it also turns on the generated `ShuttleChaseTrail` exhaust emitters, copied onto the `ThrusterMain*` attachments. It moves the hull, swings the ramp about its hinge, breaks the left pod away at the hit and runs the ship's lights and thruster jets. Without the template, the intro plays with no ship and logs a warning. Brief: [shuttle-selene-12](../assets/shuttle-selene-12.md). Installer: [tools/model-install](../../tools/model-install/README.md#selene-12-shuttle).
-- [RunIntroEffects](../../src/client/Modules/RunIntroEffects.luau): plays `ShuttleGroundDust`, `SkyStreakHit` and `ShuttleFireTrail` through [VFXEmit](VFXEmit.md) and moves the trail with the falling ship. It also plays `ShuttleGroundImpact`, a template generated in the repo ([effects_intro.py](../../tools/vfx/effects_intro.py), synced into `Shared.EffectTemplates`), on the near stage at `IMPACT.AT` minus its `ImpactTime`. Its smoke lingers into the walk's glide, where the near stage drifts a little off the real line of sight (verify by eye). Sky effects play on a stage scaled toward `TheHit`'s held camera, so the Atmosphere can't wash them out. The stand-in fireball and the generated impact use a nearer stage (`SKY_STAGE.NEAR_SCALE`), which draws them in front of the ridges a low camera sees at the horizon. Brief: [run-intro-vfx](../assets/run-intro-vfx.md).
+- [RunIntroEffects](../../src/client/Modules/RunIntroEffects.luau): plays `ShuttleGroundDust`, `SkyStreakHit` and `ShuttleFireTrail` through [VFXEmit](VFXEmit.md) and moves the trail with the falling ship. It also plays `ShuttleGroundImpact`, a template generated in the repo ([effects_intro.py](../../tools/vfx/effects_intro.py), synced into `Shared.EffectTemplates`), on the near stage at `IMPACT.AT` minus its `ImpactTime`. Its smoke lingers into the walk's glide, where the near stage drifts a little off the real line of sight (verify by eye). Sky effects play on a stage scaled toward `TheHit`'s held camera, so the Atmosphere can't wash them out. The falling wreck and the generated impact use a nearer stage (`SKY_STAGE.NEAR_SCALE`), which draws them in front of the ridges a low camera sees at the horizon. Brief: [run-intro-vfx](../assets/run-intro-vfx.md).
 - [RunIntroWrecks](../../src/client/Modules/RunIntroWrecks.luau): hides the `CrashedCargoLander` POIs on this client for the intro, because they're the ship players are about to watch crash. It sets `LocalTransparencyModifier` on their parts, catches parts that stream in late, and restores them in `restoreScene`, under black. Collision and the server's POIs don't change.
 - [RunIntroStandIn](../../src/client/Modules/RunIntroStandIn.luau): builds and updates the scene (shuttle, cabin, crew, effects, and the light that follows the crew).
 - [RunIntroCabin](../../src/client/Modules/RunIntroCabin.luau): the crew bay and cockpit, `CABIN.OFFSET` above the landing site. It's a client copy of the installed `Cabin_Selene12` template ([brief](../assets/cabin-selene-12.md)), posed on the cabin frame and lit at its markers from `CABIN.MODEL_LIGHTS`. Without the template it builds the timing-pass stand-in from parts and warns. It's parented only during the cabin shots, because the chase flies toward its Moon backdrop.
@@ -77,7 +77,7 @@ Skip needs everyone connected, excluding `RejoiningRun`. It opens 1.5 s after th
 
 ## Config
 
-[RunIntroConfig](../../src/shared/Config/RunIntroConfig.luau), exposed as `GameConfig.RUN_INTRO`: timings, `SHOTS`, `SHAKE`, `BLUR`, `CABIN`, `SHUTTLE` (including `CHASE`), `SKY_STAGE` (including the `FIREBALL` and `IMPACT` stand-ins), `SOUNDS`, `CREW`, `PILOT` and `LANDING`. Caption copy and Skip layout are in `HUDConfig.RUN_INTRO`. Poses use the landing frame: the origin is the hull centre on the ground, -Z is the nose (away from camp) and +Z is toward camp.
+[RunIntroConfig](../../src/shared/Config/RunIntroConfig.luau), exposed as `GameConfig.RUN_INTRO`: timings, `SHOTS`, `SHAKE`, `BLUR`, `CABIN`, `SHUTTLE` (including `CHASE`), `SKY_STAGE` (including `WRECK`, the `FIREBALL` fallback and `IMPACT`), `SOUNDS`, `CREW`, `PILOT` and `LANDING`. Caption copy and Skip layout are in `HUDConfig.RUN_INTRO`. Poses use the landing frame: the origin is the hull centre on the ground, -Z is the nose (away from camp) and +Z is toward camp.
 
 ## Studio
 
@@ -115,3 +115,30 @@ astronaut."
 - **Studio playtest (2026-11-08):** during `Playing`, `RunIntroCrew.Pilot` had the suit
   (80 parts, `Head.Helmet`), its visor was amber (255, 140, 40) and the old `HelmetVisor`
   ball was gone. **(verify)** It looks right in the Cockpit shot.
+
+## The falling wreck (2026-11-21)
+
+The orange Neon ball that fell on the near stage is replaced by the Selene 12's torn rear half,
+`Shared.Assets.Cinematics.RunIntro.ShuttleWreck_Selene12` ([brief](../assets/intro-shuttle-wreck.md)),
+made by the human and installed by the asset session. Sources:
+[RunIntroEffects](../../src/client/Modules/RunIntroEffects.luau), [RunIntroConfig](../../src/shared/Config/RunIntroConfig.luau)
+(`SKY_STAGE.WRECK`).
+- `Effects.New` clones the template (scaled by `WRECK.SCALE`, 1 for its 5 studs), sets its parts
+  anchored, non-colliding, non-queryable and shadowless, and puts a PointLight (`WRECK.LIGHT_*`) under
+  the `EngineLeft` attachment: the camera sees it nearly end-on from the engines.
+- It stays out of the world until the fall. `Effects.GetTemplates` returns it so its mesh preloads
+  (as the cabin's folder is).
+- From `HIT_AT` to `IMPACT.AT`, `Update` places it at the near-stage point turned by the ship's own
+  rotation, then parents it; after the fall it's unparented, and `Stop` destroys it (a `stopped` flag
+  makes any later `Update` do nothing).
+- It's placed by its hull's own frame (`fallingPivotOffset`): the installed template's pivot carries
+  a 90° import turn.
+- Without the template (or its PrimaryPart) it warns and drops the old ball (`FIREBALL`). The template
+  lives in the place, not in Rojo, so the published place needs it too, or every client warns and
+  sees the ball.
+- **Checked** on a Play client by building the effects and stepping them through the fall: the hull's
+  rotation matched the ship's exactly, its length ran fore and aft with the torn end 1.9 studs ahead
+  and the engines behind, the light under `EngineLeft`, no shadow, hidden before and after the fall;
+  an `Update` after `Stop` did nothing. A fresh subagent reviewed it (no bugs; its three nits fixed).
+- **Not checked:** the whole intro on screen (locked screen), so how the wreck reads at the camera's
+  distance, and whether 5 studs is the right size.

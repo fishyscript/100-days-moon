@@ -168,3 +168,23 @@ From [exploration-phase-2](../specs/exploration-phase-2.md#step-6-first-part-tap
   `TapeFound` for `LavaTube`; standing at the vent with oxygen at about 14 of 45 refilled it and
   logged `AirPocketUsed` value 31 with `1-2,1`. No client errors. The hiss itself wasn't heard (no
   asset yet).
+
+## The authored tube (2026-11-21)
+
+The human's model, repaired and installed by the asset session ([lava-tube](../assets/lava-tube.md)),
+merged in 97e352f at the human's request ("continue working through everything else"). No code
+changed:
+- The POI registry finds `ServerStorage.Assets.POIs.LavaTube_Main` and uses it as the only variant, so
+  `LAVA_TUBE.PLACEHOLDER` isn't built with the flag on. Footprint, `Loot_01`, `Ore_01..06` and
+  `AirPocket` are unchanged, so world generation and LavaTubeRulesTests hold; only `Entrance_01` moved
+  4 studs toward the new mouth.
+- `VentGlow` is a Neon MeshPart under `Visuals`; the vent controller finds it by name.
+- `MAP_GENERATION.ASSET_SET_VERSION` stays 10: a model replacing its placeholder with the same
+  footprint and sockets doesn't change the world's layout (the Crashed Probe's model went in the same
+  way at 9).
+- **Studio check** (game place, sites flag on for the check only, seed 104729, solo, level 3,
+  `GoToSite:LavaTube`): variant `Main`; `rocks=6/6`, `Ore_03` pinned, `cache=Spawned`. Stood inside the
+  mouth (z −15) and mid-run (z 0): `Running` on the floor. At `AirPocket` the refill fired once (`air`
+  read `Used`). No warnings from the tube's systems.
+- **Not checked:** the re-review's three collider changes (installed after the check), the camera
+  and the spectator camera inside on a phone, the vent's look on a rendering client.

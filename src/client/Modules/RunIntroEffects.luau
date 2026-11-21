@@ -17,6 +17,7 @@ local DUST = CONFIG.GROUND_DUST
 local HIT_POSITION: Vector3 = CONFIG.SHUTTLE.KEYS[#CONFIG.SHUTTLE.KEYS].position
 local TRAIL_OFFSET = CFrame.new(SKY.FIRE_TRAIL_OFFSET)
 local IMPACT = SKY.IMPACT
+local WRECK = SKY.WRECK
 local FIREBALL = SKY.FIREBALL
 
 export type Effects = {
@@ -35,9 +36,14 @@ export type Effects = {
 	impactTemplate: Instance?,
 	impactStartsAt: number,
 	impactDone: boolean,
-	-- Timing-pass stand-in for the falling fireball.
-	fireball: BasePart,
-	fireballShown: boolean,
+	-- The falling wreck (or the fireball without its template), in the world only while it falls.
+	falling: PVInstance,
+	-- From the body's own frame to its pivot: the wreck is placed by its hull (its attachments are
+	-- measured from the hull, and the template's pivot carries an import rotation).
+	fallingPivotOffset: CFrame,
+	fallingShown: boolean,
+	-- Set by Stop: the falling body is destroyed, so Update does nothing more.
+	stopped: boolean,
 }
 
 local Effects = {}
@@ -64,6 +70,61 @@ local function findGeneratedTemplate(name: string): Instance?
 	return template
 end
 
+local function findWreckTemplate(): Model?
+	local current: Instance? = ReplicatedStorage:FindFirstChild("Shared")
+	for _, name in CONFIG.TEMPLATE_PATH do
+		current = if current then current:FindFirstChild(name) else nil
+	end
+	local template = if current then current:FindFirstChild(WRECK.TEMPLATE_NAME) else nil
+	if template == nil or not template:IsA("Model") or template.PrimaryPart == nil then
+		warn(`[RunIntroEffects] Missing {WRECK.TEMPLATE_NAME} with a PrimaryPart; the fall shows a fireball`)
+		return nil
+	end
+	return template
+end
+
+local function newFallLight(): PointLight
+	local light = Instance.new("PointLight")
+	light.Range = WRECK.LIGHT_RANGE
+	light.Brightness = WRECK.LIGHT_BRIGHTNESS
+	light.Color = WRECK.LIGHT_COLOR
+	return light
+end
+
+-- The torn rear half, glowing at its torn edge.
+local function buildWreck(template: Model): Model
+	local wreck = template:Clone()
+	if WRECK.SCALE ~= 1 then
+		wreck:ScaleTo(wreck:GetScale() * WRECK.SCALE)
+	end
+	-- Set here rather than trusted from the template. No shadow: on the near stage it would land
+	-- on ground that doesn't match the far-away fall.
+	for _, descendant in wreck:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Anchored = true
+			descendant.CanCollide, descendant.CanQuery, descendant.CanTouch = false, false, false
+			descendant.CastShadow = false
+		end
+	end
+	local glow = wreck:FindFirstChild(WRECK.GLOW_ATTACHMENT_NAME, true)
+	newFallLight().Parent = if glow and glow:IsA("Attachment") then glow else wreck.PrimaryPart
+	return wreck
+end
+
+local function buildFireball(): BasePart
+	local fireball = Instance.new("Part")
+	fireball.Name = "Fireball"
+	fireball.Shape = Enum.PartType.Ball
+	fireball.Size = Vector3.one * FIREBALL.DIAMETER
+	fireball.Color = FIREBALL.COLOR
+	fireball.Material = Enum.Material.Neon
+	fireball.CastShadow = false
+	fireball.Anchored = true
+	fireball.CanCollide, fireball.CanQuery, fireball.CanTouch = false, false, false
+	newFallLight().Parent = fireball
+	return fireball
+end
+
 local function findShotCamera(): Vector3
 	for _, shot in CONFIG.SHOTS do
 		if shot.id == SKY.SHOT_ID then
@@ -84,23 +145,10 @@ function Effects.New(landing: CFrame, parent: Instance): Effects
 	local impact = if hitTemplate then hitTemplate:GetAttribute("ImpactTime") else nil
 	local impactTemplate = findGeneratedTemplate(IMPACT.EFFECT)
 	local groundImpact = if impactTemplate then impactTemplate:GetAttribute("ImpactTime") else nil
-	local fireball = Instance.new("Part")
-	fireball.Name = "Fireball"
-	fireball.Shape = Enum.PartType.Ball
-	fireball.Size = Vector3.one * FIREBALL.DIAMETER
-	fireball.Color = FIREBALL.COLOR
-	fireball.Material = Enum.Material.Neon
-	fireball.Transparency = 1
-	fireball.CastShadow = false
-	fireball.Anchored = true
-	fireball.CanCollide, fireball.CanQuery, fireball.CanTouch = false, false, false
-	local fireLight = Instance.new("PointLight")
-	fireLight.Range = FIREBALL.LIGHT_RANGE
-	fireLight.Brightness = FIREBALL.LIGHT_BRIGHTNESS
-	fireLight.Color = FIREBALL.COLOR
-	fireLight.Enabled = false
-	fireLight.Parent = fireball
-	fireball.Parent = parent
+	local wreckTemplate = findWreckTemplate()
+	local wreck = if wreckTemplate then buildWreck(wreckTemplate) else nil
+	local falling: PVInstance = if wreck then wreck else buildFireball()
+	local hull = if wreck then wreck.PrimaryPart else nil
 	return {
 		landing = landing,
 		parent = parent,
@@ -117,8 +165,10 @@ function Effects.New(landing: CFrame, parent: Instance): Effects
 		impactTemplate = impactTemplate,
 		impactStartsAt = IMPACT.AT - (if type(groundImpact) == "number" then groundImpact else 0),
 		impactDone = false,
-		fireball = fireball,
-		fireballShown = false,
+		falling = falling,
+		fallingPivotOffset = if hull then hull.PivotOffset else CFrame.identity,
+		fallingShown = false,
+		stopped = false,
 	}
 end
 
@@ -137,6 +187,8 @@ function Effects.GetTemplates(effects: Effects): { Instance }
 	if effects.impactTemplate then
 		table.insert(templates, effects.impactTemplate)
 	end
+	-- Out of the world until it falls, so the scene folder doesn't reach its mesh.
+	table.insert(templates, effects.falling)
 	return templates
 end
 
@@ -187,6 +239,9 @@ end
 
 -- Runs every frame of the cutscene. `ship` is the shuttle's frame in the landing frame.
 function Effects.Update(effects: Effects, elapsed: number, ship: CFrame)
+	if effects.stopped then
+		return
+	end
 	local dustCue = DUST.AT[effects.nextDust]
 	if dustCue and elapsed >= dustCue then
 		playDust(effects, elapsed, dustCue)
@@ -208,16 +263,14 @@ function Effects.Update(effects: Effects, elapsed: number, ship: CFrame)
 		end
 	end
 	local falling = elapsed >= SKY.HIT_AT and elapsed < IMPACT.AT
-	if falling ~= effects.fireballShown then
-		effects.fireballShown = falling
-		effects.fireball.Transparency = if falling then 0 else 1
-		local light = effects.fireball:FindFirstChildOfClass("PointLight")
-		if light then
-			light.Enabled = falling
-		end
-	end
 	if falling then
-		effects.fireball.CFrame = stageFrame(effects, ship.Position, SKY.NEAR_SCALE)
+		-- stageFrame keeps only the landing frame's turn; the ship's own turns the wreck with it.
+		local frame = stageFrame(effects, ship.Position, SKY.NEAR_SCALE) * ship.Rotation
+		effects.falling:PivotTo(frame * effects.fallingPivotOffset)
+	end
+	if falling ~= effects.fallingShown then
+		effects.fallingShown = falling
+		effects.falling.Parent = if falling then effects.parent else nil
 	end
 	if not effects.impactDone and elapsed >= effects.impactStartsAt then
 		playImpact(effects, elapsed, ship)
@@ -232,6 +285,9 @@ function Effects.Stop(effects: Effects)
 		handle:stop()
 	end
 	table.clear(effects.handles)
+	effects.stopped = true
+	effects.fallingShown = false
+	effects.falling:Destroy()
 end
 
 return table.freeze(Effects)

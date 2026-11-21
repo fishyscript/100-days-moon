@@ -35,7 +35,7 @@ type ShakeWindow = {
 return table.freeze({
 	ENABLED = true,
 	-- True keeps the intro Studio-only. Off since 2026-11-05: the human published and wants the
-	-- cutscene live; the falling fireball is still a stand-in.
+	-- cutscene live. The falling ship is the authored wreck since 2026-11-21 (SKY_STAGE.WRECK).
 	USE_STAND_IN = false,
 	TEMPLATE_PATH = { "Assets", "Cinematics", "RunIntro" },
 
@@ -425,15 +425,27 @@ return table.freeze({
 		-- At the left pod's torn pylon, in the shuttle's frame.
 		FIRE_TRAIL_OFFSET = Vector3.new(-6, 8, 18),
 		LATEST_START_SECONDS = 0.3,
-		-- The fireball and impact stand-ins sit on a closer stage, in front of the ridges a low
+		-- The falling wreck and the impact sit on a closer stage, in front of the ridges a low
 		-- camera sees at the horizon: same line of sight, drawn over the terrain behind.
 		NEAR_SCALE = 0.12,
-		-- Stand-in for the falling fireball: the real ship is lost in the haze on the way down.
+		-- The falling ship on the near stage (the real ship is lost in the haze on the way down):
+		-- the Selene 12's torn rear half (docs/assets/intro-shuttle-wreck.md), a client template
+		-- on TEMPLATE_PATH, turned with the ship. The camera sees it nearly end-on from the engines,
+		-- so its orange glow sits at the left engine, the visible end.
+		WRECK = {
+			TEMPLATE_NAME = "ShuttleWreck_Selene12",
+			GLOW_ATTACHMENT_NAME = "EngineLeft",
+			-- 1 keeps the template's 5 studs, the old fireball's size; about 0.74 is its true size
+			-- against the ship seen earlier.
+			SCALE = 1,
+			LIGHT_COLOR = Color3.fromRGB(255, 150, 70),
+			LIGHT_RANGE = 40,
+			LIGHT_BRIGHTNESS = 4,
+		},
+		-- Falls instead when the wreck's template isn't installed (with a warning).
 		FIREBALL = {
 			DIAMETER = 5,
 			COLOR = Color3.fromRGB(255, 150, 70),
-			LIGHT_RANGE = 40,
-			LIGHT_BRIGHTNESS = 4,
 		},
 		-- Generated template (tools/vfx/effects_intro.py), on the near stage. Its smoke lingers
 		-- into the walk's glide, where the stage no longer lines up exactly (verify by eye).

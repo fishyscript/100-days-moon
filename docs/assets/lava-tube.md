@@ -30,8 +30,11 @@ code-built placeholder are `LAVA_TUBE` in `src/shared/Config/ExplorationPhase2Co
     tube's only variant;
   - the visuals read CollisionFidelity Box; `VentGlow` is Neon with no texture;
   - nothing was left in Workspace.
-- **Not yet:** wired, or seen in a Play test (no Play in that window). The main session owns the
-  wiring.
+- **Wired 2026-11-21** with no code change: the registry picks `LavaTube_Main` by itself, and
+  only `Entrance_01` moved. Checked in Play by the main session
+  ([LavaTubeSystem](../systems/LavaTubeSystem.md#the-authored-tube-2026-11-21)). The play check ran on
+  the first install; the re-review's three collider changes (`ArchCrown`, `EndWallTop`,
+  `EndCornerLeft/Right`) went in after it and weren't walked (verify).
 
 ## The repair
 

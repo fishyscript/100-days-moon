@@ -47,6 +47,9 @@ for each one: [prompts](../../assets/concepts/models-to-make-2026-11-20/prompts.
 
 ## Already done
 
+- **Lava Tube** (one model) and the **intro shuttle wreck**: made by the human, cleaned up and
+  installed by the asset session, wired 2026-11-21 ([lava-tube](lava-tube.md),
+  [intro-shuttle-wreck](intro-shuttle-wreck.md)).
 - **Alien Nest mound and Nest Core** (three damage stages): made by the human, cleaned up and
   installed by the asset session, wired 2026-11-21 ([alien-nest](alien-nest.md),
   [nest-core](nest-core.md)).

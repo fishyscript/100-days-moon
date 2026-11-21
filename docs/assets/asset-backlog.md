@@ -49,7 +49,8 @@ The [phase 2 spec](../specs/exploration-phase-2.md#art-and-sound) asks for all o
   (`placeholderBall` in `ENEMIES.NestCore`, `src/server/Modules/EnemyFactory.luau`). The real one
   installs as `ServerStorage.Assets.Enemies.NestCore` and needs a damaged look, or a state change
   as it loses health ([NestSystem](../systems/NestSystem.md)).
-- [ ] **Lava Tube kit** (entrance, straight, bend, end chamber). Hard-surface: a Blender sample
+- [x] **Lava Tube kit.** Done 2026-11-21 as one model, `LavaTube_Main` ([lava-tube](lava-tube.md)), wired
+  with no code change. Was: (entrance, straight, bend, end chamber). Hard-surface: a Blender sample
   first. Plugs in as `LavaTube_<Variant>`, keeping `Entrance_01`, `Loot_01`, `Ore_01..06` and
   `AirPocket` (`LAVA_TUBE.PLACEHOLDER`). Footprint 26 x 64, about 10 studs of headroom, within 40
   parts and 40 colliders ([poi-v4](poi-v4.md)). No brief yet. Since step 5
@@ -83,7 +84,8 @@ Volumes are first guesses, not yet heard in Play.
 
 ## 2. Stand-ins in features that already ship
 
-- [ ] **Run intro falling fireball** (shot 9): a code sphere (`SKY_STAGE.FIREBALL` in
+- [x] **Run intro falling fireball** (shot 9). Done 2026-11-21: the authored wreck
+  ([intro-shuttle-wreck](intro-shuttle-wreck.md), [RunIntro](../systems/RunIntro.md#the-falling-wreck-2026-11-21)). Was: a code sphere (`SKY_STAGE.FIREBALL` in
   `src/shared/Config/RunIntroConfig.luau`). The session log of 2026-11-05 calls it the last
   stand-in in the intro.
 - [ ] **Run intro streak whoosh** (shot 5): no sound ([run-intro-cutscene](../specs/run-intro-cutscene.md),

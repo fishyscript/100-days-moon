@@ -6627,3 +6627,15 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   attributes from one). Not fixable in the game; (verify) that a live server's Developer Console
   (F9) doesn't show it.
 - **Status:** committed, not pushed.
+
+### Exploration phase 2 switched on (2026-11-21, Claude, main session)
+
+- **Asked:** "Yes, turn them on" (both phase-2 flags, before publishing).
+- **Done:** `SITES_ENABLED` and `BurrowerConfig.ENABLED` on; `BurrowerRulesTests` now expects the
+  ambush on. Notes: [spec](specs/exploration-phase-2.md#flags-on-2026-11-21).
+- **Checks:** 60 rules suites; a Studio run with 19 sites. No review (a config flag backed by
+  tests; the features had their acceptance pass with the flags on).
+- **Found:** seed 1552995159 fails resource allocation in Studio with the sites on or off and the
+  world recovers on a fallback seed (about 30 s to playable). Pre-existing, logged in the spec.
+- **Status:** committed, not pushed. Next: the lobby Index button and bigger Quests and Settings
+  screens (human, chat).

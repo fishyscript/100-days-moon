@@ -50,7 +50,7 @@ function BurrowerRulesTests.Run(): { casesTested: number }
 	-- Config
 	local errors = Rules.ValidateConfig(CONFIG :: any)
 	check(#errors == 0, `real config validates: {table.concat(errors, "; ")}`)
-	check(CONFIG.ENABLED == false, "the ambush stays off until phase 2 is finished")
+	check(CONFIG.ENABLED == true, "the ambush ships on (2026-11-21)")
 	local function invalid(path: { string }, value: any, label: string)
 		local copy = table.clone(CONFIG) :: any
 		if #path == 2 then

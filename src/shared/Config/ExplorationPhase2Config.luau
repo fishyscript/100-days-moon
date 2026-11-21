@@ -181,10 +181,10 @@ local function sockets(prefix: string, count: number, positions: { { number } })
 end
 
 local ExplorationPhase2Config = {
-	-- Off until phase 2 is finished (the spec's build order, step 6). This one flag switches both
-	-- POICatalog entries (enabled, counts and hosts), POICatalog.MAX_TOTAL (17 -> 19), their tapes in
+	-- On since 2026-11-21 (human, chat: "Yes, turn them on", before publishing). This one flag switches
+	-- both POICatalog entries (enabled, counts and hosts), POICatalog.MAX_TOTAL (17 -> 19), their tapes in
 	-- TapeCatalog, and MapGenerationConfig's versions (generation 17 / asset set 10 on, 16 / 9 off).
-	SITES_ENABLED = false,
+	SITES_ENABLED = true,
 
 	LAVA_TUBE = {
 		POI_ID = "LavaTube",

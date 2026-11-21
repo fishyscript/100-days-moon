@@ -5,9 +5,9 @@
 -- melee AI drives GameConfig.ENEMIES.BurrowerAlien. Numbers are first guesses for playtests.
 
 local BurrowerConfig = {
-	-- Off until phase 2 is finished (the spec's build order, step 6). The Studio debug commands
-	-- mark and trigger rocks either way.
-	ENABLED = false,
+	-- On since 2026-11-21 (human, chat: "Yes, turn them on", before publishing). The Studio debug
+	-- commands mark and trigger rocks either way.
+	ENABLED = true,
 	ENEMY_TYPE = "BurrowerAlien",
 	SEED_NAMESPACE = "Burrower",
 	SOURCE_ID_PREFIX = "Burrower",

@@ -742,3 +742,18 @@ the touch button's first hit, the hit marker, every effect's look (the dust, the
 the core's hit and destroy, the vent's air, the reinforcement drop, the intro wreck), the tube's camera,
 two players, and the frame rate in the Nest fight. Also quest progress and the Index entry from a real
 Burrower kill.
+
+### Flags on (2026-11-21)
+
+- The human turned both flags on before publishing (chat: "Yes, turn them on"):
+  `ExplorationPhase2Config.SITES_ENABLED` and `BurrowerConfig.ENABLED` are `true`. The two tape
+  texts ("Air in the Rock", "The Nest") ship as the agent's drafts unless the human edits them in
+  `TapeCatalog`.
+- **Checks:** all 60 rules suites with the flags on by default; a Studio run built generation 17 /
+  asset set 10 with 19 sites, the Lava Tube and the Alien Nest included.
+- **Seen in that run, not caused by the flags:** the first random seed (1552995159) failed resource
+  allocation (`BONUS_LEVEL_SHORTFALL`, guaranteed ratio 0.638) and the recovery built a fallback seed,
+  so the world took about 30 s instead of about 12. The same seed fails the same way in Studio with
+  the sites off, and builds in the offline sweep either way (with or without the Studio raid offset),
+  so it depends on something only the Studio world has (verify what: the installed POI models or
+  terrain). Recovery already handles it; how often seeds fail in Studio is unmeasured.

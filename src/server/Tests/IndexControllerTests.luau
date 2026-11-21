@@ -315,6 +315,8 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 			GameConfig = GameConfig,
 			HUDConfig = { MOTION = { REDUCED_MOTION_ATTRIBUTE = "ReducedHudMotion" } },
 			IndexConfig = IndexConfig,
+			-- The ore colours the Index paints on its ore models (prepareModel).
+			MiningConfig = GameConfig.MINING,
 			IndexRules = IndexRules,
 			Network = network,
 			-- UI cues are client audio with no offline engine.
@@ -498,7 +500,8 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		local mounted = cards.Coal.ModelM:FindFirstChild("Coal")
 		expect(mounted ~= nil and cards.Coal.ModelM.CurrentCamera ~= nil, "the card mounts its model and camera")
 		expect(mounted.GameplayCollider.Transparency == 1, "the collider part is hidden")
-		expect(mounted.pivots == nil, "a model with no yaw is not turned")
+		-- Coal is a metal ore: IndexConfig.MODELS.PITCH_DEGREES tilts it once at mount to show its vein.
+		expect(mounted.pivots == 1, "a metal ore is tilted once at mount")
 		expect(ui.detail.Visible == false, "no detail until a card is opened")
 
 		f.tap(cards.Coal, 40)
@@ -521,7 +524,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		expect(#f.requests == requestsBefore + 1, "a seen entry is not sent twice")
 		expect(f.renderStepped:Count() == 1, "reopening keeps one turning connection")
 		f.renderStepped:Fire(0.5)
-		expect((ui.detailModel:FindFirstChild("Coal") :: any).pivots == 1, "the turn pivots the detail model")
+		expect((ui.detailModel:FindFirstChild("Coal") :: any).pivots == 2, "the turn pivots the tilted detail model")
 
 		local detailModel = ui.detailModel:FindFirstChild("Coal")
 		f.snapshot({

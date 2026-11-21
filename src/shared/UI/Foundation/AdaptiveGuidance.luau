@@ -1441,10 +1441,7 @@ local function AdaptiveGuidance(props: any)
 			end
 			local oxygen = numberAttribute(localPlayer, "Oxygen")
 			local maxOxygen = numberAttribute(localPlayer, "MaxOxygen")
-			local raidState = Workspace:GetAttribute(GameConfig.RAIDS.ATTRIBUTES.STATE)
-			local raidThreat = raidState == GameConfig.RAIDS.STATES.ACTIVE
-				or raidState == GameConfig.RAIDS.STATES.DROPPING
-				or raidState == GameConfig.RAIDS.STATES.INTERMISSION
+			local raidThreat = OpeningCueArbiter.IsRaidThreat(Workspace:GetAttribute(GameConfig.RAIDS.ATTRIBUTES.STATE))
 			setOpeningState({
 				braceletStep = braceletStep,
 				braceletCoal = braceletCoal,

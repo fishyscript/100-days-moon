@@ -32,7 +32,7 @@ Owns server sprint intent, authoritative WalkSpeed and the replicated `IsSprinti
 ## Config
 
 - [GameConfig.SPRINT](../../src/shared/Config/GameConfig.luau): `WALK_SPEED` (10), `SPRINT_SPEED` (24), `REQUEST_COOLDOWN_SECONDS` (0.1), plus validated movement/detection thresholds. Request windows use `NETWORK.REQUEST_WINDOW_SECONDS` / `MAX_REQUESTS_PER_SECOND`; class and crafting attribute names also come from GameConfig. [Server reads](../../src/server/Systems/SprintSystem.luau).
-- The client reads `MOBILE_ACTION_BUTTONS.SPRINT_IMAGE` and crafting lock names; its shared VisualSystem handles mobile button layout. [Client](../../src/client/Controllers/SprintController.luau).
+- The client reads `HUDConfig.TOUCH_BUTTONS.ICONS.Sprint` and crafting lock names; its shared VisualSystem handles mobile button layout. [Client](../../src/client/Controllers/SprintController.luau).
 
 ## Known issues
 

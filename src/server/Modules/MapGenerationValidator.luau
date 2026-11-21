@@ -2703,6 +2703,7 @@ function MapGenerationValidator.ValidateConfig()
 	end
 	expectPositive(GameConfig.OXYGEN.DRAIN_PER_SECOND, "OXYGEN.DRAIN_PER_SECOND")
 	expectPositive(GameConfig.OXYGEN.SPRINT_DRAIN_MULTIPLIER, "OXYGEN.SPRINT_DRAIN_MULTIPLIER")
+	expectPositive(GameConfig.OXYGEN.PLANNING_SPRINT_DRAIN_MULTIPLIER, "OXYGEN.PLANNING_SPRINT_DRAIN_MULTIPLIER")
 	expectPositive(GameConfig.SPRINT.SPRINT_SPEED, "SPRINT.SPRINT_SPEED")
 	validateResourceCatalogConfig()
 	validateDecorCatalogConfig()

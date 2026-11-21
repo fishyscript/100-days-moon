@@ -473,6 +473,16 @@ local IndexConfig = {
 			BruteAlien = 180,
 			SapperAlien = 180,
 			BurrowerAlien = 180,
+			-- The ores' veins and crystals face +Z (Studio, 2026-11-21).
+			Coal = 180,
+			Iron = 180,
+			Silver = 180,
+			Bismuth = 180,
+			Gold = 180,
+			Rosalite = 180,
+			Veridite = 180,
+			Lunacite = 180,
+			Crimsonite = 180,
 			Pickaxe = 90,
 			SpaceKnife = 90,
 			EnergyRifle = 90,
@@ -484,8 +494,29 @@ local IndexConfig = {
 		PITCH_DEGREES = table.freeze({
 			Scanner = 55,
 			DataTape = 70,
+			-- The metal ores show their node rock, tipped so its vein faces the camera (2026-11-21).
+			Coal = 30,
+			Iron = 30,
+			Silver = 30,
+			Bismuth = 30,
+			Gold = 30,
 		} :: { [string]: number }),
 		COLLIDER_PART_NAME = "GameplayCollider",
+		-- The lobby server rebuilds MeshParts that have no native mesh size this many at a time
+		-- (IndexModelMeshes; the aliens drew at 100x scale without it).
+		MESH_REBUILD_CONCURRENCY = 16,
+		-- A metal ore's vein texture is dark grey at Index size, so the metals read as plain grey rocks
+		-- (Studio, 2026-11-21; human: "they look really flat"). The Index's metal copies show their
+		-- parts named MINERAL_PREFIX... untextured, visible and in the ore's MiningConfig uiColor. The
+		-- crystal ores' textures read well once turned (YAW_DEGREES), so they keep them.
+		ORE_VIEWPORT = table.freeze({
+			MINERAL_PREFIX = "Mineral",
+			-- Vein colours that differ from the ore's UI colour: Coal's is a pale blue-grey and read as
+			-- Silver.
+			VEIN_COLORS = table.freeze({
+				Coal = Color3.fromRGB(38, 38, 42),
+			} :: { [string]: Color3 }),
+		}),
 		-- Entries that show a shared model under another name (all the tapes).
 		MODEL_NAMES = tapeModelNames(),
 	}),

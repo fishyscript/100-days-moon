@@ -157,6 +157,9 @@ local function fixture(options)
 		ServerScriptService = node("ServerScriptService"),
 		-- A flat floor at Y = 0 everywhere unless a case removes it or blocks standing room.
 		Workspace = {
+			GetServerTimeNow = function()
+				return now
+			end,
 			Raycast = function(_, origin, direction)
 				if math.abs(direction.X) + math.abs(direction.Z) > 0.001 then -- A path check: open unless a wall is set.
 					if options.wallBetween and options.wallBetween(origin, origin + direction) then
@@ -332,7 +335,11 @@ local function fixture(options)
 				end
 			end,
 		})
-		local character = {
+		local character
+		rootProperties.FindFirstAncestorOfClass = function()
+			return character
+		end
+		character = {
 			FindFirstChild = function(_, key)
 				return if key == "HumanoidRootPart" then root else nil
 			end,
@@ -406,6 +413,18 @@ local function fixture(options)
 		resumeOne = resumeOne,
 		advance = function(seconds)
 			now += seconds
+		end,
+		-- Runs the task.delay callbacks that are due.
+		runDue = function()
+			local due = {}
+			for i = #delayed, 1, -1 do
+				if delayed[i].due <= now then
+					table.insert(due, 1, table.remove(delayed, i))
+				end
+			end
+			for _, entry in due do
+				entry.callback()
+			end
 		end,
 		countdown = function()
 			resumeOne() -- Begin the countdown and wait for its first server sample.
@@ -739,17 +758,55 @@ do -- A member who leaves can't walk back into the same party until the cooldown
 		math.abs(horizontalDistance(guestRoot) - FAR_EXIT) < 0.01,
 		"Self-leave did not land the guest at the far exit"
 	)
+	check(
+		guest:GetAttribute(CONFIG.BLOCKED_ZONE_ATTRIBUTE_NAME) == f.state.index,
+		"The block was not published for the guest's client wall"
+	)
+	check(
+		guest:GetAttribute(CONFIG.BLOCKED_UNTIL_ATTRIBUTE_NAME) == CONFIG.SAME_ZONE_REJOIN_COOLDOWN_SECONDS,
+		"The published block does not end with the cooldown"
+	)
 	f.advance(1)
 	guestRoot.CFrame = frame(vector(0, 3, 0))
 	f.queue.tryEnterZone(f.state, guestHit)
 	check(f.state.memberCount == 1, "Left guest rejoined the same zone inside the cooldown")
-	check(math.abs(horizontalDistance(guestRoot) - NEAR_EXIT) < 0.01, "Refused guest was not pushed just outside")
+	check(horizontalDistance(guestRoot) < 0.01, "A refused guest was pushed out instead of being left alone")
 	f.advance(CONFIG.SAME_ZONE_REJOIN_COOLDOWN_SECONDS)
+	f.runDue()
+	check(f.state.memberCount == 2, "A guest standing in the zone when the cooldown ended was not admitted")
+	check(f.queue.sameZoneBlockedUntil[guest] == nil, "An expired cooldown entry was kept")
+	check(guest:GetAttribute(CONFIG.BLOCKED_ZONE_ATTRIBUTE_NAME) == nil, "The expired block was still published")
+	check(f.roster[leader].members[2].userId == 20, "Rejoined guest missing from the roster")
+end
+
+do -- A guest waiting just beside the zone when the cooldown ends isn't pulled into it.
+	local f = fixture()
+	openQueue(f, 3)
+	local guest, guestHit, guestRoot = f.player(20)
+	f.queue.tryEnterZone(f.state, guestHit)
+	f.queue.handleRosterRequest({ action = f.actions.Remove, targetUserId = guest.UserId }, guest)
+	f.advance(1)
+	-- Within the touch tolerance of the zone's edge, but outside the zone itself.
+	guestRoot.CFrame = frame(vector(10 + CONFIG.TOUCH_TOLERANCE_STUDS / 2, 3, 0))
+	f.advance(CONFIG.SAME_ZONE_REJOIN_COOLDOWN_SECONDS)
+	f.runDue()
+	check(f.state.memberCount == 1, "A guest beside the zone was pulled in when the cooldown ended")
+	check(guest:GetAttribute(CONFIG.BLOCKED_ZONE_ATTRIBUTE_NAME) == nil, "The expired block was still published")
+end
+
+do -- A guest who waits outside through the cooldown joins on their next touch, not by themselves.
+	local f = fixture()
+	openQueue(f, 3)
+	local guest, guestHit, guestRoot = f.player(20)
+	f.queue.tryEnterZone(f.state, guestHit)
+	f.queue.handleRosterRequest({ action = f.actions.Remove, targetUserId = guest.UserId }, guest)
+	f.advance(CONFIG.SAME_ZONE_REJOIN_COOLDOWN_SECONDS)
+	f.runDue()
+	check(f.state.memberCount == 1, "A guest outside the zone was pulled in when the cooldown ended")
+	check(guest:GetAttribute(CONFIG.BLOCKED_UNTIL_ATTRIBUTE_NAME) == nil, "The expired block end was still published")
 	guestRoot.CFrame = frame(vector(0, 3, 0))
 	f.queue.tryEnterZone(f.state, guestHit)
 	check(f.state.memberCount == 2, "Guest could not rejoin after the cooldown")
-	check(f.queue.sameZoneBlockedUntil[guest] == nil, "An expired cooldown entry was kept")
-	check(f.roster[leader].members[2].userId == 20, "Rejoined guest missing from the roster")
 end
 
 do -- A kicked member gets the same cooldown; a different zone takes them after the short block.

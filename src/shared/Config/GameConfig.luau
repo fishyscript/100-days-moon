@@ -150,6 +150,19 @@ local GameConfig = {
 		-- After leaving a party (cancel, leave, kick, disband, the leader leaving the game), the same
 		-- zone refuses that player for this long; other zones only wait CANCEL_REENTRY_COOLDOWN_SECONDS.
 		SAME_ZONE_REJOIN_COOLDOWN_SECONDS = 5,
+		-- During that cooldown the player isn't teleported away; instead their own client walls the
+		-- zone off (QueueZoneBlockController; human, 2026-11-21: "instead of kicking the player out,
+		-- just make it so that they can't walk into that queue zone"). The server publishes the block
+		-- on the player as the zone's index and the server time (GetServerTimeNow) it ends.
+		BLOCKED_ZONE_ATTRIBUTE_NAME = "LobbyQueueBlockedZone",
+		BLOCKED_UNTIL_ATTRIBUTE_NAME = "LobbyQueueBlockedUntil",
+		BLOCK_WALL_NAME = "LobbyQueueBlockWall",
+		-- The client wall is the zone part grown by this on each side, and at least this tall.
+		BLOCK_WALL_PADDING_STUDS = 0.5,
+		BLOCK_WALL_MIN_HEIGHT_STUDS = 12,
+		-- If the block arrives while the player is still inside the zone (their move out hasn't
+		-- replicated yet), the client checks again this often until they're out.
+		BLOCK_WALL_RETRY_SECONDS = 0.25,
 		-- Players leaving a party land this far past the zone's edge, searched inward in SEARCH_STEP
 		-- steps until a spot would come within a zone's reach; EXIT_OFFSET_STUDS (the old exit, unchecked)
 		-- is the fallback when no spot is clear.
@@ -895,7 +908,12 @@ local GameConfig = {
 		-- planned craftable tank. Runtime tank upgrades are a separate system.
 		PLANNED_CRAFTED_TANK_MAX = 300,
 		DRAIN_PER_SECOND = 1,
-		SPRINT_DRAIN_MULTIPLIER = 2,
+		-- Sprinting no longer drains oxygen faster (human, 2026-11-21: "remove the thing where
+		-- sprinting makes your oxygen go down quicker"). Oxygen.luau requires at least 1.
+		SPRINT_DRAIN_MULTIPLIER = 1,
+		-- World generation still plans required-content reach with the old 2x sprint drain, so every
+		-- seed's map is unchanged (WorldGeometry.GetMaximumRequiredContentRadius).
+		PLANNING_SPRINT_DRAIN_MULTIPLIER = 2,
 		TUTORIAL_DRAIN_MULTIPLIER = 0.8,
 		-- Empty-to-full duration at every tank capacity.
 		REFILL_SECONDS = 3,
@@ -904,7 +922,7 @@ local GameConfig = {
 			TEXT_ATTRIBUTE_NAME = "OxygenUpgradeHintText",
 			REVISION_ATTRIBUTE_NAME = "OxygenUpgradeHintRevision",
 			SHOWN_RUN_ATTRIBUTE_NAME = "OxygenUpgradeHintShownRun",
-			UPGRADE_TEXT = "CRAFT OXYGEN CAPACITY AT THE FABRICATOR TO DOUBLE YOUR TANK",
+			UPGRADE_TEXT = "CRAFT OXYGEN CAPACITY AT THE FABRICATOR FOR A BIGGER TANK",
 			BRACELET_FIRST_TEXT = "CRAFT A STORAGE BRACELET FIRST, THEN OXYGEN CAPACITY",
 		},
 		-- A full-health player has roughly 6.7 seconds to recover after depletion.
@@ -944,7 +962,6 @@ local GameConfig = {
 	},
 
 	MOBILE_ACTION_BUTTONS = {
-		SPRINT_IMAGE = "rbxassetid://114647397684207",
 		GAP_SCALE = 0.16,
 		MIN_GAP_PIXELS = 8,
 		MAX_GAP_PIXELS = 14,
@@ -1162,19 +1179,21 @@ local GameConfig = {
 				family = "Oxygen",
 				tier = 1,
 				previousTier = 0,
-				maxOxygen = 90,
+				-- Tanks raised (human, 2026-11-21: "increase the amount of oxygen the player gets with
+				-- each upgrade"): 90, 165, 300 before.
+				maxOxygen = 120,
 			},
 			OxygenCapacityUpgradeT2 = {
 				family = "Oxygen",
 				tier = 2,
 				previousTier = 1,
-				maxOxygen = 165,
+				maxOxygen = 210,
 			},
 			OxygenCapacityUpgradeT3 = {
 				family = "Oxygen",
 				tier = 3,
 				previousTier = 2,
-				maxOxygen = 300,
+				maxOxygen = 360,
 			},
 			-- Using it sets GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER for the run; no hotbar
 			-- slot (docs/specs/repair-hammer.md).
@@ -1557,7 +1576,8 @@ local GameConfig = {
 			wanderPauseMinSeconds = 1,
 			wanderPauseMaxSeconds = 3,
 			attackRange = 4.5,
-			attackDamage = 20,
+			-- 20 before 2026-11-21 (human: "the aliens do way too much damage").
+			attackDamage = 12,
 			attackCooldownSeconds = 1.6,
 			attackWindupSeconds = 0.5,
 			attackRecoverySeconds = 0.7,
@@ -1599,7 +1619,8 @@ local GameConfig = {
 			attackRange = 45,
 			preferredDistance = 32,
 			retreatDistance = 24,
-			attackDamage = 15,
+			-- 15 before 2026-11-21 (human: "the aliens do way too much damage").
+			attackDamage = 9,
 			attackCooldownSeconds = 1.4,
 			attackWindupSeconds = 0.4,
 			attackRecoverySeconds = 0.35,
@@ -1643,7 +1664,8 @@ local GameConfig = {
 			wanderPauseMinSeconds = 1.5,
 			wanderPauseMaxSeconds = 4,
 			attackRange = 5.5,
-			attackDamage = 35,
+			-- 35 before 2026-11-21 (human: "the aliens do way too much damage").
+			attackDamage = 21,
 			attackCooldownSeconds = 2.4,
 			attackWindupSeconds = 0.8,
 			attackRecoverySeconds = 0.9,
@@ -1741,7 +1763,8 @@ local GameConfig = {
 			wanderPauseMinSeconds = 1,
 			wanderPauseMaxSeconds = 3,
 			attackRange = 5.5,
-			attackDamage = 15,
+			-- 15 before 2026-11-21 (human: "the aliens do way too much damage").
+			attackDamage = 9,
 			attackCooldownSeconds = 1.6,
 			attackWindupSeconds = 0.45,
 			attackRecoverySeconds = 0.6,
@@ -2376,9 +2399,9 @@ local GameConfig = {
 				LunarTechPickaxeT2 = "A lunar-tech mining tool with improved impact power and swing speed.",
 				LunarTechPickaxeT3 = "A reinforced lunar-tech mining tool tuned for dense deposits.",
 				LunarTechPickaxeT4 = "A top-tier lunar-tech mining tool built for maximum extraction speed.",
-				OxygenCapacityUpgradeT1 = "A single-use bracelet upgrade that raises maximum oxygen to 90.",
-				OxygenCapacityUpgradeT2 = "A single-use bracelet upgrade that raises maximum oxygen to 165.",
-				OxygenCapacityUpgradeT3 = "A single-use bracelet upgrade that raises maximum oxygen to 300.",
+				OxygenCapacityUpgradeT1 = "A single-use bracelet upgrade that raises maximum oxygen to 120.",
+				OxygenCapacityUpgradeT2 = "A single-use bracelet upgrade that raises maximum oxygen to 210.",
+				OxygenCapacityUpgradeT3 = "A single-use bracelet upgrade that raises maximum oxygen to 360.",
 			},
 			-- Args: material, grinder yield, material. Yields come from CRAFTING.GRINDER.ITEMS.
 			RESOURCE_FRAGMENT_DESCRIPTION = "A small piece of %s ore. Drop it into the Material Grinder for %d %s crafting stock.",
@@ -3942,6 +3965,12 @@ local GameConfig = {
 			NAME = "GeneratorCollision",
 			SIZE = Vector3.new(10, 12, 10),
 			CENTER_HEIGHT_ABOVE_BASE_STUDS = 6,
+			-- An invisible column on the collision's top so nobody can stand on the generator, where
+			-- melee aliens couldn't reach them (human, 2026-11-21). A moon jump rises about 21-24 studs;
+			-- the column's top is 60 studs up. CanQuery is off, so rays (camera, projectiles, line of
+			-- sight, fuel checks) pass through it.
+			ROOF_BLOCKER_NAME = "GeneratorRoofBlocker",
+			ROOF_BLOCKER_HEIGHT_STUDS = 48,
 		},
 		PRESENTATION = {
 			POWER_REACTIVE = {

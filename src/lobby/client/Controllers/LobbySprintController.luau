@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 
 local SPRINT_ACTION_NAME = "LobbySprint"
@@ -133,7 +134,9 @@ function LobbySprintController.Init()
 		Enum.KeyCode.LeftShift,
 		Enum.KeyCode.ButtonL3
 	)
-	ContextActionService:SetImage(SPRINT_ACTION_NAME, GameConfig.MOBILE_ACTION_BUTTONS.SPRINT_IMAGE)
+	-- The game's approved sprint icon; the lobby's old one (114647397684207) read as having a third arm
+	-- (QA I35, docs/qa/2026-10-17-qa-test.md; human, 2026-11-21).
+	ContextActionService:SetImage(SPRINT_ACTION_NAME, HUDConfig.TOUCH_BUTTONS.ICONS.Sprint)
 	ContextActionService:SetTitle(SPRINT_ACTION_NAME, "")
 	playerGui.DescendantAdded:Connect(function(child)
 		if child.Name == "JumpButton" or child.Name == "ContextActionButton" then

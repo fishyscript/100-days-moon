@@ -343,3 +343,47 @@ pixel metrics. The screen labels (`TITLE`, `CLOSE`, `BACK`, `NEW_BADGE`,
 - While open it sets `LobbyIndexOpen` (`IndexConfig.UI.HUD_BUTTON.OPEN_ATTRIBUTE`) on the local
   player, and clears it on close and on unbind, so LobbyHUDController hides the artist's HUD
   ([LobbyHUDController](LobbyHUDController.md#the-index-button-2026-11-21)).
+
+## Alien renders and flat ore renders (2026-11-21)
+
+- **Asked** (Human, chat, 2026-11-21 (playtested on mobile)): "The renders for the aliens in the index are way too close to the viewport
+  camera" and "the renders for the coal iron silver, etc.. don't look right, they look really flat".
+- **Aliens:** not the camera. Every Index model's MeshParts had `MeshSize = 0`: the lean `.rbxmx`
+  files from `tools/index-models` carry no `InitialSize`, so the engine draws each mesh at its
+  authored size, and the alien meshes are authored at 100x stud scale (native 38 × 191 × 86 for a
+  0.38 × 1.91 × 0.86 part). Rojo's live sync doesn't apply `InitialSize` (tried on
+  `SwordAlien.rbxmx`, reverted). So the lobby server rebuilds every zero-`MeshSize` MeshPart under
+  `ReplicatedStorage.IndexModels` at startup
+  ([IndexModelMeshes](../../src/lobby/server/Modules/IndexModelMeshes.luau), called from
+  IndexLobbySystem.Init): `AssetService:CreateMeshPartAsync` once per distinct mesh
+  (`IndexConfig.MODELS.MESH_REBUILD_CONCURRENCY` at a time, 242 meshes), then a clone swapped in for
+  each part with its properties and children. In Studio the rebuilt Sword Alien framed correctly in
+  its card.
+- **Ores:** their meshes were already at stud scale (native size equals part size). Coal, Iron,
+  Silver, Bismuth and Gold share one thin chunk mesh (1.8 × 0.4 × 0.8), seen nearly edge-on, so
+  `lobby.project.json` now maps those five Index models to their `*_Node_Small.rbxmx`, the chunkier
+  rocks players mine (5.7 × 2.8 × 3.9). The crystal ores keep their chunk.
+- Checked after a Studio restart (see the next section).
+- **Not changed:** no ore was removed. All nine still spawn (see the
+  [plan](../specs/playtest-2026-11-21-plan.md#7-questions)).
+
+## Phone tabs, ore colours and the review fixes (2026-11-21)
+
+- **Tapes overlap (phone):** the tab row runs the full width while the entry panel and its hint start
+  on the tabs' row. On a phone the four tabs are wider than the card grid, so the Tapes tab sat on the
+  entry panel. `IndexLayout.placeSidePanels` now starts both panels on the grid's row when the tabs
+  measure wider than the grid (reruns on the tab list's `AbsoluteContentSize`). Studio, Galaxy A06:
+  the Tapes tab ends above the panel, and the longest tape (The Nest, 200 characters) fits.
+- **Ore colours:** viewports draw the ores' SurfaceAppearance, but a metal ore's vein texture is dark
+  grey at card size and the vein sits mostly inside the rock, so every metal read as the same grey
+  rock. The Index's metal copies show their `Mineral*` parts untextured, visible and in the ore's
+  `MiningConfig` `uiColor` (`IndexConfig.MODELS.ORE_VIEWPORT`; Coal near-black through
+  `VEIN_COLORS`, since its UI colour read as Silver). All nine ores turn 180° to face the camera
+  their vein or crystal side; the metals also tilt 30°. Crystal ores keep their textures.
+- **Coal and Iron** use the game's organic-v4 node models
+  (`assets/models/lunar-ores/organic-v4/native-runtime/*_Node_Small.rbxm`, as in `default.project.json`),
+  so the Index matches the world. Those binary files carry their mesh sizes; the rebuild skips them.
+- **Rebuild:** after a Studio restart all 301 Index MeshParts had a mesh size within a second of the
+  lobby starting (the earlier hang was the Studio stall). A swap that throws is now counted as failed
+  instead of stopping the rebuild (review).
+- Studio (desktop and Galaxy A06): all five aliens framed whole; every ore shows its colour.

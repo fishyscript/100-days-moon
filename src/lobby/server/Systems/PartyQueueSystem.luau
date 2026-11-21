@@ -459,7 +459,28 @@ local function releasePlayer(state: ZoneState, player: Player, slot: number?, sl
 	movePlayerTo(player, getReleaseCFrame(state, slot or 1, slotCount or 1))
 end
 
--- Leaving a party keeps that zone closed to the player for SAME_ZONE_REJOIN_COOLDOWN_SECONDS.
+local tryEnterZone: (state: ZoneState, hit: BasePart) -> ()
+
+-- The zone's own footprint, with no touch tolerance: the cooldown's expiry admits someone standing in
+-- the zone, never someone waiting beside it.
+local function isRootInsideZone(root: BasePart, zonePart: BasePart): boolean
+	local localPosition = zonePart.CFrame:PointToObjectSpace(root.Position)
+	local halfSize = zonePart.Size * 0.5
+	return math.abs(localPosition.X) <= halfSize.X
+		and math.abs(localPosition.Z) <= halfSize.Z
+		and localPosition.Y >= -halfSize.Y
+		and localPosition.Y <= halfSize.Y + CONFIG.CENTER_HEIGHT_OFFSET_STUDS
+end
+
+local function clearPublishedBlock(player: Player, zoneIndex: number)
+	if player:GetAttribute(CONFIG.BLOCKED_ZONE_ATTRIBUTE_NAME) == zoneIndex then
+		player:SetAttribute(CONFIG.BLOCKED_ZONE_ATTRIBUTE_NAME, nil)
+		player:SetAttribute(CONFIG.BLOCKED_UNTIL_ATTRIBUTE_NAME, nil)
+	end
+end
+
+-- Leaving a party keeps that zone closed to the player for SAME_ZONE_REJOIN_COOLDOWN_SECONDS. The block
+-- is published on the player so their client can wall the zone off instead of the server pushing them out.
 local function blockSameZone(player: Player, state: ZoneState)
 	if leavingPlayers[player] or player.Parent ~= Players then
 		return
@@ -469,7 +490,34 @@ local function blockSameZone(player: Player, state: ZoneState)
 		blocked = {}
 		sameZoneBlockedUntil[player] = blocked
 	end
-	blocked[state.index] = os.clock() + CONFIG.SAME_ZONE_REJOIN_COOLDOWN_SECONDS
+	local cooldown = CONFIG.SAME_ZONE_REJOIN_COOLDOWN_SECONDS
+	local blockedUntil = os.clock() + cooldown
+	blocked[state.index] = blockedUntil
+	player:SetAttribute(CONFIG.BLOCKED_ZONE_ATTRIBUTE_NAME, state.index)
+	player:SetAttribute(CONFIG.BLOCKED_UNTIL_ATTRIBUTE_NAME, Workspace:GetServerTimeNow() + cooldown)
+	task.delay(cooldown, function()
+		local current = sameZoneBlockedUntil[player]
+		if player.Parent ~= Players or current == nil or current[state.index] ~= blockedUntil then
+			return
+		end
+		current[state.index] = nil
+		if next(current) == nil then
+			sameZoneBlockedUntil[player] = nil
+		end
+		clearPublishedBlock(player, state.index)
+		-- A body already inside the zone fires no new touch, so someone who got in during the block
+		-- (past a client wall that wasn't there yet) joins now rather than standing in it unseen.
+		local character = player.Character
+		local root = if character ~= nil then character:FindFirstChild("HumanoidRootPart") else nil
+		if
+			zoneByPlayer[player] == nil
+			and root ~= nil
+			and root:IsA("BasePart")
+			and isRootInsideZone(root, state.zonePart)
+		then
+			tryEnterZone(state, root)
+		end
+	end)
 end
 
 local function isSameZoneBlocked(player: Player, state: ZoneState): boolean
@@ -485,6 +533,7 @@ local function isSameZoneBlocked(player: Player, state: ZoneState): boolean
 	if next(blocked) == nil then
 		sameZoneBlockedUntil[player] = nil
 	end
+	clearPublishedBlock(player, state.index)
 	return false
 end
 
@@ -609,10 +658,12 @@ local function resetZone(state: ZoneState, releaseMembers: boolean, blockedPlaye
 	end
 	for slot, player in released do
 		reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
+		-- Released first, so the client sees the block once the player is already outside and walls
+		-- the zone off (QueueZoneBlockController skips the wall around someone still inside).
+		releasePlayer(state, player, slot, #released)
 		if player == blockedPlayer then
 			blockSameZone(player, state)
 		end
-		releasePlayer(state, player, slot, #released)
 	end
 
 	table.clear(state.members)
@@ -666,8 +717,8 @@ local function removePlayer(state: ZoneState, player: Player, releaseFromZone: b
 	state.memberCount = math.max(0, state.memberCount - 1)
 	if releaseFromZone and player.Parent == Players then
 		reentryBlockedUntil[player] = os.clock() + CONFIG.CANCEL_REENTRY_COOLDOWN_SECONDS
-		blockSameZone(player, state)
 		releasePlayer(state, player)
+		blockSameZone(player, state)
 	end
 	if state.memberCount == 0 then
 		resetZone(state, false)
@@ -1060,7 +1111,7 @@ local function getTouchingPlayer(hit: BasePart): (Player?, BasePart?)
 	return player, root
 end
 
-local function tryEnterZone(state: ZoneState, hit: BasePart)
+function tryEnterZone(state: ZoneState, hit: BasePart)
 	local player, root = getTouchingPlayer(hit)
 	if player == nil or root == nil then
 		return
@@ -1072,10 +1123,15 @@ local function tryEnterZone(state: ZoneState, hit: BasePart)
 		return
 	end
 
+	if isSameZoneBlocked(player, state) then
+		-- No push-out: the player's client walls this zone off for the cooldown, and the block's expiry
+		-- admits anyone who got inside anyway (blockSameZone).
+		return
+	end
 	local blockedUntil = reentryBlockedUntil[player]
-	if isSameZoneBlocked(player, state) or (blockedUntil and os.clock() < blockedUntil) then
-		-- Keep a rejected reentry outside so its next valid touch can admit it. The cheap near exit:
-		-- this can repeat on every touch during a cooldown.
+	if blockedUntil and os.clock() < blockedUntil then
+		-- The short block on every other zone: keep a rejected reentry outside so its next valid touch
+		-- can admit it. The cheap near exit: this can repeat on every touch during the block.
 		movePlayerTo(player, getExitCFrame(state))
 		return
 	end

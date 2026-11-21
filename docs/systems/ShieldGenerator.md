@@ -407,3 +407,21 @@ For the Sapper ([EnemySystem](EnemySystem.md)).
   above the Brute, a fuel cell only 30, the class bonus stacking). The grinder runner's bracelet
   feed check now expects the enemy type (`grinder-tests.luau`); that runner still stops earlier at
   its `CorpseRestore` slice (a separate fix in another session), so the changed line is unrun.
+
+## Nobody can stand on the generator (2026-11-21)
+
+- **Asked** (Human, chat, 2026-11-21 (playtested on mobile)): "you can just jump onto the shield generator and the aliens can't hit you
+  anymore". The collision box is 10 × 12 × 10 and a moon jump rises about 21–24 studs; melee aliens
+  check 3D range (about 5 studs), so a player on the roof was out of reach.
+- `configureGeneratorCollision` adds `GameMap.GeneratorRoofBlocker`: an invisible, anchored
+  10 × 48 × 10 column on the collision's top (`GENERATOR.COLLISION.ROOF_BLOCKER_NAME`,
+  `ROOF_BLOCKER_HEIGHT_STUDS`). CanCollide only: CanQuery and CanTouch are off, so the camera,
+  projectiles, line of sight and fuel and repair checks see through it.
+- [CampConstructionSystem](../../src/server/Systems/CampConstructionSystem.luau) keeps the blocker
+  non-collidable with the rest of the generator until it's built (a review fix: during the opening
+  players walk through the generator's footprint).
+- Studio (2026-11-21): during CollectPickaxes the blocker exists with CanCollide off; in the normal run
+  it sits on the collision's top (bottom at the roof, 10 × 48 × 10, CanQuery off). Two jumps at the
+  generator from beside it ended on the ground. A normal jump inside the shield doesn't clear the
+  12-stud roof here, so how the human got up is unknown (verify); the column covers the roof either
+  way.

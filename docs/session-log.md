@@ -6683,3 +6683,37 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
 - **Checks:** luau-lsp clean on OreSpawner; Studio re-run on the failing seed; quick review
   (Sonnet). There is no offline test for OreSpawner placement.
 - **Status:** committed, not pushed. The game place must be republished, together with the lobby.
+
+### Playtest batch: bug fixes and a plan for the design items (2026-11-21, Claude, main session)
+
+- **Asked** (chat, played on mobile): about 18 items; see the
+  [plan](specs/playtest-2026-11-21-plan.md) for the ones that need a decision.
+- **Fixed in code:**
+  - Oxygen: sprinting no longer drains faster; tanks 120/210/360 ([Oxygen](systems/Oxygen.md)).
+  - Alien damage about 40% lower ([EnemySystem](systems/EnemySystem.md)).
+  - Generator roof: an invisible blocker column, so nobody can stand on it out of melee reach
+    ([ShieldGenerator](systems/ShieldGenerator.md)).
+  - The goal line and other guidance hide from the raid cutscene on (`OpeningCueArbiter.IsRaidThreat`
+    adds Cinematic and Warning).
+  - Lobby queue: the cooldown walls the zone off on the player's client instead of teleporting them
+    ([LobbyPartyQueueSystem](systems/LobbyPartyQueueSystem.md)).
+  - Lobby sprint icon: the game's approved icon, not the one with the extra arm
+    ([LobbySprintSystem](systems/LobbySprintSystem.md)).
+  - Index: alien meshes rebuilt at lobby start (they drew at 100x); ore models turned, the metals
+    shown as their node rock with a coloured vein; the phone tab row no longer covers the entry
+    panel ([IndexSystem](systems/IndexSystem.md)).
+  - Mobile action buttons: the "white text" was a load-order race; buttons now pick up the artist's
+    template when the HUD arrives ([HUDController](systems/HUDController.md)).
+- **Plan, waiting for approval:** fixed raid days (14 raids), less first-five-minutes text, a skip
+  tutorial button, a colour restyle of the mobile buttons, the lobby Expedition Ended screen restyle,
+  cutscene music, and two questions (hammer-only repair, the ores).
+- **Checks:** all 60 rules suites; OpeningCueArbiterTests, UpgradeCatalog, ExpeditionIntegration,
+  Burrower, WorldItemInfo, IndexController and IndexRules; onboarding runners; touch button runners;
+  lobby queue tests (135); luau-lsp clean on the changed files (the older ShieldGenerator,
+  MobileActionButton and OpeningCueArbiterTests errors it prints aren't from this batch). Studio,
+  after a restart of both: seed 350273735's digest unchanged; the generator blocker in the opening and
+  the run; the queue wall end to end; the Index on desktop and a Galaxy A06 (aliens, ores, tapes); the
+  touch-button restyle. A full review (default model) and a quick review of its fixes.
+- **Not verified:** EnemyCombatTests and MapGenerationTests (engine-only) weren't run; the lobby
+  sprint icon on a phone wasn't looked at; how the human climbed the generator wasn't reproduced.
+- **Status:** committed, not pushed.

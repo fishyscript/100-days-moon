@@ -13,6 +13,7 @@ local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local IndexModelMeshes = require(script.Parent.Parent.Modules.IndexModelMeshes)
 
 type RequestWindow = {
 	startedAt: number,
@@ -72,6 +73,18 @@ function IndexLobbySystem.Init()
 		return
 	end
 	initialized = true
+
+	local models = ReplicatedStorage:FindFirstChild(IndexConfig.MODELS.FOLDER_NAME)
+	if models ~= nil then
+		task.spawn(function()
+			local _, failed = IndexModelMeshes.Rebuild(models, IndexConfig.MODELS.MESH_REBUILD_CONCURRENCY)
+			if failed > 0 then
+				warn(
+					`[IndexLobbySystem] {failed} Index model meshes could not be rebuilt; they may draw at the wrong size`
+				)
+			end
+		end)
+	end
 
 	Packets.IndexRequest.listen(function(request: any, player: Player?)
 		if player == nil or player.Parent ~= Players or type(request) ~= "table" then

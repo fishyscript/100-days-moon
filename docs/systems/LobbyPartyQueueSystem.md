@@ -120,3 +120,30 @@ Zones listed in `LOBBY_QUEUE.INFINITE_ZONE_INDICES` (5 and 6) launch infinite ru
   `[IndexController] The place ships only one of LobbyHUD and IndexUI` and asset 203785492's type
   mismatch. ByteNet "attempt to index nil with 'reader'" client errors appeared only when a test
   script required `Network` on the client (a second copy); a clean session had none.
+
+## The cooldown walls the zone off instead of pushing out (2026-11-21)
+
+- **Asked** (Human, chat, 2026-11-21 (playtested on mobile)): "instead of kicking the player out, just make it so that they can't walk into
+  that queue zone to create a party for a second".
+- A refused same-zone touch no longer teleports the player. `blockSameZone` publishes the block on
+  the player (`LOBBY_QUEUE.BLOCKED_ZONE_ATTRIBUTE_NAME` = the zone's index,
+  `BLOCKED_UNTIL_ATTRIBUTE_NAME` = server time it ends) and the client's
+  [QueueZoneBlockController](../../src/lobby/client/Controllers/QueueZoneBlockController.luau) puts
+  an invisible, client-only wall around that zone until then (the zone part grown by
+  `BLOCK_WALL_PADDING_STUDS`, at least `BLOCK_WALL_MIN_HEIGHT_STUDS` tall). The server still refuses
+  the zone either way.
+- At expiry the server clears the attributes and admits a player whose root is inside the zone: a
+  body already in a zone fires no new touch, so without this they would stand in it unseen.
+- The short block on every other zone (`CANCEL_REENTRY_COOLDOWN_SECONDS`, 0.75 s) still pushes out
+  to the near exit.
+- Studio (lobby, desktop): after cancelling the size menu the wall went up (21.6 × 16.8 × 20.1),
+  walking at the zone stopped just past its edge with no party, the wall went at 5 s, and walking in
+  then opened the size menu. Tests: lobby queue tests, 133 checks (published block, no push-out,
+  admitted at expiry from inside, not pulled in from outside).
+
+- **Review fixes (2026-11-21):** the expiry admits a player only when their root is inside the zone's
+  own footprint (`isRootInsideZone`, no `TOUCH_TOLERANCE_STUDS`), so someone waiting beside the zone
+  or the wall isn't pulled in. The block is published after the player is moved out, and the client
+  retries the wall every `BLOCK_WALL_RETRY_SECONDS` while the player still reads as inside (the move
+  can replicate after the attributes). Tests: 135 checks, including a guest waiting just beside the
+  zone at expiry.

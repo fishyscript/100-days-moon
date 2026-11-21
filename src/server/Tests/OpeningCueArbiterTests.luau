@@ -352,6 +352,23 @@ function OpeningCueArbiterTests.Run(): TestReport
 	rescueInput.targetAvailable = false
 	local noTargetCue = OpeningCueArbiter.Resolve(rescueInput)
 	check(noTargetCue ~= nil and noTargetCue.targetPresentation == "None", "no astronaut in sight, no marks")
+	local raidStates = GameConfig.RAIDS.STATES
+	for _, state in
+		{ raidStates.CINEMATIC, raidStates.WARNING, raidStates.DROPPING, raidStates.ACTIVE, raidStates.INTERMISSION }
+	do
+		check(OpeningCueArbiter.IsRaidThreat(state), `{state} counts as a raid threat`)
+	end
+	local notThreats: { any } = { raidStates.IDLE, raidStates.CLEARED, raidStates.ABORTED, 3 }
+	for _, state in notThreats do
+		check(not OpeningCueArbiter.IsRaidThreat(state), `{tostring(state)} is not a raid threat`)
+	end
+	check(not OpeningCueArbiter.IsRaidThreat(nil), "no raid state is not a raid threat")
+	local goalInRaid = OpeningCueArbiter.Resolve(input({
+		phase = phases.NORMAL_RUN,
+		goalId = "GeneratorLevel",
+		raidThreat = OpeningCueArbiter.IsRaidThreat(raidStates.WARNING),
+	}))
+	check(goalInRaid == nil, "the goal line hides from the raid warning on")
 	local report: TestReport = table.freeze({ casesTested = cases })
 	print(`[OpeningCueArbiterTests] Passed {report.casesTested} adaptive-cue cases`)
 	return report

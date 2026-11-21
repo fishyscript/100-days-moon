@@ -1230,3 +1230,20 @@ From the approved [generator-health-and-oxygen-bubble](../specs/generator-health
 - **Copy pass:** the raid subtitle, raid callout, raid payoff, fuel payoff and loading
   tips say "Generator" and "air" instead of "Shield".
 - **(verify)** The bar's height over each generator level, and phone sizes.
+
+## Touch buttons that stayed white text (2026-11-21)
+
+- **Asked** (human, chat, 2026-11-21, on mobile): "the buttons on mobile look so bad for the actual
+  game. other than the jump button, for the sprint and equip and pick up and stuff like that, it's
+  just white text."
+- **Cause:** a load-order race. The client controllers start before StarterGui's `HUD` is copied into
+  PlayerGui, so a button styled first found no `HUD.TouchButtonTemplate`, fell back to a plain text
+  label (`TOUCH.FALLBACK_WARNING`, which Studio printed at startup) and never got the template.
+- **Fix:** [MobileActionButton](../../src/client/UI/MobileActionButton.luau) remembers fallback
+  buttons and watches PlayerGui; when the HUD or its template arrives it restyles them from the
+  template and reapplies their state. Studio: a button made while the template was missing drew as
+  text only, then got its back plate and icon when the template returned; on a Galaxy A06 all seven
+  action buttons carried the template.
+- The template's look itself (white icon and label on a dark plate, per
+  [touch-action-buttons](../specs/touch-action-buttons.md)) is unchanged; a colour restyle is in the
+  [plan](../specs/playtest-2026-11-21-plan.md#4-mobile-action-buttons).

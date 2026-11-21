@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
+local MiningConfig = require(ReplicatedStorage.Shared.Config.MiningConfig)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
@@ -249,7 +250,30 @@ local function getBounds(model: PVInstance): (CFrame, Vector3)
 	return model:GetPivot(), Vector3.one
 end
 
-local function prepareModel(model: Instance)
+local ORE_VIEWPORT = MODELS.ORE_VIEWPORT
+
+-- Shows a metal ore model's vein in the ore's colour: untextured and visible (the near-detail vein
+-- is authored hidden for the world's level of detail). Crystal ores keep their textures.
+local function paintOreVein(entryId: string, part: BasePart)
+	local resources: { [string]: { uiColor: Color3, category: string } } = MiningConfig.RESOURCES :: any
+	local resource = resources[entryId]
+	if
+		resource == nil
+		or resource.category ~= "Metal"
+		or string.sub(part.Name, 1, #ORE_VIEWPORT.MINERAL_PREFIX) ~= ORE_VIEWPORT.MINERAL_PREFIX
+	then
+		return
+	end
+	for _, child in part:GetChildren() do
+		if child:IsA("SurfaceAppearance") then
+			child:Destroy()
+		end
+	end
+	part.Color = (ORE_VIEWPORT.VEIN_COLORS :: { [string]: Color3 })[entryId] or resource.uiColor
+	part.Transparency = 0
+end
+
+local function prepareModel(model: Instance, entryId: string)
 	for _, descendant in model:GetDescendants() do
 		if descendant:IsA("LuaSourceContainer") or descendant:IsA("Sound") then
 			descendant:Destroy()
@@ -261,6 +285,7 @@ local function prepareModel(model: Instance)
 			if descendant.Name == MODELS.COLLIDER_PART_NAME then
 				descendant.Transparency = 1
 			end
+			paintOreVein(entryId, descendant)
 		end
 	end
 	if model:IsA("BasePart") then
@@ -293,7 +318,7 @@ local function mountModel(viewport: Instance?, entryId: string): PVInstance?
 		return nil
 	end
 	local model = source:Clone() :: PVInstance
-	prepareModel(model)
+	prepareModel(model, entryId)
 	local center, size = getBounds(model)
 	local yaws = MODELS.YAW_DEGREES :: { [string]: number }
 	local pitches = MODELS.PITCH_DEGREES :: { [string]: number }

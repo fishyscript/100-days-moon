@@ -197,7 +197,12 @@ inside = false
 local beforeDrain = pa.Oxygen
 now += 1
 update(p)
-expect(math.abs(pa.Oxygen - (beforeDrain - 1.6)) < 0.00001, "capacity-based refill changed outside drain")
+-- Sprinting during the tutorial: base drain x the sprint multiplier (1 since 2026-11-21) x the tutorial
+-- multiplier.
+local expectedDrain = oxygenConfig.DRAIN_PER_SECOND
+	* oxygenConfig.SPRINT_DRAIN_MULTIPLIER
+	* oxygenConfig.TUTORIAL_DRAIN_MULTIPLIER
+expect(math.abs(pa.Oxygen - (beforeDrain - expectedDrain)) < 0.00001, "capacity-based refill changed outside drain")
 -- The class modifier scales normal drain (docs/specs/lobby-daily-rewards.md, the Pioneer).
 local function drainedWith(modifier: number): number
 	oxygenModifier = modifier

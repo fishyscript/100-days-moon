@@ -432,6 +432,7 @@ local function build(parent: Instance, includeHud: boolean): Layout
 	local connections: { RBXScriptConnection } = {}
 	local metrics: Metrics? = nil
 	local columnWidth = 0
+	local currentPlan: Plan? = nil
 	local restackQueued = false
 
 	-- AbsoluteSize includes the controller's open/close UIScale on RootF; undo it
@@ -559,6 +560,22 @@ local function build(parent: Instance, includeHud: boolean): Layout
 		count.TextSize = m.HUD_BADGE_TEXT
 	end
 
+	-- The entry panel and its hint share the tabs' row, right of the grid. When the tabs run wider than
+	-- the grid (a phone), the panels start a row lower so the last tab doesn't sit on them (human,
+	-- 2026-11-21: "the tapes section of the index overlaps the card description").
+	local function placeSidePanels()
+		local plan = currentPlan
+		if plan == nil then
+			return
+		end
+		local tabsWidth = tabList.AbsoluteContentSize.X / rootScale()
+		local panelY = if tabsWidth > plan.gridWidth then plan.gridY else plan.tabsY
+		local panelHeight = math.max(0, plan.columnHeight - (panelY - plan.tabsY))
+		rect(hint, plan.columnX, panelY, plan.columnWidth, panelHeight)
+		rect(detail, plan.columnX, panelY, plan.columnWidth, panelHeight)
+	end
+	table.insert(connections, tabList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(placeSidePanels))
+
 	local function resize(size: Vector2?)
 		resizeHud(size)
 		local area = size or screen.AbsoluteSize
@@ -567,7 +584,7 @@ local function build(parent: Instance, includeHud: boolean): Layout
 		end
 		local m = IndexLayout.GetMetrics(area)
 		local plan = IndexLayout.GetPlan(area, m)
-		metrics, columnWidth = m, plan.columnWidth
+		metrics, columnWidth, currentPlan = m, plan.columnWidth, plan
 
 		title.TextSize = m.TITLE_TEXT
 		title.Position = UDim2.fromOffset(math.round(area.X / 2), m.TOP)
@@ -616,11 +633,10 @@ local function build(parent: Instance, includeHud: boolean): Layout
 			end
 		end
 
-		rect(hint, plan.columnX, plan.tabsY, plan.columnWidth, plan.columnHeight)
+		placeSidePanels()
 		setStroke(hint, m.STROKE)
 		hintText.Size = UDim2.fromOffset(math.max(0, plan.columnWidth - m.DETAIL_PAD * 2), m.BODY_TEXT * 3)
 		hintText.TextSize = m.BODY_TEXT
-		rect(detail, plan.columnX, plan.tabsY, plan.columnWidth, plan.columnHeight)
 		for _, name in { "RangeT", "SourceT", "BodyT", "CounterT" } do
 			setTextSize(detail, name, m.BODY_TEXT)
 		end

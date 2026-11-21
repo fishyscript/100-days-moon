@@ -94,7 +94,7 @@ function BurrowerRulesTests.Run(): { casesTested: number }
 	check(table.find(GameConfig.ENEMIES.TYPES, CONFIG.ENEMY_TYPE) ~= nil, "the Burrower is a registered type")
 	check(definition.maxHealth == 120, "120 health")
 	check(definition.attackMode == "Melee" and definition.equipment.kind == "None", "a melee biter with no weapon")
-	check(definition.attackDamage == 15 and definition.attackRange == 5.5, "a 15-damage bite with 5.5 reach")
+	check(definition.attackDamage == 9 and definition.attackRange == 5.5, "a 9-damage bite with 5.5 reach")
 	check(definition.damageCause == ENCOUNTER.DAMAGE_CAUSE, "its bite and eruption share a death cause")
 	check(AnalyticsBuckets.DeathCause(ENCOUNTER.DAMAGE_CAUSE) == "Burrower", "deaths to it report the Burrower cause")
 	check(definition.agentCanJump == false, "it never jumps")

@@ -266,8 +266,10 @@ local maximumOxygenTier = 0
 for tier in oxygenMaxByTier do
 	maximumOxygenTier = math.max(maximumOxygenTier, tier)
 end
-if oxygenMaxByTier[maximumOxygenTier] ~= GameConfig.OXYGEN.PLANNED_CRAFTED_TANK_MAX then
-	error("[UpgradeCatalog] Final oxygen tier must match the planned crafted oxygen maximum", 2)
+-- World generation places required content within reach of PLANNED_CRAFTED_TANK_MAX; a bigger final
+-- tank only adds slack, a smaller one could strand content.
+if oxygenMaxByTier[maximumOxygenTier] < GameConfig.OXYGEN.PLANNED_CRAFTED_TANK_MAX then
+	error("[UpgradeCatalog] Final oxygen tier must be at least the planned crafted oxygen maximum", 2)
 end
 
 table.freeze(definitionsByItemType)

@@ -157,6 +157,22 @@ local function contextInstruction(kind: TargetKind): string
 	return COPY.RESTORE_POWER
 end
 
+local RAID_STATES = GameConfig.RAIDS.STATES
+-- Every raid state from the cutscene to the last wave; guidance (the goal line included) steps aside
+-- through all of them (human, 2026-11-21: "hide stuff like reach generator level 3 during a raid").
+-- The cutscene and warning were missing, so the goal line showed while the aliens flew in.
+local RAID_THREAT_STATES: { [string]: boolean } = {
+	[RAID_STATES.CINEMATIC] = true,
+	[RAID_STATES.WARNING] = true,
+	[RAID_STATES.DROPPING] = true,
+	[RAID_STATES.ACTIVE] = true,
+	[RAID_STATES.INTERMISSION] = true,
+}
+
+function OpeningCueArbiter.IsRaidThreat(raidState: unknown): boolean
+	return type(raidState) == "string" and RAID_THREAT_STATES[raidState] == true
+end
+
 function OpeningCueArbiter.Resolve(input: ResolveInput): Cue?
 	if input.helpRequested ~= true or input.blocked then
 		return nil

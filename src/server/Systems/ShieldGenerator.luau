@@ -538,6 +538,31 @@ local function configureGeneratorCollision(gameMap: Instance, visualAnchor: Base
 	collision.Size = COLLISION_CONFIG.SIZE
 	collision.CFrame = visualAnchor.CFrame * CFrame.new(0, COLLISION_CONFIG.CENTER_HEIGHT_ABOVE_BASE_STUDS, 0)
 	collision.Transparency = 1
+
+	local existingBlocker = gameMap:FindFirstChild(COLLISION_CONFIG.ROOF_BLOCKER_NAME)
+	local blocker: BasePart
+	if existingBlocker == nil then
+		local part = Instance.new("Part")
+		part.Name = COLLISION_CONFIG.ROOF_BLOCKER_NAME
+		part.Parent = gameMap
+		blocker = part
+	elseif existingBlocker:IsA("BasePart") then
+		blocker = existingBlocker
+	else
+		error(
+			`[ShieldGenerator] Expected {existingBlocker:GetFullName()} to be a BasePart, got {existingBlocker.ClassName}`,
+			2
+		)
+	end
+	local blockerHeight = COLLISION_CONFIG.ROOF_BLOCKER_HEIGHT_STUDS
+	blocker.Anchored = true
+	blocker.CanCollide = true
+	blocker.CanQuery = false
+	blocker.CanTouch = false
+	blocker.CastShadow = false
+	blocker.Transparency = 1
+	blocker.Size = Vector3.new(COLLISION_CONFIG.SIZE.X, blockerHeight, COLLISION_CONFIG.SIZE.Z)
+	blocker.CFrame = collision.CFrame * CFrame.new(0, (COLLISION_CONFIG.SIZE.Y + blockerHeight) / 2, 0)
 	return collision
 end
 

@@ -16,13 +16,17 @@ function Tests.Run(): { casesTested: number }
 		expect(WorldGeometry.GetRevealRadius(level) * 2 == diameter, `wrong level {level} diameter`)
 	end
 	expect(GameConfig.OXYGEN.MAX == 45, "starting oxygen changed")
-	for tier, capacity in { 90, 165, 300 } do
+	for tier, capacity in { 120, 210, 360 } do
 		expect(
 			GameConfig.UPGRADES.DEFINITIONS[`OxygenCapacityUpgradeT{tier}`].maxOxygen == capacity,
 			`tank {tier} capacity`
 		)
 	end
-	expect(GameConfig.OXYGEN.PLANNED_CRAFTED_TANK_MAX == 300, "generation and final tank disagree")
+	expect(GameConfig.OXYGEN.PLANNED_CRAFTED_TANK_MAX == 300, "generation's planned tank changed")
+	expect(
+		GameConfig.UPGRADES.DEFINITIONS.OxygenCapacityUpgradeT3.maxOxygen >= GameConfig.OXYGEN.PLANNED_CRAFTED_TANK_MAX,
+		"the final tank is smaller than generation plans for"
+	)
 	expect(
 		WorldGeometry.GetMaximumRequiredContentRadius(5) >= WorldGeometry.GetRevealRadius(5),
 		"outer edge exceeds conservative oxygen reach"

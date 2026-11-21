@@ -71,3 +71,18 @@ From the approved [generator-health-and-oxygen-bubble](../specs/generator-health
   `oxygen_refill` cue on that player's client.
 
 Source: [Oxygen](../../src/server/Systems/Oxygen.luau).
+
+## Sprinting no longer drains faster; bigger tanks (2026-11-21)
+
+- **Asked** (Human, chat, 2026-11-21 (playtested on mobile)): "remove the thing where sprinting makes your oxygen go down quicker" and
+  "increase the amount of oxygen the player gets with each upgrade so that it's not too annoying".
+- `GameConfig.OXYGEN.SPRINT_DRAIN_MULTIPLIER` 2 → 1. World generation plans required-content reach
+  with the new `PLANNING_SPRINT_DRAIN_MULTIPLIER` (2, the old value), read by
+  `WorldGeometry.GetMaximumRequiredContentRadius`, so every seed's map is unchanged.
+- Tanks `OxygenCapacityUpgradeT1/T2/T3` 90/165/300 → 120/210/360 (base stays 45). The final tank may
+  now exceed `PLANNED_CRAFTED_TANK_MAX` (300): UpgradeCatalog checks "at least" instead of "equal",
+  since a bigger tank only adds slack to generation's reach.
+- The upgrade hint reads "... FOR A BIGGER TANK" (it said "TO DOUBLE YOUR TANK").
+- Tests: UpgradeCatalogTests, ExpeditionIntegrationTests, MapGenerationTests (the planning key).
+- Map unchanged in Studio: seed 350273735 still reports digest `4edc7a29` (2026-11-21, after the
+  change), the same as before it.

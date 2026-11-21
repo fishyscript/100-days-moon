@@ -433,7 +433,7 @@ local function validateCurves()
 	local oxygenDomainRadius = WorldGeometry.GetMaximumRequiredContentRadius(oxygenDomainLevel)
 	local expectedOxygenDomainRadius = WorldGeometry.GetPhysicalShieldRadius(oxygenDomainLevel)
 		+ GameConfig.OXYGEN.PLANNED_CRAFTED_TANK_MAX
-			/ (GameConfig.OXYGEN.DRAIN_PER_SECOND * GameConfig.OXYGEN.SPRINT_DRAIN_MULTIPLIER)
+			/ (GameConfig.OXYGEN.DRAIN_PER_SECOND * GameConfig.OXYGEN.PLANNING_SPRINT_DRAIN_MULTIPLIER)
 			* GameConfig.SPRINT.SPRINT_SPEED
 			* 0.5
 			* (1 - PLACEMENT.REQUIRED_CONTENT_OXYGEN_RESERVE_RATIO)

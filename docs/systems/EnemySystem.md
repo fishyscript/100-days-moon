@@ -338,3 +338,14 @@ Sources: [EnemySystem](../../src/server/Systems/EnemySystem.luau),
 - **`hipHeight`** (optional, non-negative): EnemyFactory sets the clone's `Humanoid.HipHeight` to it,
   after `modelScale`.
 - Only the Burrower uses either today; every other type behaves as before.
+
+## Alien damage lowered about 40% (2026-11-21)
+
+- **Asked** (Human, chat, 2026-11-21 (playtested on mobile)): "the aliens do way too much damage".
+- `attackDamage` in `GameConfig.ENEMIES`: SwordAlien 20 → 12, RifleAlien 15 → 9, BruteAlien
+  35 → 21, BurrowerAlien 15 → 9 (Sapper stays 0). Before day 100 nothing scales it
+  (`RunModeRules.GetRaidStatMultiplier` is 1), so these are what players take. Shield damage is
+  unchanged.
+- Tests: EnemyCombatTests (Brute, Rifle) and BurrowerRulesTests updated. EnemyCombatTests needs the
+  engine, so it runs in Studio only (verify: not run this session).
+- Retune with the fixed raid days ([plan](../specs/playtest-2026-11-21-plan.md#1-raids-on-fixed-days)).

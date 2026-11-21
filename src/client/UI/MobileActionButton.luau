@@ -51,6 +51,13 @@ local MobileActionButton = {}
 local buttonStates = setmetatable({} :: { [GuiButton]: ButtonState }, { __mode = "k" })
 local buttonArtwork = setmetatable({} :: { [GuiButton]: ButtonArtwork }, { __mode = "k" })
 local warnedMissingTemplate = false
+-- Buttons drawn as plain text because PlayerGui.HUD's touch template wasn't there yet. The client
+-- controllers start before StarterGui's HUD is copied in, so the first buttons could miss it and stay
+-- white text for the whole run (human, 2026-11-21: "it's just white text"; Studio printed the fallback
+-- warning at startup). They're restyled from the template once it arrives.
+local fallbackButtons = setmetatable({} :: { [GuiButton]: boolean }, { __mode = "k" })
+local watchedPlayerGuis = setmetatable({} :: { [PlayerGui]: RBXScriptConnection }, { __mode = "k" })
+local watchForTemplate: (playerGui: PlayerGui) -> ()
 
 local function disconnectAll(connections: { RBXScriptConnection }): ()
 	for _, connection in connections do
@@ -120,7 +127,10 @@ local function setLabel(button: GuiButton, rawLabel: string): ()
 	end
 end
 
-local function createArtwork(button: GuiButton): ButtonArtwork
+type TemplateParts = { back: ImageLabel, fill: Frame, icon: ImageLabel, label: TextLabel }
+
+-- The artist's touch template parts in the button's PlayerGui.HUD, or nil while any is missing.
+local function findTemplate(button: GuiButton): TemplateParts?
 	local playerGui = button:FindFirstAncestorWhichIsA("PlayerGui")
 	local hud = if playerGui ~= nil then playerGui:FindFirstChild("HUD") else nil
 	local template = if hud ~= nil then hud:FindFirstChild(TOUCH.TEMPLATE_NAME) else nil
@@ -138,11 +148,22 @@ local function createArtwork(button: GuiButton): ButtonArtwork
 		and label ~= nil
 		and label:IsA("TextLabel")
 	then
+		return { back = back, fill = fill, icon = icon, label = label }
+	end
+	return nil
+end
+
+local function createArtwork(button: GuiButton): ButtonArtwork
+	local playerGui = button:FindFirstAncestorWhichIsA("PlayerGui")
+	local parts = findTemplate(button)
+	if parts ~= nil then
+		local back, fill, icon, label = parts.back, parts.fill, parts.icon, parts.label
 		local backCopy = back:Clone()
 		local fillCopy = fill:Clone()
 		local iconCopy = icon:Clone()
 		local labelCopy = label:Clone()
-		for _, child in { backCopy, fillCopy, iconCopy, labelCopy } do
+		local copies: { GuiObject } = { backCopy, fillCopy, iconCopy, labelCopy }
+		for _, child in copies do
 			child.Active = false
 			child.Visible = true
 			child.Parent = button
@@ -159,6 +180,10 @@ local function createArtwork(button: GuiButton): ButtonArtwork
 	if not warnedMissingTemplate then
 		warnedMissingTemplate = true
 		warn(TOUCH.FALLBACK_WARNING)
+	end
+	fallbackButtons[button] = true
+	if playerGui ~= nil and playerGui:IsA("PlayerGui") then
+		watchForTemplate(playerGui)
 	end
 	local fallback = Instance.new("TextLabel")
 	fallback.Name = "T"
@@ -510,6 +535,52 @@ local function unbind(button: GuiButton): ()
 	disconnectAll(state.jumpConnections)
 	disconnectAll(state.connections)
 	buttonStates[button] = nil
+end
+
+-- Restyles every text-fallback button whose template has arrived, keeping its label and action
+-- state. A button out of PlayerGui, or still without a full template, is left as it is.
+local function restyleFallbacks(): ()
+	for button in fallbackButtons do
+		if findTemplate(button) == nil then
+			continue
+		end
+		local previous = buttonArtwork[button]
+		applyStyle(button)
+		local artwork = buttonArtwork[button]
+		if artwork == nil or not artwork.fromTemplate then
+			continue
+		end
+		fallbackButtons[button] = nil
+		if previous ~= nil then
+			artwork.actionState = previous.actionState
+		end
+		local state = buttonStates[button]
+		if state ~= nil then
+			applyVisualState(state, false)
+		else
+			applyLook(button, artwork.actionState, nil)
+		end
+	end
+end
+
+function watchForTemplate(playerGui: PlayerGui): ()
+	if watchedPlayerGuis[playerGui] ~= nil then
+		return
+	end
+	watchedPlayerGuis[playerGui] = playerGui.DescendantAdded:Connect(function(descendant: Instance)
+		if descendant.Name ~= TOUCH.TEMPLATE_NAME and descendant.Name ~= "HUD" then
+			return
+		end
+		-- Deferred so the template's own children have arrived with it.
+		task.defer(function()
+			restyleFallbacks()
+			local connection = watchedPlayerGuis[playerGui]
+			if next(fallbackButtons) == nil and connection ~= nil then
+				connection:Disconnect()
+				watchedPlayerGuis[playerGui] = nil
+			end
+		end)
+	end)
 end
 
 function MobileActionButton.CreateImage(parent: Instance, name: string, image: string): ImageButton

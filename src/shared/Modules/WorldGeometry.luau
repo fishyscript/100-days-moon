@@ -148,7 +148,7 @@ function WorldGeometry.GetMaximumRequiredContentRadius(level: number): number
 	local sprint: any = GameConfig.SPRINT
 	local placement: any = GameConfig.MAP_GENERATION.PLACEMENT
 	local outsideTravelStuds = oxygen.PLANNED_CRAFTED_TANK_MAX
-		/ (oxygen.DRAIN_PER_SECOND * oxygen.SPRINT_DRAIN_MULTIPLIER)
+		/ (oxygen.DRAIN_PER_SECOND * oxygen.PLANNING_SPRINT_DRAIN_MULTIPLIER)
 		* sprint.SPRINT_SPEED
 		* 0.5
 		* (1 - placement.REQUIRED_CONTENT_OXYGEN_RESERVE_RATIO)

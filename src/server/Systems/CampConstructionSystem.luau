@@ -120,6 +120,7 @@ function System.Init()
 		if
 			instance.Name == GameConfig.GENERATOR.VISUALS.RUNTIME_MODEL_NAME
 			or instance.Name == GameConfig.GENERATOR.COLLISION.NAME
+			or instance.Name == GameConfig.GENERATOR.COLLISION.ROOF_BLOCKER_NAME
 			or instance.Name == GameConfig.GENERATOR.FUEL_INTAKE.NAME
 		then
 			bindRoot(generator, instance)

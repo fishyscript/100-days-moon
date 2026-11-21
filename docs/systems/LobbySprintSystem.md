@@ -16,7 +16,7 @@ Provide lobby sprint input with server-owned walk speed and queue-selection lock
 
 ## Config
 
-[GameConfig](../../src/shared/Config/GameConfig.luau): `LOBBY_MOVEMENT.WALK_SPEED` / `SPRINT_SPEED`; `NETWORK.REQUEST_WINDOW_SECONDS` / `MAX_REQUESTS_PER_SECOND`; queue-selection and class-menu active attribute names; `MOBILE_ACTION_BUTTONS.MIN_TOUCH_SIZE_PIXELS`, `SPRINT_JUMP_GAP_PIXELS`, and `SPRINT_IMAGE`. Reads are in the [server](../../src/lobby/server/Systems/LobbySprintSystem.luau) and [controller](../../src/lobby/client/Controllers/LobbySprintController.luau).
+[GameConfig](../../src/shared/Config/GameConfig.luau): `LOBBY_MOVEMENT.WALK_SPEED` / `SPRINT_SPEED`; `NETWORK.REQUEST_WINDOW_SECONDS` / `MAX_REQUESTS_PER_SECOND`; queue-selection and class-menu active attribute names; `MOBILE_ACTION_BUTTONS.MIN_TOUCH_SIZE_PIXELS`, and `SPRINT_JUMP_GAP_PIXELS`; the mobile button's icon is the game's `HUDConfig.TOUCH_BUTTONS.ICONS.Sprint` (since 2026-11-21; the old `SPRINT_IMAGE` read as a third arm, QA I35). Reads are in the [server](../../src/lobby/server/Systems/LobbySprintSystem.luau) and [controller](../../src/lobby/client/Controllers/LobbySprintController.luau).
 
 ## Known issues
 

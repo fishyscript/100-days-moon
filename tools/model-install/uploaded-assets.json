@@ -130,7 +130,17 @@
   "AlienNest_Mound": "79edac6101a1a3bcfd8a5507a556770ae1c405c9dc92291e977eac2000b6377a",
   "NestCore": "d96a8bc363d194df696f6f08126bd7f976a6e061c72a5c7f03c7421a03447005",
   "NestCoreStage2": "55bc059e59b0c7bc24b9470d5391f03f0c7b9689576ca93b6267dc8d3b970c73",
-  "NestCoreStage3": "aed97377462ce768bda647ef1455a3484902f405d96695e86723fa554bc19d2b"
+  "NestCoreStage3": "aed97377462ce768bda647ef1455a3484902f405d96695e86723fa554bc19d2b",
+  "sfx/burrower_scrape": "848e60bb444c86fd7b54365d145784e2c4c0267844707ecaa996666359b0d617",
+  "sfx/burrower_rumble": "c705bc33a75f2e46796b4274392ff3fc9ec01a1ead920c35aaa3314a2c5aa128",
+  "sfx/burrower_erupt": "6a98b6d56c0014b3907589293c0ba4d6da71a5b4c309617d848bc0419d0384b0",
+  "sfx/burrower_bite": "7014190d79b57ff5a575fcd0e3f51289a40c9c5fed4462104eceacc12c62c3b6",
+  "sfx/burrower_dig": "779a7822fbc4a4e3707d4f88bf4a1acfd6b29158c38001d73633271ea24a3f97",
+  "sfx/burrower_hurt": "5f41f48e5deee3f0267d62b9727442bd3b60b6d5a84f08bb91c05aaed26ca82e",
+  "sfx/burrower_death": "779a99199b552cd4ed118008516ccbb7846ddf301258726bbacda66e6570e56d",
+  "sfx/nest_core_hit": "ff01919fdadd22c911adfe42bc15c344a819ef77bbf2ae788261ce5780135df9",
+  "sfx/nest_core_destroyed": "0cb83ec1dca1c4cbb2bf9295a7597adc7a290586530007d8b2b74dc0542aa66a",
+  "sfx/lava_vent_hiss": "45ae8e72f435d9eb7b3086ac05767c3a3d0164b880896a98001e88da84de952f"
  },
  "animations": {
   "Scythe/attack": "112208216679368",
@@ -227,7 +237,17 @@
   "sfx/beacon_hit": "122224284927979",
   "sfx/beacon_fail": "109619447869362",
   "sfx/beacon_complete": "90713584347264",
-  "sfx/supply_pod_land": "73847381216495"
+  "sfx/supply_pod_land": "73847381216495",
+  "sfx/burrower_scrape": "132485703682489",
+  "sfx/burrower_rumble": "78449438463207",
+  "sfx/burrower_erupt": "105105184910588",
+  "sfx/burrower_bite": "76369635849016",
+  "sfx/burrower_dig": "121616751009596",
+  "sfx/burrower_hurt": "127845511339723",
+  "sfx/burrower_death": "94839806726700",
+  "sfx/nest_core_hit": "103231681274546",
+  "sfx/nest_core_destroyed": "136395868862456",
+  "sfx/lava_vent_hiss": "121405023067254"
  },
  "Shuttle_Selene12": "107081871974625",
  "Cabin_Selene12": "82523748447035",

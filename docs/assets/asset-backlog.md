@@ -63,7 +63,8 @@ The [phase 2 spec](../specs/exploration-phase-2.md#art-and-sound) asks for all o
 
 ### Effects
 Built by the asset session as VFX templates and wired 2026-11-21 (BurrowerSystem, NestSystem and
-LavaTubeSystem notes, "effects"). The looks are unseen (locked screen; verify on a rendering client).
+LavaTubeSystem notes, "effects"; templates and brief: [exploration-effects](exploration-effects.md)).
+The looks are unseen (locked screen; verify on a rendering client).
 - [x] Rock dust wisp: the idle tell (`BurrowerRockWisp`).
 - [x] Crack-and-debris eruption burst (`BurrowerEruption`).
 - [x] Underground dust trail (`BurrowerTrail`).

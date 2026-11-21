@@ -6378,3 +6378,39 @@ dev place in Edit (Rojo 34872 checked to serve the main checkout first). Branch
   - merge the asset branch's last two commits;
   - the acceptance pass with the flags on;
   - then ask the human about turning the flags on.
+
+## 2026-11-21 - Claude (side session) - Exploration effects built as VFX templates
+
+The six exploration phase 2 effects (seven templates) built in the game dev place in Edit, in
+`ReplicatedStorage.Shared.Assets.VFX`, for `Shared.Modules.VFXEmit`. Branch
+`claude/phase1-assets-34ae1f`. Brief and wiring notes:
+[exploration-effects.md](assets/exploration-effects.md).
+
+- **Templates:** `BurrowerRockWisp`, `BurrowerEruption`, `BurrowerTrail`, `BurrowerBulge`,
+  `NestCoreHit`, `NestCoreDestroy` and `LavaTubeVentAir`. They reuse the raid landing's uploaded
+  textures, so there were no new uploads.
+- **Build script:** `assets/vfx/ExplorationFX/build_exploration_fx.luau`, run through
+  `execute_luau`; it replaces each template by name.
+- **Checks:** each template played once through `VFXEmit.play` on a temporary stage, which was
+  removed afterwards. There were no VFXEmit warnings, and the counts, durations and `ImpactTime`
+  values are in the brief. The bulge's 1.6 s `EffectDuration` was dropped, because it would have
+  cut off live dust. The vent became a held effect, because VFXEmit stops everything at 30 s.
+- **Not seen:** `screen_capture` timed out (the PC was locked), so no frame of any effect has been
+  looked at.
+- **Review:** a fresh Claude reviewer found no API misuse. Its template fixes are applied in the
+  script and the place: ZOffsets in front of the core's opaque orb, glows that no longer sink into
+  walls, the bulge's cracks fading out fully, and a smaller, lower destroy ring. Its wiring points
+  are in the brief and were sent to the main session.
+- **Not changed here:** game code, config or flags. The main session wired the templates in its
+  own checkout (its message, 2026-11-21).
+- **Shuttle wreck pivot:** the main session's Play check found `ShuttleWreck_Selene12`'s
+  `Hull.PivotOffset` turned −90° about X, so the wreck fell on its side. It was reset to identity in
+  place and re-read. `install_shuttle_wreck.luau` now re-sets it after the CollisionFidelity wait
+  and fails if the pivot or an attachment is off (`spec.pivot` in the spec).
+- **Status:** built, reviewed and checked headless; unapproved.
+- **Next:**
+  - the human watches each effect at full speed in a playtest, and on a phone;
+  - the main session checks its wiring against the brief's updated wiring notes.
+- **Open:**
+  - the Nest core's damage glow is not made;
+  - texture loading was not re-checked this session, because `PreloadAsync` hung (verify).

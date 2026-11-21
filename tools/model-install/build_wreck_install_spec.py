@@ -72,6 +72,9 @@ def build_spec() -> dict[str, Any]:
         "brief": "docs/assets/intro-shuttle-wreck.md",
         "mesh": {"name": part["name"], "installName": "Hull", "triangles": part["triangles"], "bounds": bounds},
         "attachments": attachments,
+        # The intro places the wreck with PivotTo(stageFrame * ship.Rotation), so its pivot must be the
+        # hull's own frame, facing -Z with +Y up like Shuttle_Selene12. The installer checks it.
+        "pivot": {"lookVector": [0, 0, -1], "upVector": [0, 1, 0]},
         "triangles": export["triangles"],
     }
     spec["specId"] = digest(spec)

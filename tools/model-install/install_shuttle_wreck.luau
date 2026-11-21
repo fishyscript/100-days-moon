@@ -31,10 +31,12 @@ type Spec = {
 	brief: string,
 	mesh: { name: string, installName: string, bounds: { center: Triple, size: Triple } },
 	attachments: { { name: string, position: Triple } },
+	pivot: { lookVector: Triple, upVector: Triple },
 	specId: string,
 }
 
 local SIZE_LIMIT = 0.05
+local PIVOT_LIMIT = 1e-3
 local FIDELITY_WAIT_SECONDS = 15
 -- stylua: ignore
 local spec: Spec = HttpService:JSONDecode(__INSTALL_SPEC__) :: Spec
@@ -55,6 +57,30 @@ local function folder(parent: Instance, name: string): Instance
 		return made
 	end
 	return found
+end
+
+-- The intro places the wreck with PivotTo(stageFrame * ship.Rotation), so the model's pivot must be
+-- the hull's own frame (spec.pivot) and each attachment must sit where the spec says in that frame.
+-- An Open Cloud import can carry a rotated PivotOffset from the FBX's Z-up frame.
+local function pivotProblem(model: Model, hull: MeshPart): string?
+	local pivot = model:GetPivot()
+	if (pivot.LookVector - vec(spec.pivot.lookVector)).Magnitude > PIVOT_LIMIT then
+		return `pivot LookVector {pivot.LookVector}, want {vec(spec.pivot.lookVector)}`
+	end
+	if (pivot.UpVector - vec(spec.pivot.upVector)).Magnitude > PIVOT_LIMIT then
+		return `pivot UpVector {pivot.UpVector}, want {vec(spec.pivot.upVector)}`
+	end
+	for _, point in spec.attachments do
+		local attachment = hull:FindFirstChild(point.name)
+		if attachment == nil or not attachment:IsA("Attachment") then
+			return `missing attachment {point.name}`
+		end
+		local inPivot = pivot:PointToObjectSpace(attachment.WorldPosition)
+		if (inPivot - vec(point.position)).Magnitude > PIVOT_LIMIT then
+			return `{point.name} at {inPivot} in pivot space, want {vec(point.position)}`
+		end
+	end
+	return nil
 end
 
 local source = Workspace:FindFirstChild(spec.importModelName)
@@ -126,6 +152,15 @@ while hull.CollisionFidelity ~= Enum.CollisionFidelity.Box do
 	end
 	task.wait(0.1)
 end
+-- Set again and re-read after the fidelity change, so nothing Studio did meanwhile can leave the
+-- import's rotated pivot in place.
+hull.PivotOffset = CFrame.identity
+task.wait()
+local stagedProblem = pivotProblem(model, hull)
+if stagedProblem then
+	staging:Destroy()
+	error(`The wreck's pivot is wrong ({stagedProblem}); nothing was changed`)
+end
 local parent: Instance = ReplicatedStorage
 for _, name in spec.folder do
 	parent = folder(parent, name)
@@ -143,9 +178,14 @@ model.Parent = parent
 staging:Destroy()
 source:Destroy()
 ChangeHistoryService:SetWaypoint(`Install {spec.name}`)
+task.wait()
+local installedProblem = pivotProblem(model, hull)
+if installedProblem then
+	error(`Installed, but the pivot changed after the swap ({installedProblem}); the old template is in ModelBackups`)
+end
 
 return string.format(
-	"INSTALLED %s: Hull %.2f x %.2f x %.2f studs, CollisionFidelity Box, %d attachments",
+	"INSTALLED %s: Hull %.2f x %.2f x %.2f studs, CollisionFidelity Box, pivot faces -Z, %d attachments",
 	model:GetFullName(),
 	hull.Size.X,
 	hull.Size.Y,

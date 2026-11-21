@@ -23,10 +23,13 @@ shot 9). It replaces the fireball stand-in that `RunIntroEffects` builds today.
 - **Wired 2026-11-21** by the main session ([RunIntro](../systems/RunIntro.md#the-falling-wreck-2026-11-21)).
   Checked on a Play client by building the intro's effects and stepping them through the fall; the
   full intro wasn't watched on screen (Studio's locked screen).
-- **Found in Play and fixed: the pivot was rotated.** The first install's `Hull.PivotOffset`
-  carried a −90° X turn, so the pivot looked along the hull's +Y. The asset session reset it to
-  identity in place and added an installer check (2026-11-21). The code places the wreck by the
-  hull's own frame either way.
+- **Pivot fixed** on 2026-11-21. The main session's Play check found `Hull.PivotOffset` turned
+  −90° about X, so the model's pivot looked along the hull's +Y and the wreck fell on its side.
+  The installer had set it to identity before CollisionFidelity was applied; the rotation is the
+  same as the Open Cloud import's, and why it stayed is not known (verify). It was reset to identity
+  in place in Edit and re-read: the pivot looks (0, 0, −1), up (0, 1, 0), and every attachment sits
+  at its spec position in pivot space. The installer now sets it again after the fidelity wait and
+  fails, before and after the swap, if the pivot or an attachment is off (`spec.pivot`).
 
 ## Look
 
@@ -83,7 +86,8 @@ Built by [install_shuttle_wreck.luau](../../tools/model-install/install_shuttle_
 ([build_wreck_install_spec.py](../../tools/model-install/build_wreck_install_spec.py)).
 
 - **`Hull`** (PrimaryPart):
-  - the MeshPart with its SurfaceAppearance, centred on the model's pivot;
+  - the MeshPart with its SurfaceAppearance, centred on the model's pivot, with `PivotOffset`
+    identity, so the pivot is the hull's own frame (facing −Z, +Y up, like `Shuttle_Selene12`);
   - anchored; not colliding, touching or queryable; casts a shadow;
   - CollisionFidelity Box.
 - **Attachments under `Hull`** (Roblox, relative to the pivot; the ship faces −Z, so left is −X):

@@ -84,6 +84,11 @@ local ok, problem = pcall(function()
 		local animation = Instance.new("Animation")
 		animation.AnimationId = `rbxassetid://{pose.animationId}`
 		local track = animator:LoadAnimation(animation)
+		local deadline = os.clock() + 15
+		while track.Length == 0 do -- the asset loads asynchronously
+			assert(os.clock() < deadline, `{pose.clip} ({pose.animationId}) did not load`)
+			task.wait(0.1)
+		end
 		track:Play(0, 1, 0)
 		track.TimePosition = pose.time
 		animator:StepAnimations(0)
@@ -141,4 +146,6 @@ for _, marker in data.markers do
 			else `{marker.clip} marker {marker.name} MISSING`
 	)
 end
-return table.concat(lines, "\n")
+local report = table.concat(lines, "\n")
+print(`[PoseCheck] {data.name}\n{report}`) -- also in the output log, in case the MCP call times out
+return report

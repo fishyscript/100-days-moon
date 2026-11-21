@@ -243,6 +243,30 @@ The human answered the ranged-play question with 2A ([spec](../specs/exploration
   - A hit every 3 s for 14 s: both guards followed to 66 studs from the core and bit the player;
     `NestStatus` read `chase=<UserId>:6.8s`. No errors.
 - **Found in the check, not caused by this change:** the Nest's Rifle Alien was stuck before the
-  first hit, in `Freefall` with its root sunk to 0.4 studs above Rock terrain, 30 studs from its
-  post, and never moved (verify the cause). It had probably chased the player while `GoToSite` stood
-  them 24 studs out. So the check didn't show it closing in.
+  first hit, so the check didn't show it closing in. See "Known bug: Nest aliens spawn buried".
+
+## Known bug: Nest aliens spawn buried (found 2026-11-20, not fixed)
+
+Parked by the human ("if it's not game breaking let's worry about it later"). Must be fixed
+before the flags go on. Found by Claude in Studio (game place, both flags on for the check only,
+seed 104729, level 4).
+- **What happens:** the Rifle Alien is in `Freefall` with `FloorMaterial = Air` from its first
+  frame. It slides about 30 studs downhill at up to 24 studs/s (its walk speed is 10), then stays in
+  `Freefall` for good with its root 0.4 studs above Rock terrain. It never moves or reaches its
+  post again.
+- **Cause:** `NestSystem.spawnAlien` passes the socket's position as the spawn pivot, and the
+  templates' pivot is the HumanoidRootPart: 3.91 studs above the feet for the Rifle Alien, 3.57 for
+  the Sword Alien, 2.91 for the Brute. The Nest's `Guard_03` and `Drop_01..04` sockets are 0.5 studs
+  above the site floor (`NEST.PLACEHOLDER` in ExplorationPhase2Config), and the terrain under them
+  sits within about 0.2 studs of the socket (36.07 over `Guard_03` at 35.91). So the legs start about
+  4 studs underground: the 7 colliding body parts get pushed out sideways (the slide), and the
+  Humanoid's floor check starts below the surface, so it never lands. Stuck recovery only re-paths
+  and jumps, and a Humanoid in `Freefall` can't jump.
+- **Also hits reinforcements:** they land at the `Drop_*` sockets through the same `spawnAlien`, so
+  each one should spawn buried too (not seen: no guard was killed in the checks; verify). The
+  Burrower guards are fine: `BurrowerSystem.SpawnGuard` probes the ground itself.
+- **For comparison:** other sites' `EnemySpawns` sockets sit about 2-3 studs above the ground, and
+  SignalBeaconSystem lifts its attackers `SPAWN_LIFT_STUDS` (4) above a ground hit.
+- **Likely fix:** in `spawnAlien`, raycast down from the socket to the ground and lift by the
+  template's pivot-above-feet plus a little clearance (or a config lift, as the beacon does), then
+  re-run the Studio check including a killed guard's reinforcement.

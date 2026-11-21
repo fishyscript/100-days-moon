@@ -6030,3 +6030,19 @@ controls spec decision, then the raid pacing measurement.
   Burrower rig from the asset session; a phone measurement of the Nest fight; then both flags on and
   the acceptance pass. Also look at the stuck Rifle Alien.
 - **Open questions:** the two tape texts are drafts for the human's edit.
+
+### Nest aliens spawn buried: found and parked (2026-11-20, same session)
+
+- **Asked:** "Yes, look into it" (the stuck Rifle Alien), then, mid-investigation, "if it's a bug we
+  can figure it out later. If it's not game breaking let's worry about it later."
+- **Found by Claude in Studio** (flags on for the check only, then reverted): the Nest's Rifle Alien
+  and, by the same code path, its reinforcements spawn with their legs about 4 studs underground,
+  because `NestSystem.spawnAlien` puts the template's pivot (the root, 3-4 studs above the feet) at
+  sockets 0.5 studs above the floor. The alien slides off and stays in `Freefall` for good. Full
+  notes and a likely fix in [NestSystem](systems/NestSystem.md#known-bug-nest-aliens-spawn-buried-found-2026-11-20-not-fixed).
+- **Status:** not fixed. It doesn't crash or block a run and is behind the sites flag, but with the
+  flag on the Nest fight loses its Rifle Alien and every reinforcement, so it must be fixed before
+  the flags go on. No code changed.
+- **Also:** Studio dropped its MCP connection while a Play session was running; the flags are off in
+  the files. The asset session was asked to hold its Burrower install while the human moves asset
+  making to another AI.

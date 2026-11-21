@@ -1087,9 +1087,9 @@ if suite == "settings" then
 	end
 	check(#retries == 1, "retry health event not logged once")
 	check(
-		string.find(retries[1].fields.setting, "MusicVolume", 1, true) ~= nil
-			and string.find(retries[1].fields.setting, "CameraShake", 1, true) ~= nil,
-		"retry log omitted mixed setting names"
+		string.find(retries[1].fields.CustomField01, "MusicVolume", 1, true) ~= nil
+			and string.find(retries[1].fields.CustomField01, "CameraShake", 1, true) ~= nil,
+		"retry log omitted mixed setting names (in CustomField01, the key Roblox keeps)"
 	)
 	saveMode = "success"
 	advance(config.PROFILE.SAVE_RETRY_SECONDS + 0.1)

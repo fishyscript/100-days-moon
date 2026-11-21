@@ -388,6 +388,17 @@ function Tests.Run(): { casesTested: number }
 		#intro == 1 and intro[1].player == alice and intro[1].fields[2] == "Skipped",
 		"intro step for the first-run player"
 	)
+	local introAlice = find("Custom", "IntroFinished", alice)
+	local introBob = find("Custom", "IntroFinished", bob)
+	check(#find("Custom", "IntroFinished") == 2, "the intro event is logged once per participant")
+	check(
+		#introAlice == 1 and introAlice[1].fields[1] == "Skipped" and introAlice[1].fields[2] == "FirstRun",
+		"the intro event says skipped and first run"
+	)
+	check(
+		#introBob == 1 and introBob[1].fields[2] == "Returning" and introBob[1].fields[3] == "2",
+		"a veteran's intro event says returning, with the party size"
+	)
 	handlers.oxygen(alice)
 	handlers.oxygen(bob)
 	check(#find("Onboarding", "Oxygen Tank Crafted") == 1, "oxygen step only for the first-run player")

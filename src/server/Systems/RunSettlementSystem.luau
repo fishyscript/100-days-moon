@@ -136,8 +136,9 @@ local function logConfirmedSettlement(player: Player, receipt: SettlementReceipt
 		return
 	end
 	pcall(function()
+		-- Roblox keeps only the CustomField01-03 keys (Enum.AnalyticsCustomFieldKeys names).
 		AnalyticsService:LogCustomEvent(player, "RunSaveConfirmedMilliseconds", elapsedSeconds * 1000, {
-			result = receipt.result,
+			CustomField01 = receipt.result,
 		})
 		logRunFunnel(player, receipt.runId, 2, "RunDataSealed")
 	end)

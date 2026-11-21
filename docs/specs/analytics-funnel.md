@@ -6,6 +6,12 @@ Both increments were built the same day. Not sent: `Queue` step 5 and the `Shop`
 [RunAnalyticsSystem](../systems/RunAnalyticsSystem.md) for what shipped and where it
 differs from this spec.
 
+**Changed 2026-11-21, after checking against Roblox's docs:** the `Shop` funnel has two
+steps (Purchase Prompted, Purchase Granted), the `ClassShop` funnel is gone, and the
+intro's Skipped/Watched result is the custom event `IntroFinished`, because funnel filters
+use only the first step's fields. The tables below still show the original plan. Details:
+[RunAnalyticsSystem, "API check and fixes"](../systems/RunAnalyticsSystem.md#api-check-and-fixes-2026-11-21).
+
 **Source:** Milestone 0 and proposal A1 of the
 [game direction report](../direction/2026-11-17-game-direction-report.md). Current
 analytics are listed in

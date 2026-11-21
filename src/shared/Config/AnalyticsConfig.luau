@@ -79,22 +79,19 @@ local AnalyticsConfig = {
 				TeleportStarted = step(4, "Teleport Started"),
 			}),
 		}),
+		-- The shop opens on the client, so the server's funnel starts at the prompt. Roblox
+		-- counts skipped steps as done, so unseen "Opened" and "Viewed" steps would read 100%.
+		-- Class purchases have no funnel: they show as Coins sinks with the class id.
 		Shop = table.freeze({
 			name = "Shop",
 			steps = table.freeze({
-				Opened = step(1, "Opened"),
-				ItemViewed = step(2, "Item Viewed"),
-				PurchasePrompted = step(3, "Purchase Prompted"),
-				PurchaseGranted = step(4, "Purchase Granted"),
+				PurchasePrompted = step(1, "Purchase Prompted"),
+				PurchaseGranted = step(2, "Purchase Granted"),
 			}),
-		}),
-		ClassShop = table.freeze({
-			name = "ClassShop",
-			steps = table.freeze({
-				Opened = step(1, "Opened"),
-				ClassViewed = step(2, "Class Viewed"),
-				Bought = step(3, "Bought"),
-			}),
+			-- A product's receipt usually lands before its prompt closes (the prompt closes
+			-- when the player taps OK on the success message). A grant and a purchased prompt
+			-- close this far apart are one purchase, in either order.
+			MATCH_SECONDS = 120,
 		}),
 	}),
 
@@ -109,6 +106,10 @@ local AnalyticsConfig = {
 		AstronautRescued = "AstronautRescued",
 		GeneratorLevel = "GeneratorLevel",
 		TeleportFailed = "TeleportFailed",
+		-- The run intro ended, once per participant: value 1; fields are Skipped or Watched,
+		-- FirstRun or Returning, and the party size. A funnel only breaks down by its first
+		-- step's fields, so this can't ride on onboarding step 5.
+		IntroFinished = "IntroFinished",
 		-- Once per blueprint per run: value is the day; fields are the blueprint, day band, party.
 		BlueprintFound = "BlueprintFound",
 		-- Once per tape per run: value is the day; fields are the site type, day band, party.

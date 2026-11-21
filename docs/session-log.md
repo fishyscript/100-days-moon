@@ -6482,6 +6482,44 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   publish list (flags on or off, tape texts if on, the unowned change in
   `WorldItemReleaseRulesTests.luau`, publish both places together).
 
+### Analytics checked against Roblox's docs, four fixes (2026-11-21, Claude, side session)
+
+- **Asked:** what's left before release for analytics and Creator Hub; then "Yes, check them"
+  (the `AnalyticsService` calls against the API reference); then "Yes, fix them".
+- **Checked:** every call against Roblox's API reference and analytics guides from the
+  official `Roblox/creator-docs` repo (commit `a23352b`). Argument order and types were right
+  everywhere. Notes: [RunAnalyticsSystem](systems/RunAnalyticsSystem.md#api-check-and-fixes-2026-11-21).
+- **Fixed:**
+  - Older direct calls used field keys Roblox drops silently (`status`, `result`, `marker`,
+    `outcome`, `store`, `setting`); they now use `CustomField01`. Most visible:
+    `ProfileLoadMilliseconds` can now split `Ready` from `Failed`.
+  - Funnel filters use only the first step's fields, so the intro's Skipped/Watched on
+    onboarding step 5 never reached a chart. New custom event `IntroFinished`.
+  - `Shop` funnel renumbered to 1 Prompted, 2 Granted. A receipt and its prompt are matched
+    per product id, in either order, within `FUNNELS.Shop.MATCH_SECONDS` (the prompt closes
+    after the player taps OK, usually after the receipt). Bought passes now log step 2; gift
+    receipts count as grants. `ShopSystem.OnPurchaseGranted` now passes the product id.
+  - `ClassShop` funnel and `ClassShopSystem.OnClassBought` removed (only step 3 was ever
+    logged). Class buys still show as Coins sinks.
+- **Checks:** analytics suites 150 + 65, `ShopReceiptsTests` 93, class-shop profile tests
+  73, 71 of 72 runners. `run-grinder-tests.mjs` fails in `CorpseRestore`, sliced from
+  `EnemySystem.luau`; nothing this change touched (it reads EnemySystem, GrinderSystem,
+  SackSystem, WorldItemSystem). luau-lsp: nothing new in the changed files.
+- **Review** (a fresh Claude subagent): no blockers. Fixed: one matching slot per player lost
+  overlapping purchases (now per product); a grant after the player left kept their `Player`.
+  Left (analytics accuracy only, listed in the system note): a gift confirmed on Roblox's
+  receipt retry fires no grant (receipt-path fix, also restores the buyer's "Sent" notice); a
+  receipt run twice at once can log two grants.
+- **Status:** committed, not pushed. Nothing run in Studio or on a published server.
+- **Next steps:** the Creator Hub list from this session's first answer (live build state and
+  "Exclude from recommendations", Audience > Reach, Plus status before the next publish,
+  questionnaire, test universe), then the spec's acceptance checks with "View Events",
+  including one real product, one pass and one gift purchase to see the Shop funnel complete
+  once each.
+- **Open:** whether the live build still sends `MoonRunOpeningV3` (funnel slots 7 of 10 if
+  so); the grinder runner's `CorpseRestore` slice needs updating for the 2026-11-20
+  EnemySystem changes (separate fix).
+
 ### Lobby: same-zone cooldown and far exits (2026-11-21, Claude, main session)
 
 - **Asked:** "make it so that there is a cooldown between joining the same queue zone and also

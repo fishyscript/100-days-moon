@@ -349,8 +349,10 @@ local function redeem(player: Player, requestId: number, rawCode: any)
 	ShopSystem.Publish(player)
 end
 
--- For analytics only (LobbyAnalyticsSystem): a product's grant was saved.
-function ShopSystem.OnPurchaseGranted(callback: (Player, string) -> ()): RBXScriptConnection
+-- For analytics only (LobbyAnalyticsSystem): a product's receipt was saved, as a grant
+-- or as a gift sent or returned to the buyer. Passes the developer product id, the same id
+-- PromptProductPurchaseFinished reports.
+function ShopSystem.OnPurchaseGranted(callback: (Player, number) -> ()): RBXScriptConnection
 	return purchaseGranted.Event:Connect(callback)
 end
 
@@ -366,16 +368,19 @@ function ShopSystem.Init()
 	PassOwnership.Start({ keepAfterLeave = false })
 	ShopReceipts.Start({
 		onGrant = function(player: Player, productKey: string, grant: ShopRules.Grant)
-			purchaseGranted:Fire(player, productKey)
+			local definition = ShopConfig.PRODUCTS[productKey]
+			purchaseGranted:Fire(player, if definition then definition.productId else 0)
 			sendResult(player, 0, ResultCode.Granted, productKey, grant)
 			ShopSystem.Publish(player)
 		end,
 		onGiftSent = function(player: Player, key: string, recipientUserId: number)
+			purchaseGranted:Fire(player, ShopConfig.GIFT_PRODUCTS[key] or 0)
 			local recipient = Players:GetPlayerByUserId(recipientUserId)
 			sendGiftResult(player, 0, GiftResultCode.Sent, key, if recipient then recipient.DisplayName else "")
 			ShopSystem.Publish(player)
 		end,
 		onGiftReturned = function(player: Player, key: string, outcome: ShopRules.GiftOutcome)
+			purchaseGranted:Fire(player, ShopConfig.GIFT_PRODUCTS[key] or 0)
 			sendGiftResult(player, 0, GiftResultCode.ReturnedToBuyer, key, "", outcome.coins, outcome.lucky)
 			ShopSystem.Publish(player)
 		end,

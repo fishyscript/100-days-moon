@@ -226,7 +226,8 @@ local function logSaveRetry(player: Player, marker: string)
 		return
 	end
 	pcall(function()
-		AnalyticsService:LogCustomEvent(player, "TutorialSaveRetry", 1, { marker = marker })
+		-- Roblox keeps only the CustomField01-03 keys (Enum.AnalyticsCustomFieldKeys names).
+		AnalyticsService:LogCustomEvent(player, "TutorialSaveRetry", 1, { CustomField01 = marker })
 	end)
 end
 

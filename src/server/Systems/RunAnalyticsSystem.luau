@@ -315,7 +315,14 @@ function RunAnalyticsSystem.Bind(sources: Sources)
 	end)
 
 	sources.onIntroFinished(function(skipped: boolean)
+		local party = partyBucket()
 		for _, player in participants() do
+			local runs = getRunsAtStart(player)
+			sources.logCustom(player, EVENTS.IntroFinished, 1, {
+				if skipped then "Skipped" else "Watched",
+				if runs == nil then "Unknown" elseif runs == 0 then "FirstRun" else "Returning",
+				party,
+			})
 			if isFirstRun(player) then
 				sources.logOnboardingStep(
 					player,

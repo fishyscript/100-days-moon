@@ -140,6 +140,7 @@ function Tests.Run(): { casesTested: number }
 	local sent: { Call } = {}
 	local runs: { [any]: number? } = {}
 	local nextSession = 0
+	local shopClock = 0
 	local function listen(name: string): any
 		return function(callback: any)
 			handlers[name] = callback
@@ -150,7 +151,6 @@ function Tests.Run(): { casesTested: number }
 		onQueueEvent = listen("queue"),
 		onPromptFinished = listen("prompt"),
 		onPurchaseGranted = listen("granted"),
-		onClassBought = listen("class"),
 		onPlayerRemoving = listen("removing"),
 		runsPlayed = function(player: any): number?
 			return runs[player]
@@ -158,6 +158,9 @@ function Tests.Run(): { casesTested: number }
 		newSessionId = function(): string
 			nextSession += 1
 			return `s{nextSession}`
+		end,
+		clock = function(): number
+			return shopClock
 		end,
 		logOnboardingStep = function(player: any, definition: any, fields: any)
 			table.insert(sent, {
@@ -228,29 +231,115 @@ function Tests.Run(): { casesTested: number }
 	handlers.queue("TeleportFailed", newbie, 2)
 	check(#sent == beforeFail + 1 and find("Custom", "TeleportFailed")[1].value == 1, "a failed teleport is one event")
 
-	handlers.prompt(newbie, "Product", false)
-	local prompted = find("Funnel:Shop", "Purchase Prompted")
-	check(#prompted == 1 and prompted[1].step == 3 and prompted[1].fields[2] == "Product", "a closed prompt is step 3")
-	handlers.prompt(newbie, "Pass", true)
-	handlers.granted(newbie, "Coins500")
-	local granted = find("Funnel:Shop", "Purchase Granted")
+	-- Shop funnel: 1 Purchase Prompted, 2 Purchase Granted.
+	local MATCH = AnalyticsConfig.FUNNELS.Shop.MATCH_SECONDS
+	local function prompted(): { Call }
+		return find("Funnel:Shop", "Purchase Prompted")
+	end
+	local function granted(): { Call }
+		return find("Funnel:Shop", "Purchase Granted")
+	end
+
+	local function last(list: { Call }): Call
+		return list[#list]
+	end
+	-- Two developer products and a pass.
+	local A, B, PASS = 11, 22, 33
+
+	handlers.prompt(newbie, "Product", false, A)
 	check(
-		#granted == 1 and granted[1].session == find("Funnel:Shop", "Purchase Prompted")[2].session,
-		"the grant joins its prompt"
+		#prompted() == 1 and prompted()[1].step == 1 and prompted()[1].fields[2] == "Product",
+		"a cancelled product prompt is step 1 and nothing more"
 	)
-	handlers.granted(newbie, "Coins500")
+	check(#granted() == 0, "a cancelled prompt grants nothing")
+
+	-- The usual order: the receipt is saved, then the player taps OK and the prompt closes.
+	handlers.granted(newbie, A)
+	check(#granted() == 1 and granted()[1].step == 2, "a receipt is step 2")
+	check(granted()[1].session ~= prompted()[1].session, "a receipt with no open prompt gets its own session")
+	handlers.prompt(newbie, "Product", true, A)
+	check(#prompted() == 1, "the prompt closing after its receipt is not a second attempt")
+
+	-- The prompt closes first and the receipt follows.
+	handlers.prompt(newbie, "Product", true, A)
+	shopClock += 30
+	handlers.granted(newbie, A)
+	check(#prompted() == 2 and #granted() == 2, "prompt then receipt logs both steps")
+	check(last(granted()).session == last(prompted()).session, "the receipt joins its prompt's session")
+
+	-- A receipt later than the match window belongs to the expired prompt, so nothing waits
+	-- for a later close.
+	handlers.prompt(newbie, "Product", true, A)
+	shopClock += MATCH + 1
+	handlers.granted(newbie, A)
+	check(#granted() == 3 and last(granted()).session ~= last(prompted()).session, "a late receipt is its own session")
+	handlers.prompt(newbie, "Product", true, A)
+	check(#prompted() == 4, "a late receipt doesn't swallow the next prompt")
+	handlers.granted(newbie, A)
+	check(#granted() == 4 and last(granted()).session == last(prompted()).session, "and that prompt's receipt joins it")
+
+	-- A receipt-first wait expires too.
+	handlers.granted(newbie, A)
+	shopClock += MATCH + 1
+	handlers.prompt(newbie, "Product", true, A)
+	check(#granted() == 5 and #prompted() == 5, "a prompt long after an unmatched receipt is a new attempt")
+	handlers.granted(newbie, A)
+	check(#granted() == 6 and last(granted()).session == last(prompted()).session, "and its receipt joins it")
+
+	-- Overlapping products: buy A, then open B and cancel while A's receipt is still saving.
+	handlers.prompt(newbie, "Product", true, A)
+	local promptA = last(prompted())
+	handlers.prompt(newbie, "Product", false, B)
+	handlers.granted(newbie, A)
+	check(#prompted() == 7 and #granted() == 7, "a cancel of another product logs its own step 1")
+	check(last(granted()).session == promptA.session, "and leaves A's prompt waiting for its receipt")
+
+	-- A receipt waits for its own product's close only.
+	handlers.granted(newbie, A)
+	handlers.prompt(newbie, "Product", true, B)
+	local promptB = last(prompted())
+	check(#prompted() == 8, "A's waiting receipt doesn't swallow B's close")
+	handlers.prompt(newbie, "Product", true, A)
+	check(#prompted() == 8, "A's close matches A's waiting receipt")
+	handlers.granted(newbie, B)
+	check(#granted() == 9 and last(granted()).session == promptB.session, "B's receipt joins B's prompt")
+
+	-- The same product bought twice in quick succession: receipts match in order.
+	handlers.prompt(newbie, "Product", true, A)
+	local first = last(prompted())
+	handlers.prompt(newbie, "Product", true, A)
+	local second = last(prompted())
+	handlers.granted(newbie, A)
+	handlers.granted(newbie, A)
+	local grants = granted()
 	check(
-		find("Funnel:Shop", "Purchase Granted")[2].session ~= granted[1].session,
-		"a grant with no prompt gets its own session"
+		#grants == 11 and grants[10].session == first.session and grants[11].session == second.session,
+		"two prompts of one product each get their own receipt"
 	)
 
-	handlers.class(veteran, "Medic")
-	local bought = find("Funnel:ClassShop", "Bought")
-	check(#bought == 1 and bought[1].fields[1] == "Medic" and bought[1].step == 3, "a class purchase")
+	-- A cancelled prompt is always an attempt, even while a receipt waits for its close.
+	handlers.granted(newbie, A)
+	handlers.prompt(newbie, "Product", false, A)
+	check(#granted() == 12 and #prompted() == 11, "a cancel after a receipt still logs step 1")
+	handlers.prompt(newbie, "Product", true, A)
+	check(#prompted() == 11, "the purchased close then matches the waiting receipt")
 
+	-- Passes have no receipt: Roblox grants them when the player taps OK.
+	handlers.prompt(newbie, "Pass", true, PASS)
+	check(#prompted() == 12 and #granted() == 13, "a bought pass logs both steps")
+	check(
+		last(granted()).session == last(prompted()).session and last(granted()).fields[2] == "Pass",
+		"in one Pass session"
+	)
+	handlers.prompt(newbie, "Pass", false, PASS)
+	check(#prompted() == 13 and #granted() == 13, "a cancelled pass prompt is step 1 only")
+
+	handlers.granted(newbie, A)
 	handlers.removing(newbie)
 	handlers.queue("SizeChosen", newbie, 2)
 	check(#find("Funnel:Queue", "Size Chosen") == 1, "a leaver's queue session is dropped")
+	handlers.prompt(newbie, "Product", true, A)
+	check(#prompted() == 14, "a leaver's waiting receipt is dropped")
 
 	return { casesTested = casesTested }
 end

@@ -101,7 +101,8 @@ local function logRejoinEvent(player: Player, eventName: string, value: number, 
 		return
 	end
 	pcall(function()
-		AnalyticsService:LogCustomEvent(player, eventName, value, { status = status })
+		-- Roblox keeps only the CustomField01-03 keys (Enum.AnalyticsCustomFieldKeys names).
+		AnalyticsService:LogCustomEvent(player, eventName, value, { CustomField01 = status })
 	end)
 end
 

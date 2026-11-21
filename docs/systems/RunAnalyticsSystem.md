@@ -105,8 +105,7 @@ participant with the lowest user id, so each happens once.
 | Onboarding 3 | Queue Confirmed | Their zone's countdown starts (or they join a zone already counting down) |
 | Funnel `Queue` | Zone Entered, Size Chosen, Countdown Started, Teleport Started (field: party size) | From `PartyQueueSystem.OnQueueEvent`; each zone entry is a new session id |
 | Custom | `TeleportFailed` | A player's teleport to the run fails for good |
-| Funnel `Shop` | Purchase Prompted (step 3; fields: `Lobby`, `Product` or `Pass`), Purchase Granted (step 4) | A purchase prompt closes; a product's grant is saved |
-| Funnel `ClassShop` | Bought (step 3; field: class) | A class is unlocked |
+| Funnel `Shop` | Purchase Prompted (step 1; fields: `Lobby`, `Product` or `Pass`), Purchase Granted (step 2) | A purchase prompt closes; a product's receipt is saved (a grant, or a gift sent or returned); a pass prompt closes as bought. Renumbered 2026-11-21, see below |
 
 - **`CoinFlowAnalytics`** ([src/server-shared/Analytics/CoinFlowAnalytics.luau](../../src/server-shared/Analytics/CoinFlowAnalytics.luau)):
   logs every change in a player's Coins once, in both places, as an economy event
@@ -123,16 +122,16 @@ participant with the lowest user id, so each happens once.
     `ClassReroll`.
   - The three older direct economy calls (currency `StarDust`) were removed.
 
-Hooks added: `PartyQueueSystem.OnQueueEvent`, `ShopSystem.OnPurchaseGranted`,
-`ClassShopSystem.OnClassBought`.
+Hooks added: `PartyQueueSystem.OnQueueEvent`, `ShopSystem.OnPurchaseGranted`
+(`ClassShopSystem.OnClassBought` was removed on 2026-11-21 with the `ClassShop` funnel).
 
 Differences from the spec:
 
 - **Queue step 5, "Arrived", is not sent.** It needs a session id carried in the run
   route; onboarding step 4 covers arrival for new players.
-- **The `Shop` funnel starts at step 3 and `ClassShop` at step 3.** The shop opens on
-  the client and the spec adds no remote for analytics, so "Opened" and "Viewed" are
-  not sent.
+- **The `Shop` funnel has two steps, and there is no `ClassShop` funnel** (since
+  2026-11-21). The shop opens on the client and the spec adds no remote for analytics,
+  so "Opened" and "Viewed" are not sent.
 - **Economy events are logged when the new balance is published, not after the save
   is confirmed.** A change whose save later fails stays in memory and is saved by the
   autosave.
@@ -151,7 +150,7 @@ anything.
 
 ## Not built
 
-- Queue step 5 and the `Shop` and `ClassShop` "Opened" and "Viewed" steps (see above).
+- Queue step 5 and the shop's "Opened" and "Viewed" steps (see above).
 - The older `MoonRun` and `MoonRunOpeningV4` funnels and `MoonOpening*` events are
   unchanged.
 
@@ -176,9 +175,85 @@ system across three fake runs.
 - Nothing was run in Studio or on a published server: no Studio was connected. The
   acceptance checks in the spec all need a published test universe and Creator Hub
   "View Events".
-- The `AnalyticsService` argument order follows the existing calls in
-  `OnboardingAnalyticsSystem` and `RunSettlementSystem`; it was not re-checked against
-  the API reference.
+- ~~The `AnalyticsService` argument order was not re-checked against the API
+  reference.~~ Checked on 2026-11-21: see the next section.
+
+## API check and fixes (2026-11-21)
+
+Every `AnalyticsService` call was compared with Roblox's API reference and analytics guides,
+read from the official `Roblox/creator-docs` repo (commit `a23352b`, 2026-11-21):
+`AnalyticsService.yaml`, `MarketplaceService.yaml`, and the `funnel-events`,
+`custom-fields`, `custom-events`, `economy-events` and `event-types` guides.
+
+- **Argument order and types match** for `LogOnboardingFunnelStepEvent`,
+  `LogFunnelStepEvent`, `LogCustomEvent` and `LogEconomyEvent`, in `GameAnalytics` and in
+  the older direct calls. Custom transaction types (`Code`, `Gift`) are allowed; `Shop`,
+  `IAP` and `Gameplay` are Roblox's own names.
+- **Fixed: field keys Roblox ignores.** Only `CustomField01`–`03` are kept; other keys
+  are dropped silently (custom-fields guide). The older calls used `status`, `result`,
+  `marker`, `outcome`, `store` and `setting`, and now use `CustomField01`:
+  `RunRejoin*` ([RejoinSystem](../../src/lobby/server/Systems/RejoinSystem.luau),
+  [RunSessionSystem](../../src/server/Systems/RunSessionSystem.luau)),
+  `RunSaveConfirmedMilliseconds`
+  ([RunSettlementSystem](../../src/server/Systems/RunSettlementSystem.luau)),
+  `TutorialSaveRetry`
+  ([TutorialProgressSystem](../../src/server/Systems/TutorialProgressSystem.luau)), and in
+  [PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau)
+  `ProfileLoadMilliseconds` (`Ready` / `Failed`), `RunMessageSaveConfirmed` and the
+  save-health events (`logSaveHealth` now takes one detail string).
+- **Fixed: funnel filters use only the first step's fields** (funnel-events guide, "Use
+  funnel filters"). Onboarding step 1 sends no fields, so the party size on later steps
+  and step 5's `Skipped` / `Watched` never reach a chart. They are still sent but do
+  nothing. The intro result is now the custom event `IntroFinished`, once per participant
+  when the intro ends: value 1; fields `Skipped` or `Watched`, `FirstRun`, `Returning` or
+  `Unknown` (profile not loaded), and the party size.
+  [RunAnalyticsSystem.luau](../../src/server/Systems/RunAnalyticsSystem.luau)
+- **Fixed: the `Shop` funnel.**
+  - Renumbered to 1 Purchase Prompted, 2 Purchase Granted. With steps 3 and 4, Roblox
+    counted the unseen steps 1–2 as done, so they always read 100%.
+  - A product's prompt closes only when the player taps OK on the success message
+    (`PromptProductPurchaseFinished` docs), usually after the receipt was saved. The old
+    code then logged two sessions per purchase: a completed one and an abandoned one. Now
+    a receipt and a prompt closed as bought are one purchase in either order, within
+    `FUNNELS.Shop.MATCH_SECONDS` (120 s), matched **per developer product id**, oldest
+    first. Per product because a player can close one prompt with OK and open another
+    while the first receipt is still saving. `ShopSystem.OnPurchaseGranted` now passes the
+    product id (the same id `PromptProductPurchaseFinished` reports), and grants for a
+    player who has left are ignored, so no `Player` is kept.
+  - A receipt with no open prompt (it came first, or was retried after a rejoin) logs
+    step 2 in a new session; Roblox counts the skipped step 1 as done. It waits for its
+    product's close only if no expired prompt for that product was dropped. A cancelled
+    prompt always logs step 1 and leaves other waiting prompts alone.
+  - Passes have no receipt, so a pass prompt closed as bought logs both steps. Before,
+    every bought pass read as abandoned.
+  - Gift receipts (sent, or returned to the buyer) now fire `ShopSystem.OnPurchaseGranted`,
+    so a bought gift is a granted purchase.
+- **Removed: the `ClassShop` funnel and `ClassShopSystem.OnClassBought`.** Only step 3 was
+  ever logged, so it always read 100% and used one of the 10 funnel slots. Class
+  purchases still show as `Coins` sinks with the class id (`CoinFlowAnalytics`).
+- **Funnels in use:** onboarding, `MoonRun`, `MoonRunOpeningV4`, `Run`, `Queue`, `Shop`: 6
+  of 10, or 7 if the live build still sends `MoonRunOpeningV3` (verify in Creator Hub).
+- **Review** (a fresh Claude subagent): no blockers; the API calls match the docs. Fixed:
+  one matching slot per player lost overlapping purchases (now per product), and a late
+  grant could keep a `Player` after they left. Left, all analytics accuracy only:
+  - A gift whose first save confirm timed out is confirmed on Roblox's retry through
+    `ShopReceipts`' `confirmEarlier`, which finds no product key for a gift id and fires
+    nothing, so that purchase stays at step 1. The buyer's "Sent" notice is also skipped
+    there, which predates this change. A separate fix in the receipt path (verify).
+  - If Roblox runs one receipt twice at once, both calls can fire a grant and the second
+    logs an extra session. Rare; predates this change.
+  - No published build sent the old four-step `Shop` funnel (published 2026-11-05, funnel
+    built 2026-11-17, no publish logged since), so renumbering under the same name mixes
+    no history.
+  - A session that starts at step 2 relies on Roblox applying filters from it; the docs
+    don't say. Both steps carry the same fields (verify in Creator Hub).
+- **Checks:** `AnalyticsFunnelTests` 150 and `AnalyticsLobbyTests` 65 (the Shop matching
+  cases rewritten, with overlapping products, one product twice and expiry);
+  `ShopReceiptsTests` 93; class-shop profile tests 73; 71 of 72 `tools/*/run-*.mjs`
+  runners pass. The failing one, `run-grinder-tests.mjs`, slices `EnemySystem.luau` text and stops
+  in `CorpseRestore`; it reads no file this change touched. `luau-lsp analyze` reports
+  nothing new in the changed files (TutorialProgressSystem's older errors and one in
+  RunSessionSystem's `getNumberAttribute` remain). Still not run on a published server.
 
 ## Data Tapes (2026-11-18)
 

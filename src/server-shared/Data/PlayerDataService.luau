@@ -118,12 +118,14 @@ local VALID_REWARD_STATE = {
 	Forfeited = true,
 }
 
-local function logSaveHealth(player: Player, eventName: string, fields: { [string]: any })
+-- Roblox keeps only the CustomField01-03 keys (Enum.AnalyticsCustomFieldKeys names) and
+-- silently drops any other key, so the detail always goes in CustomField01.
+local function logSaveHealth(player: Player, eventName: string, detail: string)
 	if RunService:IsStudio() or player.Parent ~= Players then
 		return
 	end
 	pcall(function()
-		AnalyticsService:LogCustomEvent(player, eventName, 1, fields)
+		AnalyticsService:LogCustomEvent(player, eventName, 1, { CustomField01 = detail })
 	end)
 end
 
@@ -904,7 +906,7 @@ local function logConfirmedMessageSettlement(player: Player, receipt: Settlement
 	end
 	pcall(function()
 		AnalyticsService:LogCustomEvent(player, "RunMessageSaveConfirmed", 1, {
-			result = receipt.result,
+			CustomField01 = receipt.result,
 		})
 		AnalyticsService:LogFunnelStepEvent(player, "MoonRun", receipt.runId, 2, "RunDataSealed", {})
 	end)
@@ -934,7 +936,7 @@ local function confirmSettlementMessage(player: Player, profile: any, receipt: S
 			end
 			if not failureLogged then
 				failureLogged = true
-				logSaveHealth(player, "RunMessageSaveRetry", { result = receipt.result })
+				logSaveHealth(player, "RunMessageSaveRetry", receipt.result)
 			end
 			task.wait(PROFILE.SAVE_RETRY_SECONDS)
 		end
@@ -960,7 +962,7 @@ local function confirmFirstContactMessage(player: Player, profile: any)
 			if PlayerDataService.SaveAndConfirm(player, marker) then
 				break
 			end
-			logSaveHealth(player, "TutorialMessageSaveRetry", { marker = marker })
+			logSaveHealth(player, "TutorialMessageSaveRetry", marker)
 			task.wait(PROFILE.SAVE_RETRY_SECONDS)
 		end
 		confirmingFirstContactMessage[player] = nil
@@ -987,7 +989,7 @@ local function loadPlayer(player: Player)
 		if not RunService:IsStudio() then
 			pcall(function()
 				AnalyticsService:LogCustomEvent(player, "ProfileLoadMilliseconds", loadMilliseconds, {
-					outcome = "Failed",
+					CustomField01 = "Failed",
 				})
 			end)
 		end
@@ -1096,7 +1098,7 @@ local function loadPlayer(player: Player)
 	if not RunService:IsStudio() then
 		pcall(function()
 			AnalyticsService:LogCustomEvent(player, "ProfileLoadMilliseconds", loadMilliseconds, {
-				outcome = "Ready",
+				CustomField01 = "Ready",
 			})
 		end)
 	end
@@ -1140,14 +1142,12 @@ function PlayerDataService.Init()
 		local userId = tonumber(string.sub(profileKey, #PROFILE.KEY_PREFIX + 1))
 		local player = if userId then Players:GetPlayerByUserId(userId) else nil
 		if player ~= nil then
-			logSaveHealth(player, "ProfileStoreError", { store = storeName })
+			logSaveHealth(player, "ProfileStoreError", storeName)
 		end
 	end)
 	ProfileStore.OnCriticalToggle:Connect(function(isCritical: boolean)
 		for _, player in Players:GetPlayers() do
-			logSaveHealth(player, "ProfileStoreCriticalState", {
-				status = if isCritical then "Entered" else "Recovered",
-			})
+			logSaveHealth(player, "ProfileStoreCriticalState", if isCritical then "Entered" else "Recovered")
 		end
 	end)
 
@@ -1219,7 +1219,7 @@ function PlayerDataService.Init()
 				end
 				if not failureLogged then
 					failureLogged = true
-					logSaveHealth(player, "ProfileSettingsSaveRetry", { setting = table.concat(settingNames, ",") })
+					logSaveHealth(player, "ProfileSettingsSaveRetry", table.concat(settingNames, ","))
 				end
 				task.wait(PROFILE.SAVE_RETRY_SECONDS)
 			end

@@ -101,6 +101,7 @@ player as hiding a Burrower, at any level and with the flag off), `TriggerBurrow
 pickaxe hit on the nearest occupied rock), `BurrowerStatus`, `GoToSite:<POIId>` (stands the first
 player just outside the first site of that type), `NestStatus`, `WakeNest` (wakes the Alien Nest's
 buried guards), `DestroyNestCore` (kills the Nest's core through the real damage path),
+`HitNestCore` (one 1-point hit on the core as the first player: the wake and the chase),
 `LavaTubeStatus` (the Lava Tube's rocks, which one hides a Burrower, its cache and each player's
 air pocket), `SkipIntro` or `IndexStatus`. Poll `StudioDebugRevision`,
 `StudioDebugStatus` and `StudioDebugDetail` for the result.

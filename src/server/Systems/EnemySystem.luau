@@ -242,6 +242,8 @@ local initialized = false
 local enemyDefeatedSignal = Instance.new("BindableEvent")
 -- Every player-credited kill, objective aliens included (the Index's Defeated stage).
 local enemyKilledSignal = Instance.new("BindableEvent")
+-- Every player's hit that lands without killing, inert enemies included (NestSystem's core).
+local hitByPlayerSignal = Instance.new("BindableEvent")
 local nextBehaviorIndex = 0
 -- Objective ids whose strike callback has already failed once, so the warning isn't repeated.
 local objectiveStrikeWarned: { [string]: boolean } = {}
@@ -3076,6 +3078,9 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 			then
 				applyKnockback(record, sourcePlayer)
 			end
+			if sourcePlayer and isLivingRunPlayer(sourcePlayer) then
+				hitByPlayerSignal:Fire(record.model, sourcePlayer)
+			end
 		end
 	end
 	return {
@@ -3083,6 +3088,40 @@ function EnemySystem.Damage(model: Model, amount: number, sourcePlayer: Player?,
 		killed = health <= 0,
 		healthRatio = math.clamp(health / record.humanoid.MaxHealth, 0, 1),
 	}
+end
+
+-- Sets an alien on `player` for `seconds`, as a hit from them does in Damage: it chases them past
+-- its leash and lose radius until the time runs out or they die. Refused (false) for a dead, inert
+-- or latching alien, or a player not alive in the run. An alien under external control keeps it
+-- and takes it up when handed back. NestSystem calls it when the core is hit.
+function EnemySystem.Provoke(model: Model, player: Player, seconds: number): boolean
+	local record = recordsByModel[model]
+	if
+		record == nil
+		or record.dead
+		or record.definition.inert == true
+		or not RunState.IsActive()
+		or not isFiniteNumber(seconds)
+		or seconds <= 0
+		or not isLivingRunPlayer(player)
+		or not EnemyLatchRules.CanTargetPlayers(record.isLatcher)
+	then
+		return false
+	end
+	local untilTime = os.clock() + seconds
+	-- Never shortens a longer provocation by the same player (a direct hit's DAMAGE_AGGRO_SECONDS).
+	if record.provokedPlayer == player then
+		untilTime = math.max(untilTime, record.provokedUntil)
+	end
+	record.provokedPlayer = player
+	record.provokedUntil = untilTime
+	if not record.externallyControlled and record.targetPlayer ~= player then
+		setTargetPlayer(record, player)
+		record.targetingGenerator = false
+		record.model:SetAttribute("TargetUserId", player.UserId)
+		invalidatePath(record)
+	end
+	return true
 end
 
 -- Hands an alien's behaviour to another system or back (BurrowerSystem drives the Burrower while it
@@ -3306,6 +3345,11 @@ end
 -- Index's Defeated stage); a raid or POI kill fires both this and OnEnemyDefeated.
 function EnemySystem.OnEnemyKilled(callback: (Player, Model) -> ()): RBXScriptConnection
 	return enemyKilledSignal.Event:Connect(callback)
+end
+
+-- A living run player's hit landed on an alien and didn't kill it (inert enemies included).
+function EnemySystem.OnHitByPlayer(callback: (Model, Player) -> ()): RBXScriptConnection
+	return hitByPlayerSignal.Event:Connect(callback)
 end
 
 function EnemySystem.Init()

@@ -61,6 +61,7 @@ function Rules.Parse(raw: any, maxLength: number): (Command?, string?)
 		or verb == "BurrowerStatus"
 		or verb == "NestStatus"
 		or verb == "DestroyNestCore"
+		or verb == "HitNestCore"
 		or verb == "WakeNest"
 		or verb == "LavaTubeStatus"
 	then
@@ -123,6 +124,7 @@ function Rules.Validate(command: Command, context: Context): string?
 		or verb == "BurrowerStatus"
 		or verb == "NestStatus"
 		or verb == "DestroyNestCore"
+		or verb == "HitNestCore"
 		or verb == "WakeNest"
 		or verb == "LavaTubeStatus"
 	then

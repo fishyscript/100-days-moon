@@ -2,8 +2,12 @@
 
 local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
 
+-- CacheLootRules.PoolItem: minimumLevel keeps a draw out of the pool below that shield level.
+type Draw = { spawnKind: string, itemType: string, weight: number, minimumLevel: number? }
+type Rolls = { count: number, pool: { Draw } }
+
 -- The field tier's draws, shared by the field cache and the Crashed Probe's cache.
-local FIELD_ROLLS = {
+local FIELD_ROLLS: Rolls = {
 	count = 2,
 	pool = {
 		{ spawnKind = "Consumable", itemType = "ProteinTin", weight = 1 },
@@ -111,17 +115,19 @@ local CacheCatalog = {
 				{ spawnKind = "Consumable", itemType = "ExpeditionMealTray" },
 				{ spawnKind = "WorldItem", itemType = "Battery" },
 			},
+			-- The Lava Tube opens one from level 3 (sites flag), so the Gold Chunk and Lunar MRE wait
+			-- for level 4, where Gold first appears (docs/specs/exploration-phase-2.md).
 			rolls = {
 				count = 2,
 				pool = {
 					{ spawnKind = "Consumable", itemType = "ProteinTin", weight = 1 },
-					{ spawnKind = "Consumable", itemType = "Lunar_MRE", weight = 1 },
+					{ spawnKind = "Consumable", itemType = "Lunar_MRE", weight = 1, minimumLevel = 4 },
 					{ spawnKind = "WorldItem", itemType = "Battery", weight = 1 },
-					{ spawnKind = "WorldItem", itemType = "Gold_Chunk", weight = 1 },
+					{ spawnKind = "WorldItem", itemType = "Gold_Chunk", weight = 1, minimumLevel = 4 },
 					{ spawnKind = "WorldItem", itemType = "Bismuth_Chunk", weight = 1 },
 					{ spawnKind = "WorldItem", itemType = "Coal_Chunk", weight = 1 },
 				},
-			},
+			} :: Rolls,
 		},
 		-- The Signal Beacon's supply pod (SignalBeaconConfig.POD), landed at camp at the day change
 		-- after a success: 2 Coal Chunks and 1 food, no draws. The beacon pays its own Coins, so
@@ -135,7 +141,7 @@ local CacheCatalog = {
 				{ spawnKind = "WorldItem", itemType = "Coal_Chunk" },
 				{ spawnKind = "Consumable", itemType = "RationBar" },
 			},
-			rolls = { count = 0, pool = {} },
+			rolls = { count = 0, pool = {} } :: Rolls,
 		},
 		CrimsonCache = {
 			displayName = "Crimson Cache",
@@ -154,7 +160,7 @@ local CacheCatalog = {
 					{ spawnKind = "WorldItem", itemType = "Battery", weight = 1 },
 					{ spawnKind = "Consumable", itemType = "Lunar_MRE", weight = 1 },
 				},
-			},
+			} :: Rolls,
 		},
 	},
 }

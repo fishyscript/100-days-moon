@@ -121,10 +121,12 @@ driven from the server:
 
 ## Known issues and open questions
 
-- **The cache's loot:** with the sites on, the tube's level-3 Expedition cache can roll a Gold Chunk
-  and a Lunar MRE, so the Index lists Gold and Lunar MRE from level 3 instead of 4. That partly
-  undercuts choosing Bismuth to keep Gold at level 4 (spec open question 2). `IndexRulesTests` is
-  flag-aware.
+- **The cache's loot (answered 1A, 2026-11-20):** the Expedition cache's Gold Chunk and Lunar MRE
+  draws now wait for level 4 (`minimumLevel` in
+  [CacheCatalog](../../src/shared/Config/CacheCatalog.luau)), so the tube's level-3 cache can't give
+  them and the Index keeps both at level 4 ([LootCacheSystem](LootCacheSystem.md#draws-gated-by-shield-level-2026-11-20)).
+  In the Studio check the level-3 cache gave a meal tray, a battery, a protein tin and a Bismuth
+  Chunk.
 - **The pinned rock is spent once triggered.** Rocks roll once per run, so after its Burrower erupts
   the pocket has none until the next run. If that Burrower digs into another rock, the new mark stays
   pinned, outside `MAX_OCCUPIED` (a review fix).

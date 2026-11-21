@@ -309,3 +309,17 @@ Added for the Alien Nest's core ([NestSystem](NestSystem.md), spec step 4). Sour
 - **Only a player hurts it:** `Damage` scales an inert enemy's damage to 0 without a source player,
   so meteors (`GetLivingNear` still returns it) can't destroy the core unseen. Added after the step 4
   build.
+
+## Provoke and OnHitByPlayer (2026-11-20)
+
+Added so a hit on the Nest's core sets the Nest on the shooter ([NestSystem](NestSystem.md#a-core-hit-sets-the-nest-on-the-shooter-2026-11-20)).
+Source: [EnemySystem](../../src/server/Systems/EnemySystem.luau).
+- **`EnemySystem.Provoke(model, player, seconds)`** sets `provokedPlayer` / `provokedUntil` as a hit
+  in `Damage` does, so the alien chases past its leash and lose radius until the time runs out or the
+  player dies. Refused for a dead, inert or latching alien, a player not alive in the run, a
+  non-positive or non-finite time, or outside an active run. An alien under external control keeps
+  the provocation and takes it up when released; otherwise its target switches at once. It never
+  shortens a longer provocation by the same player (review fix); a different player replaces it, so
+  two players hitting in turn make the alien switch between them.
+- **`EnemySystem.OnHitByPlayer(callback(model, player))`** fires for every hit by a living run
+  player that lands and doesn't kill, inert enemies included.

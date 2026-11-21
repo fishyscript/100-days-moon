@@ -86,6 +86,9 @@ local inbound = 0
 local dropSerial = 0
 local nextArrivalAt = 0
 local scanWarned = false
+-- The player the last core hit set the Nest's aliens on, until chaseUntil (os.clock()).
+local chaseTarget: Player? = nil
+local chaseUntil = -math.huge
 
 local function getSocket(gameplay: Instance, name: string): BasePart
 	local socket = gameplay:FindFirstChild(name)
@@ -173,6 +176,8 @@ local function resetRun()
 	dropSerial = 0
 	nextArrivalAt = 0
 	scanWarned = false
+	chaseTarget = nil
+	chaseUntil = -math.huge
 end
 
 -- The site's encounter gate, as POIEncounterSystem's: an active run past the minimum day, with the
@@ -246,8 +251,18 @@ end
 
 local onAlienDied: (token: number) -> ()
 
+-- A Nest alien that comes up during a core hit's chase joins it for the time left.
+local function joinChase(model: Model)
+	local target = chaseTarget
+	local left = NestRules.ChaseSecondsLeft(chaseUntil, os.clock())
+	if target ~= nil and left > 0 then
+		EnemySystem.Provoke(model, target, left)
+	end
+end
+
 local function track(model: Model)
 	aliens[model] = true
+	joinChase(model)
 	local token = runToken
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -335,9 +350,11 @@ local function onCoreDied(token: number)
 		return
 	end
 	coreDead = true
-	-- The guards still buried go quiet with the rocks; Nest aliens already up keep fighting, and
-	-- called-in landings give up (landReinforcement).
+	-- The guards still buried go quiet with the rocks; Nest aliens already up keep fighting (a chase
+	-- runs out on its own), and called-in landings give up (landReinforcement).
 	table.clear(pendingGuardSockets)
+	chaseTarget = nil
+	chaseUntil = -math.huge
 	-- The glowing body goes at once, leaving the site's own dull Core part (step 6 adds the destroy
 	-- effect); EnemySystem removes the body shortly.
 	local model = coreModel
@@ -395,6 +412,20 @@ local function spawnPendingGuards(current: Site)
 	end
 end
 
+-- Every hit a player lands on the core sets the Nest's living aliens on them, past their posts, for
+-- CORE_HIT_CHASE_SECONDS; each hit starts it again (2A in the spec). The core's HealthChanged
+-- handler wakes buried guards; they join the chase when they come up (track).
+local function onHitByPlayer(model: Model, player: Player)
+	if model ~= coreModel or coreDead or site == nil then
+		return
+	end
+	chaseTarget = player
+	chaseUntil = os.clock() + CONFIG.CORE_HIT_CHASE_SECONDS
+	for alien in aliens do
+		EnemySystem.Provoke(alien, player, CONFIG.CORE_HIT_CHASE_SECONDS)
+	end
+end
+
 local function spawnCore(current: Site)
 	local model = spawnAlien(current, CONFIG.CORE_ENEMY_TYPE, CFrame.new(current.core.Position))
 	if model == nil then
@@ -411,7 +442,7 @@ local function spawnCore(current: Site)
 		humanoid.Died:Once(function()
 			onCoreDied(token)
 		end)
-		-- Guards guard: a shot at the core wakes them, so a rifle can't take it from out of their range.
+		-- Guards guard: a shot at the core wakes them (onHitByPlayer then sets them on the shooter).
 		local healthChanged: RBXScriptConnection? = nil
 		healthChanged = humanoid.HealthChanged:Connect(function(health: number)
 			if token ~= runToken or coreDead or guardsWoken then
@@ -482,6 +513,16 @@ function NestSystem.HasNest(): boolean
 	return site ~= nil
 end
 
+-- The chase for NestStatus: "<UserId>:<seconds left>" or "None".
+local function chaseText(): string
+	local target = chaseTarget
+	local left = NestRules.ChaseSecondsLeft(chaseUntil, os.clock())
+	if target == nil or left <= 0 then
+		return "None"
+	end
+	return `{target.UserId}:{string.format("%.1f", left)}s`
+end
+
 -- Studio (read-only): the fight's state, for the NestStatus debug command.
 function NestSystem.StudioDescribe(): string
 	local current = site
@@ -504,6 +545,7 @@ function NestSystem.StudioDescribe(): string
 		.. ` living={countLiving()}/{CONFIG.BUDGET} landed={landed}/{reinforcementTotal} calling={pending}`
 		.. ` relief={RaidDirector.IsRaidReliefPending()} nestAlive={BurrowerSystem.IsNestAlive()}`
 		.. ` cache={tostring(POILootSystem.GetState(current.instanceId))}`
+		.. ` chase={chaseText()}`
 end
 
 -- Studio: kills the core through EnemySystem.Damage, credited to `player`, so the real death path
@@ -528,6 +570,33 @@ function NestSystem.StudioDestroyCore(player: Player?): (boolean, string)
 		return false, "DamageRefused"
 	end
 	return true, "CoreKilled"
+end
+
+-- Studio: one 1-point hit on the core through EnemySystem.Damage, credited to `player`, so the real
+-- hit path runs (the wake and the chase; their handlers land a moment later: read NestStatus after).
+-- Refused when the hit would kill the core.
+function NestSystem.StudioHitCore(player: Player?): (boolean, string)
+	if site == nil then
+		return false, "NoNest"
+	elseif not activated then
+		return false, "NotActive"
+	elseif coreDead then
+		return false, "CoreDead"
+	elseif player == nil then
+		return false, "NoPlayer"
+	end
+	local model = coreModel
+	local humanoid = if model then model:FindFirstChildOfClass("Humanoid") else nil
+	if model == nil or humanoid == nil or not EnemySystem.IsAlive(model) then
+		return false, "CoreNotSpawned"
+	elseif humanoid.Health <= 1 then
+		return false, "CoreTooLow"
+	end
+	local result = EnemySystem.Damage(model, 1, player, { applyKnockback = false })
+	if not result.applied or result.killed then
+		return false, "DamageRefused"
+	end
+	return true, `CoreHit:{math.floor(humanoid.Health + 0.5)}/{math.floor(humanoid.MaxHealth + 0.5)}`
 end
 
 -- Studio: wakes the buried guards as if a player had come close.
@@ -562,6 +631,15 @@ function NestSystem.Init()
 		end
 	end
 	bindSite()
+	if site ~= nil then
+		EnemySystem.OnHitByPlayer(onHitByPlayer)
+		Players.PlayerRemoving:Connect(function(player: Player)
+			if chaseTarget == player then
+				chaseTarget = nil
+				chaseUntil = -math.huge
+			end
+		end)
+	end
 	RunState.OnStateChanged(function(state)
 		resetRun()
 		if site == nil then

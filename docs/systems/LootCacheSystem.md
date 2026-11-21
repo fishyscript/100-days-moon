@@ -125,3 +125,23 @@ missing or invalid. Source:
   - `OnOpened` fires with no `poiId`, so no blueprint or tape;
   - it is cleared with the other caches when the run leaves Active.
 - `CacheLootRulesTests` checks that the pod is the one cache with no draws.
+
+## Draws gated by shield level (2026-11-20)
+
+The human answered the Lava Tube cache question with 1A ([spec](../specs/exploration-phase-2.md#the-three-open-questions-from-the-build-answered-2026-11-20)). Sources:
+[CacheLootRules](../../src/shared/Modules/CacheLootRules.luau),
+[CacheCatalog](../../src/shared/Config/CacheCatalog.luau),
+[LootCacheSystem](../../src/server/Systems/LootCacheSystem.luau),
+[IndexRules](../../src/shared/Modules/IndexRules.luau).
+- **`minimumLevel`** (optional, a positive integer) on a pool draw keeps it out of the pool while the
+  shield is below that level. `CacheLootRules.Roll(definition, random, level)` now takes the level;
+  `LootCacheSystem` reads `ShieldGenerator.GetLevel()` (loaded on first use) before it claims the
+  cache, so a failure there leaves the cache sealed (review fix). `IsAvailableAt` refuses a gated draw for a non-finite level.
+- **Validation:** `rolls.count` must not exceed the draws with no `minimumLevel`, so every roll is
+  filled at level 1.
+- **The Expedition cache's** Gold Chunk and Lunar MRE wait for level 4. Only the Lava Tube (level 3,
+  sites flag) opens one below 4, so the other Expedition sites are unchanged.
+- **The Index** counts a gated draw from `max(cache level, minimumLevel)`.
+- **Tests:** `CacheLootRulesTests` (a gated draw never rolls below its level and does at it; bad
+  `minimumLevel` values and too few ungated draws are refused; the Expedition cache gives no Gold or
+  MRE at level 3); `IndexRulesTests` keeps Gold and Lunar MRE at 4 with the sites on.

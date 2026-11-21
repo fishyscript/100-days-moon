@@ -113,6 +113,16 @@ function NestRulesTests.Run(): { casesTested: number }
 	check(not Rules.ShouldWake(false, true, 5, radius), "they wake once")
 	check(not Rules.ShouldWake(true, false, 5, radius), "not after the core has died")
 
+	-- A core hit's chase (2A: a rifle can't take the core from beyond the guards' reach)
+	invalid({ "CORE_HIT_CHASE_SECONDS" }, 0, "a zero chase")
+	invalid({ "CORE_HIT_CHASE_SECONDS" }, 0 / 0, "a NaN chase")
+	check(CONFIG.CORE_HIT_CHASE_SECONDS == 8, "a core hit sets the Nest on the shooter for 8 s")
+	check(Rules.ChaseSecondsLeft(18, 10) == 8, "seconds left of a chase")
+	check(Rules.ChaseSecondsLeft(10, 10) == 0, "a chase that just ran out")
+	check(Rules.ChaseSecondsLeft(-math.huge, 10) == 0, "no chase")
+	check(Rules.ChaseSecondsLeft(0 / 0, 10) == 0, "a NaN end")
+	check(Rules.ChaseSecondsLeft(18, 0 / 0) == 0, "a NaN clock")
+
 	-- How many reinforcements
 	local function totalFor(participants: number): number
 		return Rules.ReinforcementTotal(REINFORCEMENTS.BASE_TOTAL, REINFORCEMENTS.PER_EXTRA_PLAYER, participants)

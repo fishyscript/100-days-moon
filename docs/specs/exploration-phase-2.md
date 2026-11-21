@@ -690,5 +690,23 @@ the Nest fight, then the flags and the acceptance pass. Both flags stay **off**.
   - `BurrowerEncounter` value 1, `Killed,Pocket,1-2`, from the pinned rock.
   - `NestDestroyed` value 3, `1,0,3-6`, after `DestroyNestCore`.
   - No errors or new warnings on the server or the client.
-- **Not checked:** any of the sounds (no assets yet), the `PlayerDied`, `Escaped` and `Ended` outcomes
-  in Studio (offline tests only), a phone, two clients.
+- **Not checked:** any of the sounds (no assets yet), the `PlayerDied`, `Escaped`, `Vanished` and
+  `Ended` outcomes in Studio (offline tests only), a phone, two clients.
+
+### The three open questions from the build, answered (2026-11-20)
+
+Asked in chat; the human answered "1A, 2A, 3A" (Claude's recommended picks).
+1. **The Lava Tube's cache at level 3 (A):** the Expedition cache leaves out the Gold Chunk and the
+   Lunar MRE while the shield is below level 4. Built as an optional `minimumLevel` on a cache's draw
+   (`CacheCatalog`): `CacheLootRules.Roll` drops draws above the current shield level, and the Index
+   counts a gated draw from its own level. Only the tube opens an Expedition cache below level 4, so
+   the other Expedition sites are unchanged. With the sites on, Gold and the MRE stay level 4 in the
+   Index, which keeps open question 2's reason for Bismuth.
+2. **A rifle at the Nest (A):** every hit a player lands on the core sets the Nest's living aliens
+   (both guards, the Rifle Alien and any reinforcements) on that player for
+   `NEST.CORE_HIT_CHASE_SECONDS`, the same chase a direct hit gives an alien (it ignores their leash
+   and the lose radius). Each hit restarts it; a guard or reinforcement that comes up during it joins
+   it. When it runs out they go back to their posts as before. Built with a new
+   `EnemySystem.Provoke` and an `EnemySystem.OnHitByPlayer` signal.
+3. **Crimsonite at level 4 (A):** kept. The Nest is the hardest fight in phase 2, so its Crimson
+   cache may give Crimsonite a level early. No change.

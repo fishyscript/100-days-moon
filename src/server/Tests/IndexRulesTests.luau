@@ -117,9 +117,9 @@ local function testRangeLevels()
 		Rosalite = if GameConfig.CRASHED_PROBE.ENABLED then 1 else 2,
 		Bismuth = 3,
 		Veridite = 3,
-		-- The Lava Tube (level 3, sites flag) holds an Expedition cache, whose rolls include a Gold
-		-- Chunk; Gold deposits start at 4.
-		Gold = if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 3 else 4,
+		-- The Lava Tube (level 3, sites flag) holds an Expedition cache, but its Gold Chunk draw waits
+		-- for level 4 (minimumLevel), where Gold deposits start.
+		Gold = 4,
 		Lunacite = 4,
 		-- The Alien Nest (level 4, sites flag) pays a Crimson cache, whose rolls include Crimsonite.
 		Crimsonite = if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 4 else 5,
@@ -129,8 +129,8 @@ local function testRangeLevels()
 		NutrientPasteTube = 1,
 		CrackerPack = 1,
 		ExpeditionMealTray = 1,
-		-- The same Expedition cache's rolls.
-		Lunar_MRE = if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 3 else 4,
+		-- The same Expedition cache's draws: the MRE is gated to level 4 too.
+		Lunar_MRE = 4,
 		Pickaxe = 1,
 		LunarTechPickaxeT2 = 2,
 		LunarTechPickaxeT3 = 3,

@@ -1,7 +1,8 @@
 --!strict
 
 export type Item = { spawnKind: string, itemType: string }
-export type PoolItem = { spawnKind: string, itemType: string, weight: number }
+-- minimumLevel: the draw is left out of the pool while the shield is below that level.
+export type PoolItem = { spawnKind: string, itemType: string, weight: number, minimumLevel: number? }
 export type Definition = {
 	displayName: string,
 	templateName: string,
@@ -74,24 +75,48 @@ function Rules.ValidateDefinition(
 	end
 	local seen: { [string]: boolean } = {}
 	local totalWeight = 0
+	local ungated = 0
 	for index, item in definition.rolls.pool do
 		local path = `rolls.pool[{index}]`
 		validateItem(item, path)
 		expect(isFinite(item.weight) and item.weight > 0, `{path}.weight must be positive and finite`)
+		local minimumLevel = item.minimumLevel
+		expect(
+			minimumLevel == nil or (isFinite(minimumLevel) and minimumLevel >= 1 and minimumLevel % 1 == 0),
+			`{path}.minimumLevel must be a positive integer when set`
+		)
 		local key = `{item.spawnKind}:{item.itemType}`
 		expect(not seen[key], `{path} duplicates pool entry {key}`)
 		seen[key] = true
 		totalWeight += item.weight
+		if minimumLevel == nil then
+			ungated += 1
+		end
 	end
 	expect(isFinite(totalWeight), "rolls.pool total weight must be finite")
+	-- Every draw must be filled at level 1, so a cache never comes up short.
+	expect(count <= ungated, "rolls.count must be no larger than the pool's draws without a minimumLevel")
 end
 
-function Rules.Roll(definition: Definition, random: Random): { Item }
+-- Whether a draw is in the pool at this shield level.
+function Rules.IsAvailableAt(item: PoolItem, level: number): boolean
+	local minimumLevel = item.minimumLevel
+	return minimumLevel == nil or (isFinite(level) and level >= minimumLevel)
+end
+
+-- `level` is the shield level when the cache is opened: draws gated above it are left out
+-- (ValidateDefinition keeps enough ungated draws to fill every roll).
+function Rules.Roll(definition: Definition, random: Random, level: number): { Item }
 	local result: { Item } = {}
 	for _, item in definition.guaranteed do
 		table.insert(result, { spawnKind = item.spawnKind, itemType = item.itemType })
 	end
-	local pool = table.clone(definition.rolls.pool)
+	local pool: { PoolItem } = {}
+	for _, item in definition.rolls.pool do
+		if Rules.IsAvailableAt(item, level) then
+			table.insert(pool, item)
+		end
+	end
 	for _ = 1, definition.rolls.count do
 		local totalWeight = 0
 		for _, item in pool do

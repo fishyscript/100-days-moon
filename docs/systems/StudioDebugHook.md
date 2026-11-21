@@ -583,6 +583,11 @@ Added with the [Alien Nest's fight](NestSystem.md) (spec step 4). Sources:
   - Refusals are `NestRefused:<reason>`.
 - **`WakeNest`** runs under the normal-run gates, through `NestSystem.StudioWake()`. Done is
   `NestWoken:Spawned=<n>:Pending=<m>`; refusals are `NestRefused:<reason>`.
+- **`HitNestCore`** (2026-11-20) runs under the normal-run gates. It calls
+  `NestSystem.StudioHitCore(first living participant)`: one 1-point hit through `EnemySystem.Damage`,
+  so the guards' wake and the chase after the shooter run. Done is `CoreHit:<health>/<max>`;
+  refusals are `NestRefused:<reason>` (`CoreTooLow` when the hit would kill it). `NestStatus` shows
+  the chase as `chase=<UserId>:<seconds left>s`.
 - **`GoToSite:<POIId>`** runs under the normal-run gates. The argument is letters and digits, the
   POICatalog type, case sensitive.
   - It finds the site of that type with the lowest instance id (`POIEncounterSystem.FindFirstSite`).

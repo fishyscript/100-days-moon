@@ -196,11 +196,11 @@ function CrashedProbeTests.Run(): { casesTested: number }
 	end
 	check(pcall(CacheLootRules.ValidateDefinition, probeCache, isRegistered), "the Probe cache is a valid cache")
 	for seed = 1, 12 do
-		local rolled = CacheLootRules.Roll(probeCache :: any, Random.new(seed))
+		local rolled = CacheLootRules.Roll(probeCache :: any, Random.new(seed), 1)
 		check(countItem(rolled, "Rosalite_Fragment") == 1, `seed {seed}: the Probe cache always holds Rosalite`)
 		check(#rolled == #probeCache.guaranteed + probeCache.rolls.count, `seed {seed}: guaranteed plus two draws`)
 		check(
-			countItem(CacheLootRules.Roll(fieldCache :: any, Random.new(seed)), "Rosalite_Fragment") == 0,
+			countItem(CacheLootRules.Roll(fieldCache :: any, Random.new(seed), 1), "Rosalite_Fragment") == 0,
 			`seed {seed}: a field cache holds no Rosalite`
 		)
 	end

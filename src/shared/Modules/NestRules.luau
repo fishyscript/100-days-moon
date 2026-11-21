@@ -105,6 +105,14 @@ function Rules.RelievedTierIndex(naturalIndex: number, firstRecurringIndex: numb
 	return math.max(firstRecurringIndex, naturalIndex - steps)
 end
 
+-- Seconds left of the chase a core hit started (0 when there is none or it has run out).
+function Rules.ChaseSecondsLeft(chaseUntil: number, now: number): number
+	if not isFinite(chaseUntil) or not isFinite(now) or chaseUntil <= now then
+		return 0
+	end
+	return chaseUntil - now
+end
+
 -- A landing sweeps the local player's lighting only when their character (nil: none) is close.
 function Rules.ShouldSweepLighting(distance: number?, radius: number): boolean
 	return distance ~= nil and isFinite(distance) and isFinite(radius) and (distance :: number) <= radius
@@ -133,6 +141,7 @@ function Rules.ValidateConfig(config: { [string]: any }): { string }
 	name(config.SOURCE_ID_PREFIX, "SOURCE_ID_PREFIX")
 	positive(config.SCAN_SECONDS, "SCAN_SECONDS")
 	positive(config.WAKE_RADIUS_STUDS, "WAKE_RADIUS_STUDS")
+	positive(config.CORE_HIT_CHASE_SECONDS, "CORE_HIT_CHASE_SECONDS")
 	name(config.RIFLE_GUARD_TYPE, "RIFLE_GUARD_TYPE")
 	if not isFinite(config.BUDGET) or config.BUDGET < 1 or config.BUDGET % 1 ~= 0 then
 		table.insert(errors, "BUDGET must be a positive integer")

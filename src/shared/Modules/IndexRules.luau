@@ -65,7 +65,7 @@ type SourceRecord = {
 	classKitCount: number,
 	startingGear: boolean,
 }
-type LootDrop = { itemType: string }
+type LootDrop = { itemType: string, minimumLevel: number? }
 
 local COPY = IndexConfig.COPY
 local STAGES = IndexConfig.STAGES
@@ -253,7 +253,8 @@ for _, cacheId in cacheIds do
 	end
 	for _, drop in drops do
 		local record = sourceFor(IndexRules.ResolveEntryId(drop.itemType))
-		addLevel(record, cacheLevels[cacheId])
+		-- A draw gated to a later shield level (CacheLootRules) comes into range there.
+		addLevel(record, math.max(cacheLevels[cacheId], drop.minimumLevel or 1))
 		addFoundIn(record, name)
 	end
 end

@@ -55,8 +55,9 @@ function Tests.Run(): { casesTested: number }
 			"catalog contract drifted"
 		)
 		for seed = 1, 32 do
-			local first = Rules.Roll(definition, Random.new(seed))
-			local second = Rules.Roll(definition, Random.new(seed))
+			local level = 1 + seed % 5
+			local first = Rules.Roll(definition, Random.new(seed), level)
+			local second = Rules.Roll(definition, Random.new(seed), level)
 			expect(#first == #definition.guaranteed + definition.rolls.count, "wrong roll count")
 			local drawn: { [string]: boolean } = {}
 			for index, item in first do
@@ -73,6 +74,11 @@ function Tests.Run(): { casesTested: number }
 					local key = `{item.spawnKind}:{item.itemType}`
 					expect(not drawn[key], "pool entry drawn twice")
 					drawn[key] = true
+					for _, entry in definition.rolls.pool do
+						if entry.spawnKind == item.spawnKind and entry.itemType == item.itemType then
+							expect(Rules.IsAvailableAt(entry, level), "drew an entry gated above the level")
+						end
+					end
 				end
 			end
 		end
@@ -139,12 +145,67 @@ function Tests.Run(): { casesTested: number }
 	reject("sparse pool", function(definition: any): ()
 		definition.rolls.pool[2] = nil
 	end)
+	reject("zero minimumLevel", function(definition: any): ()
+		definition.rolls.pool[1].minimumLevel = 0
+	end)
+	reject("fractional minimumLevel", function(definition: any): ()
+		definition.rolls.pool[1].minimumLevel = 2.5
+	end)
+	reject("NaN minimumLevel", function(definition: any): ()
+		definition.rolls.pool[1].minimumLevel = 0 / 0
+	end)
+	reject("string minimumLevel", function(definition: any): ()
+		definition.rolls.pool[1].minimumLevel = "4"
+	end)
+	reject("too few ungated draws", function(definition: any): ()
+		definition.rolls.pool[1].minimumLevel = 4
+		definition.rolls.pool[2].minimumLevel = 4
+	end)
+	-- Gated draws: never below their level, and in the pool from it.
+	local gated = fixture()
+	gated.rolls.count = 1
+	gated.rolls.pool[3].minimumLevel = 4
+	Rules.ValidateDefinition(gated, isRegistered)
+	local ironBelow, ironAt = 0, 0
+	local belowRandom, atRandom = Random.new(4242), Random.new(4242)
+	for _ = 1, 128 do
+		if Rules.Roll(gated, belowRandom, 3)[2].itemType == "Iron_Chunk" then
+			ironBelow += 1
+		end
+		if Rules.Roll(gated, atRandom, 4)[2].itemType == "Iron_Chunk" then
+			ironAt += 1
+		end
+	end
+	expect(ironBelow == 0, "a draw gated to level 4 rolled at level 3")
+	expect(ironAt > 40, "a draw gated to level 4 never rolled at level 4")
+	expect(not Rules.IsAvailableAt(gated.rolls.pool[3], 0 / 0), "a NaN level opened a gated draw")
+	expect(Rules.IsAvailableAt(gated.rolls.pool[1], 0 / 0), "an ungated draw needs a level")
+	gated.rolls.count = 2
+	expect(#Rules.Roll(gated, Random.new(5), 1) == 3, "the ungated draws fill every roll at level 1")
+	-- The Expedition cache: no Gold Chunk or Lunar MRE before level 4 (the Lava Tube opens one at 3).
+	local expedition = definitions.ExpeditionCache
+	local earlyGold, lateGold = 0, 0
+	local earlyRandom, lateRandom = Random.new(777), Random.new(777)
+	for _ = 1, 128 do
+		for _, item in Rules.Roll(expedition, earlyRandom, 3) do
+			if item.itemType == "Gold_Chunk" or item.itemType == "Lunar_MRE" then
+				earlyGold += 1
+			end
+		end
+		for _, item in Rules.Roll(expedition, lateRandom, 4) do
+			if item.itemType == "Gold_Chunk" then
+				lateGold += 1
+			end
+		end
+	end
+	expect(earlyGold == 0, "the Expedition cache gave Gold or an MRE below level 4")
+	expect(lateGold > 0, "the Expedition cache never gave Gold at level 4")
 	local weighted = fixture()
 	local before = weighted.rolls.pool[1].itemType
 	local random = Random.new(98123)
 	local ironFirst, batteryFirst = 0, 0
 	for _ = 1, 256 do
-		local result = Rules.Roll(weighted, random)
+		local result = Rules.Roll(weighted, random, 1)
 		if result[2].itemType == "Iron_Chunk" then
 			ironFirst += 1
 		end
@@ -155,9 +216,9 @@ function Tests.Run(): { casesTested: number }
 	expect(ironFirst > 120 and batteryFirst < 70, "draws ignored the 6:1 weight ratio")
 	expect(#weighted.rolls.pool == 3 and weighted.rolls.pool[1].itemType == before, "roll mutated the definition")
 	weighted.rolls.count = 0
-	expect(#Rules.Roll(weighted, Random.new(1)) == 1, "zero draws lost guaranteed item")
+	expect(#Rules.Roll(weighted, Random.new(1), 1) == 1, "zero draws lost guaranteed item")
 	weighted.rolls.count = 3
-	expect(#Rules.Roll(weighted, Random.new(1)) == 4, "full pool draw failed")
+	expect(#Rules.Roll(weighted, Random.new(1), 1) == 4, "full pool draw failed")
 	for _, basis in
 		{
 			{ forward = Vector3.new(0, 0, -1), right = Vector3.new(1, 0, 0) },

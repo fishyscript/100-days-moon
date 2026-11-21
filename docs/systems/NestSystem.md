@@ -47,7 +47,7 @@ no Nest in the world, so `NestSystem` binds nothing and its loop never starts. S
   - They wake once, while the core lives, when a living player comes within `WAKE_RADIUS_STUDS` (18)
     of the core socket (3D distance; `NestRules.ShouldWake`), or when the core first loses health
     (its Humanoid's `HealthChanged`, in `spawnCore`), so a rifle can't take it from out of range
-    without waking them.
+    without waking them. A hit also sets them on the shooter (below).
   - Each wakes through `BurrowerSystem.SpawnGuard` at `Guard_01` / `Guard_02`
     ([BurrowerSystem](BurrowerSystem.md#nest-guards-2026-11-20)). It bulges up, erupts, is dazed,
     then fights at its post with no dives and never moves to a rock.
@@ -122,6 +122,12 @@ In [StudioDebugHook](StudioDebugHook.md#nest-commands-2026-11-20):
   Refusals: `NestRefused:NoNest|NotActive|CoreAlreadyDead|CoreNotSpawned`.
 - `WakeNest` wakes the buried guards as if a player had come close. Done is
   `NestWoken:Spawned=<n>:Pending=<m>`. Refusals: `NoNest`, `NotActive`, `CoreDead`, `AlreadyAwake`.
+- `HitNestCore` lands one 1-point hit on the core through `EnemySystem.Damage` as the first living
+  participant, so the wake and the chase run. Done is `CoreHit:<health>/<max>`. Refusals: `NoNest`,
+  `NotActive`, `CoreDead`, `NoPlayer`, `CoreNotSpawned`, `CoreTooLow`, `DamageRefused`. A first
+  participant with no HumanoidRootPart still gets `CoreHit` but starts no chase (the hit signal needs
+  a living player with a root); `chase=None` in `NestStatus` shows it.
+  `NestStatus` ends with `chase=<UserId>:<seconds left>s` or `chase=None`.
 - `GoToSite:<POIId>` stands the first living participant 10 studs beyond the site's first entrance.
   At the Nest that is about 25 studs from the core: outside the wake radius, inside activation.
 
@@ -185,13 +191,12 @@ from the server with the test player's health raised. Full record in the spec's
   - rock marks clearing when the core dies (none were occupied in the check);
   - relief dropping a higher tier (the check's next raid was Scouts, the floor);
   - a phone; two clients.
-- **Ranged play:** woken guards hold their posts (the melee AI's leash), so a rifle player beyond
-  their reach can still destroy the core while the Rifle Alien shoots back. Reinforcements come
-  only on kills. Open question for the human.
+- **Ranged play:** answered 2A, see "A core hit sets the Nest on the shooter" below.
 - **Meteors can't hurt the core:** EnemySystem gives an inert enemy no damage without a source
   player ([EnemySystem](../../src/server/Systems/EnemySystem.luau), `EnemySystem.Damage`).
 - **Crimsonite at level 4:** the Nest's Crimson cache can roll Crimsonite, so with the flag on the
-  Index shows it in range from Shield Level 4, not 5 (`IndexRulesTests` is flag-aware).
+  Index shows it in range from Shield Level 4, not 5 (`IndexRulesTests` is flag-aware). Kept on
+  purpose: the human answered 3A ([spec](../specs/exploration-phase-2.md#the-three-open-questions-from-the-build-answered-2026-11-20)).
 - **Phone performance:** the cap rise to 25 is unmeasured (spec risk). Measure the Nest fight before
   the flag goes on.
 - **The core sounds like an alien:** hits play the generic `alien_hurt` / `alien_death` cues and the
@@ -212,3 +217,32 @@ Step 6, first part ([exploration-phase-2](../specs/exploration-phase-2.md#step-6
 - **Studio check** (both flags on for the check, seed 104729, day 3, level 4): `DestroyNestCore`
   logged `NestDestroyed` value 3 with `1,0,3-6`; `OpenCache` at the released cache logged `TapeFound`
   for `AlienNest`.
+
+## A core hit sets the Nest on the shooter (2026-11-20)
+
+The human answered the ranged-play question with 2A ([spec](../specs/exploration-phase-2.md#the-three-open-questions-from-the-build-answered-2026-11-20)). Sources:
+[NestSystem](../../src/server/Systems/NestSystem.luau), [NestConfig](../../src/shared/Config/NestConfig.luau),
+[EnemySystem](../../src/server/Systems/EnemySystem.luau).
+- **What happens:** every hit a player lands on the core (`EnemySystem.OnHitByPlayer`, filtered to the
+  core) sets each living Nest alien on that player for `CORE_HIT_CHASE_SECONDS` (8) through
+  `EnemySystem.Provoke`. That is the chase a direct hit already gives an alien: it ignores their
+  leash and lose radius. Each hit starts the 8 seconds again, and the last player to hit wins.
+- **Late arrivals join:** `track` calls `joinChase`, so a guard woken by the hit, the Rifle Alien or
+  a reinforcement that comes up during the chase gets the time left (`NestRules.ChaseSecondsLeft`).
+  A guard still erupting keeps it and takes it up when BurrowerSystem hands it back.
+- **When it ends:** they go back to their posts, as before. The core dying, the run changing or the
+  chase target leaving clears the chase target; aliens already provoked keep the rest of their time.
+  A target who dies stays named in `NestStatus` until the chase runs out, but `Provoke` refuses a
+  dead player, so no alien joins after that.
+- **Two players:** the last to hit the core wins, so aliens can switch between a player hitting the
+  core and one hitting them (verify how that plays).
+- **Studio check** (game place, both flags on for the check only, seed 104729, solo, level 4):
+  - The player stood 60 studs from the core, past the guards' 30-stud leash. One `HitNestCore`:
+    the Rifle Alien took the player at once, the two guards erupted and joined about 4.5 s later, ran
+    from about 14 to 28 studs from the core toward the player, and went back when the 8 s ran out.
+  - A hit every 3 s for 14 s: both guards followed to 66 studs from the core and bit the player;
+    `NestStatus` read `chase=<UserId>:6.8s`. No errors.
+- **Found in the check, not caused by this change:** the Nest's Rifle Alien was stuck before the
+  first hit, in `Freefall` with its root sunk to 0.4 studs above Rock terrain, 30 studs from its
+  post, and never moved (verify the cause). It had probably chased the player while `GoToSite` stood
+  them 24 studs out. So the check didn't show it closing in.

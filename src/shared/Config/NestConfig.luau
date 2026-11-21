@@ -28,6 +28,10 @@ local NestConfig = {
 
 	-- The buried guards wake when a living run player comes this close to the core (3D distance).
 	WAKE_RADIUS_STUDS = 18,
+	-- Each hit a player lands on the core sets every living Nest alien on that player for this
+	-- long, past their posts (EnemySystem.Provoke); a guard or reinforcement that comes up during it
+	-- joins in. Each hit starts it again, so a rifle can't take the core from beyond their reach.
+	CORE_HIT_CHASE_SECONDS = 8,
 	RIFLE_GUARD_TYPE = "RifleAlien",
 
 	-- Nest aliens alive at once (the guards and reinforcements, not the core): the Nest's own share

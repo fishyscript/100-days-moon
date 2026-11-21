@@ -5989,3 +5989,44 @@ controls spec decision, then the raid pacing measurement.
      together and run the spec's acceptance checks.
 - **Open questions** (unchanged): the tube's Expedition cache brings Gold and Lunar MRE to level 3;
   ranged play at the Nest; Crimsonite from level 4. Also new: the two tape texts are drafts.
+
+### Exploration phase 2: the three open questions answered and built (2026-11-20, same session)
+
+- **Asked:** the human answered "1A, 2A, 3A" (Claude's recommended picks) to the three open questions
+  from steps 4 and 5. Recorded in the spec's "The three open questions from the build, answered".
+- **Built by Claude in the main session.** Both flags stay off.
+  - **1A, the Lava Tube's cache:** a cache draw can carry `minimumLevel` (`CacheCatalog`,
+    `CacheLootRules`). `Roll` now takes the shield level (`LootCacheSystem` passes
+    `ShieldGenerator.GetLevel()`, loaded on first use) and leaves gated draws out below it; the Index
+    counts a gated draw from its own level. The Expedition cache's Gold Chunk and Lunar MRE wait for
+    level 4, so with the sites on both stay level 4 in the Index.
+  - **2A, a rifle at the Nest:** every hit a player lands on the core sets every living Nest alien on
+    them for `NEST.CORE_HIT_CHASE_SECONDS` (8), past their leash, through a new
+    `EnemySystem.Provoke` and `EnemySystem.OnHitByPlayer`; each hit restarts it and aliens that come
+    up during it join for the time left. New Studio command `HitNestCore`; `NestStatus` shows the
+    chase.
+  - **3A, Crimsonite at level 4:** kept, no change.
+- **Checks:**
+  - **Offline:** the rules runner passes 60 suites with the probe on or off and the sites on or off;
+    luau-lsp shows no errors in touched files; stylua is clean.
+  - **Studio** (game place, both flags on for the check only, seed 104729, solo): the level-3 tube
+    cache gave a meal tray, battery, protein tin and Bismuth; at level 4, one `HitNestCore` from 60
+    studs out set the Rifle Alien and both erupting guards on the player and they returned when the
+    8 s ran out; a hit every 3 s kept both guards on the player out to 66 studs from the core, where
+    they bit. No errors. A flags-off load was clean.
+  - **Review:** a fresh subagent found no blockers. Fixed: the shield level is read before the cache is claimed
+    (a failure there no longer spends it); `Provoke` never shortens a longer provocation by the same
+    player; the chase target is dropped when they leave; a bad draw reports its own error before the
+    ungated-count check. Noted, not changed: two players hitting in turn make the aliens switch
+    targets; `HitNestCore` with a rootless first participant starts no chase. The review fixes were
+    checked offline only (tests and types), not in Studio again.
+- **Found, not caused by this change:** the Nest's Rifle Alien got stuck in `Freefall` with its root
+  sunk into Rock terrain 30 studs from its post, before the first hit, and never moved (verify the
+  cause; noted in NestSystem.md).
+- **Status:** done and committed, not pushed.
+- **Not checked:** a phone; two clients (two players hitting the core in turn); the Rifle Alien
+  closing in during a chase (it was stuck).
+- **Next steps** (unchanged from step 6's first part): the human's sound picks and upload; the
+  Burrower rig from the asset session; a phone measurement of the Nest fight; then both flags on and
+  the acceptance pass. Also look at the stuck Rifle Alien.
+- **Open questions:** the two tape texts are drafts for the human's edit.

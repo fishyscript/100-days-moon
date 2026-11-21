@@ -52,6 +52,7 @@ function Tests.Run(): TestReport
 			"BurrowerStatus",
 			"NestStatus",
 			"DestroyNestCore",
+			"HitNestCore",
 			"WakeNest",
 			"LavaTubeStatus",
 			"GoToSite:AlienNest",
@@ -129,6 +130,7 @@ function Tests.Run(): TestReport
 		"CompleteBeacon:Now",
 		"NestStatus:1",
 		"DestroyNestCore:",
+		"HitNestCore:1",
 		"WakeNest:Now",
 		"LavaTubeStatus:1",
 		"LavaTubeStatus:",
@@ -226,7 +228,7 @@ function Tests.Run(): TestReport
 			`a forged site type ({tostring(forged)}) is refused`
 		)
 	end
-	for _, verb in { "NestStatus", "DestroyNestCore", "WakeNest", "LavaTubeStatus" } do
+	for _, verb in { "NestStatus", "DestroyNestCore", "HitNestCore", "WakeNest", "LavaTubeStatus" } do
 		expect(Rules.Validate({ verb = verb, argument = 1 }, context) == "BadArgument", `a forged {verb} argument`)
 	end
 	expect(
@@ -686,6 +688,16 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				end
 				return true, "CoreKilled"
 			end,
+			StudioHitCore = function(player: any): (boolean, string)
+				f.nestHitPlayer = player
+				if player == nil then
+					return false, "NoPlayer"
+				end
+				if f.nestRefusal then
+					return false, f.nestRefusal
+				end
+				return true, "CoreHit:299/300"
+			end,
 			StudioWake = function(): (boolean, string)
 				f.nestWakeCalls = (f.nestWakeCalls or 0) + 1
 				if f.nestRefusal then
@@ -1077,6 +1089,14 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.command("DestroyNestCore")
 		f.step(0)
 		expect(f.nestPlayer == player, "the kill is credited to the first living participant")
+		f.command("HitNestCore")
+		f.step(0)
+		expect(
+			f.attrs.StudioDebugStatus == "Done"
+				and f.attrs.StudioDebugDetail == "CoreHit:299/300"
+				and f.nestHitPlayer == player,
+			`hit nest core goes through the system as the first living participant ({f.attrs.StudioDebugStatus} {f.attrs.StudioDebugDetail})`
+		)
 		f.command("WakeNest")
 		f.step(0)
 		expect(
@@ -1141,7 +1161,7 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		)
 	end
 	for _, gate in { "FastMode", "Run", "Opening", "Cinematic", "Banner" } do
-		for _, verb in { "DestroyNestCore", "WakeNest", "GoToSite:AlienNest" } do
+		for _, verb in { "DestroyNestCore", "HitNestCore", "WakeNest", "GoToSite:AlienNest" } do
 			local f = fixture()
 			f.hook.Init()
 			f.participant()

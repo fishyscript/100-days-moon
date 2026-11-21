@@ -1075,6 +1075,18 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 			error(`NestRefused:{detail}`, 0)
 		end
 		return detail
+	elseif command.verb == "HitNestCore" then
+		-- One 1-point hit on the Nest's core through EnemySystem.Damage as the first living
+		-- participant: the real hit path (the guards' wake and the chase after the shooter).
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		local hit, detail = NestSystem.StudioHitCore(firstLivingParticipant())
+		if not hit then
+			error(`NestRefused:{detail}`, 0)
+		end
+		return detail
 	elseif command.verb == "WakeNest" then
 		-- Wakes the Nest's buried guards as if a player had come within the wake radius.
 		local rejected = normalRunRejection(false)

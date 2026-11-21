@@ -483,7 +483,7 @@ function SignalBeaconRulesTests.Run(): { casesTested: number }
 		return false
 	end
 	expect(pcall(CacheLootRules.ValidateDefinition, pod, isRegistered), "the pod is a valid cache")
-	expect(#CacheLootRules.Roll(pod :: any, Random.new(3)) == 3, "the pod always holds its three items")
+	expect(#CacheLootRules.Roll(pod :: any, Random.new(3), 1) == 3, "the pod always holds its three items")
 
 	-- The mast model contract and the placeholder.
 	local MODEL = CONFIG.MODEL

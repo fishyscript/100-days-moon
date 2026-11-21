@@ -189,6 +189,18 @@ local function seedFor(poiInstanceId: string): number
 	return (worldSeed % 2147483647 + hash) % 2147483647
 end
 
+-- ShieldGenerator is loaded on first use: it pulls in a wide tree of systems.
+local getShieldLevel: (() -> number)? = nil
+local function shieldLevel(): number
+	local get = getShieldLevel
+	if get == nil then
+		local ShieldGenerator = require(script.Parent.ShieldGenerator)
+		get = ShieldGenerator.GetLevel :: () -> number
+		getShieldLevel = get
+	end
+	return (get :: () -> number)()
+end
+
 local function open(record: CacheRecord, player: Player): ()
 	local prompt = record.prompt
 	if
@@ -219,6 +231,8 @@ local function open(record: CacheRecord, player: Player): ()
 	if not (distance <= CONFIG.PROMPT.MAX_DISTANCE_STUDS + CONFIG.PROMPT.DISTANCE_PADDING_STUDS) then
 		return
 	end
+	-- Read before the claim, so a failure here leaves the cache sealed.
+	local level = shieldLevel()
 	-- No yielding between the authoritative claim and reward scheduling.
 	record.state = "Open"
 	record.root:SetAttribute(ATTR.OPENED_AT, Workspace:GetServerTimeNow())
@@ -228,7 +242,7 @@ local function open(record: CacheRecord, player: Player): ()
 	prompt:Destroy()
 	openedCount += 1
 	local definition = definitions[record.cacheId]
-	local items = CacheLootRules.Roll(definition, Random.new(seedFor(record.context.poiInstanceId)))
+	local items = CacheLootRules.Roll(definition, Random.new(seedFor(record.context.poiInstanceId)), level)
 	local rootFrame = record.root.CFrame
 	local positions = CacheLootRules.ArcPositions(
 		#items,

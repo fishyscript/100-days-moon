@@ -130,7 +130,9 @@
   "AlienNest_Mound": "79edac6101a1a3bcfd8a5507a556770ae1c405c9dc92291e977eac2000b6377a",
   "NestCore": "d96a8bc363d194df696f6f08126bd7f976a6e061c72a5c7f03c7421a03447005",
   "NestCoreStage2": "55bc059e59b0c7bc24b9470d5391f03f0c7b9689576ca93b6267dc8d3b970c73",
-  "NestCoreStage3": "aed97377462ce768bda647ef1455a3484902f405d96695e86723fa554bc19d2b"
+  "NestCoreStage3": "aed97377462ce768bda647ef1455a3484902f405d96695e86723fa554bc19d2b",
+  "LavaTube_Main": "89fad6baf4f40bd7c616823be273e55f0cfa613d4161bcd88dd0a2aa6907708d",
+  "ShuttleWreck_Selene12": "e131a23c1c60668a38ed0881eb9819f41f2a5f66ceea0c6bf4d8e9c42eab942b"
  },
  "animations": {
   "Scythe/attack": "112208216679368",
@@ -242,5 +244,7 @@
  "AlienNest_Mound": "123925634609986",
  "NestCore": "100378055513749",
  "NestCoreStage2": "116478734789367",
- "NestCoreStage3": "120930940901704"
+ "NestCoreStage3": "120930940901704",
+ "LavaTube_Main": "137255899261242",
+ "ShuttleWreck_Selene12": "74818331075137"
 }

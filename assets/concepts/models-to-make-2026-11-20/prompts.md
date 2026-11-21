@@ -132,8 +132,11 @@ Presentation: the wreck alone, centered, side three-quarter view from slightly a
 ```text
 3D model of the broken shuttle section in the attached image, matching its hull shape, torn edge, panel lines and colours. No fire or smoke. Game-ready low poly, clean topology, single mesh, PBR textures with the orange-hot scorch as emissive, no ground plane.
 ```
-**After:** about 20–30 studs long; I'll attach the fire trail. Hull colours: sand #B4A186, sage
-#737A65, charcoal #3B3F42.
+**After:** sized for the sky shot's near stage (`RUN_INTRO.SKY_STAGE.NEAR_SCALE` 0.12), like the
+5-stud fireball stand-in it replaces: about 5 studs long, not the ship's real size (corrected
+2026-11-21; this note first said 20–30 studs). The fire trail attaches in code. Hull colours: sand
+#B4A186, sage #737A65, charcoal #3B3F42. Made and cleaned:
+[intro-shuttle-wreck.md](../../../docs/assets/intro-shuttle-wreck.md).
 
 ## 5. Astronaut get-up animation (text only)
 

@@ -68,6 +68,8 @@ def targets() -> list[tuple[str, Path]]:
     found.append(("NestCoreStage3", REPO / "assets/models/nest-core/NestCoreStage3.fbx"))
     # The Lava Tube: shell, lining and vent in one upload (docs/assets/lava-tube.md).
     found.append(("LavaTube_Main", REPO / "assets/models/lava-tube/LavaTube_Main.fbx"))
+    # The intro's falling shuttle wreck (docs/assets/intro-shuttle-wreck.md).
+    found.append(("ShuttleWreck_Selene12", REPO / "assets/models/intro-shuttle-wreck/IntroShuttleWreck.fbx"))
     return found
 
 

@@ -17,6 +17,11 @@ Transform * C1^-1) from the written XML:
 Template contract: docs/assets/burrower.md "Roblox contract". Standard library only.
 
     python -B tools/model-install/build_creature_export.py burrower
+    python -B tools/model-install/build_creature_export.py burrower --pose-check   # after the upload
+
+`--pose-check` writes tools/model-install/out/check_<body>_poses.generated.luau
+(check_creature_poses.luau + the uploaded clip IDs + Blender's poses for POSE_CHECKS), an
+Edit-mode Studio check of the installed template.
 
 Conventions (the alien kit's, assets/models/aliens-v2/kit/anim.py):
 - Roblox vector = (-Bx, Bz, By); a Blender rotation R becomes M R M^T.
@@ -42,6 +47,8 @@ from model_install_common import convert_axis, convert_bounds, luau_string
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 TEMPLATE = HERE / "install_creature.luau"
+CHECK_TEMPLATE = HERE / "check_creature_poses.luau"
+UPLOADED = HERE / "uploaded-assets.json"
 PLACE_ID = 114300851838412
 PRIORITY = {"Idle": 0, "Movement": 1, "Action": 2, "Action2": 3, "Action3": 4, "Action4": 5, "Core": 1000}
 ROOT_PART = "HumanoidRootPart"
@@ -63,6 +70,9 @@ BODIES: dict[str, dict[str, Any]] = {
         "footprintParts": ["Torso", "Chest", "Head", "Jaw", "Abdomen1", "Abdomen2", "Abdomen3", "Tail1", "Tail2"],
         "clips": ["BuriedIdle", "Bulge", "Erupt", "ExposedIdle", "Bite", "DigAway", "Death", "Crawl"],
         "brief": "docs/assets/burrower.md",
+        # (clip, time): reference samples that are also kept keys, so Roblox plays them unblended.
+        # Strong poses: mid-stride, rolled over dead (root turn and drop), dug fully under.
+        "poseChecks": [("Crawl", 0.1), ("Crawl", 0.2), ("Death", None), ("DigAway", None)],  # None: the last sample
     },
 }
 
@@ -513,9 +523,51 @@ def check_clip(name: str, clip: dict[str, Any], spec: dict[str, Any], text: str)
             "keyPositionStuds": round(key_position, 4), "markers": markers}
 
 
+def pose_check(key: str, data: dict[str, Any], spec: dict[str, Any]) -> Path:
+    """Write the Studio pose check: Blender's posed parts (Roblox axes) at POSE_CHECKS, with clip IDs."""
+    cfg = data["cfg"]
+    uploaded = json.loads(UPLOADED.read_text(encoding="utf-8")).get("animations", {})
+    ids = {}
+    for name in cfg["clips"]:
+        asset = uploaded.get(f"{cfg['body']}/{name}")
+        if not asset:
+            raise ValueError(f"{cfg['body']}/{name} isn't in uploaded-assets.json; upload the clips first")
+        ids[name] = str(asset)
+    mesh_part = {p["mesh"]: p["name"] for p in spec["parts"]}
+    poses = []
+    for clip, t in cfg["poseChecks"]:
+        samples = data["reference"]["clips"][clip]
+        t = samples[-1]["time"] if t is None else t
+        sample = next((s for s in samples if abs(s["time"] - t) < 1e-6), None)
+        if sample is None:
+            raise ValueError(f"{clip} has no reference sample at {t} s")
+        kept = [k for k, _ in export_keys(data["clips"][clip], [j["name"] for j in spec["joints"]])[0]]
+        if not any(abs(k - t) < 1e-6 for k in kept):
+            raise ValueError(f"{clip} at {t} s isn't a kept key, so Roblox would blend it")
+        parts = {}
+        for mesh, m in sample["parts"].items():
+            r = to_roblox_rot(m["r"])
+            parts[mesh_part[mesh]] = {"r": [round(v, 7) for row in r for v in row],
+                                      "t": [round(v, 6) for v in mat_vec(M, m["t"])]}
+        poses.append({"clip": clip, "animationId": ids[clip], "time": t, "parts": parts})
+    markers = [{"clip": clip, "animationId": ids[clip], "name": name, "time": t}
+               for clip in cfg["clips"] for name, t in data["clips"][clip]["markers"].items()]
+    check = {"placeId": PLACE_ID, "folder": cfg["folder"], "name": cfg["templateName"], "poses": poses,
+             "markers": markers}
+    template = CHECK_TEMPLATE.read_text(encoding="utf-8")
+    if "__CHECK_DATA__" not in template:
+        raise ValueError("check_creature_poses.luau has no __CHECK_DATA__ marker")
+    out = HERE / "out" / f"check_{key}_poses.generated.luau"
+    out.parent.mkdir(exist_ok=True)
+    payload = json.dumps(check, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
+    out.write_text(template.replace("__CHECK_DATA__", luau_string(payload)), encoding="utf-8", newline="\n")
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("body", choices=sorted(BODIES))
+    parser.add_argument("--pose-check", action="store_true", help="also write the Studio pose check (needs the upload)")
     args = parser.parse_args()
     data = load_body(args.body)
     spec = build_spec(data)
@@ -545,6 +597,8 @@ def main() -> None:
           f"root part {[round(v, 3) for v in spec['rootPart']['size']]} at {[round(v, 3) for v in spec['rootPart']['center']]}")
     print("\n".join(lines))
     print(f"wrote {spec_path.relative_to(REPO).as_posix()}, {out.relative_to(REPO).as_posix()} and anims/*.rbxmx")
+    if args.pose_check:
+        print(f"wrote {pose_check(args.body, data, spec).relative_to(REPO).as_posix()}")
 
 
 if __name__ == "__main__":

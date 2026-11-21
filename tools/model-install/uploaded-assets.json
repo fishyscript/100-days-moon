@@ -117,7 +117,16 @@
   "sfx/beacon_hit": "496745726d0b3b9c4c9e8b44eef08b3d0d2a8fce5db0d77a5b7048df8cdcd315",
   "sfx/beacon_fail": "adbb94374e54ff5869c4ca23828f28fe333dfbd1788e97f323fe64120e6a73b7",
   "sfx/beacon_complete": "96726d0ef35a62a663dd3e9bedba85b20f870a6cbcf3089bd00ebc5c69c0896a",
-  "sfx/supply_pod_land": "864248b2da225df7c232effee6708adc3f116f45533be18008aadb65bd3e83a4"
+  "sfx/supply_pod_land": "864248b2da225df7c232effee6708adc3f116f45533be18008aadb65bd3e83a4",
+  "Burrower": "875d0fe0eb19c34b0b95ddcc9a5c2e1aa70bb19b54890ea4733e3f43380aac18",
+  "Burrower/Bite": "2604f1031ec166673f063fa3e72527110aa9ad7e647ab5ce1da8d88bf1f83bb8",
+  "Burrower/Bulge": "da8d74180057ba51575a347ee61f42cc27886bbf4e2a4ddb22bff2c114c40a1a",
+  "Burrower/BuriedIdle": "cd46927dae798ce5eb0cbd760435d606a0865d7f108965903778fa038adc62a3",
+  "Burrower/Crawl": "474f024b3337912f0c84d265b28c154f8e3d1302c79dbe13d3251b6f2ad5dcea",
+  "Burrower/Death": "8241b7f5758bf386f228804a0d4b406aa57be51680bdd8ec0cfca48a9bbdbf44",
+  "Burrower/DigAway": "10d8f2c5f530f13cb5f53cf25b3c1b47c177d597ed37811b4bc34a20974c624d",
+  "Burrower/Erupt": "8a0da5ce9eaee01c59d076ee1941b5e88c02e19cfc7df426e58173184243f9a5",
+  "Burrower/ExposedIdle": "08e1d0585ae0e0a6ce4445460f5e808bc1093230e2ab67f75310c09248c904ab"
  },
  "animations": {
   "Scythe/attack": "112208216679368",
@@ -135,7 +144,15 @@
   "Lancer/idle": "102151579414662",
   "Lancer/jump": "114067415430027",
   "Lancer/toolHold": "125187408448022",
-  "Lancer/walk": "127141903599974"
+  "Lancer/walk": "127141903599974",
+  "Burrower/Bite": "127298306902365",
+  "Burrower/Bulge": "73419927233983",
+  "Burrower/BuriedIdle": "109702080648794",
+  "Burrower/Crawl": "101649494467355",
+  "Burrower/Death": "90060638004688",
+  "Burrower/DigAway": "98916852449754",
+  "Burrower/Erupt": "95668543316973",
+  "Burrower/ExposedIdle": "87253071793232"
  },
  "audio": {
   "sfx/shield_collapse": "71127478385954",
@@ -216,5 +233,6 @@
  "FieldItem_Scanner": "92291357143896",
  "FieldItem_DataTape": "84504348731695",
  "CrashedProbe": "73101057109547",
- "SignalBeacon": "125717614126686"
+ "SignalBeacon": "125717614126686",
+ "Burrower": "105102800964875"
 }

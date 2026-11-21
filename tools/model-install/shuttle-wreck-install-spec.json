@@ -66,6 +66,18 @@
       ]
     }
   ],
+  "pivot": {
+    "lookVector": [
+      0,
+      0,
+      -1
+    ],
+    "upVector": [
+      0,
+      1,
+      0
+    ]
+  },
   "triangles": 5047,
-  "specId": "dded804aa452176a7bf4cf216c061984bf84a173fb4f338b5abc156401de329e"
+  "specId": "6edb95608e362e267752add4e3b5b41f1fd3bf3a7471bbecbdb40af38b815174"
 }

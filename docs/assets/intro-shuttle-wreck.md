@@ -19,7 +19,14 @@ shot 9). It replaces the fireball stand-in that `RunIntroEffects` builds today.
   - `ReplicatedStorage.Shared.Assets.Cinematics.RunIntro.ShuttleWreck_Selene12`;
   - `Shuttle_Selene12` and `Cabin_Selene12` beside it are untouched;
   - the hull reads CollisionFidelity Box;
-  - the pivot and the three attachments are where the spec puts them.
+  - the three attachments are where the spec puts them relative to the hull.
+- **Pivot fixed** on 2026-11-21. The main session's Play check found `Hull.PivotOffset` turned
+  −90° about X, so the model's pivot looked along the hull's +Y and the wreck fell on its side.
+  The installer had set it to identity before CollisionFidelity was applied; the rotation is the
+  same as the Open Cloud import's, and why it stayed is not known (verify). It was reset to identity
+  in place in Edit and re-read: the pivot looks (0, 0, −1), up (0, 1, 0), and every attachment sits
+  at its spec position in pivot space. The installer now sets it again after the fidelity wait and
+  fails, before and after the swap, if the pivot or an attachment is off (`spec.pivot`).
 - **Not yet:** wired, or seen in the intro. The code is the main session's.
 
 ## Look
@@ -77,7 +84,8 @@ Built by [install_shuttle_wreck.luau](../../tools/model-install/install_shuttle_
 ([build_wreck_install_spec.py](../../tools/model-install/build_wreck_install_spec.py)).
 
 - **`Hull`** (PrimaryPart):
-  - the MeshPart with its SurfaceAppearance, centred on the model's pivot;
+  - the MeshPart with its SurfaceAppearance, centred on the model's pivot, with `PivotOffset`
+    identity, so the pivot is the hull's own frame (facing −Z, +Y up, like `Shuttle_Selene12`);
   - anchored; not colliding, touching or queryable; casts a shadow;
   - CollisionFidelity Box.
 - **Attachments under `Hull`** (Roblox, relative to the pivot; the ship faces −Z, so left is −X):

@@ -2,7 +2,8 @@
 
 The human's list of models and animations still to make, written by Claude on 2026-11-20 from the
 [asset backlog](asset-backlog.md) (the source for each line, with its config keys). The human
-makes these with a different AI. Effects, sounds and HUD art aren't on this list.
+makes these with a different AI. Effects, sounds and HUD art aren't on this list. Generator prompts
+for each one: [prompts](../../assets/concepts/models-to-make-2026-11-20/prompts.md).
 
 ## Needed before the new sites go live
 

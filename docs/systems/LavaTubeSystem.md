@@ -134,6 +134,12 @@ driven from the server:
   footprints measured by hand and written into `LavaTubeRulesTests`, not read from the templates. A
   larger rock model would fail to place (OreSpawner warns and retries). `LavaTubeStatus` shows
   `rocks=6/6` when they all fit.
+- **Terrain through the floor (fixed 2026-11-21):** on seed 350273735 three rocks never appeared
+  (`rocks=3/6`, still at level 3). Terrain poked a hair above the floor collider and tilted their
+  snap. Site rocks now snap past Terrain to the floor
+  ([OreSpawner](OreSpawner.md#site-rocks-snap-to-the-floor-not-terrain-2026-11-21)). The same seed
+  now reads `rocks=6/6`. The Terrain bumps themselves (up to 0.08 studs above the floor) are still
+  there, under the rocks (cosmetic, not looked at).
 - **The spectator camera** can be pulled to about half a stud from a teammate's head with a wall
   close behind it, so their body fills the screen (cosmetic, from review).
 - **Server-only gates aren't in the offline tests:** the once-per-run record, the roof check, the

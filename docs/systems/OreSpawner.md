@@ -103,10 +103,24 @@ with `ExplorationPhase2Config.SITES_ENABLED`; with it off nothing calls it.
   Site rocks:
   - skip the 12-stud spacing rule against their own site's rocks only (the overlap check still
     keeps them apart);
-  - ignore Terrain under the floor collider when checking for overlap;
+  - ignore Terrain under the floor collider when checking for overlap, and (since 2026-11-21) when
+    snapping to the floor (`sitePlacementRaycastParams`, see below);
   - warn and retry if they can't be placed, instead of failing world generation;
   - carry a `SiteId` attribute and `NodeInfo.siteId`.
 - Otherwise they are ordinary deposits: the same level gate, mining, infinite-mode resupply and
   meteor keep-outs.
+
+### Site rocks snap to the floor, not Terrain (2026-11-21)
+
+- **Bug:** on seed 350273735, Terrain poked 0.01–0.08 studs above the Lava Tube's `FloorChamber` at
+  `Ore_01`, `Ore_03` and `Ore_05`. The snap ray landed on Terrain and took its normal (0.81 at
+  `Ore_05`). The tilted rock then failed the clearance check, every 5 seconds for the whole run, so
+  `LavaTubeStatus` read `rocks=3/6` even at level 3, with a warning per rock per retry. Found in the
+  pre-publish smoke run with the phase 2 flags on (Studio, game place, solo, fast mode).
+- **Fix:** site rocks snap with `sitePlacementRaycastParams`, the placement ray's filter plus
+  `Workspace.Terrain`. Cave-chamber and surface rocks still snap to Terrain.
+- **Studio, same seed after the fix:** `rocks=6/6`, every rock upright (`UpVector.Y` 1.000) with
+  its base at the floor's top (y 32.95), and no placement warnings.
+- There is still no offline test: OreSpawner's placement needs the real Workspace.
 
 Source: [OreSpawner](../../src/server/Systems/OreSpawner.luau).

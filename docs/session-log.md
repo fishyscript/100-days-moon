@@ -6662,3 +6662,24 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   are clear of the coins and the 1.3x panels fit. Two quick reviews (Sonnet): the main change, then
   the HUD hide.
 - **Status:** committed, not pushed. The lobby place must be republished.
+
+### Pre-publish smoke run and the Lava Tube rock fix (2026-11-21, Claude, main session)
+
+- **Asked:** "is the game place good to publish too? the phase 2 stuff is turned on right", then
+  "Yes, fix it".
+- **Checked:** `ExplorationPhase2Config.SITES_ENABLED` and `BurrowerConfig.ENABLED` are true, and
+  the game Studio's synced source matches this checkout (Rojo 7.7.1 on 34872 serving
+  `default.project.json` here). A solo fast-mode run on seed 350273735 reached day 1 with
+  NestSystem, LavaTubeSystem and BurrowerSystem running and no errors. `AddFuel` to level 3 opened
+  the tube and spawned its cache.
+- **Found and fixed:** only 3 of the tube's 6 rocks appeared, and the missing three warned on every
+  5-second retry. Terrain poked above the floor collider and tilted their snap
+  ([OreSpawner](systems/OreSpawner.md#site-rocks-snap-to-the-floor-not-terrain-2026-11-21)). After
+  the fix the same seed reads `rocks=6/6`, all rocks upright on the floor, with no warnings.
+- **Seen, not changed:** `[OutcropSystem] Region 1: fitted 0/6 supply caches` on this seed; a
+  client `WaitForChild("GameHUD")` infinite-yield warning on the slower of the two runs (map ready
+  at 24.6 s; the HUD did arrive); the known missing audio (emergency alarm, `MOTION_PING`,
+  `ALIEN_SCREECH`).
+- **Checks:** luau-lsp clean on OreSpawner; Studio re-run on the failing seed; quick review
+  (Sonnet). There is no offline test for OreSpawner placement.
+- **Status:** committed, not pushed. The game place must be republished, together with the lobby.

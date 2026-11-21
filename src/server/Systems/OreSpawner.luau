@@ -234,6 +234,8 @@ local runtimeFolder: Folder? = nil
 local oreNodesFolder: Folder? = nil
 local oreRegionsFolder: Instance? = nil
 local placementRaycastParams: RaycastParams? = nil
+-- placementRaycastParams plus Terrain, for site rocks (below).
+local sitePlacementRaycastParams: RaycastParams? = nil
 local nodePlacementOverlapParams: OverlapParams? = nil
 local obstaclePlacementOverlapParams: OverlapParams? = nil
 -- Transient nodes by NodeId (meteor showers). Not in `regions`, so they are never published,
@@ -1085,7 +1087,15 @@ local function findChamberDepositPlacement(
 	end
 	local snapDistance = GameConfig.MAP_GENERATION.SUBSURFACE.CONTENT.RESOURCE_SNAP_DISTANCE_STUDS
 	local expectedPosition = Vector3.new(x, y, z)
-	local raycastParams = assert(placementRaycastParams, "OreSpawner has not initialized placement raycast parameters")
+	local isSite = region.depositPlacementMode == "Site"
+	-- A site rock snaps to the POI's floor collider. Terrain can poke a hair above that floor
+	-- (Studio, seed 350273735: 0.01-0.08 studs at three of the Lava Tube's six sockets); a ray that
+	-- landed on it took its bumpy normal, and the tilted rock then failed the clearance check on
+	-- every retry.
+	local raycastParams = assert(
+		if isSite then sitePlacementRaycastParams else placementRaycastParams,
+		"OreSpawner has not initialized placement raycast parameters"
+	)
 	local result =
 		Workspace:Raycast(expectedPosition + normal * snapDistance, -normal * (snapDistance * 2), raycastParams)
 	if
@@ -1099,7 +1109,7 @@ local function findChamberDepositPlacement(
 	local anchor = createGroundAnchor(result.Position, result.Normal, yawRadians)
 	-- A site rock stands on the POI's floor collider, which sits above the ground: Terrain under the
 	-- floor isn't in its way (and a box query can report Terrain the floor hides).
-	local extraExclusions: { Instance }? = if region.depositPlacementMode == "Site" then { Workspace.Terrain } else nil
+	local extraExclusions: { Instance }? = if isSite then { Workspace.Terrain } else nil
 	if not isLifecyclePlacementClear(material, initialSize, anchor, result.Instance, nil, extraExclusions) then
 		return nil
 	end
@@ -2063,6 +2073,11 @@ function OreSpawner.Init()
 	raycastParams.IgnoreWater = false
 	oreNodesFolder = nodesFolder
 	placementRaycastParams = raycastParams
+	local siteRaycastParams = RaycastParams.new()
+	siteRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
+	siteRaycastParams.FilterDescendantsInstances = { oreRegionsContainer, runtime, Workspace.Terrain }
+	siteRaycastParams.IgnoreWater = false
+	sitePlacementRaycastParams = siteRaycastParams
 
 	local nodeOverlapParams = OverlapParams.new()
 	nodeOverlapParams.FilterType = Enum.RaycastFilterType.Include

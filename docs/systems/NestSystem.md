@@ -336,3 +336,24 @@ The human's models, cleaned up and installed by the asset session ([alien-nest](
 - **Not checked:** how the stages and the health bar look on a rendering client (locked screen); the
   core's death with a swapped stage (the run had ended; `onCoreDied` hides every part as before);
   walking up the mound; a phone; two players.
+
+## The core's hit and destroy effects (2026-11-21)
+
+`CombatFeedbackConfig.ENEMY.EFFECTS_BY_TYPE` gives the core `NestCoreHit` and `NestCoreDestroy`
+(templates in `ReplicatedStorage.Shared.Assets.VFX`), which
+[EnemyPresentationController](../../src/client/Controllers/EnemyPresentationController.luau) plays
+through VFXEmit in place of the ichor burst and its flash: the hit pulled `hitTowardCameraStuds`
+(2.4) toward the camera, past the orb's surface (radius about 2.1), at most every
+`hitMinIntervalSeconds` (0.25) per core so at most two copies and their lights overlap; the destroy
+at the core's centre. The server now hides the dead core after `NEST.CORE_HIDE_DELAY_SECONDS` (0.25,
+the destroy effect's `ImpactTime`), so its glow implodes into the orb rather than over an empty cup
+(`onCoreDied`; checked under `ENEMIES.OBJECTIVE_CORPSE_SECONDS` in NestRulesTests). A missing template
+warns once and the ichor plays. With the cup left empty when the core dies, the destroy effect
+(its glow implodes, a flash and shards, smoke from the cup) carries that moment.
+- **Studio check** (game place, sites flag on for the check only, seed 104729, solo, the player kept at full health,
+the client camera pinned at the Nest (the locked screen doesn't move it); a client listener logged
+each effect copy appearing): two `HitNestCore` hits each played `NestCoreHit` at the core; the kill
+  played `NestCoreDestroy`. No warnings. The looks weren't seen. The hit offset, the 0.25 s limit and
+  the hide delay came after this check and were checked offline only.
+- The damage stages' glow fading is the stages themselves (stage 2's crystal is textured, stage 3's
+  heart a dim Neon).

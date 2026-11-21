@@ -70,6 +70,9 @@ function BurrowerRulesTests.Run(): { casesTested: number }
 	invalid({ "ENCOUNTER", "CONTACT_RADIUS_STUDS" }, 40, "a contact radius past the run-away radius")
 	invalid({ "STATES", "SURFACING" }, STATES.BURROWING, "duplicate states")
 	invalid({ "ANIMATIONS", "ERUPT" }, false, "a non-string clip")
+	invalid({ "PRESENTATION", "ERUPT_EFFECT" }, "", "an unnamed eruption effect")
+	invalid({ "PRESENTATION", "ROOT_WAIT_SECONDS" }, 0, "no root wait")
+	invalid({ "PRESENTATION", "TRAIL_EFFECT_SECONDS" }, 3, "a trail shorter than a dig and the longest dive")
 
 	-- The agreed numbers (exploration-content decisions, 2026-11-19/20)
 	check(ENCOUNTER.WINDUP_SECONDS == 1.2, "a 1.2 s hard shake before it erupts")

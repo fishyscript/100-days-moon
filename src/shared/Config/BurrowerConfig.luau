@@ -113,13 +113,27 @@ local BurrowerConfig = {
 		-- start): the bite cue plays on it. Keep the two in step.
 		BITE_STATE = "Windup",
 		SCRAPE_MAX_DISTANCE_STUDS = 12,
-		DUST_TEXTURE = "rbxasset://textures/particles/smoke_main.dds",
-		DUST_COLOR = Color3.fromRGB(150, 146, 140),
-		TELL_DUST_COUNT = 4,
-		BULGE_DUST_COUNT = 18,
-		ERUPT_DUST_COUNT = 30,
-		TRAIL_DUST_COUNT = 3,
+		-- Effect templates in ReplicatedStorage.Shared.Assets.VFX, played through VFXEmit
+		-- (docs/assets/exploration-effects.md): the idle tell's wisp at the rock's base, the bulge
+		-- before it surfaces (the first hit's windup and each resurfacing), the eruption.
+		WISP_EFFECT = "BurrowerRockWisp",
+		BULGE_EFFECT = "BurrowerBulge",
+		ERUPT_EFFECT = "BurrowerEruption",
+		-- The dust trail while it travels underground: moved under it every TRAIL_STEP_SECONDS, and
+		-- switched off (its dust left to fade) when the state changes.
+		TRAIL_EFFECT = "BurrowerTrail",
+		-- The template's EmitDuration: it stops emitting after this, so every dig plus the longest dive
+		-- (ENCOUNTER.DIG_SECONDS + DIVE_MAX_SECONDS) must fit inside it (BurrowerRules checks).
+		TRAIL_EFFECT_SECONDS = 10,
 		TRAIL_STEP_SECONDS = 0.15,
+		-- Once its emitters are off, the trail's copy goes after this long: its longest dust lifetime.
+		TRAIL_FADE_SECONDS = 1.4,
+		-- The bulge and eruption at its feet lie along the ground's slope (their cracks and ring are
+		-- flat), found by a ray from this far above their spot to as far below.
+		GROUND_PROBE_STUDS = 4,
+		-- The model can reach the client before its root part streams in (it isn't atomic), as it
+		-- does when it spawns erupting: the bulge and the eruption wait this long for the root.
+		ROOT_WAIT_SECONDS = 1,
 	},
 }
 

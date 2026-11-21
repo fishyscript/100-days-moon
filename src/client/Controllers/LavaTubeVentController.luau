@@ -6,8 +6,8 @@
 -- vent's glow part dims for them; other players still see it lit until they use it. A new run clears
 -- the attribute and the glow comes back. Color and material only: the server's band-ready reveal
 -- owns the part's transparency, and the POI LOD its LocalTransparencyModifier. While the vent is
--- revealed and still has air for this player, a quiet hiss loops on it (VENT.HISS_LOOP; silent until
--- its take is uploaded), fading out when they use it.
+-- revealed and still has air for this player, a quiet hiss loops on it (VENT.HISS_LOOP) and air
+-- drifts from the crack (VENT.AIR_EFFECT); both stop when they use it.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,8 +25,12 @@ type Vent = {
 	material: Enum.Material,
 	tween: Tween?,
 	hiss: Sound?,
+	-- The air effect's emitters, copied onto the part (empty without the template).
+	air: { ParticleEmitter },
 	-- The reveal (Transparency) starts and stops the hiss.
 	revealConnection: RBXScriptConnection?,
+	-- The POI LOD (LocalTransparencyModifier) starts and stops the air: particles ignore it.
+	lodConnection: RBXScriptConnection?,
 }
 
 local CONFIG = GameConfig.LAVA_TUBE
@@ -41,6 +45,33 @@ local LavaTubeVentController = {}
 local localPlayer = Players.LocalPlayer
 local vents: { [BasePart]: Vent } = {}
 local used = false
+local airWarned = false
+
+-- The air template's emitters, cloned onto the vent part (the template's emitter part has the vent
+-- glow's own size, so they emit from the crack as authored). Off until applyHiss turns them on.
+local function addAir(part: BasePart): { ParticleEmitter }
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
+	local assets = if shared then shared:FindFirstChild("Assets") else nil
+	local folder = if assets then assets:FindFirstChild("VFX") else nil
+	local template = if folder then folder:FindFirstChild(VENT.AIR_EFFECT) else nil
+	if template == nil then
+		if not airWarned then
+			airWarned = true
+			warn(`[LavaTubeVentController] Missing VFX template {VENT.AIR_EFFECT}; the vent has no air effect`)
+		end
+		return {}
+	end
+	local emitters: { ParticleEmitter } = {}
+	for _, descendant in template:GetDescendants() do
+		if descendant:IsA("ParticleEmitter") then
+			local emitter = descendant:Clone()
+			emitter.Enabled = false
+			emitter.Parent = part
+			table.insert(emitters, emitter)
+		end
+	end
+	return emitters
+end
 
 -- A vent glow part of a Lava Tube site directly under the runtime POI folder.
 local function isTubeVent(instance: Instance, folder: Instance): boolean
@@ -98,12 +129,17 @@ local function stopHiss(vent: Vent, fade: boolean)
 	tween:Play()
 end
 
--- Hisses while revealed and unused; a hidden site (its level not reached) stays quiet.
+-- Hisses and leaks air while revealed and unused; a hidden site (its level not reached) stays quiet.
 local function applyHiss(part: BasePart, vent: Vent, fade: boolean)
-	if used or part.Transparency >= 1 then
-		stopHiss(vent, fade)
-	else
+	local active = not used and part.Transparency < 1
+	if active then
 		startHiss(part, vent)
+	else
+		stopHiss(vent, fade)
+	end
+	local airActive = active and part.LocalTransparencyModifier < 1
+	for _, emitter in vent.air do
+		emitter.Enabled = airActive
 	end
 end
 
@@ -147,12 +183,19 @@ local function track(part: BasePart)
 		material = part.Material,
 		tween = nil,
 		hiss = nil,
+		air = addAir(part),
 		revealConnection = nil,
+		lodConnection = nil,
 	}
 	vents[part] = vent
 	vent.revealConnection = part:GetPropertyChangedSignal("Transparency"):Connect(function()
 		applyHiss(part, vent, false)
 	end)
+	if #vent.air > 0 then
+		vent.lodConnection = part:GetPropertyChangedSignal("LocalTransparencyModifier"):Connect(function()
+			applyHiss(part, vent, false)
+		end)
+	end
 	applyLook(part, vent, false)
 end
 
@@ -164,6 +207,13 @@ local function untrack(part: BasePart)
 		local connection = vent.revealConnection
 		if connection ~= nil then
 			connection:Disconnect()
+		end
+		local lodConnection = vent.lodConnection
+		if lodConnection ~= nil then
+			lodConnection:Disconnect()
+		end
+		for _, emitter in vent.air do
+			emitter:Destroy()
 		end
 		vents[part] = nil
 	end

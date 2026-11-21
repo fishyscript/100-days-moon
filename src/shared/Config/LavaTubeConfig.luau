@@ -65,6 +65,10 @@ local LavaTubeConfig = {
 		HISS_ROLL_OFF_MIN_STUDS = 4,
 		HISS_ROLL_OFF_MAX_STUDS = 40,
 		HISS_FADE_SECONDS = 0.6,
+		-- Air leaking from the crack (a template in ReplicatedStorage.Shared.Assets.VFX,
+		-- docs/assets/exploration-effects.md): its emitters are copied onto each vent glow part and
+		-- run while the vent still has air for this player, alongside the hiss.
+		AIR_EFFECT = "LavaTubeVentAir",
 	},
 
 	-- The third-person camera inside the tube (LavaTubeCameraController). Living players are in first

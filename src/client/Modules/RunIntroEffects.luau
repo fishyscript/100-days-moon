@@ -38,8 +38,8 @@ export type Effects = {
 	impactDone: boolean,
 	-- The falling wreck (or the fireball without its template), in the world only while it falls.
 	falling: PVInstance,
-	-- From the body's own frame to its pivot: the wreck is placed by its hull (its attachments are
-	-- measured from the hull, and the template's pivot carries an import rotation).
+	-- From the body's own frame to its pivot: the wreck is placed by its hull, which its attachments
+	-- are measured from, whatever the template's pivot (an early install carried a 90° import turn).
 	fallingPivotOffset: CFrame,
 	fallingShown: boolean,
 	-- Set by Stop: the falling body is destroyed, so Update does nothing more.

@@ -6328,3 +6328,53 @@ dev place in Edit (Rojo 34872 checked to serve the main checkout first). Branch
   - then ask the human about turning the flags on for good.
 - **Waiting on the human:** the two tape texts, the `ui_type_tick` and `player_hurt` picks, the
   leftover blank sounds, the phone frame-rate check, the day-night look review.
+
+### The exploration effects wired (2026-11-21, Claude, main session)
+
+- **Asked:** "continue working through everything else". The asset session built seven VFX
+  templates in Studio; their brief comes with its branch (85770a5, merged next).
+- **Wired:**
+  - **Burrower** ([BurrowerSystem](systems/BurrowerSystem.md#the-effects-wired-2026-11-21)): the
+    wisp, the bulge, the eruption, and the trail. The code-built dust and its config are gone.
+  - **Nest core** ([NestSystem](systems/NestSystem.md#the-cores-hit-and-destroy-effects-2026-11-21)):
+    hit and destroy in place of the ichor.
+  - **Lava Tube vent** ([LavaTubeSystem](systems/LavaTubeSystem.md#the-vents-air-2026-11-21)): its air,
+    run alongside the hiss.
+- **Found in Play and fixed:** the first eruption after a rock is hit never played, the old dust and
+  the erupt sound included. The model is born erupting, and its root streams in after the model.
+  First looks at Surfacing and Erupting now play, after waiting up to 1 s for the root.
+- **Polish** from the asset session's reviewer and this session's review:
+  - the trail is freed 1.4 s after it ends;
+  - the bulge and eruption are tilted to the slope;
+  - the core's hit is pulled outside the orb and limited to one every 0.25 s;
+  - the dead core stays 0.25 s for the destroy effect's implosion;
+  - the vent's air goes off under the POI LOD;
+  - the trail waits for a late root;
+  - the new keys are validated, including that a dig plus the longest dive fits the trail's 10 s.
+- **Wreck pivot:** the asset session reset it in the template (80302d9, merged next). The code
+  places the wreck by its hull either way; the comments and docs were updated.
+- **Checks:**
+  - **Offline:** 60 suites with defaults, `--sites on` and `--probe off`; luau-lsp shows no errors in
+    touched files.
+  - **Studio** (sites flag on for the check only, seed 104729, solo, healed; client camera pinned
+    at the Nest because the locked screen doesn't move it; a client listener logged each effect
+    copy). It saw:
+    - the wisp at an occupied rock;
+    - the bulge at the windup, then the first eruption, after the fix;
+    - a dive's trail, bulge and eruption;
+    - both Nest guards' bulge and eruption;
+    - NestCoreHit on two hits and NestCoreDestroy on the kill;
+    - the vent's three emitters on, then off after the refill.
+
+    No warnings. The polish came after the Studio runs and was checked offline only.
+  - **Review:** a fresh subagent found no blockers; its points are fixed (above).
+- **Status:** committed, not pushed. Both phase-2 flags stay off.
+- **Not checked:**
+  - how any effect looks: no frame was seen by either session (locked screen);
+  - a phone;
+  - Performance Mode;
+  - two players.
+- **Next steps:**
+  - merge the asset branch's last two commits;
+  - the acceptance pass with the flags on;
+  - then ask the human about turning the flags on.

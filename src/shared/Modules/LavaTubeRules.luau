@@ -98,6 +98,7 @@ function Rules.ValidateConfig(
 	expect(isFinite(vent.DIM_SECONDS) and vent.DIM_SECONDS >= 0, "VENT.DIM_SECONDS must be zero or more")
 	expect(isPositive(vent.CUE_RANGE_STUDS), "VENT.CUE_RANGE_STUDS must be positive")
 	expect(type(vent.HISS_LOOP) == "string" and vent.HISS_LOOP ~= "", "VENT.HISS_LOOP must be a name")
+	expect(type(vent.AIR_EFFECT) == "string" and vent.AIR_EFFECT ~= "", "VENT.AIR_EFFECT must be a name")
 	expect(isPositive(vent.HISS_ROLL_OFF_MIN_STUDS), "VENT.HISS_ROLL_OFF_MIN_STUDS must be positive")
 	expect(
 		isFinite(vent.HISS_ROLL_OFF_MAX_STUDS)

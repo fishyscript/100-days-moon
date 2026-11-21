@@ -388,15 +388,20 @@ local function onCoreDied(token: number)
 	table.clear(pendingGuardSockets)
 	chaseTarget = nil
 	chaseUntil = -math.huge
-	-- The body goes at once, leaving the mound's cup empty (step 6 adds the destroy effect);
-	-- EnemySystem removes it shortly.
+	-- The body goes once the destroy effect's implosion has played into it (CORE_HIDE_DELAY_SECONDS),
+	-- leaving the mound's cup empty; EnemySystem removes it a little later.
 	local model = coreModel
 	if model ~= nil then
-		for _, descendant in model:GetDescendants() do
-			if descendant:IsA("BasePart") then
-				descendant.Transparency = 1
+		task.delay(CONFIG.CORE_HIDE_DELAY_SECONDS, function()
+			if model.Parent == nil then
+				return
 			end
-		end
+			for _, descendant in model:GetDescendants() do
+				if descendant:IsA("BasePart") then
+					descendant.Transparency = 1
+				end
+			end
+		end)
 	end
 	POILootSystem.Release(current.instanceId)
 	BurrowerSystem.SetNestAlive(false)

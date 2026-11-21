@@ -1,6 +1,6 @@
 --!strict
 -- Hurt and death cues for every tagged enemy near the camera, whatever damaged it:
--- a per-type vocal plus an ichor burst. Reads replicated state only (the Health and
+-- a per-type vocal plus an ichor burst (or the type's own effect, CONFIG.EFFECTS_BY_TYPE). Reads replicated state only (the Health and
 -- EnemyDead attributes, the Enemy and EnemyCorpse tags). Health is baselined when an
 -- enemy is first seen, and a death plays only for an enemy this client saw alive, so
 -- joining, streaming in and respawning never replay a hit or a death.
@@ -14,6 +14,7 @@ local CombatFeedbackConfig = require(ReplicatedStorage.Shared.Config.CombatFeedb
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local EffectPool = require(ReplicatedStorage.Shared.Modules.EffectPool)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
+local VFXEmit = require(ReplicatedStorage.Shared.Modules.VFXEmit)
 
 type Watch = {
 	model: Model,
@@ -38,6 +39,7 @@ local watches: { [Model]: Watch } = {}
 -- Enemies seen alive whose death has not played yet.
 local alive: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local defaultPitch: SoundCues.PlayOptions = table.freeze({ pitch = CONFIG.DEFAULT_PITCH })
+local warnedTemplates: { [string]: boolean } = {}
 local pitchByType: { [string]: SoundCues.PlayOptions } = {}
 for enemyType, pitch in CONFIG.PITCH_BY_TYPE do
 	pitchByType[enemyType] = table.freeze({ pitch = pitch })
@@ -104,13 +106,13 @@ local function resolveNearby(model: Model): (BasePart?, Vector3)
 	return root, cameraPosition
 end
 
-local function hitFrame(position: Vector3, cameraPosition: Vector3): CFrame
+local function hitFrame(position: Vector3, cameraPosition: Vector3, towardCameraStuds: number): CFrame
 	local toCamera = cameraPosition - position
 	local distance = toCamera.Magnitude
 	if distance < VECTOR_EPSILON then
 		return CFrame.new(position)
 	end
-	local placed = position + toCamera / distance * math.min(CONFIG.HIT_EFFECT_TOWARD_CAMERA_STUDS, distance / 2)
+	local placed = position + toCamera / distance * math.min(towardCameraStuds, distance / 2)
 	return CFrame.lookAt(placed, cameraPosition)
 end
 
@@ -119,6 +121,34 @@ local function playEffect(name: string, flashName: string, cframe: CFrame): ()
 	if localPlayer:GetAttribute(CombatFeedbackConfig.REDUCED_MOTION_ATTRIBUTE) ~= true then
 		EffectPool.play(flashName, cframe)
 	end
+end
+
+local function ownEffects(model: Model)
+	local enemyType = model:GetAttribute("EnemyType")
+	return if type(enemyType) == "string" then CONFIG.EFFECTS_BY_TYPE[enemyType] else nil
+end
+
+-- The enemy type's own hit or death effect, if it has one and its template is in place. False when
+-- the generic ichor should play instead.
+local function playTypeEffect(model: Model, kind: "hit" | "death", cframe: CFrame): boolean
+	local own = ownEffects(model)
+	local name = if own then own[kind] else nil
+	if name == nil then
+		return false
+	end
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
+	local assets = if shared then shared:FindFirstChild("Assets") else nil
+	local folder = if assets then assets:FindFirstChild("VFX") else nil
+	local template = if folder then folder:FindFirstChild(name) else nil
+	if template == nil then
+		if not warnedTemplates[name] then
+			warnedTemplates[name] = true
+			warn(`[EnemyPresentationController] Missing VFX template {name}; the ichor plays instead`)
+		end
+		return false
+	end
+	VFXEmit.play(template, cframe)
+	return true
 end
 
 local function playDeath(model: Model): ()
@@ -132,7 +162,10 @@ local function playDeath(model: Model): ()
 	end
 	local cue, options = cueFor(model, "death")
 	SoundCues.playAt(cue, root, options)
-	playEffect(CONFIG.DEATH_EFFECT_NAME, CONFIG.DEATH_FLASH_EFFECT_NAME, CFrame.new(root.Position))
+	local frame = CFrame.new(root.Position)
+	if not playTypeEffect(model, "death", frame) then
+		playEffect(CONFIG.DEATH_EFFECT_NAME, CONFIG.DEATH_FLASH_EFFECT_NAME, frame)
+	end
 end
 
 local function playHurt(watch: Watch): ()
@@ -146,9 +179,15 @@ local function playHurt(watch: Watch): ()
 		local cue, options = cueFor(watch.model, "hurt")
 		SoundCues.playAt(cue, root, options)
 	end
-	if now - watch.lastHitEffectAt >= CONFIG.HIT_EFFECT_MIN_INTERVAL_SECONDS then
+	local own = ownEffects(watch.model)
+	local interval = (if own then own.hitMinIntervalSeconds else nil) or CONFIG.HIT_EFFECT_MIN_INTERVAL_SECONDS
+	if now - watch.lastHitEffectAt >= interval then
 		watch.lastHitEffectAt = now
-		playEffect(CONFIG.HIT_EFFECT_NAME, CONFIG.HIT_FLASH_EFFECT_NAME, hitFrame(root.Position, cameraPosition))
+		local toward = (if own then own.hitTowardCameraStuds else nil) or CONFIG.HIT_EFFECT_TOWARD_CAMERA_STUDS
+		local frame = hitFrame(root.Position, cameraPosition, toward)
+		if not playTypeEffect(watch.model, "hit", frame) then
+			playEffect(CONFIG.HIT_EFFECT_NAME, CONFIG.HIT_FLASH_EFFECT_NAME, frame)
+		end
 	end
 end
 

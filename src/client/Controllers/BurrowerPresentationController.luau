@@ -4,8 +4,8 @@
 -- shake every few seconds with a wisp of dust and a quiet scrape heard only up close; the first hit
 -- shakes it hard until it bursts out; underground a dust trail runs along the surface; the ground
 -- bulges before it erupts. Replicated state only (the rock's BurrowerRock tag and BurrowerWindupAt
--- attribute, the Burrower's EnemyState), no remote. Dust is code-built particles until the VFX are
--- made; the sounds are blank cue slots until takes are picked.
+-- attribute, the Burrower's EnemyState), no remote. The dust is VFX templates played through VFXEmit
+-- (PRESENTATION.*_EFFECT); the sounds are SoundCues.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
+local VFXEmit = require(ReplicatedStorage.Shared.Modules.VFXEmit)
 
 local CONFIG = GameConfig.BURROWER
 local ROCKS = CONFIG.ROCKS
@@ -33,16 +34,13 @@ type RockTell = {
 	shaking: boolean,
 	parts: { BasePart },
 	origins: { CFrame },
-	dust: Attachment?,
-	emitter: ParticleEmitter?,
 	connections: { RBXScriptConnection },
 }
 
 type BurrowerTell = {
 	model: Model,
 	trailRevision: number,
-	dust: Attachment?,
-	emitter: ParticleEmitter?,
+	trail: VFXEmit.Handle?,
 	connections: { RBXScriptConnection },
 }
 
@@ -54,6 +52,10 @@ local started = false
 local rocks: { [Model]: RockTell } = {}
 local burrowers: { [Model]: BurrowerTell } = {}
 local rng = Random.new()
+local warnedTemplates: { [string]: boolean } = {}
+local groundProbe = RaycastParams.new()
+groundProbe.FilterType = Enum.RaycastFilterType.Exclude
+groundProbe.RespectCanCollide = true
 
 local function cameraPosition(): Vector3?
 	local camera = Workspace.CurrentCamera
@@ -69,49 +71,51 @@ local function listenerPosition(): Vector3?
 	return cameraPosition()
 end
 
--- A dust emitter on an attachment in Terrain, emitted in bursts (never left enabled).
-local function createDust(position: Vector3): (Attachment, ParticleEmitter)
-	local attachment = Instance.new("Attachment")
-	attachment.Name = "BurrowerDust"
-	attachment.WorldPosition = position
-	attachment.Parent = Workspace.Terrain
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Texture = PRESENTATION.DUST_TEXTURE
-	emitter.Color = ColorSequence.new(PRESENTATION.DUST_COLOR)
-	emitter.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.55),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	emitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.6),
-		NumberSequenceKeypoint.new(1, 1.8),
-	})
-	emitter.Lifetime = NumberRange.new(0.5, 0.9)
-	emitter.Speed = NumberRange.new(1, 3)
-	emitter.SpreadAngle = Vector2.new(70, 70)
-	emitter.Acceleration = Vector3.new(0, -2, 0)
-	emitter.Drag = 2
-	emitter.LightEmission = 0
-	emitter.Enabled = false
-	emitter.Parent = attachment
-	return attachment, emitter
+local function findTemplate(name: string): Instance?
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
+	local assets = if shared then shared:FindFirstChild("Assets") else nil
+	local folder = if assets then assets:FindFirstChild("VFX") else nil
+	local template = if folder then folder:FindFirstChild(name) else nil
+	if template == nil and not warnedTemplates[name] then
+		warnedTemplates[name] = true
+		warn(`[BurrowerPresentationController] Missing VFX template {name}`)
+	end
+	return template
+end
+
+local function playEffect(name: string, cframe: CFrame): VFXEmit.Handle?
+	local template = findTemplate(name)
+	return if template then VFXEmit.play(template, cframe) else nil
+end
+
+-- On the ground at `position`, tilted to its slope (upright where no ground is found).
+local function groundFrame(position: Vector3): CFrame
+	local exclude: { Instance } = {}
+	local runtime = Workspace:FindFirstChild("Runtime")
+	if runtime then
+		table.insert(exclude, runtime)
+	end
+	local character = Players.LocalPlayer.Character
+	if character then
+		table.insert(exclude, character)
+	end
+	groundProbe.FilterDescendantsInstances = exclude
+	local reach = Vector3.yAxis * PRESENTATION.GROUND_PROBE_STUDS
+	local hit = Workspace:Raycast(position + reach, -2 * reach, groundProbe)
+	if hit == nil then
+		return CFrame.new(position)
+	end
+	local normal = hit.Normal
+	local axis = Vector3.yAxis:Cross(normal)
+	if axis.Magnitude < 1e-4 then
+		return CFrame.new(hit.Position)
+	end
+	return CFrame.new(hit.Position) * CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(normal.Y, -1, 1)))
 end
 
 local function rockBase(model: Model): Vector3
 	local center, size = model:GetBoundingBox()
 	return center.Position - Vector3.new(0, size.Y / 2 - 0.3, 0)
-end
-
-local function emitAtRock(tell: RockTell, count: number)
-	local dust, emitter = tell.dust, tell.emitter
-	if dust == nil or emitter == nil then
-		local newDust, newEmitter = createDust(rockBase(tell.model))
-		tell.dust, tell.emitter = newDust, newEmitter
-		dust, emitter = newDust, newEmitter
-	else
-		dust.WorldPosition = rockBase(tell.model)
-	end
-	(emitter :: ParticleEmitter):Emit(count)
 end
 
 -- Jitters the rock's visible parts (never its GameplayCollider) for `seconds`, then puts them back.
@@ -180,7 +184,7 @@ local function idleTell(tell: RockTell)
 		return
 	end
 	shake(tell, PRESENTATION.SHAKE_AMPLITUDE_STUDS, PRESENTATION.SHAKE_SECONDS)
-	emitAtRock(tell, PRESENTATION.TELL_DUST_COUNT)
+	playEffect(PRESENTATION.WISP_EFFECT, CFrame.new(base))
 	playCue(PRESENTATION.SCRAPE_CUE, base, PRESENTATION.SCRAPE_MAX_DISTANCE_STUDS)
 end
 
@@ -194,8 +198,9 @@ local function windupTell(tell: RockTell)
 		return
 	end
 	shake(tell, PRESENTATION.WINDUP_AMPLITUDE_STUDS, remaining)
-	emitAtRock(tell, PRESENTATION.BULGE_DUST_COUNT)
-	playCue(PRESENTATION.RUMBLE_CUE, rockBase(tell.model), nil)
+	local base = rockBase(tell.model)
+	playEffect(PRESENTATION.BULGE_EFFECT, CFrame.new(base))
+	playCue(PRESENTATION.RUMBLE_CUE, base, nil)
 end
 
 local function removeRock(model: Model)
@@ -207,13 +212,6 @@ local function removeRock(model: Model)
 	tell.revision += 1
 	for _, connection in tell.connections do
 		connection:Disconnect()
-	end
-	local dust = tell.dust
-	if dust ~= nil then
-		-- Let the last puff fade before it goes.
-		task.delay(1, function()
-			dust:Destroy()
-		end)
 	end
 end
 
@@ -230,8 +228,6 @@ local function addRock(instance: Instance)
 		shaking = false,
 		parts = {},
 		origins = {},
-		dust = nil,
-		emitter = nil,
 		connections = {},
 	}
 	rocks[model] = tell
@@ -267,42 +263,97 @@ local function groundBelow(model: Model): Vector3?
 	return root.Position - Vector3.new(0, lift, 0)
 end
 
-local function emitAtBurrower(tell: BurrowerTell, count: number)
-	local position = groundBelow(tell.model)
-	if position == nil then
+local function placeEffect(handle: VFXEmit.Handle, position: Vector3)
+	local root = handle.root
+	if root:IsA("Model") then
+		root:PivotTo(CFrame.new(position))
+	elseif root:IsA("BasePart") then
+		root.CFrame = CFrame.new(position)
+	end
+end
+
+-- Ends the trail softly: its emitters stop, and the copy goes once the dust already out has faded
+-- (TRAIL_FADE_SECONDS). stop() at once would delete the dust mid-air.
+local function endTrail(tell: BurrowerTell)
+	local handle = tell.trail
+	if handle == nil then
 		return
 	end
-	local dust, emitter = tell.dust, tell.emitter
-	if dust == nil or emitter == nil then
-		local newDust, newEmitter = createDust(position)
-		tell.dust, tell.emitter = newDust, newEmitter
-		dust, emitter = newDust, newEmitter
-	else
-		dust.WorldPosition = position
+	tell.trail = nil
+	if handle.finished then
+		return
 	end
-	(emitter :: ParticleEmitter):Emit(count)
+	for _, descendant in handle.root:GetDescendants() do
+		if descendant:IsA("ParticleEmitter") then
+			descendant.Enabled = false
+		end
+	end
+	task.delay(PRESENTATION.TRAIL_FADE_SECONDS, function()
+		handle:stop()
+	end)
 end
 
 -- A dust trail along the surface while it travels underground, until the state changes.
+-- Starts once its root has streamed in (a Burrower can arrive mid-dive without it).
 local function startTrail(tell: BurrowerTell)
+	endTrail(tell)
+	local template = findTemplate(PRESENTATION.TRAIL_EFFECT)
+	if template == nil then
+		return
+	end
 	local revision = tell.trailRevision
 	task.spawn(function()
+		local handle: VFXEmit.Handle? = nil
 		while tell.trailRevision == revision and tell.model.Parent ~= nil do
-			emitAtBurrower(tell, PRESENTATION.TRAIL_DUST_COUNT)
+			local at = groundBelow(tell.model)
+			if at ~= nil then
+				if handle == nil then
+					handle = VFXEmit.play(template, CFrame.new(at))
+					tell.trail = handle
+				elseif handle.finished then
+					return
+				else
+					placeEffect(handle, at)
+				end
+			end
 			task.wait(PRESENTATION.TRAIL_STEP_SECONDS)
 		end
 	end)
 end
 
+-- A one-shot at the Burrower's feet with its sound. Before the root has streamed in, it waits up to
+-- ROOT_WAIT_SECONDS for it, and plays only if the state hasn't changed meanwhile (trailRevision moves
+-- on every state change).
+local function playAtFeet(tell: BurrowerTell, effect: string, cue: string)
+	local position = groundBelow(tell.model)
+	if position ~= nil then
+		playEffect(effect, groundFrame(position))
+		playCue(cue, position, nil)
+		return
+	end
+	local revision = tell.trailRevision
+	task.spawn(function()
+		local root = tell.model:WaitForChild("HumanoidRootPart", PRESENTATION.ROOT_WAIT_SECONDS)
+		local at = if root ~= nil and tell.trailRevision == revision then groundBelow(tell.model) else nil
+		if at ~= nil then
+			playEffect(effect, groundFrame(at))
+			playCue(cue, at, nil)
+		end
+	end)
+end
+
 -- `initial` is the first look at a Burrower that spawned or streamed in mid-state: a running trail
--- starts, but no one-shot sound or burst plays out of step.
+-- starts, and only the bulge and eruption play (below); no other one-shot plays out of step.
 local function onBurrowerState(tell: BurrowerTell, initial: boolean)
 	local state = tell.model:GetAttribute("EnemyState")
 	tell.trailRevision += 1
+	endTrail(tell)
 	if state == STATES.BURROWING then
 		startTrail(tell)
 	end
-	if initial then
+	-- A Burrower is born surfacing (a Nest guard) or erupting (a triggered rock: BurrowerSystem spawns
+	-- and erupts it in one step), so a first look at either still plays it.
+	if initial and state ~= STATES.SURFACING and state ~= STATES.ERUPTING then
 		return
 	end
 	if state == STATES.BURROWING or state == STATES.RETREATING then
@@ -312,17 +363,9 @@ local function onBurrowerState(tell: BurrowerTell, initial: boolean)
 		end
 	end
 	if state == STATES.SURFACING then
-		emitAtBurrower(tell, PRESENTATION.BULGE_DUST_COUNT)
-		local position = groundBelow(tell.model)
-		if position then
-			playCue(PRESENTATION.RUMBLE_CUE, position, nil)
-		end
+		playAtFeet(tell, PRESENTATION.BULGE_EFFECT, PRESENTATION.RUMBLE_CUE)
 	elseif state == STATES.ERUPTING then
-		emitAtBurrower(tell, PRESENTATION.ERUPT_DUST_COUNT)
-		local position = groundBelow(tell.model)
-		if position then
-			playCue(PRESENTATION.ERUPT_CUE, position, nil)
-		end
+		playAtFeet(tell, PRESENTATION.ERUPT_EFFECT, PRESENTATION.ERUPT_CUE)
 	elseif state == PRESENTATION.BITE_STATE then
 		local root = getRoot(tell.model)
 		if root then
@@ -338,14 +381,9 @@ local function removeBurrower(model: Model)
 	end
 	burrowers[model] = nil
 	tell.trailRevision += 1
+	endTrail(tell)
 	for _, connection in tell.connections do
 		connection:Disconnect()
-	end
-	local dust = tell.dust
-	if dust ~= nil then
-		task.delay(1, function()
-			dust:Destroy()
-		end)
 	end
 end
 
@@ -360,8 +398,7 @@ local function addEnemy(instance: Instance)
 	local tell: BurrowerTell = {
 		model = model,
 		trailRevision = 0,
-		dust = nil,
-		emitter = nil,
+		trail = nil,
 		connections = {},
 	}
 	burrowers[model] = tell

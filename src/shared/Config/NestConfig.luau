@@ -10,6 +10,10 @@ local NestConfig = {
 	-- attack, no kill rewards, outside ENEMIES.GLOBAL_LIVING_CAP).
 	CORE_ENEMY_TYPE = "NestCore",
 	CORE_HEALTH = 300,
+	-- The dead core's body stays this long before it's hidden: NestCoreDestroy's ImpactTime, so its
+	-- glow implodes into the orb before the burst instead of over an empty cup. Under
+	-- ENEMIES.OBJECTIVE_CORPSE_SECONDS, when EnemySystem removes the body.
+	CORE_HIDE_DELAY_SECONDS = 0.25,
 	-- The core's damage looks (docs/assets/nest-core.md, "Damage stages"): swap-source Models in
 	-- ServerStorage.Assets.Enemies.<FOLDER>, each with a PIVOT_NAME part where the template's root
 	-- falls. The authored template is the full-health look; the core takes a stage's look once its

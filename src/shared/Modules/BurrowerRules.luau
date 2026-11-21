@@ -331,6 +331,38 @@ function Rules.ValidateConfig(config: { [string]: any }): { string }
 			end
 		end
 	end
+	local presentation = config.PRESENTATION
+	if type(presentation) ~= "table" then
+		table.insert(errors, "PRESENTATION is required")
+	else
+		for _, key in
+			{ "WISP_EFFECT", "BULGE_EFFECT", "ERUPT_EFFECT", "TRAIL_EFFECT", "SCRAPE_CUE", "RUMBLE_CUE", "ERUPT_CUE" }
+		do
+			local value = presentation[key]
+			if type(value) ~= "string" or value == "" then
+				table.insert(errors, `PRESENTATION.{key} must be a name`)
+			end
+		end
+		for _, key in
+			{
+				"TRAIL_EFFECT_SECONDS",
+				"TRAIL_STEP_SECONDS",
+				"TRAIL_FADE_SECONDS",
+				"ROOT_WAIT_SECONDS",
+				"GROUND_PROBE_STUDS",
+			}
+		do
+			positive(presentation[key], `PRESENTATION.{key}`)
+		end
+		if
+			isFinite(presentation.TRAIL_EFFECT_SECONDS)
+			and isFinite(encounter.DIG_SECONDS)
+			and isFinite(encounter.DIVE_MAX_SECONDS)
+			and encounter.DIG_SECONDS + encounter.DIVE_MAX_SECONDS >= presentation.TRAIL_EFFECT_SECONDS
+		then
+			table.insert(errors, "PRESENTATION.TRAIL_EFFECT_SECONDS must outlast a dig plus the longest dive")
+		end
+	end
 	if type(config.ANIMATIONS) ~= "table" then
 		table.insert(errors, "ANIMATIONS is required")
 	else

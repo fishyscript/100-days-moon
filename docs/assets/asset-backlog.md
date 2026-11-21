@@ -62,14 +62,14 @@ The [phase 2 spec](../specs/exploration-phase-2.md#art-and-sound) asks for all o
   - the mouth needs colliders on its frame and a ramp onto the floor.
 
 ### Effects
-Stand-ins are code-built dust with Roblox's stock smoke texture
-(`src/client/Controllers/BurrowerPresentationController.luau`, `BURROWER` presentation keys).
-- [ ] Rock dust wisp: the idle tell.
-- [ ] Crack-and-debris eruption burst.
-- [ ] Underground dust trail.
-- [ ] Ground bulge before it surfaces.
-- [ ] Nest core: hit, destroyed, and its damage glow. Nothing exists yet.
-- [ ] Lava Tube vent air (step 5). Nothing exists yet.
+Built by the asset session as VFX templates and wired 2026-11-21 (BurrowerSystem, NestSystem and
+LavaTubeSystem notes, "effects"). The looks are unseen (locked screen; verify on a rendering client).
+- [x] Rock dust wisp: the idle tell (`BurrowerRockWisp`).
+- [x] Crack-and-debris eruption burst (`BurrowerEruption`).
+- [x] Underground dust trail (`BurrowerTrail`).
+- [x] Ground bulge before it surfaces (`BurrowerBulge`).
+- [x] Nest core: hit and destroyed (`NestCoreHit`, `NestCoreDestroy`); its damage glow is the stages.
+- [x] Lava Tube vent air (`LavaTubeVentAir`).
 
 ### Sounds
 All ten were picked by the human by ear, uploaded and wired into

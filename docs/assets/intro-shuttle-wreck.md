@@ -23,10 +23,10 @@ shot 9). It replaces the fireball stand-in that `RunIntroEffects` builds today.
 - **Wired 2026-11-21** by the main session ([RunIntro](../systems/RunIntro.md#the-falling-wreck-2026-11-21)).
   Checked on a Play client by building the intro's effects and stepping them through the fall; the
   full intro wasn't watched on screen (Studio's locked screen).
-- **Found in Play: the pivot is rotated.** The installed `Hull.PivotOffset` carries a −90° X turn,
-  so the model's pivot looks along the hull's +Y, not −Z as the template contract says. The code
-  places the wreck by the hull's own frame, so this doesn't show; the installer still sets it
-  (verify, and fix in `install_shuttle_wreck.luau` for a clean contract).
+- **Found in Play and fixed: the pivot was rotated.** The first install's `Hull.PivotOffset`
+  carried a −90° X turn, so the pivot looked along the hull's +Y. The asset session reset it to
+  identity in place and added an installer check (2026-11-21). The code places the wreck by the
+  hull's own frame either way.
 
 ## Look
 

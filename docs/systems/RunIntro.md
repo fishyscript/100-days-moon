@@ -131,8 +131,9 @@ made by the human and installed by the asset session. Sources:
 - From `HIT_AT` to `IMPACT.AT`, `Update` places it at the near-stage point turned by the ship's own
   rotation, then parents it; after the fall it's unparented, and `Stop` destroys it (a `stopped` flag
   makes any later `Update` do nothing).
-- It's placed by its hull's own frame (`fallingPivotOffset`): the installed template's pivot carries
-  a 90° import turn.
+- It's placed by its hull's own frame (`fallingPivotOffset`), whatever the template's pivot. The
+  first install's pivot carried a 90° import turn; the asset session reset it to the hull's frame
+  and added an installer check (2026-11-21).
 - Without the template (or its PrimaryPart) it warns and drops the old ball (`FIREBALL`). The template
   lives in the place, not in Rojo, so the published place needs it too, or every client warns and
   sees the ball.

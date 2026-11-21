@@ -156,6 +156,9 @@ function Rules.ValidateConfig(config: { [string]: any }): { string }
 	end
 	name(config.CORE_ENEMY_TYPE, "CORE_ENEMY_TYPE")
 	positive(config.CORE_HEALTH, "CORE_HEALTH")
+	if not isFinite(config.CORE_HIDE_DELAY_SECONDS) or config.CORE_HIDE_DELAY_SECONDS < 0 then
+		table.insert(errors, "CORE_HIDE_DELAY_SECONDS must be a non-negative number")
+	end
 	name(config.SOURCE_ID_PREFIX, "SOURCE_ID_PREFIX")
 	positive(config.SCAN_SECONDS, "SCAN_SECONDS")
 	positive(config.WAKE_RADIUS_STUDS, "WAKE_RADIUS_STUDS")

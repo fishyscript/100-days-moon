@@ -257,3 +257,41 @@ clip IDs from [burrower](../assets/burrower.md) ("Clips") and `tools/model-insta
   mid-roll until it's let go.
 - **Not checked:** how it reads on a rendering client (locked screen), carrying the corpse, storing
   and restoring it from a sack, a Nest guard with the rig (sites flag off), a phone.
+
+## The effects wired (2026-11-21)
+
+The asset session's templates in `ReplicatedStorage.Shared.Assets.VFX` (Studio-authored, so the
+published place needs them too) replace the code-built dust in
+[BurrowerPresentationController](../../src/client/Controllers/BurrowerPresentationController.luau),
+played through [VFXEmit](VFXEmit.md). Keys in [BurrowerConfig](../../src/shared/Config/BurrowerConfig.luau)
+`PRESENTATION` (`DUST_*` and the `*_DUST_COUNT` keys are gone):
+- `WISP_EFFECT` (`BurrowerRockWisp`) at the rock's base on each idle tell (still only within
+  `TELL_MAX_DISTANCE_STUDS` of the camera).
+- `BULGE_EFFECT` (`BurrowerBulge`) at the rock on the first hit's windup, and at its feet on
+  `Surfacing` (each resurfacing, and a Nest guard coming up).
+- `ERUPT_EFFECT` (`BurrowerEruption`) at its feet on `Erupting`.
+- `TRAIL_EFFECT` (`BurrowerTrail`) while `Burrowing`: started once its root has streamed in, moved
+  under it every `TRAIL_STEP_SECONDS`, and ended by switching its emitters off, then `stop()` after
+  `TRAIL_FADE_SECONDS` (1.4) so the dust fades first. `TRAIL_EFFECT_SECONDS` (10) is the template's
+  run; BurrowerRules checks a dig plus the longest dive (4.15 s) fits in it.
+- The bulge and eruption at its feet are tilted to the ground's slope (`groundFrame`: a ray of
+  `GROUND_PROBE_STUDS` each way, colliding parts only, skipping `Workspace.Runtime` and the local
+  character), since their cracks and ring are flat.
+- `BurrowerRules.ValidateConfig` now checks `PRESENTATION` (names and positive timings).
+- **Two fixes found in Play:**
+  - The first eruption never played, the old dust burst and the erupt sound included. A triggered
+    rock's Burrower is spawned and erupted in one server step, so the client's first look already
+    reads `Erupting`, and first looks played no one-shot. Now a first look at `Surfacing` or
+    `Erupting` (the states a Burrower is born into) still plays it.
+  - The model reaches the client before its root part streams in (enemy models aren't atomic), so
+    the bulge and eruption wait up to `ROOT_WAIT_SECONDS` (1) for the root, and play only if the
+    state hasn't changed.
+- **Studio check** (game place, sites flag on for the check only, seed 104729, solo, the player kept at full health,
+the client camera pinned at the Nest (the locked screen doesn't move it); a client listener logged
+each effect copy appearing):
+  - the wisp every 4–7 s at an occupied rock;
+  - the bulge at the windup, then the eruption 1.2 s later beside the rock;
+  - a dive: the trail, the bulge, the eruption;
+  - both Nest guards' bulge and eruption at their posts.
+
+  No warnings. The looks weren't seen (locked screen).

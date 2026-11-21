@@ -21,6 +21,22 @@ local CUES_BY_ENEMY_TYPE: { [string]: { hurt: string, death: string } } = {
 	[NestConfig.CORE_ENEMY_TYPE] = { hurt = "nest_core_hit", death = "nest_core_destroyed" },
 }
 
+-- Enemy types with their own hit and death effects: templates in ReplicatedStorage.Shared.Assets.VFX
+-- played through VFXEmit in place of the ichor burst and its flash (docs/assets/exploration-effects.md).
+-- A missing template warns once and the ichor plays. Optional per type: how far the hit is pulled
+-- toward the camera, and the least time between its hit effects on one enemy.
+type TypeEffects = { hit: string, death: string, hitTowardCameraStuds: number?, hitMinIntervalSeconds: number? }
+local EFFECTS_BY_ENEMY_TYPE: { [string]: TypeEffects } = {
+	[NestConfig.CORE_ENEMY_TYPE] = {
+		hit = "NestCoreHit",
+		death = "NestCoreDestroy",
+		-- Out past the orb's surface (radius about 2.1), so the burst isn't inside it.
+		hitTowardCameraStuds = 2.4,
+		-- Each copy has a short PointLight; with this, at most two overlap however many shoot it.
+		hitMinIntervalSeconds = 0.25,
+	},
+}
+
 return table.freeze({
 	-- EnemySystem's server-played HitSFX/KillSFX and the SoundService.Combat.bladeHit
 	-- fallback. Off while the client cues own hit and death audio, so hits don't sound twice.
@@ -66,6 +82,7 @@ return table.freeze({
 		HURT_CUE = "alien_hurt",
 		DEATH_CUE = "alien_death",
 		CUES_BY_TYPE = table.freeze(CUES_BY_ENEMY_TYPE),
+		EFFECTS_BY_TYPE = table.freeze(EFFECTS_BY_ENEMY_TYPE),
 	}),
 
 	SHIELD = table.freeze({

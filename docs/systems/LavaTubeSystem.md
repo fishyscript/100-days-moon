@@ -188,3 +188,17 @@ changed:
   read `Used`). No warnings from the tube's systems.
 - **Not checked:** the re-review's three collider changes (installed after the check), the camera
   and the spectator camera inside on a phone, the vent's look on a rendering client.
+
+## The vent's air (2026-11-21)
+
+[LavaTubeVentController](../../src/client/Controllers/LavaTubeVentController.luau) copies the
+`LavaTubeVentAir` template's three emitters (`LAVA_TUBE.VENT.AIR_EFFECT`; its emitter part is the
+vent glow's own size) onto each vent glow part and runs them with the hiss: on while the vent is
+revealed and still has air for this player, off once they use it, while the site is hidden, or while
+the POI LOD hides the part (`LocalTransparencyModifier`; particles ignore it). They go with the part.
+`LavaTubeRules` checks `VENT.AIR_EFFECT`.
+- **Studio check** (game place, sites flag on for the check only, seed 104729, solo, the player kept at full health,
+the client camera pinned at the Nest (the locked screen doesn't move it); a client listener logged
+each effect copy appearing): at the tube the three emitters were on beside the hiss; after the air
+  pocket's refill (`air` read `Used`) all three were off. The hiss's fade-out is a client tween, which
+  the locked screen freezes, so its Sound stayed; known Studio limit.

@@ -72,6 +72,7 @@ function NestRulesTests.Run(): { casesTested: number }
 	)
 	invalid({ "CORE_STAGES", "STAGES" }, { { model = "", atOrBelowHealthFraction = 0.5 } }, "an unnamed stage")
 	invalid({ "SPAWN", "LIFT_STUDS" }, 0, "no spawn lift")
+	invalid({ "CORE_HIDE_DELAY_SECONDS" }, -1, "a negative hide delay")
 	invalid({ "SPAWN", "PROBE_DOWN_STUDS" }, 0 / 0, "a NaN spawn probe")
 	invalid({ "ARRIVAL", "AT_ATTRIBUTE" }, ARRIVAL.POSITION_ATTRIBUTE, "two arrival attributes with one name")
 
@@ -167,6 +168,10 @@ function NestRulesTests.Run(): { casesTested: number }
 	-- The fighters spawn over the ground: above the tallest root over its feet (the Rifle Alien's
 	-- 3.91, measured on the template 2026-11-21), with clearance
 	check(CONFIG.SPAWN.LIFT_STUDS > 3.91, "the spawn lift clears the Rifle Alien's legs")
+	check(
+		CONFIG.CORE_HIDE_DELAY_SECONDS < GameConfig.ENEMIES.OBJECTIVE_CORPSE_SECONDS,
+		"the dead core is hidden before EnemySystem removes it"
+	)
 
 	-- How many reinforcements
 	local function totalFor(participants: number): number

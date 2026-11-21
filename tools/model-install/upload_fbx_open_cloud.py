@@ -57,6 +57,8 @@ def targets() -> list[tuple[str, Path]]:
         found.append((f"FieldItem_{name}", REPO / f"assets/models/field-items/{name}.fbx"))
     # The Signal Beacon mast (docs/assets/signal-beacon.md).
     found.append(("SignalBeacon", REPO / "assets/models/poi-v4/signal-beacon/SignalBeacon.fbx"))
+    # The Burrower's rig (docs/assets/burrower.md "Roblox contract").
+    found.append(("Burrower", REPO / "assets/models/burrower/Burrower.fbx"))
     return found
 
 
@@ -77,9 +79,10 @@ def is_current(asset_id: object, recorded: object, path: Path) -> bool:
 
 
 def animation_targets() -> list[tuple[str, Path]]:
-    return [(f"{body}/{path.stem}", path) for body in ("Scythe", "Brute", "Lancer")
-            for path in sorted((REPO / "assets/models/aliens-v2" / body.lower() / "anims").glob("*.rbxmx"))
-            if path.is_file()]
+    folders = [(body, REPO / "assets/models/aliens-v2" / body.lower() / "anims") for body in ("Scythe", "Brute", "Lancer")]
+    folders.append(("Burrower", REPO / "assets/models/burrower/anims"))
+    return [(f"{body}/{path.stem}", path) for body, folder in folders
+            for path in sorted(folder.glob("*.rbxmx")) if path.is_file()]
 
 
 def audio_targets() -> list[tuple[str, Path]]:
@@ -150,7 +153,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--only", help="comma-separated import model names, animation keys (e.g. Scythe/idle) "
                                        "and/or sound keys (e.g. sfx/shield_collapse)")
-    parser.add_argument("--animations", action="store_true", help="also upload aliens-v2/<slug>/anims/*.rbxmx")
+    parser.add_argument("--animations", action="store_true", help="also upload aliens-v2/<slug>/anims/*.rbxmx and burrower/anims/*.rbxmx")
     parser.add_argument("--audio", action="store_true", help="also upload the chosen take of each sound effect")
     parser.add_argument("--dry-run", action="store_true", help="list what would upload, no network")
     args = parser.parse_args()

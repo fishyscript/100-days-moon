@@ -7,8 +7,9 @@ Usage, from the repo root:
 Each entry becomes assets/models/index/<entryId>.rbxmx: a plain Model of
 anchored, visible parts with no scripts, sounds, joints, attributes or
 collision data. The three alien rigs are posed at the first keyframe of their
-idle animation (assets/models/aliens-v2/<rig>/anims/idle.rbxmx), because a
-ViewportFrame clone plays no animation and would show the rest T-pose.
+idle animation (assets/models/aliens-v2/<rig>/anims/idle.rbxmx), and the
+Burrower at its ExposedIdle, because a ViewportFrame clone plays no animation
+and would show the rest pose.
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ IDLE_SOURCES = {
     "SwordAlien": REPO / "assets/models/aliens-v2/scythe/anims/idle.rbxmx",
     "RifleAlien": REPO / "assets/models/aliens-v2/lancer/anims/idle.rbxmx",
     "BruteAlien": REPO / "assets/models/aliens-v2/brute/anims/idle.rbxmx",
+    # Its exposed (dazed, above ground) idle: the buried idle would sink it below the card.
+    "BurrowerAlien": REPO / "assets/models/burrower/anims/ExposedIdle.rbxmx",
 }
 ROOT_PART_NAME = "HumanoidRootPart"
 # Rest-pose joint chains must rebuild the dumped part CFrames to this many

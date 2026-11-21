@@ -1,0 +1,406 @@
+{
+ "schema": "creature-export-1",
+ "fbx": "Burrower.fbx",
+ "fbxSha256": "875d0fe0eb19c34b0b95ddcc9a5c2e1aa70bb19b54890ea4733e3f43380aac18",
+ "axes": "Blender: 1 BU = 1 stud, +X right, -Y front, +Z up; rest pose",
+ "material": "BakedMaterial",
+ "maps": [
+  "Color",
+  "Metalness",
+  "Normal",
+  "Roughness"
+ ],
+ "mapSize": 1024,
+ "objects": 27,
+ "triangles": 6754,
+ "bounds_min": [
+  -2.42443,
+  -3.99847,
+  0.0
+ ],
+ "bounds_max": [
+  2.43191,
+  4.00169,
+  2.96619
+ ],
+ "parts": [
+  {
+   "name": "BUR_Abdomen1",
+   "triangles": 580,
+   "bounds_min": [
+    -1.32937,
+    0.3,
+    0.651
+   ],
+   "bounds_max": [
+    1.27928,
+    1.2,
+    2.6341
+   ]
+  },
+  {
+   "name": "BUR_Abdomen2",
+   "triangles": 552,
+   "bounds_min": [
+    -1.10366,
+    1.2,
+    0.58379
+   ],
+   "bounds_max": [
+    1.06664,
+    1.85,
+    2.28225
+   ]
+  },
+  {
+   "name": "BUR_Abdomen3",
+   "triangles": 514,
+   "bounds_min": [
+    -1.09668,
+    1.85,
+    0.57671
+   ],
+   "bounds_max": [
+    1.07289,
+    2.55,
+    2.03632
+   ]
+  },
+  {
+   "name": "BUR_ArmFore_L",
+   "triangles": 278,
+   "bounds_min": [
+    -2.39866,
+    -3.30093,
+    0.31936
+   ],
+   "bounds_max": [
+    -1.02324,
+    -1.85,
+    1.36521
+   ]
+  },
+  {
+   "name": "BUR_ArmFore_R",
+   "triangles": 266,
+   "bounds_min": [
+    0.9698,
+    -3.30204,
+    0.32686
+   ],
+   "bounds_max": [
+    2.34342,
+    -1.9,
+    1.24723
+   ]
+  },
+  {
+   "name": "BUR_ArmUpper_L",
+   "triangles": 162,
+   "bounds_min": [
+    -1.80125,
+    -1.85,
+    0.68339
+   ],
+   "bounds_max": [
+    -1.15,
+    -1.04956,
+    1.62498
+   ]
+  },
+  {
+   "name": "BUR_ArmUpper_R",
+   "triangles": 152,
+   "bounds_min": [
+    1.15,
+    -1.9,
+    0.66438
+   ],
+   "bounds_max": [
+    1.81601,
+    -1.18096,
+    1.58653
+   ]
+  },
+  {
+   "name": "BUR_Chest",
+   "triangles": 694,
+   "bounds_min": [
+    -1.1558,
+    -2.02,
+    0.87205
+   ],
+   "bounds_max": [
+    1.15,
+    -0.75,
+    2.96619
+   ]
+  },
+  {
+   "name": "BUR_Claws_L",
+   "triangles": 170,
+   "bounds_min": [
+    -2.42443,
+    -3.78962,
+    0.16259
+   ],
+   "bounds_max": [
+    -1.28637,
+    -3.05358,
+    0.78276
+   ]
+  },
+  {
+   "name": "BUR_Claws_R",
+   "triangles": 170,
+   "bounds_min": [
+    1.23658,
+    -3.90891,
+    0.0
+   ],
+   "bounds_max": [
+    2.43191,
+    -3.05758,
+    0.78484
+   ]
+  },
+  {
+   "name": "BUR_Head",
+   "triangles": 370,
+   "bounds_min": [
+    -0.71883,
+    -3.99847,
+    1.56852
+   ],
+   "bounds_max": [
+    0.65592,
+    -2.02,
+    2.6446
+   ]
+  },
+  {
+   "name": "BUR_Jaw",
+   "triangles": 336,
+   "bounds_min": [
+    -0.71116,
+    -3.59233,
+    1.02706
+   ],
+   "bounds_max": [
+    0.64829,
+    -2.02,
+    1.7212
+   ]
+  },
+  {
+   "name": "BUR_MidFoot_L",
+   "triangles": 76,
+   "bounds_min": [
+    -1.57732,
+    0.00559,
+    0.01917
+   ],
+   "bounds_max": [
+    -1.04341,
+    0.52739,
+    0.22
+   ]
+  },
+  {
+   "name": "BUR_MidFoot_R",
+   "triangles": 88,
+   "bounds_min": [
+    0.9825,
+    0.00677,
+    0.01325
+   ],
+   "bounds_max": [
+    1.51695,
+    0.51648,
+    0.22
+   ]
+  },
+  {
+   "name": "BUR_MidShin_L",
+   "triangles": 104,
+   "bounds_min": [
+    -1.55789,
+    -0.08881,
+    0.22
+   ],
+   "bounds_max": [
+    -1.04688,
+    0.52789,
+    0.52
+   ]
+  },
+  {
+   "name": "BUR_MidShin_R",
+   "triangles": 128,
+   "bounds_min": [
+    0.99676,
+    -0.0619,
+    0.22
+   ],
+   "bounds_max": [
+    1.54705,
+    0.51868,
+    0.52
+   ]
+  },
+  {
+   "name": "BUR_MidThigh_L",
+   "triangles": 160,
+   "bounds_min": [
+    -1.55866,
+    -0.07971,
+    0.52
+   ],
+   "bounds_max": [
+    -0.90501,
+    0.64244,
+    1.09948
+   ]
+  },
+  {
+   "name": "BUR_MidThigh_R",
+   "triangles": 150,
+   "bounds_min": [
+    0.86912,
+    -0.07131,
+    0.52
+   ],
+   "bounds_max": [
+    1.54588,
+    0.60357,
+    1.07325
+   ]
+  },
+  {
+   "name": "BUR_RearFoot_L",
+   "triangles": 66,
+   "bounds_min": [
+    -1.39692,
+    1.91105,
+    0.01084
+   ],
+   "bounds_max": [
+    -0.9893,
+    2.35689,
+    0.22
+   ]
+  },
+  {
+   "name": "BUR_RearFoot_R",
+   "triangles": 78,
+   "bounds_min": [
+    0.92296,
+    1.9239,
+    0.01702
+   ],
+   "bounds_max": [
+    1.33688,
+    2.35747,
+    0.22
+   ]
+  },
+  {
+   "name": "BUR_RearShin_L",
+   "triangles": 124,
+   "bounds_min": [
+    -1.3571,
+    1.71655,
+    0.22
+   ],
+   "bounds_max": [
+    -0.83572,
+    2.37459,
+    0.52
+   ]
+  },
+  {
+   "name": "BUR_RearShin_R",
+   "triangles": 134,
+   "bounds_min": [
+    0.78899,
+    1.66474,
+    0.22
+   ],
+   "bounds_max": [
+    1.37269,
+    2.36187,
+    0.52
+   ]
+  },
+  {
+   "name": "BUR_RearThigh_L",
+   "triangles": 122,
+   "bounds_min": [
+    -1.38139,
+    1.63196,
+    0.52
+   ],
+   "bounds_max": [
+    -0.79567,
+    2.17179,
+    0.99668
+   ]
+  },
+  {
+   "name": "BUR_RearThigh_R",
+   "triangles": 110,
+   "bounds_min": [
+    0.70817,
+    1.61511,
+    0.52
+   ],
+   "bounds_max": [
+    1.31952,
+    2.16709,
+    0.97289
+   ]
+  },
+  {
+   "name": "BUR_Tail1",
+   "triangles": 298,
+   "bounds_min": [
+    -0.7571,
+    2.55,
+    0.5767
+   ],
+   "bounds_max": [
+    0.73653,
+    3.1,
+    1.62324
+   ]
+  },
+  {
+   "name": "BUR_Tail2",
+   "triangles": 230,
+   "bounds_min": [
+    -0.54157,
+    3.1,
+    0.49342
+   ],
+   "bounds_max": [
+    0.49643,
+    4.00169,
+    1.33431
+   ]
+  },
+  {
+   "name": "BUR_Torso",
+   "triangles": 642,
+   "bounds_min": [
+    -1.31204,
+    -0.75766,
+    0.66912
+   ],
+   "bounds_max": [
+    1.27217,
+    0.3,
+    2.93818
+   ]
+  }
+ ]
+}

@@ -21,6 +21,7 @@ Run in Blender with `burrower.blend` open, in order:
 exec(open(r"C:\Users\sreek\100-days-moon\assets\models\burrower\build_segments.py").read(), {"__name__": "__main__"})
 exec(open(r"C:\Users\sreek\100-days-moon\assets\models\burrower\build_rig.py").read(), {"__name__": "__main__"})
 exec(open(r"C:\Users\sreek\100-days-moon\assets\models\burrower\author_anims.py").read(), {"__name__": "__main__"})
+exec(open(r"C:\Users\sreek\100-days-moon\assets\models\burrower\author_crawl.py").read(), {"__name__": "__main__"})
 ```
 
 - [build_segments.py](../../assets/models/burrower/build_segments.py) welds the
@@ -70,7 +71,34 @@ encounter: a 1.2 s bulge, damage on the eruption, 3 s exposed.
 | ExposedIdle | 1.5 s | yes | | Dazed: low head, slack jaw, swaying; play twice for the 3 s window |
 | Bite | 0.9 s | no | `Strike` 0.45 s | Rears back with the jaw wide, lunges low and snaps shut. Not in the spec; spare for later |
 | DigAway | 1.15 s | no | | Rears, dives head first with the claws scrabbling and a tail flick, ends fully under |
-| Death | 1.5 s | no | | Rears in pain, collapses rolling onto its right side, limbs splayed |
+| Death | 1.5 s | no | | Rears in pain, collapses rolling onto the side with the `_R` parts (its anatomical left; see the contract below), limbs splayed |
+| Crawl | 0.4 s | yes | | The above-ground chase at 10 studs/s (added 2026-11-20, below) |
+
+### Crawl (2026-11-20)
+
+The chase clip for exploration phase 2 ([spec](../specs/exploration-phase-2.md), open
+question 1, recommended answer approved 2026-11-20), authored with the creature kit in
+[author_crawl.py](../../assets/models/burrower/author_crawl.py) and sampled at 60 fps
+(the other clips are 30 fps). Look approved by the human in chat on 2026-11-20 ("Crawl looks
+right"); preview [preview-crawl.mp4](../../assets/models/burrower/preview-crawl.mp4) from
+[render_crawl_preview.py](../../assets/models/burrower/render_crawl_preview.py) (a checker
+ground slides back at 10 studs/s).
+
+- In place at 10 studs/s, a 0.4 s cycle, Movement priority. The legs reach through only
+  about a stud at this body height (hip 0.87 studs up), so it scuttles: each limb is down for
+  about a quarter of the cycle, in a wave gait running rear to front on each side, the sides
+  half a cycle apart, so a limb is always down. Strokes: legs 0.95 studs, claws 0.9 (the
+  elbow can't fold the claws closer in); the claws lift 0.5 studs as they reach.
+- The body rides 0.22 studs below its rest pose, head up, jaw chattering, with a sideways
+  wave down the abdomen and tail.
+- Each foot and claw is placed by a two-joint solve in its parent's frame, with a turn
+  about Z so the limb's plane passes through the target; the ankle or wrist holds the rest
+  orientation in the world.
+- Slip check (the kit's `report_slip`, as for the Stalker's walk): 0.75–1.24 studs/s
+  (Stalker Prowl 0.8–1.1). Over the frames the gait has a limb planted: back-speed error
+  0–0.04 studs/s, sideways drift 0–0.011 studs. The shins dip 0.007 studs below the ground at
+  the end of a stroke; nothing else touches it. A review on 2026-11-20 caught the rear feet
+  sliding 0.16 studs sideways (the spine's wave turning their parent); the Z turn fixed it.
 
 Root motion is in the clips (`Root` `pos`): BuriedIdle sits at z −2.55 and
 DigAway ends at z −4.5. Whether the game moves the model or lets the clip do it

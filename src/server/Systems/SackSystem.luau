@@ -61,12 +61,17 @@ local FULL_CIRCLE_RADIANS = math.pi * 2
 local RESOURCE_DEFINITIONS: { [string]: any } = GameConfig.MINING.RESOURCES :: any
 local RESOURCE_ORDER: { string } = GameConfig.MINING.RESOURCE_ORDER :: any
 local PICKUP_FORM_ORDER: { string } = GameConfig.MINING.PICKUP_FORM_ORDER :: any
+local SACK_ORE_COUNT_ATTRIBUTE = GameConfig.SACK.ORE_COUNT_ATTRIBUTE_NAME
+local SACK_FUEL_COUNT_ATTRIBUTE = GameConfig.SACK.FUEL_COUNT_ATTRIBUTE_NAME
 local RESOURCE_PICKUP_FUEL_VALUES: { [string]: number } = {}
+local RESOURCE_PICKUP_ITEM_TYPES: { [string]: true } = {}
 
 for _, resourceType in RESOURCE_ORDER do
 	local definition = RESOURCE_DEFINITIONS[resourceType]
 	for _, pickupForm in PICKUP_FORM_ORDER do
-		RESOURCE_PICKUP_FUEL_VALUES[definition.pickupItemTypes[pickupForm]] = definition.fuelValues[pickupForm]
+		local itemType = definition.pickupItemTypes[pickupForm]
+		RESOURCE_PICKUP_FUEL_VALUES[itemType] = definition.fuelValues[pickupForm]
+		RESOURCE_PICKUP_ITEM_TYPES[itemType] = true
 	end
 end
 
@@ -124,6 +129,18 @@ end
 local function syncAttributes(player: Player, sack: PlayerSack)
 	player:SetAttribute(SACK_CAPACITY_ATTRIBUTE, sack.capacity)
 	player:SetAttribute(SACK_COUNT_ATTRIBUTE, #sack.items)
+	local oreCount = 0
+	local fuelCount = 0
+	for _, item in sack.items do
+		if item.kind == "WorldItem" and RESOURCE_PICKUP_ITEM_TYPES[item.itemType] then
+			oreCount += 1
+		end
+		if getStoredFuelValue(item) > 0 then
+			fuelCount += 1
+		end
+	end
+	player:SetAttribute(SACK_ORE_COUNT_ATTRIBUTE, oreCount)
+	player:SetAttribute(SACK_FUEL_COUNT_ATTRIBUTE, fuelCount)
 	local topItem = sack.items[#sack.items]
 	local topItemType = if topItem and topItem.kind == "WorldItem" then topItem.itemType else ""
 	local topFuelValue = getStoredFuelValue(topItem)

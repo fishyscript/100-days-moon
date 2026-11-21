@@ -183,6 +183,10 @@ local FoundationConfig = {
 			GENERATOR_ACTIVE_ATTRIBUTE_NAME = "IsActive",
 			INSIDE_SHIELD_ATTRIBUTE_NAME = "IsInsideShield",
 			SACK_COUNT_ATTRIBUTE_NAME = "SackCount",
+			-- The store-ore lesson counts mined ore only: the class's starting ration also goes into
+			-- the bracelet the moment it has room (GameConfig.SACK).
+			SACK_ORE_COUNT_ATTRIBUTE_NAME = "SackOreCount",
+			SACK_FUEL_COUNT_ATTRIBUTE_NAME = "SackFuelCount",
 			SACK_CAPACITY_ATTRIBUTE_NAME = "SackCapacity",
 			SHIELD_VISUAL_NAME = "ShieldVisual",
 			EXPLORATION_CENTER_ATTRIBUTE_NAME = "ExplorationCenter",

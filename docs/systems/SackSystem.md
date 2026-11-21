@@ -28,3 +28,16 @@ Per-player tables publish capacity/count/top-item/fuel/raw-Iron attributes. Cust
 
 - Failed spills enter a pending queue and are retried by Start instead of immediately discarding their stored identities. (verify) Exercise recovery after world-item capacity becomes available again. [SackSystem.luau](../../src/server/Systems/SackSystem.luau)
 - (verify) Exercise full-capacity rejection and failed drop placement with touch controls; source preserves the last entry on a failed restore, but no playtest was run here. [SackSystem.luau](../../src/server/Systems/SackSystem.luau)
+
+## Ore and fuel counts (2026-11-21)
+
+- `syncAttributes` also publishes `SackOreCount` (mined ore pickups, the `MINING.RESOURCES`
+  pickup item types) and `SackFuelCount` (items with a fuel value: ore and corpses), named in
+  `GameConfig.SACK`. `SackCount` still counts everything.
+- Why: the class's starting `RationBar` goes in the moment the bracelet has room, so the Store
+  Ore lesson started at 1/2 (human's playtest). The lesson now reads `SackOreCount` and the
+  adaptive guidance's carrying-fuel check reads `SackFuelCount`
+  ([FoundationUIController](FoundationUIController.md#store-ore-counts-ore-only-2026-11-21)).
+- Checked: `tools/onboarding/run-day-one-lessons-tests.mjs`; in Studio both attributes publish as 0
+  before the bracelet. A bracelet plus ration in Studio was not set up (no debug command gives the
+  bracelet) (verify on the next playtest: the card should start at 0/2).

@@ -222,7 +222,7 @@ Part 2 of [tutorial-overhaul](../specs/tutorial-overhaul.md) ("Day 1 lessons" an
 
   | Lesson | Card | Done when | Payoff |
   |---|---|---|---|
-  | StoreOre | "Store Ore 0/2" | `SackCount` ≥ 2 | "Carry More per Trip", bracelet slot bump |
+  | StoreOre | "Store Ore 0/2" | `SackOreCount` ≥ 2 (mined ore only; see below) | "Carry More per Trip", bracelet slot bump |
   | FuelGenerator | "Fuel the Generator" | a `GeneratorFuelBurst` packet (anyone's delivery) | "Fuel Keeps the Shield Up", shield pulse, fuel bar flash |
   | DomeAir | "Step Outside", then "Return to Shield" | `IsInsideShield` false, then true | "Air Drains Outside", then "The Shield Is Your Air", oxygen bar flash |
   | GeneratorLevel | "Fill the Generator" | marker `Level` ≥ 2 | "New Area Unlocked", camera turns toward the new edge |
@@ -436,3 +436,15 @@ From the approved [astronaut-tutorial-and-raid-warning](../specs/astronaut-tutor
   - a real hold on the Rescue prompt, carrying it home, and two players;
   - the oxygen T1 round trip;
   - how it reads on a phone.
+
+## Store Ore counts ore only (2026-11-21)
+
+- **Bug (human's playtest):** the Store Ore card started at 1/2. Every class starts with a
+  `RationBar` (`ClassConfig` `startingItems`), and `SackSystem.TryGrantStartingItem` puts it in the
+  bracelet the moment the bracelet gives it room, so `SackCount` was already 1.
+- **Fix:** `SackSystem` also publishes `SackOreCount` (mined ore pickups only) and `SackFuelCount`
+  (anything that fuels the generator: ore and corpses), named in `GameConfig.SACK`. The lesson
+  reads `SackOreCount` (`DayOneLessons`, `FoundationConfig` `SACK_ORE_COUNT_ATTRIBUTE_NAME`); the
+  adaptive guidance's "carrying fuel, go to the generator" check reads `SackFuelCount`, so a
+  ration no longer points it at the generator. `SackCount` still drives the bracelet UI.
+- **Checked:** `tools/onboarding/run-day-one-lessons-tests.mjs` (a ration alone shows 0/2).

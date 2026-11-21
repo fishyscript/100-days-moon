@@ -1428,7 +1428,7 @@ local function AdaptiveGuidance(props: any)
 				if goal ~= nil and goal.kind ~= "Rescues" and takesFuel then
 					if
 						findCarriedFuel() ~= nil
-						or numberAttribute(localPlayer, TUTORIAL.DAY_ONE_LESSONS.SACK_COUNT_ATTRIBUTE_NAME) > 0
+						or numberAttribute(localPlayer, TUTORIAL.DAY_ONE_LESSONS.SACK_FUEL_COUNT_ATTRIBUTE_NAME) > 0
 					then
 						openingTarget, targetKind = getGeneratorGuidanceTarget(), "GeneratorIntake"
 					else

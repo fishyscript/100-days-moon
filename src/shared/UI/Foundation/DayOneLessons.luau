@@ -101,7 +101,7 @@ local function observe(deliveries: number): DayOneLessonRules.Observation
 			or astronaut:GetAttribute(LESSONS.ASTRONAUT_STATE_ATTRIBUTE_NAME) ~= LESSONS.ASTRONAUT_STRANDED_STATE
 		)
 	return {
-		storedCount = numberAttribute(localPlayer, LESSONS.SACK_COUNT_ATTRIBUTE_NAME),
+		storedCount = numberAttribute(localPlayer, LESSONS.SACK_ORE_COUNT_ATTRIBUTE_NAME),
 		deliveries = deliveries,
 		generatorLevel = numberAttribute(marker, LESSONS.GENERATOR_LEVEL_ATTRIBUTE_NAME),
 		insideShield = localPlayer:GetAttribute(LESSONS.INSIDE_SHIELD_ATTRIBUTE_NAME) == true,

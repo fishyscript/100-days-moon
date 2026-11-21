@@ -2405,6 +2405,10 @@ local GameConfig = {
 		TOP_IS_FUEL_ATTRIBUTE_NAME = "SackTopIsFuel",
 		TOP_FUEL_VALUE_ATTRIBUTE_NAME = "SackTopFuelValue",
 		RAW_IRON_UNITS_ATTRIBUTE_NAME = "SackRawIronUnits",
+		-- Mined ore only, and items that fuel the generator (ore and corpses). SackCount counts
+		-- everything, the class's starting ration included.
+		ORE_COUNT_ATTRIBUTE_NAME = "SackOreCount",
+		FUEL_COUNT_ATTRIBUTE_NAME = "SackFuelCount",
 		STORE_COOLDOWN_SECONDS = 0.15,
 		DROP_COOLDOWN_SECONDS = 0.2,
 		QUICK_RIGHT_CLICK_SECONDS = 0.2,

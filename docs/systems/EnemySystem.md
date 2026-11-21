@@ -323,3 +323,19 @@ Source: [EnemySystem](../../src/server/Systems/EnemySystem.luau).
   two players hitting in turn make the alien switch between them.
 - **`EnemySystem.OnHitByPlayer(callback(model, player))`** fires for every hit by a living run
   player that lands and doesn't kill, inert enemies included.
+
+## Death clips and hipHeight (2026-11-20)
+
+Added for the Burrower's rig ([BurrowerSystem](BurrowerSystem.md#the-rig-and-its-clips-2026-11-20)).
+Sources: [EnemySystem](../../src/server/Systems/EnemySystem.luau),
+[EnemyFactory](../../src/server/Modules/EnemyFactory.luau), [GameConfig](../../src/shared/Config/GameConfig.luau).
+- **`deathAnimationId`** (optional): loaded with the other clips (`EnemyDeath`, Action, not looped).
+  On death a type that has one skips the ragdoll: `playDeathClip` turns on the root part's collision
+  (so the corpse rests on its root: only for a rig whose root lies on the ground), plays the clip
+  with `DEATH_CLIP.FADE_SECONDS`, and freezes it `DEATH_CLIP.HOLD_BEFORE_END_SECONDS` before its end
+  (once its length is known if it was still loading). `holdDeathPose` does the freeze, replaying the
+  clip first if it already ended, and also runs when a corpse comes back out of the sack
+  (`restoreStoredCorpse`). Corpse registration is unchanged.
+- **`hipHeight`** (optional, non-negative): EnemyFactory sets the clone's `Humanoid.HipHeight` to it,
+  after `modelScale`.
+- Only the Burrower uses either today; every other type behaves as before.

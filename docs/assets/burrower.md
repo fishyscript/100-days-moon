@@ -234,9 +234,12 @@ Uploaded by the human on 2026-11-20 with `upload_fbx_open_cloud.py --animations`
   hadn't loaded yet (an unposed result is what `Length == 0` gives); the check now waits for
   each clip to load. The install's fit residual passed (≤ 0.05 studs) and every
   part's SurfaceAppearance kept the same four maps; no texture errors in the output log.
-- Not checked: the template under a Humanoid moving on terrain (HipHeight 0 with a 1-stud
-  root part; verify while chasing over bumps), how it reads on a rendering client in daylight,
-  and phone, tablet and desktop.
+- Not checked: how it reads on a rendering client in daylight, and phone, tablet and desktop.
+- **Checked in Play by the main session (2026-11-20): HipHeight 0 fails.** Unanchored to erupt, the
+  rig went into `Freefall` at once (its root 0.3 studs over the ground) and fell through the terrain,
+  since none of its parts collide. The game now sets `HipHeight` 0.25 at spawn
+  (`ENEMIES.BurrowerAlien.hipHeight`), which held it standing through erupt, dives, the crawl and
+  bites. The template keeps 0 ([BurrowerSystem](../systems/BurrowerSystem.md#the-rig-and-its-clips-2026-11-20)).
 
 ### Lobby Index model
 

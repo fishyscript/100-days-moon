@@ -1385,6 +1385,12 @@ local GameConfig = {
 		-- kill rewards (EnemyObjectiveRules.GrantsKillRewards): no fuel corpse, no quest or kill
 		-- count. Their ragdoll is removed this long after death.
 		OBJECTIVE_CORPSE_SECONDS = 4,
+		-- A type with a deathAnimationId plays it on death instead of ragdolling: it fades in over
+		-- FADE_SECONDS and freezes this far before its end, so the body keeps the final pose.
+		DEATH_CLIP = {
+			FADE_SECONDS = 0.1,
+			HOLD_BEFORE_END_SECONDS = 0.05,
+		},
 		STUCK_RECOVERY = {
 			SAMPLE_SECONDS = 0.6,
 			MIN_PROGRESS_STUDS = 0.75,
@@ -1687,12 +1693,14 @@ local GameConfig = {
 			attackMode = "Melee",
 			displayName = "BURROWER",
 			templateName = "BurrowerAlien",
-			-- No weapon: it bites. A code-built stand-in is used until the rig is installed.
+			-- No weapon: it bites. The rig is ServerStorage.Assets.Enemies.BurrowerAlien
+			-- (docs/assets/burrower.md, "Roblox contract").
 			equipment = { kind = "None" },
-			codePlaceholder = true,
-			-- Its clips are uploaded with the rig (docs/assets/burrower.md); until then empty IDs are
-			-- allowed and simply not played.
-			allowMissingAnimations = true,
+			-- The rig's own HipHeight is 0: its root lies on the ground. Nothing on it collides, so the
+			-- slightest sink put the Humanoid's floor check underground and it fell through the world
+			-- as it erupted (Studio check, 2026-11-20). A quarter stud keeps it standing; its feet then
+			-- hover that much at rest, about what the Crawl drops them (0.22).
+			hipHeight = 0.25,
 			-- AnalyticsBuckets death cause for its bite.
 			damageCause = "Burrower",
 			maxHealth = 120,
@@ -1721,13 +1729,18 @@ local GameConfig = {
 			agentCanJump = false,
 			agentCanClimb = false,
 			waypointSpacing = 4,
-			-- ExposedIdle, Bite, Crawl, and Crawl again for jump and fall (it never jumps).
-			idleAnimationId = "",
-			attackAnimationId = "",
+			-- ExposedIdle, Bite (Strike at 0.45 s, the windup above), Crawl (in place at 10 studs/s,
+			-- its walk speed), and Crawl again for jump and fall (it never jumps). Its buried clips
+			-- are BURROWER.ANIMATIONS. Uploaded 2026-11-20 (docs/assets/burrower.md, "Clips").
+			idleAnimationId = "rbxassetid://87253071793232",
+			attackAnimationId = "rbxassetid://127298306902365",
 			attackAnimationMarker = "Strike",
-			walkAnimationId = "",
-			jumpAnimationId = "",
-			fallAnimationId = "",
+			walkAnimationId = "rbxassetid://101649494467355",
+			jumpAnimationId = "rbxassetid://101649494467355",
+			fallAnimationId = "rbxassetid://101649494467355",
+			-- Plays instead of the ragdoll: none of its parts collide, so a ragdoll would fall
+			-- through the ground. Its root is a ground-level slab that holds the corpse up.
+			deathAnimationId = "rbxassetid://90060638004688",
 		},
 		-- The Alien Nest's core (docs/specs/exploration-phase-2.md, NestSystem): a target, not a
 		-- fighter. `inert` means EnemySystem never drives it (no movement, no attack), anchors it where

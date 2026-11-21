@@ -57,9 +57,11 @@ work either way. Sources: [BurrowerSystem](../../src/server/Systems/BurrowerSyst
 - **Death:** EnemySystem's normal kill rewards apply (fuel corpse, quests, kill count, Index). The
   bonus is `FullRockItemCounts(MINING.REWARDS, size, BONUS_ROCK_MULTIPLIER)` items: 6, 4 or 2.
   They're spawned in a ring at the body, within world-item capacity.
-- **Its body:** until the rig is installed (asset session, `docs/assets/burrower.md`), EnemyFactory
-  builds a code placeholder: a non-colliding box body on a ground-level root. It's hidden while
-  buried.
+- **Its body:** the installed rig, `ServerStorage.Assets.Enemies.BurrowerAlien`
+  ([burrower](../assets/burrower.md), "Roblox contract"; wired 2026-11-20, see "The rig and its
+  clips" below). Its clips sink it underground while it's buried. Before the rig, EnemyFactory
+  built a code placeholder (a non-colliding box on a ground-level root, made invisible while
+  buried); that path is still there for a missing template on other types.
 - **The tell (client):** [BurrowerPresentationController](../../src/client/Controllers/BurrowerPresentationController.luau).
   - Occupied rocks within 140 studs of the camera shake every 4–7 s: 0.08 studs for 0.25 s, on the
     visible parts only, never the `GameplayCollider`.
@@ -91,11 +93,11 @@ In [StudioDebugHook](../../src/server/Systems/StudioDebugHook.luau):
 - encounter timings and damage;
 - radii;
 - the states;
-- the creature clip IDs (empty until uploaded);
+- the buried-state clip IDs (BuriedIdle, Bulge, Erupt, ExposedIdle, DigAway);
 - presentation.
 
 The fight is `GameConfig.ENEMIES.BurrowerAlien`: health 120, bite 15, reach 5.5, leash 30,
-equipment `None`, `codePlaceholder`, `allowMissingAnimations`, `damageCause = "Burrower"`. The
+equipment `None`, `hipHeight = 0.25`, its fight and death clips, `damageCause = "Burrower"`. The
 global living-enemy cap went from 19 to 21 for its budget, then to 25 for the Nest's
 ([NestSystem](NestSystem.md)).
 
@@ -158,8 +160,7 @@ Added for the Alien Nest's fight ([NestSystem](NestSystem.md), spec step 4). Sou
 
 - **Phone performance:** the global cap rise (19 → 21, and 25 with the Nest) is unmeasured. The
   spec says to measure before the flag goes on.
-- **No death clip yet:** the Burrower ragdolls like the other aliens. The Death clip waits for the
-  rig.
+- **Death clip (since 2026-11-20):** it plays its Death clip instead of ragdolling (see below).
 - **Analytics:** `BurrowerEncounter` since step 6; see below.
 - **The Index entry** appears only with the flag on (`IndexConfig`).
 
@@ -212,3 +213,47 @@ Step 6, first part ([exploration-phase-2](../specs/exploration-phase-2.md#step-6
   rock, then its Humanoid killed mid-dive, logged `BurrowerEncounter` value 1 with
   `Killed,Pocket,1-2`. `PlayerDied`, `Escaped` and `Ended` are covered offline only
   (`BurrowerRulesTests`).
+
+## The rig and its clips (2026-11-20)
+
+The asset session's branch `claude/phase1-assets-34ae1f` was merged (a480457) at the human's request
+("merge the branch and wire the Burrower clips"). Sources:
+[GameConfig](../../src/shared/Config/GameConfig.luau) (`ENEMIES.BurrowerAlien`),
+[BurrowerConfig](../../src/shared/Config/BurrowerConfig.luau) (`ANIMATIONS`),
+[EnemySystem](../../src/server/Systems/EnemySystem.luau), [EnemyFactory](../../src/server/Modules/EnemyFactory.luau),
+clip IDs from [burrower](../assets/burrower.md) ("Clips") and `tools/model-install/uploaded-assets.json`.
+- **Fight clips** (`ENEMIES.BurrowerAlien`): idle ExposedIdle, attack Bite (its `Strike` marker at
+  0.45 s matches `attackWindupSeconds`), walk Crawl (in place at 10 studs/s, its walk speed), and
+  Crawl again for jump and fall. `codePlaceholder` and `allowMissingAnimations` are gone, so a
+  missing template or clip is now an error.
+- **Buried clips** (`BURROWER.ANIMATIONS`): BuriedIdle, Bulge, Erupt (`Strike` at 0.5 s, the same as
+  `ERUPT_STRIKE_FALLBACK_SECONDS`), ExposedIdle, DigAway. BurrowerSystem already played them once
+  set.
+- **Death clip:** `deathAnimationId` (new in EnemySystem; see
+  [EnemySystem](EnemySystem.md#death-clips-and-hipheight-2026-11-20)). The rig's parts are all massless and
+  non-colliding, so the ragdoll would have nothing solid and the body would fall through the ground.
+  The Death clip plays instead, freezes on its last frame, and the root slab is made to collide so
+  the corpse rests on it. It stays a carryable fuel corpse.
+- **HipHeight 0.25** (`hipHeight`, new in EnemyFactory): with the rig's own HipHeight of 0, the
+  Burrower went into `Freefall` the moment it was unanchored to erupt (its root 0.3 studs over the
+  ground instead of 0.5) and fell through the terrain, since nothing on it collides. A quarter stud
+  keeps the Humanoid standing. `rootLift` reads the Humanoid, so the buried placements follow.
+- **Studio check** (game place, both flags off: `OccupyNearestRock` and `TriggerBurrower` work
+  without them; solo):
+  - Before the fix: erupting with the player 85 studs away, it dropped through the ground within
+    0.2 s.
+  - With 0.25, from the same rock: erupt, dazed (ExposedIdle looping) and dig-away all stayed
+    `Running` on the floor. With the player close: a full dive (DigAway, Bulge, Erupt, ExposedIdle),
+    then the fight: Crawl while chasing, Bite through windup and recovery, ExposedIdle between bites,
+    still standing over Slate and Basalt.
+  - Killed (Health 0): the Death clip played and froze at 1.45 s, the root collided, the corpse held
+    its height for 4 s and moved to WorldItems. The server's joints matched the clip's last keyframe
+    (a 14° slump with the body down 0.62 studs). No clip load errors and no placeholder warning.
+- **Review** (a fresh subagent): no blockers. Fixed: the hold now replays the clip if it already
+  ended (a slow frame past the 0.05 s margin would otherwise leave the corpse standing), and a corpse
+  restored from the sack takes its final pose again (`holdDeathPose`, offline only). Noted: the 0.25
+  lift also raises the anchored buried clips a quarter stud, so BuriedIdle's shell shows about
+  0.65 studs instead of 0.4 (verify how it reads); a corpse grabbed during the clip freezes
+  mid-roll until it's let go.
+- **Not checked:** how it reads on a rendering client (locked screen), carrying the corpse, storing
+  and restoring it from a sack, a Nest guard with the rig (sites flag off), a phone.

@@ -311,6 +311,44 @@ function BurrowerRulesTests.Run(): { casesTested: number }
 		"nothing in range: no rock"
 	)
 
+	-- The uploaded rig's clips (docs/assets/burrower.md, "Clips"): every slot filled, and the rig
+	-- is required now (no code stand-in, no missing clips).
+	local function isAssetId(value: unknown): boolean
+		return type(value) == "string" and string.match(value, "^rbxassetid://%d+$") ~= nil
+	end
+	for _, key in { "BURIED_IDLE", "BULGE", "ERUPT", "EXPOSED_IDLE", "DIG_AWAY" } do
+		check(isAssetId((CONFIG.ANIMATIONS :: any)[key]), `BURROWER.ANIMATIONS.{key} holds an uploaded clip`)
+	end
+	local enemy = (GameConfig.ENEMIES :: any)[CONFIG.ENEMY_TYPE]
+	for _, key in
+		{
+			"idleAnimationId",
+			"attackAnimationId",
+			"walkAnimationId",
+			"jumpAnimationId",
+			"fallAnimationId",
+			"deathAnimationId",
+		}
+	do
+		check(isAssetId(enemy[key]), `ENEMIES.BurrowerAlien.{key} holds an uploaded clip`)
+	end
+	check(
+		enemy.walkAnimationId == enemy.jumpAnimationId and enemy.walkAnimationId == enemy.fallAnimationId,
+		"Crawl fills jump and fall"
+	)
+	check(enemy.idleAnimationId == CONFIG.ANIMATIONS.EXPOSED_IDLE, "its fight idle is the ExposedIdle clip")
+	check(enemy.codePlaceholder == nil and enemy.allowMissingAnimations == nil, "the rig and its clips are required")
+	check(
+		type(enemy.hipHeight) == "number" and enemy.hipHeight > 0,
+		"a HipHeight above 0, or the non-colliding rig falls through the ground"
+	)
+	check(enemy.attackAnimationMarker == CONFIG.STRIKE_MARKER, "the bite lands on the Strike marker")
+	check(enemy.attackWindupSeconds == 0.45, "the bite's windup matches its Strike marker at 0.45 s")
+	check(ENCOUNTER.ERUPT_CLIP_SECONDS == 0.85, "the eruption waits out the 0.85 s Erupt clip")
+	check(ENCOUNTER.ERUPT_STRIKE_FALLBACK_SECONDS == 0.5, "the fallback matches Erupt's Strike at 0.5 s")
+	local deathClip = GameConfig.ENEMIES.DEATH_CLIP
+	check(deathClip.FADE_SECONDS > 0 and deathClip.HOLD_BEFORE_END_SECONDS > 0, "the death clip's fade and hold")
+
 	return { casesTested = cases }
 end
 

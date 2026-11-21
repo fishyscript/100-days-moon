@@ -6109,3 +6109,35 @@ asked for by the main session. Branch `claude/phase1-assets-34ae1f`. Brief:
 - **Also found by the final review:** DigAway's last sample is 1.133 s at 4.16 studs down, not
   the authored 1.15 s at 4.5: the samplers round half-frames to even (brief "Open"). The body
   still ends fully underground.
+
+### Burrower branch merged and its clips wired (2026-11-20, same session)
+
+- **Asked:** "merge the branch and wire the Burrower clips".
+- **Merged** `claude/phase1-assets-34ae1f` (a480457): the asset session's rig, eight clips and
+  uploads, export and install tooling, lobby Index model and the brief's contract. It forked from
+  this branch at b01434a, so nothing from main came with it. The only conflict was this log (both
+  sides kept). Rules tests passed after the merge.
+- **Wired by Claude in the main session:**
+  - The fight clips in `ENEMIES.BurrowerAlien` and the buried clips in `BURROWER.ANIMATIONS`;
+    `codePlaceholder` and `allowMissingAnimations` removed.
+  - A new optional `deathAnimationId` (EnemySystem): the Burrower plays Death instead of the
+    ragdoll, which would have had nothing solid (its parts are all massless), holds the last frame,
+    and rests on its root slab (made to collide). `DEATH_CLIP` config.
+  - A new optional `hipHeight` (EnemyFactory), 0.25 for the Burrower. **Found in Studio:** with the
+    rig's HipHeight 0 it went into `Freefall` as soon as it was unanchored to erupt and fell through
+    the terrain.
+- **Checks:**
+  - **Offline:** the rules runner passes 60 suites with defaults, `--sites on` and `--probe off`;
+    luau-lsp shows no errors in touched files; stylua is clean.
+  - **Studio** (flags off; `OccupyNearestRock` and `TriggerBurrower` work without them): with 0.25,
+    erupt, dazed and dig-away stayed standing on the rock that had dropped it; a close fight played
+    a full dive (DigAway, Bulge, Erupt, ExposedIdle), then Crawl and Bite; killed, the Death clip
+    froze at 1.45 s and the corpse held its height. No clip load errors.
+  - **Review:** a fresh subagent found no blockers. Fixed: the death pose is re-held if the clip
+    already ended, and after a corpse comes out of the sack. Re-checked the death in Studio after the
+    fix.
+- **Status:** done and committed, not pushed. Both phase-2 flags stay off.
+- **Not checked:** the look on a rendering client, carrying or bagging the corpse, a Nest guard with
+  the rig, a phone. The 0.25 lift raises the buried clips a quarter stud (verify the look).
+- **Next steps:** unchanged otherwise: the Nest buried-spawn bug, the Nest and Lava Tube models
+  from the human, effects, sound picks, phone measurement, then flags on and the acceptance pass.

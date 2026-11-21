@@ -48,6 +48,8 @@ type EnemyDefinition = {
 	-- A uniform scale and a glow colour, so one template can serve a second enemy type.
 	modelScale: number?,
 	coreTintColor: Color3?,
+	-- Replaces the template's Humanoid.HipHeight (after modelScale).
+	hipHeight: number?,
 }
 
 local CONFIG = GameConfig.ENEMIES
@@ -487,6 +489,10 @@ function EnemyFactory.Create(enemyType: string, enemyId: string, spawnCFrame: CF
 	local coreTintColor = definition.coreTintColor
 	if coreTintColor ~= nil then
 		applyCoreTint(clone, coreTintColor)
+	end
+	local hipHeight = definition.hipHeight
+	if hipHeight ~= nil then
+		humanoid.HipHeight = hipHeight
 	end
 	humanoid.MaxHealth = definition.maxHealth
 	humanoid.Health = definition.maxHealth

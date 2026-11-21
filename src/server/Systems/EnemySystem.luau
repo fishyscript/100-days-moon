@@ -73,6 +73,12 @@ type EnemyDefinitionCommon = {
 	generatorFuelDrainPerSecond: number?,
 	-- Empty animation IDs are allowed (and not played) until a new rig's clips are uploaded.
 	allowMissingAnimations: boolean?,
+	-- Replaces the template's Humanoid.HipHeight (EnemyFactory), non-negative.
+	hipHeight: number?,
+	-- Played on death instead of the ragdoll, holding its last frame (DEATH_CLIP). The root part is
+	-- made to collide so the corpse rests on it: only for a rig whose root lies on the ground (the
+	-- Burrower's). Empty or absent: the ragdoll.
+	deathAnimationId: string?,
 	-- The AnalyticsBuckets death cause its strikes tag on a player ("Alien" when unset).
 	damageCause: string?,
 	-- A target, not a fighter (the Alien Nest's core): never driven by the AI, anchored where it
@@ -106,6 +112,7 @@ type AnimationSet = {
 	fall: AnimationTrack?,
 	toolHold: AnimationTrack?,
 	attack: AnimationTrack?,
+	death: AnimationTrack?,
 }
 
 type CorpseState = "None" | "World" | "Stored" | "Consumed"
@@ -345,10 +352,15 @@ local function validateDefinition(enemyType: string, definition: EnemyDefinition
 	end
 	if
 		rawDefinition.allowMissingAnimations ~= nil and type(rawDefinition.allowMissingAnimations) ~= "boolean"
-		or rawDefinition.damageCause ~= nil
-			and (type(rawDefinition.damageCause) ~= "string" or rawDefinition.damageCause == "")
+		or rawDefinition.damageCause ~= nil and (type(rawDefinition.damageCause) ~= "string" or rawDefinition.damageCause == "")
+		or rawDefinition.deathAnimationId ~= nil and type(rawDefinition.deathAnimationId) ~= "string"
+		or rawDefinition.hipHeight ~= nil
+			and not (type(rawDefinition.hipHeight) == "number" and isFiniteNumber(rawDefinition.hipHeight) and rawDefinition.hipHeight >= 0)
 	then
-		error(`[EnemySystem] {enemyType} has an invalid allowMissingAnimations or damageCause`, 2)
+		error(
+			`[EnemySystem] {enemyType} has an invalid allowMissingAnimations, damageCause, deathAnimationId or hipHeight`,
+			2
+		)
 	end
 	local positiveValues: { [string]: number } = {
 		maxHealth = definition.maxHealth,
@@ -484,6 +496,8 @@ local function validateConfig()
 			error(`[EnemySystem] GameConfig.ENEMIES.LATCH.{key} must be a non-empty string`, 2)
 		end
 	end
+	requirePositive(CONFIG.DEATH_CLIP.FADE_SECONDS, "GameConfig.ENEMIES.DEATH_CLIP.FADE_SECONDS")
+	requirePositive(CONFIG.DEATH_CLIP.HOLD_BEFORE_END_SECONDS, "GameConfig.ENEMIES.DEATH_CLIP.HOLD_BEFORE_END_SECONDS")
 	requirePositive(STUCK_RECOVERY.SAMPLE_SECONDS, "GameConfig.ENEMIES.STUCK_RECOVERY.SAMPLE_SECONDS")
 	requirePositive(STUCK_RECOVERY.MIN_PROGRESS_STUDS, "GameConfig.ENEMIES.STUCK_RECOVERY.MIN_PROGRESS_STUDS")
 	requirePositive(
@@ -688,7 +702,46 @@ local function createAnimationSet(animator: Animator, definition: EnemyDefinitio
 		attack = if definition.attackAnimationId ~= ""
 			then loadTrack(animator, "EnemyAttack", definition.attackAnimationId, Enum.AnimationPriority.Action, false)
 			else nil,
+		death = loadTrack(
+			animator,
+			"EnemyDeath",
+			definition.deathAnimationId or "",
+			Enum.AnimationPriority.Action,
+			false
+		),
 	}
+end
+
+-- Plays the death clip and freezes it just before its end, so the body keeps the final pose
+-- instead of springing back to rest. The clip may still be loading (Length 0): then the freeze is
+-- scheduled once its length is known.
+-- Holds a corpse's death clip on its last frame, playing it again first if it already ended (a
+-- slow frame past the hold margin, or a trip through the sack, which stops it).
+local function holdDeathPose(record: EnemyRecord)
+	local track = record.animations.death
+	if track == nil or record.model.Parent == nil or track.Length <= 0 then
+		return
+	end
+	if not track.IsPlaying then
+		track:Play(0)
+	end
+	track.TimePosition = math.max(0, track.Length - CONFIG.DEATH_CLIP.HOLD_BEFORE_END_SECONDS)
+	track:AdjustSpeed(0)
+end
+
+local function playDeathClip(record: EnemyRecord, track: AnimationTrack)
+	-- The rig's parts never collide; its ground-level root holds the corpse on the floor.
+	record.root.CanCollide = true
+	track:Play(CONFIG.DEATH_CLIP.FADE_SECONDS)
+	local function holdAtEnd()
+		local remaining = track.Length - track.TimePosition - CONFIG.DEATH_CLIP.HOLD_BEFORE_END_SECONDS
+		task.delay(math.max(0, remaining), holdDeathPose, record)
+	end
+	if track.Length > 0 then
+		holdAtEnd()
+	else
+		track:GetPropertyChangedSignal("Length"):Once(holdAtEnd)
+	end
 end
 
 local function createDamageFlash(model: Model): Highlight
@@ -2613,6 +2666,8 @@ local function restoreStoredCorpse(
 		if context ~= "Spill" then
 			WorldItemSystem.SetLastInteractor(record.root, player)
 		end
+		-- Out of Workspace its clips stopped: a death-clip corpse takes its final pose again.
+		holdDeathPose(record)
 		return record.root
 	end
 
@@ -2704,7 +2759,10 @@ local function handleDeath(record: EnemyRecord)
 	stopAllAnimations(record)
 
 	local inert = record.definition.inert == true
-	if not inert then
+	local deathTrack = record.animations.death
+	if not inert and deathTrack ~= nil then
+		playDeathClip(record, deathTrack)
+	elseif not inert then
 		-- An inert enemy has no limbs to ragdoll; it stays anchored where it was.
 		local ragdolled, result = xpcall(function()
 			return RagdollUtility.Apply(record.model)

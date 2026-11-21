@@ -81,14 +81,16 @@ local BurrowerConfig = {
 		RETREATING = "Retreating",
 	},
 
-	-- The creature clips BurrowerSystem plays; the fight's idle, crawl and bite are in
-	-- ENEMIES.BurrowerAlien. Empty until the rig is uploaded (docs/assets/burrower.md).
+	-- The creature clips BurrowerSystem plays; the fight's idle, crawl, bite and death are in
+	-- ENEMIES.BurrowerAlien. Uploaded 2026-11-20 (docs/assets/burrower.md, "Clips"): BuriedIdle
+	-- 3 s loop, Bulge 1.2 s, Erupt 0.85 s (Strike at 0.5 s), ExposedIdle 1.5 s loop, DigAway 1.13 s.
+	-- An empty ID is allowed and skipped (the code then times the eruption itself).
 	ANIMATIONS = {
-		BURIED_IDLE = "",
-		BULGE = "",
-		ERUPT = "",
-		EXPOSED_IDLE = "",
-		DIG_AWAY = "",
+		BURIED_IDLE = "rbxassetid://109702080648794",
+		BULGE = "rbxassetid://73419927233983",
+		ERUPT = "rbxassetid://95668543316973",
+		EXPOSED_IDLE = "rbxassetid://87253071793232",
+		DIG_AWAY = "rbxassetid://98916852449754",
 	},
 	STRIKE_MARKER = "Strike",
 

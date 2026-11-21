@@ -20,19 +20,20 @@ Line numbers are left out where a file changes often; search for the config key 
 The [phase 2 spec](../specs/exploration-phase-2.md#art-and-sound) asks for all of these.
 
 ### Burrower
-- [ ] **Model and rig upload.** In progress in the asset session (branch
+- [x] **Model and rig upload.** Done 2026-11-20: model 105102800964875 installed, merged in a480457.
+  Was: in progress in the asset session (branch
   `claude/phase1-assets-34ae1f`, uncommitted there): the FBX and eight clips are exported, nothing
   is uploaded yet. Plugs in as
   `ServerStorage.Assets.Enemies.BurrowerAlien`; then remove `codePlaceholder` from
   `ENEMIES.BurrowerAlien` in `src/shared/Config/GameConfig.luau`. Stand-in: a code-built box
   (`src/server/Modules/EnemyFactory.luau`). Brief: [burrower](burrower.md).
-- [ ] **Clips wired.** Fight clips go in `ENEMIES.BurrowerAlien` animations (Crawl also fills jump
+- [x] **Clips wired.** Done 2026-11-20 ([BurrowerSystem](../systems/BurrowerSystem.md#the-rig-and-its-clips-2026-11-20)).
+  Fight clips go in `ENEMIES.BurrowerAlien` animations (Crawl also fills jump
   and fall). Buried-state clips go in `BURROWER.ANIMATIONS`
   (`src/shared/Config/BurrowerConfig.luau`): BuriedIdle, Bulge, Erupt, ExposedIdle, DigAway. Until
   then the code times the eruption itself (`ERUPT_STRIKE_FALLBACK_SECONDS`).
-- [ ] **Death clip.** Exported, but enemies have no death-clip slot yet, so it ragdolls. Needs a
-  small code change (spec, "EnemySystem changes").
-- [ ] **Lobby Index model.** In progress in the asset session (`assets/models/index/BurrowerAlien.rbxmx`
+- [x] **Death clip.** Done 2026-11-20: `deathAnimationId` plays it instead of the ragdoll.
+- [x] **Lobby Index model.** Done 2026-11-20 (merged in a480457). Was: in progress in the asset session (`assets/models/index/BurrowerAlien.rbxmx`
   plus a `lobby.project.json` mapping).
 
 ### Sites

@@ -174,20 +174,34 @@ function PlayerMovementRulesTests.Run(): TestReport
 	)
 	casesTested += 4
 
-	expect(PlayerMovementRules.ShouldRestartAnimate(true, true, false), "stale enabled Animate was not restarted")
+	local retry = animationConfig.IDLE_RECOVERY_RETRY_SECONDS
 	expect(
-		not PlayerMovementRules.ShouldRestartAnimate(false, true, false),
+		PlayerMovementRules.ShouldRestartAnimate(true, true, math.huge, retry),
+		"stale enabled Animate was not restarted"
+	)
+	expect(
+		not PlayerMovementRules.ShouldRestartAnimate(false, true, math.huge, retry),
 		"Animate restarted without a stale movement track"
 	)
 	expect(
-		not PlayerMovementRules.ShouldRestartAnimate(true, false, false),
+		not PlayerMovementRules.ShouldRestartAnimate(true, false, math.huge, retry),
 		"an externally disabled Animate script was overridden"
 	)
 	expect(
-		not PlayerMovementRules.ShouldRestartAnimate(true, true, true),
-		"Animate restarted more than once in one stationary period"
+		not PlayerMovementRules.ShouldRestartAnimate(true, true, retry - 0.01, retry),
+		"Animate restarted again inside the retry window"
 	)
-	casesTested += 4
+	expect(
+		PlayerMovementRules.ShouldRestartAnimate(true, true, retry, retry),
+		"a walk that came back after a repair was left playing"
+	)
+	expect(
+		not PlayerMovementRules.ShouldRestartAnimate(true, true, 0 / 0, retry),
+		"a NaN restart gap restarted Animate"
+	)
+	-- Stock Animate plays walk above 0.75 studs/s; the repair must stay below that.
+	expect(animationConfig.IDLE_HORIZONTAL_SPEED_THRESHOLD < 0.75, "the idle repair can fight a real slow walk")
+	casesTested += 7
 
 	local jumpPower, jumpHeight = PlayerMovementRules.GetOutsideJumpValues(
 		50,

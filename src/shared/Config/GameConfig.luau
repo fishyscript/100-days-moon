@@ -942,7 +942,12 @@ local GameConfig = {
 		IDLE_RECOVERY_CHECK_INTERVAL_SECONDS = 0.1,
 		IDLE_RECOVERY_GRACE_SECONDS = 0.25,
 		IDLE_MOVEMENT_THRESHOLD = 0.05,
-		IDLE_HORIZONTAL_SPEED_THRESHOLD = 1,
+		-- Below stock Animate's 0.75 studs/s walk threshold, so the idle repair only steps in when a
+		-- walk track is stale and never fights a real slow walk (1 until 2026-11-21).
+		IDLE_HORIZONTAL_SPEED_THRESHOLD = 0.5,
+		-- While the player stays still, a stale walk is checked for and repaired at most this often
+		-- (once per stop until 2026-11-21, so a walk that came back after the one repair stayed on).
+		IDLE_RECOVERY_RETRY_SECONDS = 1,
 		DAMAGE_COOLDOWN_SECONDS = 0.45,
 		DEATH_RAGDOLL_DELAY_SECONDS = 2.8,
 	},

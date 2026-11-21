@@ -99,9 +99,13 @@ end
 function PlayerMovementRules.ShouldRestartAnimate(
 	staleMovementTrackObserved: boolean,
 	animateEnabled: boolean,
-	restartAlreadyPerformed: boolean
+	secondsSinceLastRestart: number,
+	retrySeconds: number
 ): boolean
-	return staleMovementTrackObserved and animateEnabled and not restartAlreadyPerformed
+	return staleMovementTrackObserved
+		and animateEnabled
+		and secondsSinceLastRestart == secondsSinceLastRestart
+		and secondsSinceLastRestart >= retrySeconds
 end
 
 function PlayerMovementRules.GetOutsideJumpValues(

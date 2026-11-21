@@ -19,6 +19,7 @@ type RuntimeConfig = {
 	IDLE_RECOVERY_GRACE_SECONDS: number,
 	IDLE_MOVEMENT_THRESHOLD: number,
 	IDLE_HORIZONTAL_SPEED_THRESHOLD: number,
+	IDLE_RECOVERY_RETRY_SECONDS: number,
 	DAMAGE_COOLDOWN_SECONDS: number,
 }
 
@@ -38,8 +39,9 @@ type CharacterState = {
 	runAnimation: Animation?,
 	activeCrouchSlot: AnimationSlot?,
 	stationarySince: number?,
-	idleRecoveryChecked: boolean,
-	idleRecoveryRestarted: boolean,
+	-- When this stop last looked for a stale walk, and when Animate was last restarted for one.
+	lastIdleScanAt: number,
+	lastIdleRestartAt: number,
 	lastHealth: number,
 	lastDamageAt: number,
 }
@@ -81,6 +83,7 @@ local function validateConfig()
 		or SETTINGS.IDLE_RECOVERY_GRACE_SECONDS < 0
 		or SETTINGS.IDLE_MOVEMENT_THRESHOLD < 0
 		or SETTINGS.IDLE_HORIZONTAL_SPEED_THRESHOLD < 0
+		or not (SETTINGS.IDLE_RECOVERY_RETRY_SECONDS > 0)
 		or SETTINGS.DAMAGE_COOLDOWN_SECONDS < 0
 	then
 		error("[PlayerAnimationController] Player animation configuration is invalid", 2)
@@ -279,6 +282,11 @@ local function isConfiguredIdleTrack(state: CharacterState, track: AnimationTrac
 		)
 end
 
+-- An anchored root (crafting, raid cinematics) can't move however the keys are held.
+local function getMoveInput(state: CharacterState, root: BasePart): number
+	return if root.Anchored then 0 else state.humanoid.MoveDirection.Magnitude
+end
+
 local function isGroundedStationary(state: CharacterState): boolean
 	local root = state.root
 	if root == nil or root.Parent == nil then
@@ -287,7 +295,7 @@ local function isGroundedStationary(state: CharacterState): boolean
 	return PlayerMovementRules.IsGroundedStationary(
 		state.humanoid:GetState(),
 		state.humanoid.Health,
-		state.humanoid.MoveDirection.Magnitude,
+		getMoveInput(state, root),
 		PlayerMovementRules.GetHorizontalSpeed(root.AssemblyLinearVelocity),
 		isCrouching(state),
 		SETTINGS.IDLE_MOVEMENT_THRESHOLD,
@@ -304,7 +312,7 @@ local function shouldRecoverIdle(state: CharacterState, now: number): boolean
 	return PlayerMovementRules.ShouldRecoverIdle(
 		state.humanoid:GetState(),
 		state.humanoid.Health,
-		state.humanoid.MoveDirection.Magnitude,
+		getMoveInput(state, root),
 		PlayerMovementRules.GetHorizontalSpeed(root.AssemblyLinearVelocity),
 		isCrouching(state),
 		now - stationarySince,
@@ -314,10 +322,10 @@ local function shouldRecoverIdle(state: CharacterState, now: number): boolean
 	)
 end
 
-local function restartAnimateForIdle(state: CharacterState): boolean
+local function restartAnimateForIdle(state: CharacterState, now: number): boolean
 	local animateScript = state.animateScript
-	-- This track snapshot is taken once per stationary episode (or one matching
-	-- AnimationPlayed retry), never on every cadence tick or render frame.
+	-- This track snapshot is taken at most once per IDLE_RECOVERY_RETRY_SECONDS while the
+	-- player stays still (plus a matching AnimationPlayed retry), never every cadence tick.
 	local playingTracks = state.animator:GetPlayingAnimationTracks()
 	local staleMovementTrackObserved = false
 	for _, track in playingTracks do
@@ -331,13 +339,14 @@ local function restartAnimateForIdle(state: CharacterState): boolean
 		or not PlayerMovementRules.ShouldRestartAnimate(
 			staleMovementTrackObserved,
 			animateScript.Enabled,
-			state.idleRecoveryRestarted
+			now - state.lastIdleRestartAt,
+			SETTINGS.IDLE_RECOVERY_RETRY_SECONDS
 		)
 	then
 		return false
 	end
 
-	state.idleRecoveryRestarted = true
+	state.lastIdleRestartAt = now
 	animateScript.Enabled = false
 	for _, track in playingTracks do
 		if track.IsPlaying and (isConfiguredMovementTrack(state, track) or isConfiguredIdleTrack(state, track)) then
@@ -362,38 +371,39 @@ end
 local function updateIdleRecovery(state: CharacterState, now: number)
 	if currentState ~= state or not isGroundedStationary(state) then
 		state.stationarySince = nil
-		state.idleRecoveryChecked = false
-		state.idleRecoveryRestarted = false
 		return
 	end
 	if state.stationarySince == nil then
 		state.stationarySince = now
-		state.idleRecoveryChecked = false
-		state.idleRecoveryRestarted = false
+		state.lastIdleScanAt = -math.huge
 		return
 	end
-	if state.idleRecoveryChecked or not shouldRecoverIdle(state, now) then
+	if not shouldRecoverIdle(state, now) or now - state.lastIdleScanAt < SETTINGS.IDLE_RECOVERY_RETRY_SECONDS then
 		return
 	end
 
-	state.idleRecoveryChecked = true
-	restartAnimateForIdle(state)
+	-- Checked again while the player stays still: a low-gravity bounce or a late Running event
+	-- can bring the walk back after a repair.
+	state.lastIdleScanAt = now
+	restartAnimateForIdle(state, now)
 end
 
 local function onAnimationPlayed(state: CharacterState, track: AnimationTrack)
+	local now = os.clock()
 	if
-		state.idleRecoveryRestarted
+		now - state.lastIdleRestartAt < SETTINGS.IDLE_RECOVERY_RETRY_SECONDS
 		or not isConfiguredMovementTrack(state, track)
-		or not shouldRecoverIdle(state, os.clock())
+		or not shouldRecoverIdle(state, now)
 	then
 		return
 	end
 
-	-- If locomotion begins after the one-shot scan, reconcile the entire Animate
-	-- state machine once instead of stopping a track behind its back.
+	-- If locomotion begins while the player is still, reconcile the entire Animate state
+	-- machine instead of stopping a track behind its back.
 	task.defer(function()
-		if currentState == state and track.IsPlaying and shouldRecoverIdle(state, os.clock()) then
-			restartAnimateForIdle(state)
+		local deferredAt = os.clock()
+		if currentState == state and track.IsPlaying and shouldRecoverIdle(state, deferredAt) then
+			restartAnimateForIdle(state, deferredAt)
 		end
 	end)
 end
@@ -487,8 +497,8 @@ local function setupCharacter(character: Model)
 			runAnimation = nil,
 			activeCrouchSlot = nil,
 			stationarySince = nil,
-			idleRecoveryChecked = false,
-			idleRecoveryRestarted = false,
+			lastIdleScanAt = -math.huge,
+			lastIdleRestartAt = -math.huge,
 			lastHealth = humanoidInstance.Health,
 			lastDamageAt = -math.huge,
 		}
@@ -539,8 +549,7 @@ local function setupCharacter(character: Model)
 			if animateRoot:IsA("LocalScript") then
 				state.animateScript = animateRoot
 				state.stationarySince = nil
-				state.idleRecoveryChecked = false
-				state.idleRecoveryRestarted = false
+				state.lastIdleScanAt = -math.huge
 			end
 			applyStandardAnimations(state, animateRoot)
 		else

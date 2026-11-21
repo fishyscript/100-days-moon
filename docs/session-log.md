@@ -6414,3 +6414,32 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
 - **Open:**
   - the Nest core's damage glow is not made;
   - texture loading was not re-checked this session, because `PreloadAsync` hung (verify).
+
+### Exploration phase 2: the acceptance pass (2026-11-21, Claude, main session)
+
+- **Asked:** "continue working through everything else".
+- **Done:** a subagent mapped the spec's 12 acceptance checks to existing evidence. One Studio
+  session with both flags on (for the check only, reverted) then closed the solo gaps:
+  - rocks only in level-3 bands;
+  - the run-away dig;
+  - the full budget;
+  - the guards waking at 18 studs without a hit;
+  - reinforcements stopping at 6/6;
+  - the core's death clearing 12 occupied rocks;
+  - a real walk through the authored tube;
+  - a clean console.
+
+  Results and the table are in the spec,
+  [Acceptance pass](specs/exploration-phase-2.md#acceptance-pass-2026-11-21).
+- **Status:** committed, not pushed. Both flags stay off.
+- **Left for the human:**
+  - a phone playtest with the flags on: looks, sounds, touch, the camera in the tube, frame rate;
+  - two players;
+  - quest and Index credit from a real Burrower kill;
+  - the decision to turn the flags on.
+
+  Also still open: the two tape texts, the `ui_type_tick` and `player_hurt` picks, the leftover blank
+  sounds, the day-night look review.
+- **Not covered by a debug command:** a real pickaxe hit (`TriggerBurrower` skips
+  `MiningSystem.OnNodeHit`) and a player-credited enemy kill. Small debug commands would close
+  both if wanted.

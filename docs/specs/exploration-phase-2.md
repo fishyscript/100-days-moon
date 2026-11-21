@@ -710,3 +710,35 @@ Asked in chat; the human answered "1A, 2A, 3A" (Claude's recommended picks).
    `EnemySystem.Provoke` and an `EnemySystem.OnHitByPlayer` signal.
 3. **Crimsonite at level 4 (A):** kept. The Nest is the hardest fight in phase 2, so its Crimson
    cache may give Crimsonite a level early. No change.
+
+### Acceptance pass (2026-11-21)
+
+By Claude in the main session, after the authored models, sounds and effects were in. A subagent
+mapped each check to the evidence already in the docs, then one Studio session closed the gaps a solo
+playtest can. Setup: game place, **both flags on for the check only** (reverted), seed 104729, solo,
+the player kept at full health, debug commands standing in for play. The PC was locked, so nothing
+was seen or heard, and no touch input or second client was possible.
+
+| # | Check | Status | Where |
+|---|---|---|---|
+| 1 | Rocks: only at level 3+, at most 6 | **Checked (Studio)** | All 7 tagged rocks had `RequiredGeneratorLevel` 3 (six by chance plus the tube's pinned rock, outside the cap by design) |
+| 1 | Shake reads on a phone at 15 studs; scrape only up close | Needs the human | The shake and wisp run (BurrowerSystem); the scrape's 12-stud gate is config |
+| 2 | Walking past never triggers; 1.2 s shake then 30 damage within 6 studs; full health survives | Partly | Walk-past (step 5), the numbers (BurrowerRulesTests), the eruption timing (BurrowerSystem). A real pickaxe hit and the touch button aren't covered: `TriggerBurrower` skips `MiningSystem.OnNodeHit` |
+| 3 | Double damage while Exposed; none underground | Checked (offline) | BurrowerRulesTests; the hit marker on screen needs the human |
+| 4 | Dives with trail and bulge, fights until killed | **Checked (Studio)** | BurrowerSystem: the rig's clips and the effects |
+| 5 | Past 25 studs it goes into another rock | **Checked (Studio)** | Both Burrowers dug back into rocks when the player stood 85 studs off (occupied 6 → 8). The kill-later ore drop was checked on 2026-11-20 |
+| 6 | A kill: ore, fuel corpse, quest, Index | Partly | Ore and corpse (2026-11-20). Quest and Index need a player-credited kill; no debug command does one |
+| 7 | Full budget: the rock keeps shaking, no eruption | **Checked (Studio)** | With 2 Burrowers up, a third trigger spawned nothing; its rock stayed occupied and kept its wisp every 4–7 s |
+| 8 | Nest: guards wake at 18 studs; the Rifle Alien guards | **Checked (Studio)** | Buried at 24 studs, woken at 14.8 with the core at 300/300; the Rifle Alien standing at its post |
+| 8 | Each kill calls one in, up to the total | **Checked (Studio)** | The 3 guards killed, then 6 Sword Aliens landed (each Running on Slate), then the calls stopped (6/6, none incoming 6 s later). The drop effect on screen needs the human |
+| 8 | The core takes 300; its death pays the cache and tape, quiets rocks, lightens the next raid | **Checked (Studio)** | Core at 300/300, damage stages, `DestroyNestCore`: cache Spawned, relief set, occupied rocks 12 → 0 with no tags left. The tape (step 6). Relief from a tier above Scouts: RaidDirector tests only |
+| 9 | Tube: walkable, one rock occupied, cache and tape, air once per player | **Checked (Studio)** | Walked by `MoveTo` from outside the mouth up the ramp to the end chamber, Running on the floor at every stop; `Ore_03` pinned; cache Spawned; the tape (step 6); the air pocket once. Phone and camera need the human |
+| 10 | Two clients | Needs the human | No second client possible here |
+| 11 | World generation | Checked | The step-3 sweep (placeholders). The authored models keep the footprints; seed 104729 builds with them |
+| 12 | No new errors; the phone's frame rate in the Nest fight | Partly | No server warnings or errors in the session; the client showed only the loading-screen failsafe every Studio load shows. The frame rate needs a phone |
+
+**Left for the human:** a phone playtest with both flags on covering the rock tell, the scrape's range,
+the touch button's first hit, the hit marker, every effect's look (the dust, the eruption, the trail,
+the core's hit and destroy, the vent's air, the reinforcement drop, the intro wreck), the tube's camera,
+two players, and the frame rate in the Nest fight. Also quest progress and the Index entry from a real
+Burrower kill.

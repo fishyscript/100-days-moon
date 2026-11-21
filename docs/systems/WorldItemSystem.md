@@ -260,3 +260,19 @@ generator.
   the Drop Item button for it. Its three helpers are table fields, not locals, because the file's
   top level is at Luau's 200-local limit.
 - Spec: [exploration-content](../specs/exploration-content.md).
+
+## Chunks bigger than fragments (2026-11-21)
+
+- **Asked** (human, chat): "can you make chunks bigger than fragments?"
+- **Why they weren't:** the authored metal templates in `ServerStorage.Assets.Resources` make the
+  chunk (2.03 x 0.47 x 1.01) smaller than the fragment (1.72 x 0.76 x 1.09), for every metal.
+  Crystal chunks (2.44 x 1.54 x 2.04) were already bigger than their fragments.
+- **Change:** `MINING.PICKUP_SCALE` (by category and form: metal chunks 1.6, everything else 1).
+  `validateResourcePickupDefinitions` stores each pickup's scale (a missing or bad value fails
+  validation), and `ItemModelFactory.CreateResourcePickup` scales the clone with `Model:ScaleTo`,
+  collider included, before welding. The templates are untouched, so a stored and restored pickup
+  is scaled once from the template again.
+- **Checked in Studio:** the factory made an iron chunk 3.24 x 0.75 x 1.61 beside the fragment's
+  1.72 x 0.76 x 1.09; `ItemModelFactoryTests` passed; the server started with no validation error.
+  A pickup spawned through the running `WorldItemSystem` was not caught (no debug command dropped
+  ore in that session) (verify in the next playtest: break a metal node and compare).

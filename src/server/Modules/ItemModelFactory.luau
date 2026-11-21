@@ -470,11 +470,13 @@ function ItemModelFactory.CreateWorldItem(
 	return resolvedResult
 end
 
+-- scale (MINING.PICKUP_SCALE) resizes the whole clone, collider included; the template is untouched.
 function ItemModelFactory.CreateResourcePickup(
 	itemType: string,
 	categoryName: string,
 	assetMaterialName: string,
-	assetPickupName: string
+	assetPickupName: string,
+	scale: number?
 ): WorldItemClone
 	local template, validationError = getResourcePickupTemplate(categoryName, assetMaterialName, assetPickupName)
 	if template == nil then
@@ -490,6 +492,9 @@ function ItemModelFactory.CreateResourcePickup(
 	end
 	clone.Name = `{itemType}WorldItem`
 	clone.PrimaryPart = handle
+	if scale ~= nil and scale ~= 1 and scale == scale and scale > 0 and scale < math.huge then
+		clone:ScaleTo(clone:GetScale() * scale)
+	end
 	normalizeRigidModel(clone, handle, true, false)
 	return {
 		root = clone,

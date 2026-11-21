@@ -89,6 +89,15 @@ local MiningConfig = {
 	},
 	NODE_SIZE_ORDER = { "Large", "Medium", "Small" },
 	PICKUP_FORM_ORDER = { "Fragment", "Chunk" },
+	-- Uniform scale applied to each pickup's authored template when it spawns, by category and form.
+	-- The metal chunk template (2.03 x 0.47 x 1.01) is smaller than the metal fragment
+	-- (1.72 x 0.76 x 1.09), so a chunk read as the lesser piece; 1.6 makes it about 2.6 times the
+	-- fragment's footprint. Crystal chunks are already bigger than their fragments (human,
+	-- 2026-11-21: "make chunks bigger than fragments").
+	PICKUP_SCALE = {
+		Metal = { Fragment = 1, Chunk = 1.6 },
+		Crystal = { Fragment = 1, Chunk = 1 },
+	},
 	FUEL_BASE_VALUES = FUEL_BASE_VALUES,
 
 	RESOURCES = {

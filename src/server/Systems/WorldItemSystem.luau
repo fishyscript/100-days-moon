@@ -37,6 +37,8 @@ type ResourcePickupDefinition = {
 	assetMaterialName: string,
 	assetPickupName: string,
 	fuelValue: number,
+	-- MINING.PICKUP_SCALE for this resource's category and pickup form.
+	scale: number,
 }
 
 type ItemDefinition = {
@@ -146,6 +148,7 @@ local RESOURCE_DEFINITIONS: { [string]: any } = GameConfig.MINING.RESOURCES :: a
 local RESOURCE_ORDER: { string } = GameConfig.MINING.RESOURCE_ORDER :: any
 local PICKUP_FORM_ORDER: { string } = GameConfig.MINING.PICKUP_FORM_ORDER :: any
 local CATEGORY_FOLDER_NAMES: { [string]: string } = GameConfig.MINING.ASSETS.CATEGORY_FOLDER_NAMES :: any
+local PICKUP_SCALE: { [string]: { [string]: number } } = GameConfig.MINING.PICKUP_SCALE :: any
 local CONSUMABLE_DEFINITIONS: { [string]: any } = GameConfig.CONSUMABLES :: any
 local RELEASE_MOTION_CONFIG: WorldItemReleaseRules.Config = table.freeze({
 	minSampleSeconds = GameConfig.WORLD_ITEMS.THROW_MIN_SAMPLE_SECONDS,
@@ -245,12 +248,20 @@ local function validateResourcePickupDefinitions()
 				continue
 			end
 
+			local categoryScales = PICKUP_SCALE[resourceDefinition.category]
+			local scale = if categoryScales ~= nil then categoryScales[pickupForm] else nil
+			if type(scale) ~= "number" or not isFiniteNumber(scale) or scale <= 0 then
+				table.insert(validationErrors, `{itemType} has no valid MINING.PICKUP_SCALE`)
+				continue
+			end
+
 			local assetPickupName = `{authoredName}_{pickupForm}`
 			RESOURCE_PICKUP_DEFINITIONS[itemType] = {
 				categoryName = categoryName,
 				assetMaterialName = authoredName,
 				assetPickupName = assetPickupName,
 				fuelValue = fuelValue,
+				scale = scale,
 			}
 		end
 	end
@@ -1301,7 +1312,8 @@ local function createItem(
 			validatedItemType,
 			pickup.categoryName,
 			pickup.assetMaterialName,
-			pickup.assetPickupName
+			pickup.assetPickupName,
+			pickup.scale
 		)
 	elseif definition.toolModel then
 		visual = ItemModelFactory.CreateGroundTool(

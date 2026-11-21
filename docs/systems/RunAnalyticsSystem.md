@@ -239,9 +239,14 @@ read from the official `Roblox/creator-docs` repo (commit `a23352b`, 2026-11-21)
   - A gift whose first save confirm timed out is confirmed on Roblox's retry through
     `ShopReceipts`' `confirmEarlier`, which finds no product key for a gift id and fires
     nothing, so that purchase stays at step 1. The buyer's "Sent" notice is also skipped
-    there, which predates this change. A separate fix in the receipt path (verify).
+    there, which predates this change. **Fixed 2026-11-21** in the receipt path, together
+    with the same gap for any receipt whose timed-out save landed late: see
+    [LobbyShopSystem](LobbyShopSystem.md#callbacks-on-a-retry-2026-11-21). Roblox retries
+    only on the buyer's rejoin or next purchase, so step 2 is logged at their next purchase
+    in the same server; after a rejoin, or with no further purchase, it is still missing.
   - If Roblox runs one receipt twice at once, both calls can fire a grant and the second
-    logs an extra session. Rare; predates this change.
+    logs an extra session. Rare; predates this change. **Fixed 2026-11-21** by the same
+    change: each receipt's callback fires once per server.
   - No published build sent the old four-step `Shop` funnel (published 2026-11-05, funnel
     built 2026-11-17, no publish logged since), so renumbering under the same name mixes
     no history.

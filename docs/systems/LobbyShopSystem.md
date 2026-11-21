@@ -76,6 +76,51 @@ lands after its confirmation timed out, an error after the grant, a removed
 product, and a server lost before saving are all covered by
 [ShopReceiptsTests](../../src/server/Tests/ShopReceiptsTests.luau).
 
+### Callbacks on a retry (2026-11-21)
+
+The follow-up callbacks (`onGrant`, `onGiftSent`, `onGiftReturned`) carry the
+buyer's notice and the analytics `Shop` funnel's step 2
+(`ShopSystem.OnPurchaseGranted`). They now fire exactly once per receipt, after
+a confirmed save, including on Roblox's retry after a confirm timed out (user's
+choice, relayed from the analytics session: "In-memory map, both").
+- **Why a server-side table:** the saved receipt can't say whether a gift was
+  sent or returned. `RecordGiftSent` and `ReturnGift` both just add the
+  PurchaseId to `ReceiptIds` and clear `SendingGifts[id]`.
+- **How:** `ShopReceipts.Start` keeps `unannounced`, PurchaseId → the grant
+  that landed, the gift's recipient, or the returned gift's outcome. It's
+  written as soon as the receipt is applied. After a confirmed save, the call
+  that announces takes the entry and fires its callback: the normal path,
+  `confirmEarlier` (save not landed yet), or the `hasSavedMarker` early return
+  (the timed-out save landed late). An entry is taken before its callback
+  runs, so overlapping calls for one receipt fire it once (before, a product
+  could fire `onGrant` twice).
+- **Why per server is enough:** ProfileStore sets `LastSavedData` from the
+  loaded data, so a profile loaded anywhere else already has the receipt saved.
+  Only the server that applied a receipt can reach `confirmEarlier` for it.
+- **Never twice:** the table only decides whether a callback still has to
+  fire. The receipt record is still the only guard on granting and sending.
+  No saved data changed.
+- **Lost notices:** entries are dropped on `PlayerRemoving`
+  (`ShopReceipts.ForgetPlayer`). They're never written for a buyer who left
+  while the receipt was yielding, because that cleanup has already run. A
+  receipt whose buyer left, or whose server closed before the retry, is
+  confirmed with no notice and no funnel step 2. Nothing is granted twice.
+- **When the retry comes (verify):** Roblox's docs say a `NotProcessedYet`
+  receipt is retried only when the buyer rejoins a server or starts another
+  developer product purchase. There's no timed retry (creator-docs
+  `MarketplaceService` ProcessReceipt and the developer-products guide, read
+  2026-11-21 through a summarizing fetch). So a timed-out confirm is announced
+  at the buyer's next purchase in the same server, and never after a rejoin.
+  A buyer who stays and buys nothing more still gets no notice, as before.
+  Possible follow-up, not built: keep watching after a timeout and announce
+  when the save lands.
+- The notice reports what this server applied, not the config, so
+  `testRemovedProduct` now expects it.
+- **Review** (a fresh Claude subagent): no blockers. Fixed: an entry written
+  after its buyer left was never cleared. Tests added for a capped grant's
+  retry notice, a callback that throws, a late save found in a new server,
+  and a gift overlap that runs both calls through the send path.
+
 ## Codes
 
 - **Rate limits:** a 1 s cooldown, at most 5 tries per 60 s, and one redeem
@@ -221,7 +266,7 @@ design").
 ## Tests
 
 - [ShopRulesTests](../../src/server/Tests/ShopRulesTests.luau) (371 cases),
-  [ShopReceiptsTests](../../src/server/Tests/ShopReceiptsTests.luau) (50) and
+  [ShopReceiptsTests](../../src/server/Tests/ShopReceiptsTests.luau) (158, 2026-11-21) and
   [ShopPresentationTests](../../src/server/Tests/ShopPresentationTests.luau)
   (36) are in the default list of
   `tools/expedition-integration/run-rules-tests.mjs`.

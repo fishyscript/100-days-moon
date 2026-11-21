@@ -9,7 +9,18 @@ back.
 - **Broad reading and audits:** use a Claude subagent, so the main session
   keeps the conclusion and not the file dumps.
 - **Review:** use a fresh Claude subagent or `/code-review`, given the diff
-  and not your conclusions.
+  and not your conclusions. Size it to the risk (human, 2026-11-21: full
+  reviews took 8–14 minutes each):
+  - **None:** a config number backed by a test, docs, player-facing copy,
+    or test-only changes. Say in the commit or session log that it had none.
+  - **Quick** (the default for small, contained code changes): `model:
+    "sonnet"`, scoped to the diff and its direct callers, answer under 250
+    words, about 2–4 minutes.
+  - **Full** (default model, broader brief): fuel and the economy, saved
+    data or schema, remotes and anything a client sends, purchases, lobby
+    queue and teleports, or a change across several systems.
+  - Start the review as soon as the diff is ready and run Studio checks
+    while it works; batch small related fixes into one review.
 - **Parallel jobs:** only when they touch different files; otherwise run
   them one after another.
 

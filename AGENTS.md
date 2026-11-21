@@ -116,8 +116,8 @@ air pocket), `SkipIntro` or `IndexStatus`. Poll `StudioDebugRevision`,
 3. **Test.** Run the rules tests if you touched shared rules. Playtest
    through the Studio MCP, read the console and fix every error and
    warning you caused.
-4. **Review.** A separate reviewer checks the diff (see `CLAUDE.md`); fix
-   what it finds.
+4. **Review.** A separate reviewer checks the diff, sized to the risk (none,
+   quick or full; see `CLAUDE.md`); fix what it finds.
 5. **Close out.** Update the `docs/systems/` note for what changed, append
    to [docs/session-log.md](docs/session-log.md) (date, agent, what changed,
    open issues), run `stylua src`, then commit.

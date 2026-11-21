@@ -61,12 +61,18 @@ The [phase 2 spec](../specs/exploration-phase-2.md#art-and-sound) asks for all o
 ### Effects
 Stand-ins are code-built dust with Roblox's stock smoke texture
 (`src/client/Controllers/BurrowerPresentationController.luau`, `BURROWER` presentation keys).
-- [ ] Rock dust wisp: the idle tell.
-- [ ] Crack-and-debris eruption burst.
-- [ ] Underground dust trail.
-- [ ] Ground bulge before it surfaces.
-- [ ] Nest core: hit, destroyed, and its damage glow. Nothing exists yet.
-- [ ] Lava Tube vent air (step 5). Nothing exists yet.
+Templates for all six were built on 2026-11-21 ([exploration-effects](exploration-effects.md)).
+None has been seen yet, because the PC was locked for the captures. The main session reported
+wiring all seven in its own checkout the same day and playing them without warnings (chat,
+2026-11-21; not on this branch; verify after the merge). Each still needs your look in a playtest.
+- [ ] Rock dust wisp: the idle tell. Template `BurrowerRockWisp`.
+- [ ] Crack-and-debris eruption burst. Template `BurrowerEruption`.
+- [ ] Underground dust trail. Template `BurrowerTrail`.
+- [ ] Ground bulge before it surfaces. Template `BurrowerBulge`.
+- [ ] Nest core: hit, destroyed, and its damage glow. Templates `NestCoreHit` and
+  `NestCoreDestroy`; the damage glow is not made.
+- [ ] Lava Tube vent air (step 5). Template `LavaTubeVentAir`, held by the game while the air
+  pocket is unused.
 
 ### Sounds
 All ten have manifest entries and three takes each (2026-11-20, step 6), and every slot is wired

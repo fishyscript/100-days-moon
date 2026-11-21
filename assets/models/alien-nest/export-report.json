@@ -1,0 +1,42 @@
+{
+ "schema": "creature-export-1",
+ "fbx": "AlienNest_Mound.fbx",
+ "fbxSha256": "79edac6101a1a3bcfd8a5507a556770ae1c405c9dc92291e977eac2000b6377a",
+ "axes": "Blender: 1 BU = 1 stud, +X right, -Y front, +Z up; rest pose",
+ "material": "Material_0.001",
+ "maps": [
+  "Color",
+  "Metalness",
+  "Normal",
+  "Roughness"
+ ],
+ "mapSize": 1024,
+ "objects": 1,
+ "triangles": 2838,
+ "bounds_min": [
+  -11.01148,
+  -10.99462,
+  0.0
+ ],
+ "bounds_max": [
+  11.01148,
+  10.99462,
+  6.53614
+ ],
+ "parts": [
+  {
+   "name": "AN_Mound",
+   "triangles": 2838,
+   "bounds_min": [
+    -11.01148,
+    -10.99462,
+    0.0
+   ],
+   "bounds_max": [
+    11.01148,
+    10.99462,
+    6.53614
+   ]
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "schema": "nest-core-report-1",
+ "stage": 2,
+ "sourceTriangles": 5148,
+ "pieces": [
+  {
+   "pieces": 1,
+   "split": "by colour",
+   "crystalFaces": 1107,
+   "cageFaces": 4041
+  }
+ ],
+ "decimateRatios": {
+  "Head": 0.838,
+  "Cage": 0.488
+ },
+ "scale": 6.9138,
+ "triangles": {
+  "Head": 928,
+  "Cage": 1972,
+  "total": 2900
+ },
+ "size": [
+  6.148,
+  5.477,
+  6.579
+ ],
+ "baseBelowPivot": 4.186,
+ "topAbovePivot": 2.393,
+ "shellSize": [
+  5.074,
+  4.753,
+  4.754
+ ],
+ "axes": "Blender studs, pivot as stage 1 (base offset matched); Roblox (-Bx, Bz, By)"
+}

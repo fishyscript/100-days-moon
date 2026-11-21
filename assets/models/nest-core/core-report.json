@@ -1,0 +1,27 @@
+{
+ "schema": "nest-core-report-1",
+ "sourceTriangles": 3154,
+ "decimateRatio": 0.915,
+ "scale": 6.9138,
+ "triangles": {
+  "Head": 180,
+  "Cage": 2720,
+  "total": 2900
+ },
+ "orbDiameter": 4.8,
+ "orbSize": [
+  4.622,
+  4.719,
+  4.8
+ ],
+ "orbInscribedRadius": 2.1,
+ "size": [
+  5.574,
+  5.276,
+  6.587
+ ],
+ "baseBelowPivot": 4.186,
+ "topAbovePivot": 2.4,
+ "baseRadius": 2.913,
+ "axes": "Blender studs, pivot at the orb's centre; Roblox (-Bx, Bz, By)"
+}

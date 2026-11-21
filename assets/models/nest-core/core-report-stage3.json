@@ -1,0 +1,56 @@
+{
+ "schema": "nest-core-report-1",
+ "stage": 3,
+ "sourceTriangles": 5287,
+ "pieces": [
+  {
+   "key": 0,
+   "faces": 3697,
+   "red": 0.05533955991268158,
+   "bright": 0.684446394443512
+  },
+  {
+   "key": 18,
+   "faces": 1060,
+   "red": 0.36080634593963623,
+   "bright": 0.8497394323348999
+  },
+  {
+   "key": 5,
+   "faces": 414,
+   "red": 0.41533538699150085,
+   "bright": 0.5627636313438416
+  },
+  {
+   "key": 77,
+   "faces": 116,
+   "red": 0.051521122455596924,
+   "bright": 1.1178498268127441
+  }
+ ],
+ "decimateRatios": {
+  "Head": 0.657,
+  "Heart": 0.56,
+  "Cage": 0.517
+ },
+ "scale": 6.9138,
+ "triangles": {
+  "Head": 696,
+  "Heart": 232,
+  "Cage": 1971,
+  "total": 2899
+ },
+ "size": [
+  5.715,
+  5.51,
+  6.578
+ ],
+ "baseBelowPivot": 4.186,
+ "topAbovePivot": 2.392,
+ "shellSize": [
+  4.541,
+  4.273,
+  4.49
+ ],
+ "axes": "Blender studs, pivot as stage 1 (base offset matched); Roblox (-Bx, Bz, By)"
+}

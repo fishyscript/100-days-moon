@@ -1,0 +1,379 @@
+{
+  "1": {
+    "schemaVersion": 1,
+    "placeId": 114300851838412,
+    "coordinateConversion": "(-Bx, Bz, By)",
+    "kind": "enemy",
+    "stage": 1,
+    "name": "NestCore",
+    "importModelName": "NestCore",
+    "sourceFBX": "assets/models/nest-core/NestCore.fbx",
+    "fbxSha256": "d96a8bc363d194df696f6f08126bd7f976a6e061c72a5c7f03c7421a03447005",
+    "folder": [
+      "Assets",
+      "Enemies"
+    ],
+    "brief": "docs/assets/nest-core.md",
+    "glowRGB": [
+      255,
+      42,
+      52
+    ],
+    "heartRGB": [
+      138,
+      21,
+      32
+    ],
+    "parts": [
+      {
+        "name": "NC_Cage",
+        "installName": "Cage",
+        "role": "cage",
+        "triangles": 2720,
+        "bounds": {
+          "center": [
+            0.027004999999999946,
+            -1.1786100000000002,
+            0.12322000000000011
+          ],
+          "size": [
+            5.57357,
+            6.015700000000001,
+            5.276479999999999
+          ],
+          "min": [
+            -2.75978,
+            -4.18646,
+            -2.51502
+          ],
+          "max": [
+            2.81379,
+            1.82924,
+            2.76146
+          ]
+        }
+      },
+      {
+        "name": "NC_Head",
+        "installName": "Head",
+        "role": "crystal",
+        "triangles": 180,
+        "bounds": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "size": [
+            4.62156,
+            4.8005,
+            4.71946
+          ],
+          "min": [
+            -2.31078,
+            -2.40025,
+            -2.35973
+          ],
+          "max": [
+            2.31078,
+            2.40025,
+            2.35973
+          ]
+        }
+      }
+    ],
+    "bounds": {
+      "center": [
+        0.027004999999999946,
+        -0.893105,
+        0.12322000000000011
+      ],
+      "size": [
+        5.57357,
+        6.58671,
+        5.276479999999999
+      ],
+      "min": [
+        -2.75978,
+        -4.18646,
+        -2.51502
+      ],
+      "max": [
+        2.81379,
+        2.40025,
+        2.76146
+      ]
+    },
+    "triangles": 2900,
+    "baseBelowPivot": 4.186,
+    "topAbovePivot": 2.4,
+    "pivotOffset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "orbDiameter": 4.8,
+    "orbInscribedRadius": 2.1,
+    "specId": "61ef6840b55a61337732188c606f2fc43cf7499e1d05a8779a4e717a1455c4e8"
+  },
+  "2": {
+    "schemaVersion": 1,
+    "placeId": 114300851838412,
+    "coordinateConversion": "(-Bx, Bz, By)",
+    "kind": "stage",
+    "stage": 2,
+    "name": "Stage2",
+    "importModelName": "NestCoreStage2",
+    "sourceFBX": "assets/models/nest-core/NestCoreStage2.fbx",
+    "fbxSha256": "55bc059e59b0c7bc24b9470d5391f03f0c7b9689576ca93b6267dc8d3b970c73",
+    "folder": [
+      "Assets",
+      "Enemies",
+      "NestCoreStages"
+    ],
+    "brief": "docs/assets/nest-core.md",
+    "glowRGB": [
+      255,
+      42,
+      52
+    ],
+    "heartRGB": [
+      138,
+      21,
+      32
+    ],
+    "parts": [
+      {
+        "name": "N2_Cage",
+        "installName": "Cage",
+        "role": "cage",
+        "triangles": 1972,
+        "bounds": {
+          "center": [
+            0.0,
+            -0.896315,
+            0.0
+          ],
+          "size": [
+            6.14824,
+            6.57937,
+            5.47698
+          ],
+          "min": [
+            -3.07412,
+            -4.186,
+            -2.73849
+          ],
+          "max": [
+            3.07412,
+            2.39337,
+            2.73849
+          ]
+        }
+      },
+      {
+        "name": "N2_Head",
+        "installName": "Head",
+        "role": "shell",
+        "triangles": 928,
+        "bounds": {
+          "center": [
+            -0.15829000000000004,
+            -0.74968,
+            0.08675499999999992
+          ],
+          "size": [
+            5.07394,
+            4.75364,
+            4.75323
+          ],
+          "min": [
+            -2.69526,
+            -3.1265,
+            -2.28986
+          ],
+          "max": [
+            2.37868,
+            1.62714,
+            2.46337
+          ]
+        }
+      }
+    ],
+    "bounds": {
+      "center": [
+        0.0,
+        -0.896315,
+        0.0
+      ],
+      "size": [
+        6.14824,
+        6.57937,
+        5.47698
+      ],
+      "min": [
+        -3.07412,
+        -4.186,
+        -2.73849
+      ],
+      "max": [
+        3.07412,
+        2.39337,
+        2.73849
+      ]
+    },
+    "triangles": 2900,
+    "baseBelowPivot": 4.186,
+    "topAbovePivot": 2.393,
+    "pivotOffset": [
+      -0.027,
+      0.0,
+      -0.1232
+    ],
+    "specId": "c4f7332a835af0d85754ac86f800ddb3cf1e85ae23f4dec6b3e7434d9f3f3647"
+  },
+  "3": {
+    "schemaVersion": 1,
+    "placeId": 114300851838412,
+    "coordinateConversion": "(-Bx, Bz, By)",
+    "kind": "stage",
+    "stage": 3,
+    "name": "Stage3",
+    "importModelName": "NestCoreStage3",
+    "sourceFBX": "assets/models/nest-core/NestCoreStage3.fbx",
+    "fbxSha256": "aed97377462ce768bda647ef1455a3484902f405d96695e86723fa554bc19d2b",
+    "folder": [
+      "Assets",
+      "Enemies",
+      "NestCoreStages"
+    ],
+    "brief": "docs/assets/nest-core.md",
+    "glowRGB": [
+      255,
+      42,
+      52
+    ],
+    "heartRGB": [
+      138,
+      21,
+      32
+    ],
+    "parts": [
+      {
+        "name": "N3_Cage",
+        "installName": "Cage",
+        "role": "cage",
+        "triangles": 1971,
+        "bounds": {
+          "center": [
+            0.0,
+            -1.265285,
+            0.0
+          ],
+          "size": [
+            5.71536,
+            5.84143,
+            5.50974
+          ],
+          "min": [
+            -2.85768,
+            -4.186,
+            -2.75487
+          ],
+          "max": [
+            2.85768,
+            1.65543,
+            2.75487
+          ]
+        }
+      },
+      {
+        "name": "N3_Head",
+        "installName": "Head",
+        "role": "shell",
+        "triangles": 696,
+        "bounds": {
+          "center": [
+            -0.016874999999999973,
+            0.14701500000000012,
+            -0.023625000000000007
+          ],
+          "size": [
+            4.54055,
+            4.48991,
+            4.27335
+          ],
+          "min": [
+            -2.28715,
+            -2.09794,
+            -2.1603
+          ],
+          "max": [
+            2.2534,
+            2.39197,
+            2.11305
+          ]
+        }
+      },
+      {
+        "name": "N3_Heart",
+        "installName": "Heart",
+        "role": "heart",
+        "triangles": 232,
+        "bounds": {
+          "center": [
+            -0.019614999999999938,
+            -0.06298500000000007,
+            0.015535000000000077
+          ],
+          "size": [
+            3.92469,
+            4.03321,
+            3.96123
+          ],
+          "min": [
+            -1.98196,
+            -2.07959,
+            -1.96508
+          ],
+          "max": [
+            1.94273,
+            1.95362,
+            1.99615
+          ]
+        }
+      }
+    ],
+    "bounds": {
+      "center": [
+        0.0,
+        -0.8970149999999999,
+        0.0
+      ],
+      "size": [
+        5.71536,
+        6.5779700000000005,
+        5.50974
+      ],
+      "min": [
+        -2.85768,
+        -4.186,
+        -2.75487
+      ],
+      "max": [
+        2.85768,
+        2.39197,
+        2.75487
+      ]
+    },
+    "triangles": 2899,
+    "baseBelowPivot": 4.186,
+    "topAbovePivot": 2.392,
+    "pivotOffset": [
+      -0.027,
+      0.0,
+      -0.1232
+    ],
+    "specId": "1c527c358274e8f41b815fec2ace3e4f7aa47ba2c6560d68633a81c46d07b3ed"
+  }
+}

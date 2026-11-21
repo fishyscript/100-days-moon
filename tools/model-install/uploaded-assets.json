@@ -126,7 +126,11 @@
   "Burrower/Death": "8241b7f5758bf386f228804a0d4b406aa57be51680bdd8ec0cfca48a9bbdbf44",
   "Burrower/DigAway": "10d8f2c5f530f13cb5f53cf25b3c1b47c177d597ed37811b4bc34a20974c624d",
   "Burrower/Erupt": "8a0da5ce9eaee01c59d076ee1941b5e88c02e19cfc7df426e58173184243f9a5",
-  "Burrower/ExposedIdle": "08e1d0585ae0e0a6ce4445460f5e808bc1093230e2ab67f75310c09248c904ab"
+  "Burrower/ExposedIdle": "08e1d0585ae0e0a6ce4445460f5e808bc1093230e2ab67f75310c09248c904ab",
+  "AlienNest_Mound": "79edac6101a1a3bcfd8a5507a556770ae1c405c9dc92291e977eac2000b6377a",
+  "NestCore": "d96a8bc363d194df696f6f08126bd7f976a6e061c72a5c7f03c7421a03447005",
+  "NestCoreStage2": "55bc059e59b0c7bc24b9470d5391f03f0c7b9689576ca93b6267dc8d3b970c73",
+  "NestCoreStage3": "aed97377462ce768bda647ef1455a3484902f405d96695e86723fa554bc19d2b"
  },
  "animations": {
   "Scythe/attack": "112208216679368",
@@ -234,5 +238,9 @@
  "FieldItem_DataTape": "84504348731695",
  "CrashedProbe": "73101057109547",
  "SignalBeacon": "125717614126686",
- "Burrower": "105102800964875"
+ "Burrower": "105102800964875",
+ "AlienNest_Mound": "123925634609986",
+ "NestCore": "100378055513749",
+ "NestCoreStage2": "116478734789367",
+ "NestCoreStage3": "120930940901704"
 }

@@ -37,7 +37,12 @@ class UploadTests(unittest.TestCase):
                        for name in ("Flare", "MedGel", "Scanner", "DataTape")]
         beacon = {"importModelName": "SignalBeacon", "sourceFBX": "assets/models/poi-v4/signal-beacon/SignalBeacon.fbx"}
         burrower = {"importModelName": "Burrower", "sourceFBX": "assets/models/burrower/Burrower.fbx"}
-        for item in (self.enemy, cache, self.shuttle, cabin, hammer, *field_items, beacon, burrower):
+        nest = {"importModelName": "AlienNest_Mound", "sourceFBX": "assets/models/alien-nest/AlienNest_Mound.fbx"}
+        core = {"importModelName": "NestCore", "sourceFBX": "assets/models/nest-core/NestCore.fbx"}
+        stages = [{"importModelName": f"NestCoreStage{n}", "sourceFBX": f"assets/models/nest-core/NestCoreStage{n}.fbx"}
+                  for n in (2, 3)]
+        for item in (self.enemy, cache, self.shuttle, cabin, hammer, *field_items, beacon, burrower, nest, core,
+                     *stages):
             path = self.repo / item["sourceFBX"]
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"fixture FBX" * 128)
@@ -91,6 +96,12 @@ class UploadTests(unittest.TestCase):
         self.assertEqual(dict(upload.targets())["FieldItem_Flare"],
                          self.repo / "assets/models/field-items/Flare.fbx")
         self.assertEqual(dict(upload.targets())["Burrower"], self.repo / "assets/models/burrower/Burrower.fbx")
+        self.assertEqual(dict(upload.targets())["AlienNest_Mound"],
+                         self.repo / "assets/models/alien-nest/AlienNest_Mound.fbx")
+        self.assertEqual(dict(upload.targets())["NestCore"], self.repo / "assets/models/nest-core/NestCore.fbx")
+        for n in (2, 3):
+            self.assertEqual(dict(upload.targets())[f"NestCoreStage{n}"],
+                             self.repo / f"assets/models/nest-core/NestCoreStage{n}.fbx")
         code, output = self.main("--dry-run", "--only", "Alien_Scythe")
         self.assertEqual(code, 0)
         self.assertIn("aliens-v2", output)

@@ -6141,3 +6141,61 @@ asked for by the main session. Branch `claude/phase1-assets-34ae1f`. Brief:
   the rig, a phone. The 0.25 lift raises the buried clips a quarter stud (verify the look).
 - **Next steps:** unchanged otherwise: the Nest buried-spawn bug, the Nest and Lava Tube models
   from the human, effects, sound picks, phone measurement, then flags on and the acceptance pass.
+
+## 2026-11-20 - Claude (side session) - Alien Nest mound and Nest Core, made ready to wire
+
+The human's generated models, cleaned and installed for the main session to wire. Branch
+`claude/phase1-assets-34ae1f`, fast-forwarded to the dev branch (9a14d81) first. Briefs:
+[alien-nest.md](assets/alien-nest.md) and [nest-core.md](assets/nest-core.md).
+
+- **Mound** (`ServerStorage.Assets.POIs.AlienNest_Mound`, asset 123925634609986):
+  - Cleanup: welded, one base hole filled, scaled to 22 studs across in the unchanged 30 × 30
+    footprint.
+  - 2,838 triangles, 1 object, 25 colliders: stepped dome tiers, lip and shoulder rings round the
+    cup, and a 4-stud ramp up the front resin channel at 18–45°.
+  - Sockets as the placeholder, except two: `Core` at y 8.61, where the authored core's base sits
+    on the cup floor, and `Loot_01` moved 6.5 studs left so the cache clears the ramp.
+  - `POIAssetRegistry.ValidateTemplate` passed before install, and `Build()` lists it as the
+    Nest's only variant.
+- **Nest Core:**
+  - **Stage 1:** the enemy template `Enemies.NestCore` (asset 100378055513749). A Neon #FF2A34
+    crystal `Head` and a textured `Cage`, welded to a 1-stud `HumanoidRootPart` at the orb's
+    centre. R15 Humanoid with an Animator; 2,900 triangles; the orb encloses 4 studs.
+  - **Damage stages:** swap sources `Enemies.NestCoreStages.Stage2` (116478734789367) and
+    `Stage3` (120930940901704). Same part names, scale and pivot height.
+  - The human picked stage 3 by look and chose that the glow fades with damage: the damaged
+    shells keep their textures, and stage 3 has a dim Neon `Heart`.
+- **Tools (new):** `build_nest.py`, `render_nest.py`, `build_core.py`, `build_core_stage.py`,
+  `render_core*.py`, `build_nest_install_spec.py`, `build_core_install_spec.py`,
+  `install_alien_nest.luau`, `install_nest_core.luau`, and uploader targets for all four models.
+- **Checks:**
+  - The spec builders check the footprint, apron, sockets against colliders, the core against the
+    colliders, the cache clearance, budgets, and that the stages line up.
+  - The installers type-check under luau-lsp.
+  - Uploader tests pass.
+  - In Studio, a short Play with the flags off (seed 104729) reached Ready with no Nest warnings
+    and no Nest placed.
+- **Not changed:** no game code, POICatalog, NestSystem or flags.
+- **Status:** done, ready for implementation.
+- **Next steps (main session):**
+  1. Wire the Nest with the flags on.
+  2. Retire `ENEMIES.NestCore.placeholderBall` and `codePlaceholder`, and the stand-in width test.
+  3. Build the stage swap (brief, "Swapping a stage in").
+  4. Fix the buried Guard and Drop spawns in NestSystem.
+- **Open questions:** whether the core should be smaller now the authored mound has no `Core`
+  part to enclose (it's 6.6 studs tall); a Play test walking the ramp.
+- **Review fixes (2026-11-21):** a fresh reviewer found four problems; all are fixed and
+  re-installed in Edit.
+  - The mound's `Lip` boxes held the core's lower claws, so hits there landed on colliders. The lip
+    now starts at radius 2.96, outside the cage (2.91).
+  - Ring box corners stood up to 0.29 studs above the surface. Each box's top is now the lowest
+    point under its whole footprint.
+  - The cache check sampled its front face instead of the 4 studs out, and now uses the 6.0 × 4.5
+    box.
+  - The damage stages' cages sat 0.12 studs off stage 1's. The stage `Pivot` moved by
+    `pivotOffset` (−0.027, 0, −0.123).
+  - Also: both review renders drew collider boxes with height and depth swapped (Roblox local
+    X, Y, Z is Blender-local x, z, y). Only the render was wrong; it's fixed and the mound's sheet
+    re-rendered.
+  - Studio check: Rojo 34872 was serving the main checkout. `ValidateTemplate` and `Build()`
+    passed, the stage pivots are at the offset, and nothing was left in Workspace.

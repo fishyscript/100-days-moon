@@ -59,6 +59,13 @@ def targets() -> list[tuple[str, Path]]:
     found.append(("SignalBeacon", REPO / "assets/models/poi-v4/signal-beacon/SignalBeacon.fbx"))
     # The Burrower's rig (docs/assets/burrower.md "Roblox contract").
     found.append(("Burrower", REPO / "assets/models/burrower/Burrower.fbx"))
+    # The Alien Nest mound (docs/assets/alien-nest.md).
+    found.append(("AlienNest_Mound", REPO / "assets/models/alien-nest/AlienNest_Mound.fbx"))
+    # The Nest Core enemy, stage 1 (docs/assets/nest-core.md).
+    found.append(("NestCore", REPO / "assets/models/nest-core/NestCore.fbx"))
+    # Its damage stages 2 and 3, swap sources (docs/assets/nest-core.md).
+    found.append(("NestCoreStage2", REPO / "assets/models/nest-core/NestCoreStage2.fbx"))
+    found.append(("NestCoreStage3", REPO / "assets/models/nest-core/NestCoreStage3.fbx"))
     return found
 
 

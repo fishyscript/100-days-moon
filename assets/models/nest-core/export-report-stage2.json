@@ -1,0 +1,56 @@
+{
+ "schema": "creature-export-1",
+ "fbx": "NestCoreStage2.fbx",
+ "fbxSha256": "55bc059e59b0c7bc24b9470d5391f03f0c7b9689576ca93b6267dc8d3b970c73",
+ "axes": "Blender: 1 BU = 1 stud, +X right, -Y front, +Z up; rest pose",
+ "material": "Material_0",
+ "maps": [
+  "Color",
+  "Metalness",
+  "Normal",
+  "Roughness"
+ ],
+ "mapSize": 1024,
+ "objects": 2,
+ "triangles": 2900,
+ "bounds_min": [
+  -3.07412,
+  -2.73849,
+  -4.186
+ ],
+ "bounds_max": [
+  3.07412,
+  2.73849,
+  2.39337
+ ],
+ "parts": [
+  {
+   "name": "N2_Cage",
+   "triangles": 1972,
+   "bounds_min": [
+    -3.07412,
+    -2.73849,
+    -4.186
+   ],
+   "bounds_max": [
+    3.07412,
+    2.73849,
+    2.39337
+   ]
+  },
+  {
+   "name": "N2_Head",
+   "triangles": 928,
+   "bounds_min": [
+    -2.37868,
+    -2.28986,
+    -3.1265
+   ],
+   "bounds_max": [
+    2.69526,
+    2.46337,
+    1.62714
+   ]
+  }
+ ]
+}

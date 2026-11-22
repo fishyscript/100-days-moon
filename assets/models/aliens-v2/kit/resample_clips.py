@@ -39,9 +39,15 @@ def resample(path: Path, backup_dir: Path) -> tuple[int, int]:
     times = sorted(t for t in grid | anchors if 0 <= t <= end)
     # Drop grid points closer than 1 ms to an anchor so key spacing stays sane.
     times = [t for t in times if t in anchors or all(abs(t - a) >= 1e-3 for a in anchors)]
-    keys = [{"time": t, "easing": "Linear", "direction": "InOut", "joints": clip.pose(t)} for t in times]
+    # Keep only the joints the source keys. Clip.pose returns all of them, and every joint written here
+    # exports at Weight 1, so a partial clip (the Lancer's upper-body toolHold) became a full-body pose
+    # that hid its walk and idle (2026-11-22).
+    def sample(t: float) -> dict:
+        return {name: value for name, value in clip.pose(t).items() if name in clip.active}
+
+    keys = [{"time": t, "easing": "Linear", "direction": "InOut", "joints": sample(t)} for t in times]
     if data.get("loop"):
-        keys[-1]["joints"] = clip.pose(0.0)
+        keys[-1]["joints"] = sample(0.0)
     out = dict(data)
     out["keyframes"] = keys
     out["resampled"] = {"tool": "kit/resample_clips.py", "fps": FPS, "source_keys": len(data["keyframes"])}

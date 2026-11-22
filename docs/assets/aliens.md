@@ -128,6 +128,26 @@ EnemySystem or RagdollUtility warnings.
 | fall | 124398676887659 | 99897369333634 | 108002659925496 |
 | toolHold | – | – | 125187408448022 |
 
+## Lancer toolHold keyed the whole body (found 2026-11-22)
+
+- **Report** (human, 2026-11-22): "rifle alien animations are not working".
+- **Cause:** `toolHold` is meant to be an upper-body aim hold over walk and idle. Its source keyed 8
+  joints (Waist, Neck, both arms), but
+  [resample_clips.py](../../assets/models/aliens-v2/kit/resample_clips.py) wrote every joint into
+  each key, so the export gave Root and all six leg joints Weight 1 at rest pose. `EnemySystem`
+  loops it at Action priority for the whole life of a Projectile enemy, above walk (Movement) and
+  idle (Idle), so the Lancer slid around in one stiff pose and only its attack showed. Studio: the
+  live Lancer's tracks were EnemyIdle (Idle), EnemyToolHold (Action, looped), EnemyWalk (Movement),
+  EnemyAttack; R15 with 15 Motor6Ds. No other clip lost its joint mask (all 16 checked against
+  their `.runtime/resample` sources).
+- **Fixed in the source:** the resample keeps only the joints a clip keys (`clip.active`), and
+  `lancer/anims/toolHold.json` and `.rbxmx` were regenerated: Waist, Neck and arms at Weight 1,
+  HumanoidRootPart, LowerTorso and legs at 0 (193 keyframes, export validation passed).
+- **Upload pending:** the human runs
+  `python -B tools/model-install/upload_fbx_open_cloud.py --animations --only Lancer/toolHold`; then
+  `RifleAlien.toolHoldAnimationId` in [GameConfig](../../src/shared/Config/GameConfig.luau) and the
+  table above take the new ID. Until then the game still plays 125187408448022.
+
 ## Open (verify)
 
 - How the rigs read on a rendering client in daylight, and on phone, tablet

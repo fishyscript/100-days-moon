@@ -91,6 +91,31 @@ Each recipe applies the style above. "Add" lists the content references to attac
    glowing, two Scythe aliens behind it. Low camera, wide lens. Grey regolith, black
    starry sky. Leave the top third clear for a title. No text, logos or UI. Keep the bottom
    fifth free of key subjects.*
+
+   **First result (2026-11-22,** `tmp/forge/thumb-dome-collapse-brute-v1.png`, gitignored;
+   reusable as `mcp-artifact:119ab7b0-dbe6-422c-8436-10008cb30874:0`**).** Matches the
+   references well:
+   - The Brute is close to the model: tusks, chest-crack glow and spiked red fist.
+   - The MK5 has the sage base, sand panels, yellow hatch, orange stripe, cyan pods and
+     crystal, with sparks for the flicker. Its rings came out as one spiral, not three
+     separate rings.
+   - The hex dome shatters convincingly. Small camp machines in the left background are a
+     bonus.
+   - No text or logos.
+
+   What's off, roughly most important first:
+   - **The astronaut has a default Roblox face** (open-mouthed scream) instead of the dark
+     face mask with simple eyes. There's also no helmet lamp, and he faces the camera
+     instead of looking back. The brief's wording wasn't enough. Put the mask in the prompt
+     itself, or add a full-body astronaut reference (see Gaps).
+   - **No red alarm wash.** The light is cool blue; red comes only from alien glows.
+   - **The top third isn't clear.** The dome and the Brute's head fill it, leaving only
+     the corners for a title.
+   - **His boots reach into the bottom fifth.**
+   - **The second Scythe came out as a Lancer** (far right, arm cannon).
+
+   Next variant: pass the result as a reference and fix only the astronaut's face (rule 7
+   in the skill).
 2. **Raid at the shield edge.** No extra references. Aliens of all three types pressing
    against the glowing dome from outside at dusk-red light, two astronauts inside bracing
    by the generator, seen from a low angle just inside the dome wall.
@@ -116,9 +141,19 @@ Expected cost per call. Update after every job.
 |---|---|---|---|---|
 | 2026-11-22 | Web UI Thumbnails, Nano Banana Pro | 1 | ~2,000 (Generate button quote, not spent) | - |
 | 2026-11-22 | Setup: 10 uploads, `style_create` | - | 0 (free tools) | Done |
+| 2026-11-22 | MCP `generation_image` / `thumbnail`, recipe 1 + `alien-brute`, style v1 | 1 | **1,715** (balance 35,433 → 33,718) | Usable draft. Strong on aliens, MK5 and dome; astronaut face and framing off (see recipe 1 notes) |
 
-The MCP `generation_image` has no model parameter, so the server chooses the model.
-Its cost per thumbnail is unknown until the first job (verify).
+**What an MCP thumbnail costs: 1,715 credits** (one job,
+`thumb-dome-collapse-brute-v1`, job `119ab7b0-dbe6-422c-8436-10008cb30874`). The job
+result reports no amount, only `billing: {commitDeferred: true, freeThumbnailUsed: false}`,
+and the site has no per-job ledger (Settings > Usage History counts generations, not
+credits). The figure is the balance drop: the web UI showed 35,433 before the job (the
+session that set this sheet up) and Settings showed 33,718 after. Usage History showed
+this as the only generation that day. "Deferred" may mean the charge settles later, so
+re-check the balance at the next job (verify). `generation_image` has no model parameter;
+the server chose the model. The job took about 44 seconds. The image came back at
+**1376x768**, not 1920x1080, so it needs an upscale before it goes on Roblox (for example
+`asset_prepare` image `resize` to 1920x1080 with `fit: "cover"`, which is free).
 
 ## Rebuild or extend
 

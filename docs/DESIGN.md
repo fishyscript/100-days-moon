@@ -316,10 +316,12 @@ Level 1 (Studio, 2026-11-18), every other site's at level 2 or later. They are o
   throughout this sequence, then fuel it with a corpse. Startup ends the shared
   opening and starts a full normal 120-second Day 1; the fabricator and Material
   Grinder construct over the next 2.4 seconds.
-- Recurring attacks follow every third completed normal day cycle counted
-  from startup Day 1 (every second until 2026-11-21; `RAIDS.RECURRING_CADENCE.CYCLES_PER_RAID`,
-  [RaidDirector](systems/RaidDirector.md#raids-every-3-days-2026-11-21)). Startup itself does not count. Cadence follows elapsed
-  cycles, so astronaut day bonuses cannot skip or multiply raids. The server
+- Recurring attacks come on fixed days: 4, 9, 15, 20, 27, 35, 43, 50, 60, 70, 78, 85, 92 and 98
+  (`RAIDS.RECURRING_SCHEDULE`, since 2026-11-21; before that one every third, earlier every second,
+  normal day change; [RaidDirector](systems/RaidDirector.md#raids-on-fixed-days-2026-11-21)). A day
+  change that passes a raid day, as astronaut day bonuses can, still starts that raid; one that passes
+  two raids for the first and the next change raids for the second, so no raid is skipped. Infinite
+  runs raid every 5 days past day 100. The server
   publishes a day-announcement deadline covering fade-in, every increment, hold
   and fade-out before advancing the replicated day. Recurring raid warnings
   wait for that deadline plus 0.35 seconds and any active cinematic to finish.

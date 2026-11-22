@@ -204,11 +204,16 @@ function Sources.IsObjectiveProgress(previousStep: string?, nextStep: string?): 
 	return previousRank ~= nil and nextRank ~= nil and nextRank > previousRank
 end
 
--- A Day 1 lesson's payoff: why the action the player just took matters.
-function Sources.LessonPayoff(payoffId: string): Message?
+-- A Day 1 lesson's payoff: why the action the player just took matters. `nextRaidDay` names the
+-- next raid's day in the raid warning's payoff (RaidDirector publishes it).
+function Sources.LessonPayoff(payoffId: string, nextRaidDay: number?): Message?
 	local text: string
 	if payoffId == "RaidWarning" then
-		text = string.format(COPY.PAYOFF_RAID, GameConfig.RAIDS.RECURRING_CADENCE.CYCLES_PER_RAID)
+		text = if type(nextRaidDay) == "number"
+				and nextRaidDay == nextRaidDay
+				and nextRaidDay % 1 == 0
+			then string.format(COPY.PAYOFF_RAID, nextRaidDay)
+			else COPY.PAYOFF_RAID_SOON
 	elseif payoffId == "RescueAstronaut" then
 		text = COPY.PAYOFF_RESCUE
 	else

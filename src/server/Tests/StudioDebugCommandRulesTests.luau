@@ -2453,7 +2453,12 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			-- The cadence sync republishes the raid outlook.
 			CONFIG = GameConfig.RAIDS,
 			RaidCadenceRules = {
-				CyclesUntilNextRaid = function(): number?
+				ChangesUntilNextRaid = function(): number?
+					return nil
+				end,
+			},
+			RaidScheduleRules = {
+				NextRaidDay = function(): number?
 					return nil
 				end,
 			},

@@ -13,7 +13,12 @@ local GameConfig: any = {
 		CONSTRUCTION = { CAMERA = { LOCAL_ACTIVE_ATTRIBUTE = "GeneratorConstructionCameraActive" } },
 	},
 	GENERATOR = { VISUALS = { STARTUP_POWER_RESTORED_ATTRIBUTE_NAME = "StartupPowerRestored" } },
-	RUN = { CINEMATIC_ACTIVE_ATTRIBUTE_NAME = "RaidCinematicActive" },
+	RUN = {
+		CINEMATIC_ACTIVE_ATTRIBUTE_NAME = "RaidCinematicActive",
+		-- HUDConfig.GUIDE reads the run mode since 6d01594 (the infinite-mode guide page).
+		MODES = { NORMAL = "Normal", INFINITE = "Infinite" },
+		MODE_ATTRIBUTE = "RunMode",
+	},
 	RAIDS = { PRESENTATION = { CUTSCENE = { LOCAL_ACTIVE_ATTRIBUTE_NAME = "RaidCutsceneActive" } } },
 	CRAFTING = {
 		ACTIVE_ATTRIBUTE_NAME = "CraftingActive",

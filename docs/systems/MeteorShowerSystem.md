@@ -28,9 +28,11 @@ only). [MeteorShowerSystem.luau](../../src/server/Systems/MeteorShowerSystem.lua
 
 ## How it works
 
-- **Counting.** Every recorded day change comes from RaidDirector with its cadence count
+- **Counting.** Every recorded day change comes from RaidDirector with its change count
   (`RaidCadenceRules`) and whether it started a raid. Showers count those changes, not displayed
-  days, so an astronaut's day skip can't add showers.
+  days, so an astronaut's day skip can't add showers. Raids are on fixed days since 2026-11-21
+  (`RaidScheduleRules`), so a change that passes a raid day is a raid change; skipping days can move
+  which changes raid and with them the showers.
 - **Schedule** (`MeteorShowerRules.OnDayChange`):
   - A change can hold a shower when it doesn't start a raid, the day it reaches is at least
     `SCHEDULE.FIRST_DAY` (5), and the run doesn't end on it. With raids on every second change,
@@ -135,7 +137,7 @@ Analytics through `GameAnalytics.LogCustom`:
 (fast mode's 30 s days: start 5 s in, impacts over 20 s), `LANDING`, `HAZARD`, `NODES`, `TEXT`,
 `STATE`, `NOTICE`, `PRESENTATION`. `MeteorShowerRules.ValidateConfig` runs at `Init` and refuses to load a
 bad config (also checked offline), including a start delay plus duration that would run into
-the raid callout in either mode. It also reads `RAIDS.RECURRING_CADENCE`, `RAIDS.WARNING`,
+the raid callout in either mode. It also reads `RAIDS.RECURRING_SCHEDULE`, `RAIDS.WARNING`,
 `MAP_GENERATION.TERRAIN`, `MINING.RESOURCES`, `RUN.DAY_LENGTH_SECONDS` and
 `STUDIO_TEST.DAY_LENGTH_SECONDS`.
 

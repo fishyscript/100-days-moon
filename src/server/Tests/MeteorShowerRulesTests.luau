@@ -1,7 +1,7 @@
 --!strict
 
 -- Meteor showers (docs/specs/exploration-content.md, phase 1): the schedule against the real raid
--- cadence (astronaut skips, a raid every CYCLES_PER_RAID changes, infinite runs, seeded reproducibility, the
+-- schedule (astronaut skips, raids on the fixed RECURRING_SCHEDULE days, infinite runs, seeded reproducibility, the
 -- one-day-ahead announcement), the start gates, impact timing, landing points, damage, node
 -- lifetime and cap, the ore per generator level, and config validation.
 
@@ -18,7 +18,11 @@ local MeteorShowerRulesTests = {}
 local METEOR = GameConfig.METEOR
 local SCHEDULE: Rules.ScheduleConfig = METEOR.SCHEDULE :: any
 local LANDING: Rules.LandingConfig = METEOR.LANDING :: any
-local CYCLES_PER_RAID = GameConfig.RAIDS.RECURRING_CADENCE.CYCLES_PER_RAID
+local RAID_SCHEDULE = GameConfig.RAIDS.RECURRING_SCHEDULE
+local RAID_DAYS: { [number]: boolean } = {}
+for _, raidDay in RAID_SCHEDULE.FIXED_DAYS do
+	RAID_DAYS[raidDay] = true
+end
 local NORMAL_START_DAY = GameConfig.RUN_OPENING.NORMAL_START_DAY
 local NORMAL_MAX_DAY = GameConfig.RUN.TOTAL_DAYS_TO_WIN
 local INFINITE_MAX_DAY = GameConfig.INFINITE_MODE.MAX_DAY
@@ -37,6 +41,8 @@ type SimulationResult = {
 	showers: { Shower },
 	firstEligibleChange: number?,
 	finalDay: number,
+	-- The changes that started a raid.
+	raidChanges: { [number]: boolean },
 }
 
 local function deepCopy(value: any): any
@@ -174,31 +180,37 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 		local raidFinalDay = if options.infinite then math.huge else NORMAL_MAX_DAY
 		local state = Rules.NewScheduleState()
 		local cycles = 0
+		local raidedThrough = 0
 		local day = options.startDay or 1
 		local delivered = 0
 		local announced: { [number]: boolean } = {}
-		local result: SimulationResult = { showers = {}, firstEligibleChange = nil, finalDay = day }
+		local result: SimulationResult = { showers = {}, firstEligibleChange = nil, finalDay = day, raidChanges = {} }
 		for step = 1, options.changes do
 			-- Rescues during the day make this change skip more days than was known at the last one.
 			delivered += if options.rescuesBefore then options.rescuesBefore(step) else 0
 			local previousDay = day
 			day = math.min(maxDay, day + 1 + delivered)
 			local raid: boolean
-			cycles, raid = RaidCadenceRules.RecordDayAdvance(
+			cycles, raid, raidedThrough = RaidCadenceRules.RecordDayAdvance(
 				previousDay,
 				day,
 				cycles,
+				raidedThrough,
 				NORMAL_START_DAY,
-				CYCLES_PER_RAID,
+				RAID_SCHEDULE,
 				raidFinalDay
 			)
+			if raid then
+				result.raidChanges[cycles] = true
+			end
 			local decision: Rules.ScheduleDecision
 			state, decision = Rules.OnDayChange(state, {
 				change = cycles,
 				day = day,
 				dayAdvance = 1 + delivered,
 				raidStarted = raid,
-				cyclesPerRaid = CYCLES_PER_RAID,
+				raidSchedule = RAID_SCHEDULE,
+				raidedThroughDay = raidedThrough,
 				raidFinalDay = raidFinalDay,
 				maxDay = maxDay,
 				seed = options.seed,
@@ -217,7 +229,7 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 			end
 			if decision.announceTomorrow then
 				expect(
-					not Rules.IsRaidChange(cycles + 1, day + 1 + delivered, CYCLES_PER_RAID, raidFinalDay),
+					not Rules.IsRaidChange(raidedThrough, day + 1 + delivered, RAID_SCHEDULE, raidFinalDay),
 					"announced for a raid-free change"
 				)
 				announced[cycles + 1] = true
@@ -231,10 +243,22 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 		return result
 	end
 
+	-- A shower forced at the maximum spacing moves one change later for each raid change in its way.
+	local function raidsBetween(result: SimulationResult, fromChange: number, toChange: number): number
+		local count = 0
+		for change = fromChange + 1, toChange - 1 do
+			if result.raidChanges[change] then
+				count += 1
+			end
+		end
+		return count
+	end
 	local function checkSpacing(result: SimulationResult, schedule: Rules.ScheduleConfig, label: string): ()
-		local maxGap = schedule.MAX_CHANGES_BETWEEN + CYCLES_PER_RAID - 1
 		for index = 2, #result.showers do
-			local gap = result.showers[index].change - result.showers[index - 1].change
+			local previous = result.showers[index - 1].change
+			local current = result.showers[index].change
+			local gap = current - previous
+			local maxGap = schedule.MAX_CHANGES_BETWEEN + raidsBetween(result, previous, current)
 			expect(
 				gap >= schedule.MIN_CHANGES_BETWEEN,
 				`{label}: at least {schedule.MIN_CHANGES_BETWEEN} changes apart`
@@ -246,7 +270,9 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 		if first ~= nil and firstEligible ~= nil then
 			expect(
 				first.change - firstEligible
-					<= schedule.MAX_CHANGES_BETWEEN - schedule.MIN_CHANGES_BETWEEN + CYCLES_PER_RAID - 1,
+					<= schedule.MAX_CHANGES_BETWEEN
+						- schedule.MIN_CHANGES_BETWEEN
+						+ raidsBetween(result, firstEligible - 1, first.change),
 				`{label}: the first shower comes soon after day {schedule.FIRST_DAY}`
 			)
 		end
@@ -258,8 +284,7 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 		expect(#normal.showers >= 8, `a normal run has showers (seed {seed}: {#normal.showers})`)
 		checkSpacing(normal, SCHEDULE, `normal seed {seed}`)
 		for _, shower in normal.showers do
-			-- Day d follows change d - 1, and a change that is a multiple of the cadence starts a raid.
-			expect((shower.day - 1) % CYCLES_PER_RAID ~= 0, "with no rescues a shower never lands on a raid day")
+			expect(not RAID_DAYS[shower.day], "with no rescues a shower never lands on a raid day")
 		end
 	end
 	-- Astronaut skips: every change jumps 8 extra days, or rescues pile up during the run.
@@ -283,8 +308,8 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 		})
 		checkSpacing(growing, SCHEDULE, `growing rescues seed {seed}`)
 	end
-	-- Past the first eligible day, the shower changes depend only on the change count and the seed,
-	-- so a crew skipping 8 days a change gets the same showers by change as one that skips none.
+	-- Raids follow the day (fixed raid days, 2026-11-21), so a crew skipping 8 days a change hits
+	-- different raid changes and can get different showers; both keep the spacing rules.
 	for seed = 1, 6 do
 		local plain = simulate({ seed = seed, changes = 120, startDay = 10, infinite = true })
 		local skipping = simulate({
@@ -296,7 +321,8 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 				return if step == 1 then 8 else 0
 			end,
 		})
-		expect(sameShowers(plain.showers, skipping.showers), `skips don't move showers (seed {seed})`)
+		checkSpacing(plain, SCHEDULE, `plain infinite seed {seed}`)
+		checkSpacing(skipping, SCHEDULE, `skipping infinite seed {seed}`)
 		expect(#plain.showers >= math.floor(120 / (SCHEDULE.MAX_CHANGES_BETWEEN + 1)), "showers keep coming")
 		expect(#plain.showers <= math.floor(120 / SCHEDULE.MIN_CHANGES_BETWEEN) + 1, "showers stay spaced")
 	end
@@ -337,10 +363,10 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 		always.SLOT_CHANCE = 1
 		local everySlot = simulate({ seed = 3, changes = 60, startDay = 10, infinite = true, schedule = always })
 		for index = 2, #everySlot.showers do
-			-- At the minimum spacing, or one change later when that change starts a raid (raid changes are
-			-- never back to back while the cadence is above 1).
+			-- At the minimum spacing, or one change later when that change starts a raid (raid days are
+			-- never back to back without rescues).
 			local minimumChange = everySlot.showers[index - 1].change + SCHEDULE.MIN_CHANGES_BETWEEN
-			local expected = if minimumChange % CYCLES_PER_RAID == 0 then minimumChange + 1 else minimumChange
+			local expected = if everySlot.raidChanges[minimumChange] then minimumChange + 1 else minimumChange
 			expect(everySlot.showers[index].change == expected, "chance 1 showers at the minimum spacing")
 		end
 		local never = table.clone(SCHEDULE) :: any
@@ -350,19 +376,27 @@ function MeteorShowerRulesTests.Run(): { casesTested: number }
 		for index = 2, #forcedOnly.showers do
 			-- Forced at the maximum spacing, or one change later when that change starts a raid.
 			local maximumChange = forcedOnly.showers[index - 1].change + SCHEDULE.MAX_CHANGES_BETWEEN
-			local expected = if maximumChange % CYCLES_PER_RAID == 0 then maximumChange + 1 else maximumChange
+			local expected = if forcedOnly.raidChanges[maximumChange] then maximumChange + 1 else maximumChange
 			expect(forcedOnly.showers[index].change == expected, "chance 0 showers at the maximum spacing")
 		end
 	end
 	-- Hand-built steps: the announcement, a raid on an announced change, a skipped change, a new run.
+	-- A raid on every odd day (from day 3) keeps these steps' raid changes where they were.
 	do
+		local oddDays: { number } = {}
+		for raidDay = 3, 99, 2 do
+			table.insert(oddDays, raidDay)
+		end
+		local oddSchedule = { FIXED_DAYS = oddDays, REPEAT_AFTER_DAY = 99, REPEAT_EVERY_DAYS = 2 }
 		local function input(change: number, day: number, raid: boolean): Rules.DayChange
 			return {
 				change = change,
 				day = day,
 				dayAdvance = 1,
 				raidStarted = raid,
-				cyclesPerRaid = 2,
+				raidSchedule = oddSchedule,
+				-- Every raid through today is held, so tomorrow raids only on its own raid day.
+				raidedThroughDay = day,
 				raidFinalDay = 100,
 				maxDay = 100,
 				seed = 1,

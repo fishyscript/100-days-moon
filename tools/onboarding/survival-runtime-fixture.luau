@@ -266,11 +266,14 @@ expect(attrs.OpeningDayOneStartedAt == now and attrs.OpeningDayOneRevision == 1,
 expect(not day.CompleteOpening() and advanced == 0, "startup replayed or emitted an elapsed day")
 expect(openingCompletions == 1, "startup announces Day 1 once")
 local cadence = {}
-loadSource(extracted.cadence, { RaidCadenceRules = cadence })
-local n, raid = cadence.RecordDayAdvance(1, 2, 0, opening.NORMAL_START_DAY, 2, 100)
+-- Raids are on fixed days (RaidScheduleRules, 2026-11-21); a one-day schedule keeps this check small.
+local raidSchedule = loadSource(raidScheduleSource)
+loadSource(extracted.cadence, { RaidCadenceRules = cadence, RaidScheduleRules = raidSchedule })
+local fixedDays = { FIXED_DAYS = { 3 }, REPEAT_AFTER_DAY = 100, REPEAT_EVERY_DAYS = 5 }
+local n, raid, raidedThrough = cadence.RecordDayAdvance(1, 2, 0, 0, opening.NORMAL_START_DAY, fixedDays, 100)
 expect(n == 1 and not raid, "first normalday not counted")
-n, raid = cadence.RecordDayAdvance(2, 3, n, opening.NORMAL_START_DAY, 2, 100)
-expect(n == 2 and raid, "recurring raid missed second normalcycle")
+n, raid, raidedThrough = cadence.RecordDayAdvance(2, 3, n, raidedThrough, opening.NORMAL_START_DAY, fixedDays, 100)
+expect(n == 2 and raid and raidedThrough == 3, "recurring raid missed its fixed day")
 print("Actual-source survival/damage/day fixture PASS", checks)
 
 local closed, finalDeaths = 0, 0

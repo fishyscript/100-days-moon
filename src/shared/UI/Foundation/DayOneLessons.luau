@@ -171,7 +171,13 @@ local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask:
 			local now = os.clock()
 			while #pending > 0 and not pausedRef.current and now >= pending[1].at do
 				local payoff = (table.remove(pending, 1) :: PendingPayoff).payoff
-				HUDNotificationSources.Publish(HUDNotificationSources.LessonPayoff(payoff))
+				local nextRaidDay = Workspace:GetAttribute(GameConfig.RAIDS.WARNING.NEXT_DAY_ATTRIBUTE_NAME)
+				HUDNotificationSources.Publish(
+					HUDNotificationSources.LessonPayoff(
+						payoff,
+						if type(nextRaidDay) == "number" then nextRaidDay else nil
+					)
+				)
 				GuidancePayoffs.Fire(payoff)
 				-- A payoff held by a pause still gets its reading time before the next card.
 				local held = stateRef.current

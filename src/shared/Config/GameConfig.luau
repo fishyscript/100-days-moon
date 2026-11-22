@@ -1824,11 +1824,17 @@ local GameConfig = {
 			KIND_LANDING = "Landing",
 			KIND_GROUP = "Group",
 		},
-		RECURRING_CADENCE = {
-			-- A recurring raid every this many day changes (2 until 2026-11-21: a raid every 4 minutes left
-			-- too little time for the sites; human, chat: "the raids are still too often"). Corpses credit
-			-- GENERATOR.CORPSE_FUEL_CREDIT_MULTIPLIER more so fuel per minute holds.
-			CYCLES_PER_RAID = 3,
+		RECURRING_SCHEDULE = {
+			-- Recurring raids on these displayed days: 14 a run, down from about 33 at a raid every third
+			-- day change (human, 2026-11-21: "a raid every 3 days is still way too often ... lets move
+			-- over to a fixed day system"; the human approved the days in
+			-- docs/specs/playtest-2026-11-21-plan.md#1-raids-on-fixed-days). Each raid's tier is the
+			-- SCHEDULE entry its day reaches. A day change that passes a raid day (rescued astronauts move
+			-- the day on more than one) still starts that raid (RaidScheduleRules).
+			FIXED_DAYS = { 4, 9, 15, 20, 27, 35, 43, 50, 60, 70, 78, 85, 92, 98 },
+			-- Infinite runs only: past day 100 a raid every REPEAT_EVERY_DAYS days (105, 110, ...).
+			REPEAT_AFTER_DAY = 100,
+			REPEAT_EVERY_DAYS = 5,
 			ID_PREFIX = "NightRaid",
 		},
 		-- Telling players when the next raid comes
@@ -1839,6 +1845,8 @@ local GameConfig = {
 		WARNING = {
 			CYCLES_ATTRIBUTE_NAME = "RaidCyclesUntilNext",
 			RAID_DAY_ATTRIBUTE_NAME = "RaidStartDay",
+			-- The next scheduled raid day (unset when none is coming), for the Day 1 lesson's payoff.
+			NEXT_DAY_ATTRIBUTE_NAME = "RaidNextDay",
 			CALLOUT_SECONDS = 30,
 			-- No callout this close to the day change (it would land on the raid itself).
 			CALLOUT_MIN_SECONDS = 3,
@@ -1923,7 +1931,7 @@ local GameConfig = {
 		SPAWN_GROUND_RAY_DEPTH_STUDS = 256,
 		SPAWN_MIN_GROUND_NORMAL_Y = 0.65,
 		-- The break after a cleared wave before the next drops (release list item 8, 2026-11-05:
-		-- 6 to 2). Raid frequency (RECURRING_CADENCE) is unchanged, at the human's request.
+		-- 6 to 2). Raid frequency (then RECURRING_CADENCE) was unchanged, at the human's request.
 		INTER_WAVE_DELAY_SECONDS = 2,
 		CLEARED_MESSAGE_SECONDS = 2,
 		ABORTED_MESSAGE_SECONDS = 2,

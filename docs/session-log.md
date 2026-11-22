@@ -6717,3 +6717,23 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
 - **Not verified:** EnemyCombatTests and MapGenerationTests (engine-only) weren't run; the lobby
   sprint icon on a phone wasn't looked at; how the human climbed the generator wasn't reproduced.
 - **Status:** committed, not pushed.
+
+### Raids on fixed days (2026-11-21, Claude, main session)
+
+- **Asked:** approved the plan's fixed raid days ("Yes").
+- **Done:** recurring raids on days 4, 9, 15, 20, 27, 35, 43, 50, 60, 70, 78, 85, 92 and 98, and every
+  5 days past day 100 in infinite runs (`RAIDS.RECURRING_SCHEDULE`, new shared
+  `RaidScheduleRules`). A rescue never skips a raid: a change that passes two raid days raids for the
+  first and the next change for the second (the plan's rule; the full review caught a first version
+  that dropped the second). Meteor showers avoid the new raid changes; the Day 1 raid payoff names the
+  next raid's day ([RaidDirector](systems/RaidDirector.md#raids-on-fixed-days-2026-11-21)).
+- **Also:** the HUD responsive test stub gained `RUN.MODES` (it broke with `6d01594`'s infinite guide
+  page); the survival fixture bundles RaidScheduleRules.
+- **Checks:** all 60 rules suites (RaidCadenceRulesTests 72, MeteorShowerRulesTests,
+  StudioDebugCommandRulesTests); onboarding verify; HUD runners (notification sources 547, responsive
+  87); luau-lsp clean. Studio: day 1 → next raid day 4, the change to day 4 started
+  NightRaid1_Scouts, then next day 9. A full review (default model); its fixes are in.
+- **Open:** many delivered astronauts mean a raid on most day changes (still at most 14 a run; due
+  raids are dropped when day 100 arrives); in infinite runs past day 100 with 5+ astronauts every
+  change raids. The payoff's day can be a day or two early with rescues. Raid sizes not retuned.
+- **Status:** committed, not pushed.

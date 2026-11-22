@@ -1100,7 +1100,9 @@ return table.freeze({
 			PAYOFF_RESCUE = "Rescues Make Days Pass Faster",
 			RAID_SOON = "Aliens Land at the End of This Day — Defend the Generator",
 			-- The raid cadence in days.
-			PAYOFF_RAID = "Aliens Attack Every %d Days — Defend the Generator!",
+			-- %d is the next raid day (raids are on fixed days since 2026-11-21).
+			PAYOFF_RAID = "Aliens Attack on Day %d — Defend the Generator!",
+			PAYOFF_RAID_SOON = "Aliens Attack Soon — Defend the Generator!",
 			RAID_ENEMIES = "%d Enemies Left",
 			RAID_ENEMY = "1 Enemy Left",
 			RAID_SURVIVED = "Raid Survived!",

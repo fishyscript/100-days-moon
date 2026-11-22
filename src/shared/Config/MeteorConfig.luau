@@ -8,9 +8,9 @@ local MeteorConfig = {
 	SCHEDULE = {
 		-- The first displayed day a shower may fall on.
 		FIRST_DAY = 5,
-		-- Day changes are counted like raid cadence (RaidCadenceRules), not displayed days, so
-		-- an astronaut's day skip can't add showers. A shower day change is never one that
-		-- starts a raid. At least MIN changes separate two showers; once MAX have passed, the
+		-- Day changes are counted (RaidCadenceRules), not displayed days, so an astronaut's day
+		-- skip can't add showers. A shower day change is never one that starts a raid (raids are on
+		-- fixed days, RaidScheduleRules). At least MIN changes separate two showers; once MAX have passed, the
 		-- next allowed change always gets one.
 		MIN_CHANGES_BETWEEN = 4,
 		MAX_CHANGES_BETWEEN = 8,

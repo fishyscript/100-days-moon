@@ -12,6 +12,7 @@ local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
 local RaidArrival = require(script.Parent.Parent.Modules.RaidArrival)
 local RaidCadenceRules = require(script.Parent.Parent.Modules.RaidCadenceRules)
+local RaidScheduleRules = require(ReplicatedStorage.Shared.Modules.RaidScheduleRules)
 local RaidCutsceneSystem = require(script.Parent.Parent.Modules.RaidCutsceneSystem)
 local RaidWaveFocusRules = require(script.Parent.Parent.Modules.RaidWaveFocusRules)
 local RaidWaveScaling = require(script.Parent.Parent.Modules.RaidWaveScaling)
@@ -64,6 +65,9 @@ local initialized = false
 local openingHostilesNotBefore: number? = nil
 local openingRaidAttempts = 0
 local normalCyclesCompleted = 0
+-- The last fixed raid day already raided (RaidScheduleRules): a change that passes two raid days
+-- raids for the first, and the next change for the second.
+local raidedThroughDay = 0
 local recurringRaidsScheduled = 0
 local studioRaidsStarted = 0
 -- The Alien Nest's reward (GrantRaidRelief): the next recurring raid drops NEST.RAID_RELIEF_TIERS
@@ -354,8 +358,11 @@ local function validateConfig()
 	if CONFIG.LANDING.KIND_LANDING == CONFIG.LANDING.KIND_GROUP then
 		error("[RaidDirector] Raid landing and group kinds must be distinct", 2)
 	end
-	validatePositiveInteger("RAIDS.RECURRING_CADENCE.CYCLES_PER_RAID", CONFIG.RECURRING_CADENCE.CYCLES_PER_RAID)
-	validateString("RAIDS.RECURRING_CADENCE.ID_PREFIX", CONFIG.RECURRING_CADENCE.ID_PREFIX)
+	local scheduleProblem = RaidScheduleRules.Validate(CONFIG.RECURRING_SCHEDULE)
+	if scheduleProblem ~= nil then
+		error(`[RaidDirector] RAIDS.RECURRING_SCHEDULE: {scheduleProblem}`, 2)
+	end
+	validateString("RAIDS.RECURRING_SCHEDULE.ID_PREFIX", CONFIG.RECURRING_SCHEDULE.ID_PREFIX)
 	validatePositiveInteger("RAIDS.MIN_ATTACK_DIRECTIONS", CONFIG.MIN_ATTACK_DIRECTIONS)
 	validatePositiveInteger("RAIDS.MAX_ATTACK_DIRECTIONS", CONFIG.MAX_ATTACK_DIRECTIONS)
 	validatePositiveInteger("RAIDS.MAX_GROUP_SIZE", CONFIG.MAX_GROUP_SIZE)
@@ -944,20 +951,27 @@ local function getRecurringDifficulty(currentDay: number): (RaidDefinition, numb
 	return selected, selectedIndex
 end
 
--- What players see of the cadence: the day changes left before the next raid, recomputed on
--- every day change and rescue (a rescue makes each change skip more days).
+-- What players see of the schedule: the day changes left before the next raid, recomputed on every
+-- day change and rescue (a rescue makes each change skip more days), and the next raid's day.
 local function publishRaidOutlook()
-	local value: number? = nil
+	local changes: number? = nil
+	local nextDay: number? = nil
 	if RunState.IsActive() and DayCycle.HasCompletedOpening() then
-		value = RaidCadenceRules.CyclesUntilNextRaid(
-			normalCyclesCompleted,
-			CONFIG.RECURRING_CADENCE.CYCLES_PER_RAID,
-			DayCycle.GetCurrentDay(),
+		local currentDay = DayCycle.GetCurrentDay()
+		local finalDay = RunModeRules.GetRaidFinalDay(RunState.GetMode())
+		changes = RaidCadenceRules.ChangesUntilNextRaid(
+			CONFIG.RECURRING_SCHEDULE,
+			raidedThroughDay,
+			currentDay,
 			1 + RescueSystem.GetDeliveredCount(),
-			RunModeRules.GetRaidFinalDay(RunState.GetMode())
+			finalDay
 		)
+		local pending = RaidScheduleRules.NextRaidDay(CONFIG.RECURRING_SCHEDULE, raidedThroughDay, finalDay)
+		-- An overdue raid (a change passed two raid days) comes on the next change.
+		nextDay = if pending ~= nil then math.max(pending, currentDay + 1) else nil
 	end
-	Workspace:SetAttribute(CONFIG.WARNING.CYCLES_ATTRIBUTE_NAME, value)
+	Workspace:SetAttribute(CONFIG.WARNING.CYCLES_ATTRIBUTE_NAME, changes)
+	Workspace:SetAttribute(CONFIG.WARNING.NEXT_DAY_ATTRIBUTE_NAME, nextDay)
 end
 
 -- Every recorded day change, after the raid it starts (if any) is queued. Listeners must not
@@ -965,8 +979,11 @@ end
 export type DayChangeRecord = {
 	previousDay: number,
 	currentDay: number,
-	-- Normal day changes counted so far (RaidCadenceRules), this one included.
+	-- Normal day changes counted so far (RaidCadenceRules), this one included. Raids no longer
+	-- follow it (they're on fixed days); meteor showers space themselves by it.
 	changesCompleted: number,
+	-- The last fixed raid day raided, this change included (RaidScheduleRules).
+	raidedThroughDay: number,
 	raidStarted: boolean,
 }
 local dayChangeRecordedCallbacks: { (DayChangeRecord) -> () } = {}
@@ -988,12 +1005,13 @@ local function recordDayAdvance(previousDay: number, currentDay: number)
 	end
 
 	local shouldRaid: boolean
-	normalCyclesCompleted, shouldRaid = RaidCadenceRules.RecordDayAdvance(
+	normalCyclesCompleted, shouldRaid, raidedThroughDay = RaidCadenceRules.RecordDayAdvance(
 		previousDay,
 		currentDay,
 		normalCyclesCompleted,
+		raidedThroughDay,
 		GameConfig.RUN_OPENING.NORMAL_START_DAY,
-		CONFIG.RECURRING_CADENCE.CYCLES_PER_RAID,
+		CONFIG.RECURRING_SCHEDULE,
 		-- Infinite runs keep raiding past day 100 (docs/specs/infinite-mode.md).
 		RunModeRules.GetRaidFinalDay(RunState.GetMode())
 	)
@@ -1018,7 +1036,7 @@ local function recordDayAdvance(previousDay: number, currentDay: number)
 		queueRaid({
 			number = recurringRaidsScheduled + 1,
 			day = currentDay,
-			id = `{CONFIG.RECURRING_CADENCE.ID_PREFIX}{recurringRaidsScheduled}_{difficulty.id}`,
+			id = `{CONFIG.RECURRING_SCHEDULE.ID_PREFIX}{recurringRaidsScheduled}_{difficulty.id}`,
 			presentationId = difficulty.presentationId,
 			maxAlive = difficulty.maxAlive,
 			waves = difficulty.waves,
@@ -1029,6 +1047,7 @@ local function recordDayAdvance(previousDay: number, currentDay: number)
 		previousDay = previousDay,
 		currentDay = currentDay,
 		changesCompleted = normalCyclesCompleted,
+		raidedThroughDay = raidedThroughDay,
 		raidStarted = shouldRaid,
 	})
 end
@@ -1125,6 +1144,8 @@ function RaidDirector.StudioSyncCadence(day: number): boolean
 	-- The day change right after this sync publishes the outlook; publishing here would warn
 	-- about the day being skipped over.
 	normalCyclesCompleted = math.max(0, day - GameConfig.RUN_OPENING.NORMAL_START_DAY)
+	-- Every raid day up to the day jumped to counts as held, so the jump doesn't queue catch-up raids.
+	raidedThroughDay = day
 	return true
 end
 
@@ -1166,6 +1187,7 @@ function RaidDirector.Init()
 			openingHostilesNotBefore = nil
 			openingRaidAttempts = 0
 			normalCyclesCompleted = 0
+			raidedThroughDay = 0
 			recurringRaidsScheduled = 0
 			raidReliefPending = false
 			Workspace:SetAttribute(CONFIG.WARNING.RAID_DAY_ATTRIBUTE_NAME, nil)

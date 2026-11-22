@@ -4,6 +4,7 @@
 -- No services: MeteorShowerSystem supplies the run's state, positions and a ground raycast, so
 -- every rule here runs offline (MeteorShowerRulesTests). Config: Shared.Config.MeteorConfig.
 
+local RaidScheduleRules = require(script.Parent.RaidScheduleRules)
 local SeedUtil = require(script.Parent.SeedUtil)
 
 local Rules = {}
@@ -35,7 +36,10 @@ export type DayChange = {
 	dayAdvance: number,
 	-- This change started a raid.
 	raidStarted: boolean,
-	cyclesPerRaid: number,
+	-- The fixed raid days (GameConfig.RAIDS.RECURRING_SCHEDULE) and the last one raided, this change
+	-- included (RaidDirector's DayChangeRecord).
+	raidSchedule: RaidScheduleRules.Schedule,
+	raidedThroughDay: number,
 	-- RunModeRules.GetRaidFinalDay and GetMaxDay for the run's mode.
 	raidFinalDay: number,
 	maxDay: number,
@@ -139,10 +143,15 @@ function Rules.NewScheduleState(): ScheduleState
 	return { announcedChange = nil, lastShowerChange = nil, firstEligibleChange = nil }
 end
 
--- RaidCadenceRules.RecordDayAdvance starts a raid on a change whose count is a multiple of
--- cyclesPerRaid, while the day it reaches is before the raid final day.
-function Rules.IsRaidChange(change: number, dayAfter: number, cyclesPerRaid: number, raidFinalDay: number): boolean
-	return change % cyclesPerRaid == 0 and dayAfter < raidFinalDay
+-- Whether a day change landing on `dayAfter` starts a raid, given the raid days already held
+-- (RaidScheduleRules: the next raid day has been reached or passed, before the raid final day).
+function Rules.IsRaidChange(
+	raidedThroughDay: number,
+	dayAfter: number,
+	raidSchedule: RaidScheduleRules.Schedule,
+	raidFinalDay: number
+): boolean
+	return RaidScheduleRules.IsRaidChange(raidSchedule, raidedThroughDay, dayAfter, raidFinalDay)
 end
 
 -- The same seed and change always give the same answer.
@@ -163,8 +172,8 @@ local function isValidDayChange(input: DayChange): boolean
 		and isInteger(input.dayAdvance)
 		and input.dayAdvance >= 1
 		and type(input.raidStarted) == "boolean"
-		and isInteger(input.cyclesPerRaid)
-		and input.cyclesPerRaid >= 1
+		and RaidScheduleRules.Validate(input.raidSchedule) == nil
+		and isFinite(input.raidedThroughDay)
 		and type(input.raidFinalDay) == "number"
 		and input.raidFinalDay == input.raidFinalDay
 		and isFinite(input.maxDay)
@@ -195,7 +204,7 @@ function Rules.OnDayChange(
 	local decision: ScheduleDecision = { showerToday = showerToday, announceTomorrow = false, reason = "" }
 	local nextChange = input.change + 1
 	local nextDay = input.day + input.dayAdvance
-	if Rules.IsRaidChange(nextChange, nextDay, input.cyclesPerRaid, input.raidFinalDay) then
+	if Rules.IsRaidChange(input.raidedThroughDay, nextDay, input.raidSchedule, input.raidFinalDay) then
 		decision.reason = "RaidTomorrow"
 	elseif nextDay < config.FIRST_DAY then
 		decision.reason = "TooEarly"

@@ -20,7 +20,7 @@ Coordinates the opening first-contact raid and recurring raids, including party 
 
 ## Config
 
-- [GameConfig.RAIDS](../../src/shared/Config/GameConfig.luau): `SCHEDULE`, `RECURRING_CADENCE`, `PARTY_MULTIPLIERS`, global living cap, warning/inter-wave/result timings, deployment retry/failsafe limits, state/attribute names, arrival geometry/group/drop timings and Studio-fast timings. Recurring cadence is currently two completed normal cycles per raid. [Director](../../src/server/Systems/RaidDirector.luau), [arrival](../../src/server/Modules/RaidArrival.luau).
+- [GameConfig.RAIDS](../../src/shared/Config/GameConfig.luau): `SCHEDULE`, `RECURRING_SCHEDULE`, `PARTY_MULTIPLIERS`, global living cap, warning/inter-wave/result timings, deployment retry/failsafe limits, state/attribute names, arrival geometry/group/drop timings and Studio-fast timings. Recurring raids come on fixed days (`RECURRING_SCHEDULE`, since 2026-11-21; see the last section). [Director](../../src/server/Systems/RaidDirector.luau), [arrival](../../src/server/Modules/RaidArrival.luau).
 - Since 2026-10-21 `SCHEDULE` puts one `BruteAlien` in the third wave of the day-35, 50, 70 and 85 difficulties and in waves 2 and 3 of day 95, in place of one Sword each, so wave totals are unchanged ([EnemySystem](EnemySystem.md), [spec](../specs/alien-rigs.md)). [RaidWaveScaling](../../src/server/Modules/RaidWaveScaling.luau) keeps every configured type within the cap. Studio fast mode showed a Brute deploying in Escalation wave 3; balance on real runs is unverified (verify).
 - Dependencies also read `RUN_OPENING.NORMAL_START_DAY`/retry/success timing, `RUN.TOTAL_DAYS_TO_WIN`, `LOBBY_QUEUE.MAX_PARTY_SIZE`, `GENERATOR.FIRST_ACTIVE_LEVEL`, `ENEMIES.GLOBAL_LIVING_CAP`, and `HUD.DAY_TRANSITION_RAID_GRACE_SECONDS`. [Director](../../src/server/Systems/RaidDirector.luau).
 - Client settings are `RAIDS.PRESENTATION` including `GUIDANCE`, raid state/drop attributes, enemy source/tag names and crafting presentation/output-interaction locks. [Presentation](../../src/client/Controllers/RaidPresentationController.luau), [guidance](../../src/client/Controllers/RaidGuidanceController.luau).
@@ -104,9 +104,9 @@ remain pending.
 
 ## Infinite mode (2026-11-05)
 
-- In infinite runs the recurring cadence gets `RunModeRules.GetRaidFinalDay` = no last
-  day, so raids continue past 100: one every `CYCLES_PER_RAID` normal days (3 since
-  2026-11-21), at the LastStand tier.
+- In infinite runs the recurring schedule gets `RunModeRules.GetRaidFinalDay` = no last
+  day, so raids continue past 100: one every `RECURRING_SCHEDULE.REPEAT_EVERY_DAYS` (5) days since
+  2026-11-21 (before that every few normal day changes), at the LastStand tier.
 - Each queued raid carries `statMultiplier = RunModeRules.GetRaidStatMultiplier(mode,
   day)`, which is 1 + 0.1 for every 10 days past 100. `RaidArrival.Deploy` passes it to
   `EnemySystem.Spawn`, which scales MaxHealth (rounded) and the damage the alien deals to
@@ -240,7 +240,8 @@ From the approved [astronaut-tutorial-and-raid-warning](../specs/astronaut-tutor
 
 - `publishRaidOutlook` sets Workspace `RAIDS.WARNING.CYCLES_ATTRIBUTE_NAME`
   (`RaidCyclesUntilNext`) from
-  [RaidCadenceRules](../../src/server/Modules/RaidCadenceRules.luau)`.CyclesUntilNextRaid`.
+  [RaidCadenceRules](../../src/server/Modules/RaidCadenceRules.luau)`.ChangesUntilNextRaid` (was
+  `CyclesUntilNextRaid` before the fixed days).
   - The value is the number of day changes left before the next recurring raid; 0 means the
     next day change starts one.
   - It is unset during the opening, when the run isn't active, or when that day change would
@@ -389,3 +390,47 @@ Source: [RaidDirector](../../src/server/Systems/RaidDirector.luau).
   change), the HUD copy test.
 - **Checked in Studio:** after SkipOpening, `RaidCyclesUntilNext` went 2, 1, 0 over two day
   changes, and the third started `NightRaid1_Scouts` on day 4.
+
+## Raids on fixed days (2026-11-21)
+
+- **Asked** (human, chat, 2026-11-21): "a raid every 3 days is still way too often. There should be
+  much less raids. Instead lets move over to a fixed day system where there's raids at fixed days."
+  The human approved the days in the
+  [plan](../specs/playtest-2026-11-21-plan.md#1-raids-on-fixed-days) ("Yes").
+- **Schedule:** `RAIDS.RECURRING_SCHEDULE.FIXED_DAYS` = 4, 9, 15, 20, 27, 35, 43, 50, 60, 70, 78, 85,
+  92, 98: 14 recurring raids a normal run, down from about 33. Infinite runs: past
+  `REPEAT_AFTER_DAY` (100) one every `REPEAT_EVERY_DAYS` (5) days. Each raid still takes the
+  `SCHEDULE` tier its day reaches (Scouts on day 4, the first Rifle Aliens on day 20, the first Brute on
+  day 35), so the tier table is unchanged. `RECURRING_CADENCE.CYCLES_PER_RAID` is gone.
+- **Rules:** [RaidScheduleRules](../../src/shared/Modules/RaidScheduleRules.luau) (shared, pure):
+  `NextRaidDay`, `ShouldRaid`/`IsRaidChange` and `ChangesUntilNextRaid`, all from `raidedThroughDay`,
+  the last raid day already held (RaidDirector keeps it; reset each run). A change raids when the
+  next raid day after it has been reached or passed, before the final day, and holds just that one.
+  [RaidCadenceRules](../../src/server/Modules/RaidCadenceRules.luau) keeps the opening rule and the
+  change count that meteor showers use.
+- **Rescues never skip a raid** (the plan's rule; the full review caught the first version starting one
+  raid for two passed days). Astronauts can move the day on up to 8 at a time
+  (`RESCUE.MAX_DELIVERED` 7); a change that passes two raid days raids for the first and the next
+  change for the second. So with many astronauts a raid can come on most day changes, never more than
+  14 in a normal run; raids still due when day 100 arrives are dropped with the win.
+- **Studio `JumpToDay`:** `StudioSyncCadence` marks every raid day up to the day before the target as
+  held, so a jump raids only when a raid day falls between it and the target, never catching up.
+- **What players see:** `RaidCyclesUntilNext` keeps its meaning (0: the next day change starts a raid,
+  overdue raids included) for the HUD clock, banner, raid callout and the Day 1 raid lesson. A new
+  `RaidNextDay` attribute names the next raid's day (at least tomorrow for an overdue one); the lesson
+  payoff reads "Aliens Attack on Day 4 — Defend the Generator!" (or "Aliens Attack Soon" with none
+  published). With rescues the raid can land a day or two later than that number (low; review).
+- **Meteor showers** never land on a raid change (`MeteorShowerRules.IsRaidChange` asks
+  RaidScheduleRules with the record's `raidedThroughDay`). A rescue delivered after a shower was
+  announced can make its change a raid change; the shower is then dropped (low; review).
+- **Studio** (game place, fast mode, 2026-11-21): after the opening, day 1 published next 4 and two
+  changes left; day 3 published 0; the change to day 4 set `RaidStartDay` 4 and started
+  `NightRaid1_Scouts`, and the outlook moved to day 9.
+- **Tests:** RaidCadenceRulesTests (72: the 14 days a day at a time, the most rescues, a skip and its
+  catch-up, the final day, infinite repeats, the warning against every day, held state and advance 1
+  to 4, malformed schedules), MeteorShowerRulesTests (raid changes from the fixed days), the survival
+  fixture, StudioDebugCommandRulesTests, notification source tests (the payoff copy).
+- Balance notes from the review: the "Survive 2 raids" quest now needs day 9, not day 7; corpse fuel
+  1.5x (set for the 3-day cadence) is kept on purpose.
+- **Not retuned:** raid tiers and sizes. With fewer raids and alien damage cut about 40% the same day,
+  raids may feel easy; retune after a playtest.

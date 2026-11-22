@@ -57,7 +57,8 @@ day already maps to, so `RAIDS.SCHEDULE` stays as it is.
 - With 14 raids and alien damage cut about 40% today, raids may now feel easy. Retune tier sizes
   after a playtest, not before.
 
-**Decision needed:** this schedule, or different days.
+**Approved and built** (human, chat, 2026-11-21: "Yes"). See
+[RaidDirector](../systems/RaidDirector.md#raids-on-fixed-days-2026-11-21).
 
 ## 2. Less text in the first five minutes
 

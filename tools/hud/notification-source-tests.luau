@@ -84,18 +84,15 @@ do
 end
 check(Sources.Objective("BraceletCollectCoal", PHASES.NORMAL_RUN, false, 9), "objective", "Tip", "Grab Coal 3/3", nil)
 check(Sources.Objective("BraceletMineCoal", PHASES.NORMAL_RUN, false, -2), "objective", "Tip", "Mine Coal 0/3", nil)
-check(
-	Sources.Objective("CollectPickaxe", PHASES.COLLECT_PICKAXES, true, 0),
-	"objective",
-	"Tip",
-	"Wait for Crew",
-	nil
-)
+check(Sources.Objective("CollectPickaxe", PHASES.COLLECT_PICKAXES, true, 0), "objective", "Tip", "Wait for Crew", nil)
 check(Sources.Objective(nil, PHASES.RESTORE_GENERATOR, false, 0), "objective", "Tip", "Restore Power", nil)
 check(Sources.Objective(nil, PHASES.COLLECT_PICKAXES, false, 0), "objective", "Tip", "Grab a Pickaxe", nil)
 check(Sources.Objective(nil, PHASES.FIRST_CONTACT, false, 0), "objective", "Tip", "Fight the Aliens", nil)
 expect(Sources.Objective(nil, PHASES.NORMAL_RUN, true, 0) == nil, "No objective must clear its persistent key")
-expect(Sources.ObjectiveDone("Mine Coal 3/3") == "Mine Coal 3/3 \u{2705}", "Done card must keep the step and add the mark")
+expect(
+	Sources.ObjectiveDone("Mine Coal 3/3") == "Mine Coal 3/3 \u{2705}",
+	"Done card must keep the step and add the mark"
+)
 -- Day 1 lessons (Part 2): each card is a step card of three words at most, and pops.
 for id, step in
 	{
@@ -135,11 +132,26 @@ do
 	expect(value ~= nil and value.step == "GOAL:" .. string.sub(id, 5), "A goal's step names the goal: " .. id)
 end
 -- Infinite runs go on past the day goal; other goals read the same.
-check(Sources.Objective("GoalDay100", PHASES.NORMAL_RUN, true, 0, 0, true), "objective", "Tip", "Survive Past Day 100", nil)
-check(Sources.Objective("GoalRescue1", PHASES.NORMAL_RUN, true, 0, 0, true), "objective", "Tip", "Rescue an Astronaut", nil)
+check(
+	Sources.Objective("GoalDay100", PHASES.NORMAL_RUN, true, 0, 0, true),
+	"objective",
+	"Tip",
+	"Survive Past Day 100",
+	nil
+)
+check(
+	Sources.Objective("GoalRescue1", PHASES.NORMAL_RUN, true, 0, 0, true),
+	"objective",
+	"Tip",
+	"Rescue an Astronaut",
+	nil
+)
 expect(Sources.Objective("GoalNope", PHASES.NORMAL_RUN, true, 0, 0) == nil, "An unknown goal shows nothing")
 expect(Sources.IsObjectiveProgress("GOAL:GeneratorLevel3", "GOAL:Day10"), "Reaching a goal marks it done")
-expect(Sources.IsObjectiveProgress("OBJECTIVE_EQUIP_BRACELET", "GOAL:GeneratorLevel3"), "The first goal marks the bracelet step done")
+expect(
+	Sources.IsObjectiveProgress("OBJECTIVE_EQUIP_BRACELET", "GOAL:GeneratorLevel3"),
+	"The first goal marks the bracelet step done"
+)
 expect(Sources.IsObjectiveProgress("OBJECTIVE_LESSON_OXYGEN", "GOAL:GeneratorLevel3"), "Goals rank after the lessons")
 expect(not Sources.IsObjectiveProgress("GOAL:Day10", "GOAL:GeneratorLevel3"), "An earlier goal is not progress")
 expect(not Sources.IsObjectiveProgress("GOAL:Day10", nil), "A goal hidden by a raid is not done")
@@ -159,11 +171,26 @@ do
 	expect(value ~= nil and value.spotlight == true, "A lesson payoff pops: " .. id)
 	expect(wordCount(text) <= 5, "Lesson payoff longer than five words: " .. text)
 end
+-- Raids are on fixed days (2026-11-21): the payoff names the next one RaidDirector publishes.
+check(
+	Sources.LessonPayoff("RaidWarning", 4),
+	"lesson-payoff",
+	"Good",
+	"Aliens Attack on Day 4 — Defend the Generator!",
+	CONFIG.GOOD_SECONDS
+)
 check(
 	Sources.LessonPayoff("RaidWarning"),
 	"lesson-payoff",
 	"Good",
-	"Aliens Attack Every 3 Days — Defend the Generator!",
+	"Aliens Attack Soon — Defend the Generator!",
+	CONFIG.GOOD_SECONDS
+)
+check(
+	Sources.LessonPayoff("RaidWarning", 0 / 0),
+	"lesson-payoff",
+	"Good",
+	"Aliens Attack Soon — Defend the Generator!",
 	CONFIG.GOOD_SECONDS
 )
 local rescuePayoff = Sources.LessonPayoff("RescueAstronaut")
@@ -181,7 +208,10 @@ expect(
 		and Sources.IsObjectiveProgress("OBJECTIVE_LESSON_RESCUE", "OBJECTIVE_LESSON_RETURN_ASTRONAUT"),
 	"Freeing the astronaut marks its card done"
 )
-expect(Sources.IsObjectiveProgress("OBJECTIVE_LESSON_RETURN_ASTRONAUT", "GOAL:GeneratorLevel3"), "Goals rank after the rescue lesson")
+expect(
+	Sources.IsObjectiveProgress("OBJECTIVE_LESSON_RETURN_ASTRONAUT", "GOAL:GeneratorLevel3"),
+	"Goals rank after the rescue lesson"
+)
 expect(Sources.LessonPayoff("Unknown") == nil, "An unknown payoff shows nothing")
 for _, pair in
 	{
@@ -260,7 +290,11 @@ do
 	local meteor = Sources.MeteorShower("METEOR SHOWER TOMORROW")
 	local fieldItem = Sources.FieldItem("BLUEPRINT FOUND: FLARE")
 	expect(
-		beacon ~= nil and meteor ~= nil and fieldItem ~= nil and beacon.key ~= meteor.key and beacon.key ~= fieldItem.key,
+		beacon ~= nil
+			and meteor ~= nil
+			and fieldItem ~= nil
+			and beacon.key ~= meteor.key
+			and beacon.key ~= fieldItem.key,
 		"Meteor and field-item notices can't replace a beacon notice"
 	)
 end

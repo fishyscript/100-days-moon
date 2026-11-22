@@ -155,6 +155,12 @@ end
 -- One observation of replicated state. Completion is tracked even while `paused` (a raid,
 -- low oxygen, a menu), so an action taken then still counts; its payoff waits until nothing
 -- pauses the lessons. Returns the next state and the payoff to show now, if any.
+-- How long the next lesson waits after a payoff: long enough to read one that shows text, a short
+-- beat after one that doesn't (LESSONS.SHOWN_PAYOFFS).
+function DayOneLessonRules.PayoffHoldSeconds(payoff: string): number
+	return if LESSONS.SHOWN_PAYOFFS[payoff] == true then LESSONS.PAYOFF_SECONDS else LESSONS.QUIET_PAYOFF_SECONDS
+end
+
 function DayOneLessonRules.Step(
 	state: State,
 	observation: Observation,
@@ -208,7 +214,7 @@ function DayOneLessonRules.Step(
 		return nextState, nil
 	end
 	nextState.payoff = nil
-	nextState.resumeAt = now + LESSONS.PAYOFF_SECONDS
+	nextState.resumeAt = now + DayOneLessonRules.PayoffHoldSeconds(payoff)
 	-- Stepping outside is the first half of the dome lesson; walking back in finishes it.
 	if payoff == "DomeAirOutside" then
 		nextState.stage = 1

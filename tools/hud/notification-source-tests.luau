@@ -156,20 +156,19 @@ expect(Sources.IsObjectiveProgress("OBJECTIVE_LESSON_OXYGEN", "GOAL:GeneratorLev
 expect(not Sources.IsObjectiveProgress("GOAL:Day10", "GOAL:GeneratorLevel3"), "An earlier goal is not progress")
 expect(not Sources.IsObjectiveProgress("GOAL:Day10", nil), "A goal hidden by a raid is not done")
 expect(not Sources.IsObjectiveProgress("GOAL:Nope", "GOAL:Day10"), "An unknown goal has no rank")
+-- Only a few payoffs show text since 2026-11-21 (DAY_ONE_LESSONS.SHOWN_PAYOFFS: too much text early on).
 for id, text in
 	{
-		StoreOre = "Carry More per Trip",
-		FuelGenerator = "Fuel Keeps the Air On",
 		DomeAirOutside = "Air Drains Outside",
-		DomeAirInside = "The Shield Is Your Air",
-		GeneratorLevel = "New Area Unlocked",
-		OxygenCapacity = "Explore Farther",
 	}
 do
 	local value = Sources.LessonPayoff(id)
 	check(value, "lesson-payoff", "Good", text, CONFIG.GOOD_SECONDS)
 	expect(value ~= nil and value.spotlight == true, "A lesson payoff pops: " .. id)
 	expect(wordCount(text) <= 5, "Lesson payoff longer than five words: " .. text)
+end
+for _, id in { "StoreOre", "FuelGenerator", "DomeAirInside", "GeneratorLevel", "OxygenCapacity", "RescueAstronaut" } do
+	expect(Sources.LessonPayoff(id) == nil, "A hidden lesson payoff shows no text: " .. id)
 end
 -- Raids are on fixed days (2026-11-21): the payoff names the next one RaidDirector publishes.
 check(
@@ -193,8 +192,7 @@ check(
 	"Aliens Attack Soon — Defend the Generator!",
 	CONFIG.GOOD_SECONDS
 )
-local rescuePayoff = Sources.LessonPayoff("RescueAstronaut")
-check(rescuePayoff, "lesson-payoff", "Good", "Rescues Make Days Pass Faster", CONFIG.GOOD_SECONDS)
+
 check(
 	Sources.RaidSoon(),
 	"raid-soon",
@@ -202,7 +200,6 @@ check(
 	"Aliens Land at the End of This Day — Defend the Generator",
 	CONFIG.GOOD_SECONDS
 )
-expect(rescuePayoff ~= nil and rescuePayoff.spotlight == true, "The rescue payoff pops")
 expect(
 	Sources.IsObjectiveProgress("OBJECTIVE_LESSON_OXYGEN", "OBJECTIVE_LESSON_RESCUE")
 		and Sources.IsObjectiveProgress("OBJECTIVE_LESSON_RESCUE", "OBJECTIVE_LESSON_RETURN_ASTRONAUT"),

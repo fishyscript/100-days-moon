@@ -83,6 +83,11 @@ glow, and the `camp_power_down` cue. Its upload (`78989453096654`) stays unused.
 Each line shows as a caption with its speaker, as today, and plays the squelch first. (Voices
 were dropped on 2026-11-05, so the script lives on as captions only.)
 
+**Cut to five on 2026-11-21** (human, chat: too much text in the first five minutes): lines 1, 5
+and 6 are gone, and line 2 reads "Crew, something's down there, and it isn't human. That's why
+you're here." See [RunIntro](../systems/RunIntro.md#five-captions-2026-11-21) and
+`HUDConfig.RUN_INTRO.CAPTIONS`.
+
 ### Captions (2026-11-05)
 
 The human didn't like the grey box behind the text and asked for a typewriter animation (chat,

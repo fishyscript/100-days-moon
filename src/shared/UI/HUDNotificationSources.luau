@@ -207,6 +207,10 @@ end
 -- A Day 1 lesson's payoff: why the action the player just took matters. `nextRaidDay` names the
 -- next raid's day in the raid warning's payoff (RaidDirector publishes it).
 function Sources.LessonPayoff(payoffId: string, nextRaidDay: number?): Message?
+	-- Only a few payoffs show text (FoundationConfig DAY_ONE_LESSONS.SHOWN_PAYOFFS).
+	if GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS.SHOWN_PAYOFFS[payoffId] ~= true then
+		return nil
+	end
 	local text: string
 	if payoffId == "RaidWarning" then
 		text = if type(nextRaidDay) == "number"

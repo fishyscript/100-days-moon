@@ -237,9 +237,11 @@ function Tests.Run(): { casesTested: number }
 		captionEnd = caption.endsAt
 	end
 	expect(captionEnd <= title.FADE_IN_AT, "the captions are over before the title")
-	local pilotCut = captionList[7]
+	-- Found from the end, not by place (three captions were cut on 2026-11-21).
+	local pilotCut = captionList[#captionList - 1]
+	expect(string.sub(pilotCut.text, -3) == "\u{2014}", "the second-last caption is the pilot's cut-off line")
 	expect(near(pilotCut.endsAt, config.SKY_STAGE.HIT_AT), "the explosion cuts the pilot off")
-	local lastCall = captionList[8]
+	local lastCall = captionList[#captionList]
 	expect(lastCall.endsAt <= config.SKY_STAGE.IMPACT.AT, "Control's last call is before the radio dies")
 	expect(lastCall.startsAt >= config.SKY_STAGE.HIT_AT, "Control calls while the ship falls")
 	return { casesTested = count }

@@ -223,32 +223,34 @@ expect(notice("toast") ~= nil, "Refreshed timer expired at old deadline")
 advance(0.9)
 expect(notice("toast") == nil and notice("objective") ~= nil, "Refreshed deadline or persistent lifetime wrong")
 
--- A burst queues instead of deleting the notices already on screen.
+-- A burst queues instead of deleting the notices already on screen. Two pills fit since 2026-11-21
+-- (the objective and one timed notice).
+expect(CONFIG.MAX_VISIBLE == 2, "two pills on screen at once")
 API.Show("first", "First", "Good", 9)
 API.Show("second", "Second", "Good", 9)
 API.Show("third", "Third", "Good", 9)
 expect(
 	#latest == CONFIG.MAX_VISIBLE
 		and notice("first") ~= nil
-		and notice("second") ~= nil
+		and notice("second") == nil
 		and notice("third") == nil
 		and notice("objective") ~= nil,
-	"Capacity must queue the newest timed notice behind the shown ones"
+	"Capacity must queue the newer timed notices behind the shown one"
 )
 API.Show("oops", "Too Far", "Problem", 3)
 expect(
-	notice("oops") ~= nil and notice("first") ~= nil and notice("second") == nil and notice("third") == nil,
-	"A problem must go ahead of waiting and newer good news"
+	notice("oops") == nil and notice("first") ~= nil and notice("second") == nil,
+	"A problem must wait behind a shown notice, not push it off mid-read"
+)
+advance(life("First", 9))
+expect(
+	notice("first") == nil and notice("oops") ~= nil and notice("second") == nil and notice("third") == nil,
+	"A waiting problem must go ahead of waiting good news once a slot frees"
 )
 API.Clear("oops")
-expect(notice("second") ~= nil and notice("third") == nil, "A displaced notice must come back before waiting ones")
-advance(9)
-expect(
-	notice("first") == nil and notice("second") == nil and notice("third") ~= nil,
-	"A waiting notice must show once a slot frees"
-)
+expect(notice("second") ~= nil and notice("third") == nil, "Waiting good news follows in arrival order")
 API.Clear("second")
-expect(notice("second") == nil, "Clear did not remove key")
+expect(notice("second") == nil and notice("third") ~= nil, "Clear did not remove key")
 API.Clear("missing")
 API.SetVisible(false)
 local hiddenCalls = calls
@@ -256,7 +258,14 @@ API.Show("hidden", "Hidden", "Problem", 1)
 advance(20)
 expect(calls == hiddenCalls, "Hidden queue published a visual update")
 API.SetVisible(true)
-expect(notice("hidden") ~= nil and notice("third") ~= nil, "Hidden time must not use up a notice's reading time")
+expect(
+	notice("third") ~= nil and notice("hidden") == nil,
+	"Hidden time must not use up a shown notice's reading time, and the problem waits behind it"
+)
+advance(life("Third", 9))
+expect(notice("third") == nil and notice("hidden") ~= nil, "The waiting problem shows once the slot frees")
+advance(life("Hidden", 1))
+expect(notice("hidden") == nil, "The problem expires after its reading time")
 for index = 1, CONFIG.MAX_WAITING + 3 do
 	API.Show("wait" .. index, "Wait", "Good", 9)
 end
@@ -282,19 +291,50 @@ reset()
 for _, key in { "one", "two", "three", "four" } do
 	API.Show(key, key, "Tip")
 end
-expect(#latest == 3 and notice("one") == nil, "All-persistent visible capacity failed")
+expect(#latest == 2 and notice("one") == nil and notice("two") == nil, "All-persistent visible capacity failed")
 API.Clear("four")
-expect(#latest == 3 and notice("one") ~= nil, "Capacity discarded an uncleared persistent record")
+expect(
+	#latest == 2 and notice("two") ~= nil and notice("one") == nil,
+	"Capacity discarded an uncleared persistent record"
+)
 API.Show("transient", "Temporary", "Good", 1)
 expect(
-	#latest == 3 and notice("transient") ~= nil and notice("one") == nil,
+	#latest == 2 and notice("transient") ~= nil and notice("two") == nil,
 	"Transient did not temporarily displace oldest persistent"
 )
 advance(life("Temporary", 1))
 expect(
-	#latest == 3 and notice("one") ~= nil and notice("transient") == nil,
+	#latest == 2 and notice("two") ~= nil and notice("transient") == nil,
 	"Persistent did not return after transient expiry"
 )
+-- Quiet mode (a new player's Day 1 lessons, 2026-11-21): finds aren't shown; the objective keeps its
+-- slot and everything else shows as usual.
+reset()
+API.SetQuietMode(true)
+API.Show("objective", "Mine Ore!", "Tip")
+API.Show("discovery:Coal", "Coal Discovered!", "Good", 3)
+API.Show("refined:Iron", "+1 Iron", "Good", 3)
+API.Show("index:Battery", "Battery Added to the Index", "Good", 3)
+expect(
+	notice("discovery:Coal") == nil
+		and notice("refined:Iron") == nil
+		and notice("index:Battery") == nil
+		and notice("objective") ~= nil
+		and #latest == 1,
+	"Quiet mode drops discoveries, refines and Index finds"
+)
+API.Show("lesson-payoff", "Air Drains Outside", "Good", 3)
+API.Show("oops", "Too Far", "Problem", 3)
+expect(
+	notice("lesson-payoff") ~= nil and notice("objective") ~= nil and notice("oops") == nil,
+	"Quiet mode keeps the objective beside other news, and a problem waits its turn"
+)
+API.SetQuietMode(false)
+API.Show("discovery:Iron", "Iron Discovered!", "Good", 3)
+advance(life("Air Drains Outside", 3))
+expect(notice("oops") ~= nil and notice("discovery:Iron") == nil, "The waiting problem goes first")
+advance(life("Too Far", 3))
+expect(notice("discovery:Iron") ~= nil, "Finds show again after quiet mode")
 reset()
 detach()
 local freshDetach = API.Bind(delivered, true)
@@ -433,6 +473,8 @@ expect(
 	label.MaxVisibleGraphemes == -1 and labelOf("queued").MaxVisibleGraphemes == -1,
 	"Reduced motion did not finish existing rows"
 )
+-- Two pills fit (2026-11-21): the waited notice leaves first (at once, under reduced motion).
+API.Clear("queued")
 API.Show("reduced", "Instant", "Good", 3)
 expect(labelOf("reduced").MaxVisibleGraphemes == -1, "Reduced motion typed new text")
 expect(
@@ -443,7 +485,7 @@ expect(rowOf("reduced").LayoutOrder < rowOf("objective").LayoutOrder, "Newest ro
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, false)
 API.Clear("reduced")
 API.Show("unicode", "e\u{301}x", "Good", 1)
-expect(rowOf("unicode") == nil, "New row must wait while an exiting pill occupies the third slot")
+expect(rowOf("unicode") == nil, "New row must wait while an exiting pill occupies the last slot")
 advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
 advance(HUDConfig.MOTION.NOTIFICATION_IN.DURATION)
 advance(1 / CONFIG.TYPE_CHARS_PER_SECOND)
@@ -527,17 +569,21 @@ advance(HUDConfig.MOTION.NOTIFICATION_IN.DURATION)
 API.Show("second", "Second", "Good", 20)
 API.Show("third", "Third", "Good", 20)
 API.Show("fourth", "Fourth", "Good", 20)
-expect(rowOf("fourth") == nil and rowOf("leaving") == leaving, "A fourth timed notice must queue, not evict")
+-- Two pills fit (2026-11-21), so the third and fourth timed notices wait.
+expect(
+	rowOf("third") == nil and rowOf("fourth") == nil and rowOf("leaving") == leaving,
+	"Timed notices past the cap must queue, not evict"
+)
 API.Clear("leaving")
 expect(not leaving._destroyed and rowOf("leaving") == leaving, "A cleared pill must animate out before destroy")
-expect(rowOf("fourth") == nil, "Fourth physical pill must wait for the exit")
+expect(rowOf("third") == nil, "The next physical pill must wait for the exit")
 advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION - 0.001)
 expect(not leaving._destroyed, "Cleared pill destroyed before configured exit duration")
 advance(0.001)
 expect(leaving._destroyed and rowOf("leaving") == nil, "Cleared pill must be removed on exit completion")
 expect(
-	rowOf("fourth") ~= nil and labelOf("fourth").MaxVisibleGraphemes == 0,
-	"Freed slot must admit newest row before starting its entrance and typing"
+	rowOf("third") ~= nil and labelOf("third").MaxVisibleGraphemes == 0 and rowOf("fourth") == nil,
+	"Freed slot must admit the next waiting row before starting its entrance and typing"
 )
 API.Clear("second")
 local returning = rowOf("third")
@@ -557,6 +603,10 @@ for index = tweensBeforeUpdate + 1, #TweenService.created do
 end
 expect(#updateTweens == 1 and updateTweens[1].info.Reverses, "Persistent Update must bump once without retyping")
 expect(labelOf("third").MaxVisibleGraphemes == -1, "Motion update must keep full text visible")
+
+-- Two pills fit (2026-11-21): the fourth notice, now on screen, leaves first.
+API.Clear("fourth")
+advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
 
 -- The dot stays hidden until the message has typed out, then bounces in from its center.
 API.Show("problem", "Problem", "Problem")
@@ -626,7 +676,7 @@ end
 local addedConnection = holderOf(root).ChildAdded:Connect(function(instance: any): ()
 	if instance:IsA("Frame") then
 		observedRows[instance.Name] = true
-		expect(physicalCount() <= CONFIG.MAX_VISIBLE, "Notification burst exceeded the physical three-pill limit")
+		expect(physicalCount() <= CONFIG.MAX_VISIBLE, "Notification burst exceeded the physical pill limit")
 	end
 end)
 for index = 1, 8 do
@@ -634,20 +684,27 @@ for index = 1, 8 do
 	if index > CONFIG.MAX_VISIBLE then
 		API.Clear("burst" .. tostring(index - CONFIG.MAX_VISIBLE))
 	end
-	expect(physicalCount() <= CONFIG.MAX_VISIBLE, "Show admitted more than three physical pills")
+	expect(physicalCount() <= CONFIG.MAX_VISIBLE, "Show admitted more physical pills than fit")
 end
-expect(physicalCount() == 3 and rowOf("burst8") == nil, "Burst arrivals must wait behind still-visible exits")
+-- Two pills fit (2026-11-21): the two cleared first still occupy the slots while they exit.
+expect(
+	physicalCount() == CONFIG.MAX_VISIBLE and rowOf("burst8") == nil,
+	"Burst arrivals must wait behind still-visible exits"
+)
 advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
 expect(
-	rowOf("burst8") ~= nil and rowOf("burst7") ~= nil and rowOf("burst6") ~= nil,
+	rowOf("burst8") ~= nil and rowOf("burst7") ~= nil and rowOf("burst6") == nil,
 	"Only latest snapshot rows should enter after burst exits"
 )
-expect(not observedRows.burst4 and not observedRows.burst5, "Superseded deferred notices must never be admitted")
+expect(
+	not observedRows.burst4 and not observedRows.burst5 and not observedRows.burst6,
+	"Superseded deferred notices must never be admitted"
+)
 API.Show("waitsTurn", "Waits Its Turn", "Good", 0.1)
-expect(rowOf("waitsTurn") == nil, "A fourth timed notice must wait for a free slot")
+expect(rowOf("waitsTurn") == nil, "A timed notice past the cap must wait for a free slot")
 advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
 expect(not observedRows.waitsTurn, "A waiting notice must not push out a shown one")
-API.Clear("burst6")
+API.Clear("burst7")
 expect(rowOf("waitsTurn") == nil, "A waiting notice must still wait for the exit")
 advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
 expect(rowOf("waitsTurn") ~= nil, "A waiting notice must enter once a slot frees")
@@ -666,12 +723,12 @@ expect(
 localPlayer:SetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE, true)
 for index = 9, 14 do
 	API.Show("burst" .. tostring(index), "Instant " .. tostring(index), "Good", 20)
-	API.Clear(if index == 9 then "burst7" elseif index == 10 then "waitsTurn" else "burst" .. tostring(index - 2))
+	API.Clear(if index == 9 then "waitsTurn" else "burst" .. tostring(index - 1))
 	expect(physicalCount() <= CONFIG.MAX_VISIBLE, "Reduced motion synchronous exits must preserve capacity")
 end
 advance(0)
 expect(
-	rowOf("burst14") ~= nil and rowOf("burst13") ~= nil and rowOf("burst8") ~= nil,
+	rowOf("burst14") ~= nil and rowOf("burst13") == nil and rowOf("burst8") ~= nil,
 	"Reduced admission must use the latest snapshot without recursion"
 )
 addedConnection:Disconnect()
@@ -699,14 +756,11 @@ API.Clear("rescue")
 advance(HUDConfig.MOTION.NOTIFICATION_OUT.DURATION)
 table.clear(cuePlays)
 setVisible(false)
-API.Show("tipLater", "Tip", "Tip", 20)
+-- Two pills fit (2026-11-21), so two queue here.
 API.Show("goodLater", "Good", "Good", 20)
 API.Show("problemLater", "Problem", "Problem", 20)
 setVisible(true)
-expect(
-	rowOf("tipLater") ~= nil and rowOf("goodLater") ~= nil and rowOf("problemLater") ~= nil,
-	"Queued rows appear together once the HUD returns"
-)
+expect(rowOf("goodLater") ~= nil and rowOf("problemLater") ~= nil, "Queued rows appear together once the HUD returns")
 expect(#cuePlays == 1 and cuePlays[1] == "notify_problem", "Rows that appear together play only the most urgent cue")
 table.clear(cuePlays)
 API.Clear("goodLater")

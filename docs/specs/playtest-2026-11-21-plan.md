@@ -79,7 +79,15 @@ ore). Up to three pills show at once (`HUDConfig.NOTIFICATIONS.MAX_VISIBLE`).
 - **Intro captions** 8 → 5 lines (the skip button stays).
 - Remove the unused `EMERGENCY_TRANSMISSION` lines in FoundationConfig (no code reads them; verify).
 
-**Decision needed:** approve, or mark which to keep.
+**Approved and built** (human, chat, 2026-11-21: "Less early text"). See
+[HUDController](../systems/HUDController.md#less-text-in-the-first-five-minutes-2026-11-21) and
+[RunIntro](../systems/RunIntro.md#five-captions-2026-11-21).
+
+**Built differently:** two pills throughout, not one: in review, one at a time pushed the lesson
+card itself off screen. Quiet mode only hides finds, needs Guide Me on, and ends after day 3 even
+with a lesson open. Finds are simply not shown during it (no sound added); they still save and show
+NEW in the lobby Index. Raid days keep their banner subtitle; meteor-shower days use the plain
+banner (verify whether they should get one).
 
 ## 3. A "skip tutorial" button
 

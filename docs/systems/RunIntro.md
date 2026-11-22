@@ -181,3 +181,14 @@ made by the human and installed by the asset session. Sources:
   keep the normal wording until the next render (goals start long after join, so not changed).
   Studio: an infinite run (`StudioRunMode=Infinite`) showed guide section 7 as "7/ KEEP GOING".
   The loading tip in a live join is (verify): the loader finished before it could be read.
+
+## Five captions (2026-11-21)
+
+- **Asked** (human, chat, 2026-11-21): "just looking through the first 5 minutes, there is way too much text on the players screen".
+- `HUDConfig.RUN_INTRO.CAPTIONS` 8 → 5: cut Control's opening signal report, "Selene 12, you're clear
+  to land." and "Good luck down there."; the pilot's first line now stands alone: "Crew, something's
+  down there, and it isn't human. That's why you're here." The infinite
+  run's relief-ship swap moved from index 4 to 3. Each caption keeps its window, so the music and the
+  title are untouched; a radio squelch still plays per caption (`Timeline.BuildSoundCues`).
+- RunIntroTimelineTests now finds the pilot's cut-off line and Control's last call from the end of the
+  list, not by position.

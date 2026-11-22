@@ -59,6 +59,20 @@ local shown: { Record } = {}
 -- notice doesn't drop it.
 local activators: { [string]: () -> () } = {}
 local publish: () -> ()
+-- A new player's first stretch (the Day 1 lessons): no good-news finds.
+local quiet = false
+
+local function isQuietGoodNews(key: string, kind: Kind): boolean
+	if not quiet or kind ~= "Good" then
+		return false
+	end
+	for _, prefix in CONFIG.QUIET_GOOD_KEY_PREFIXES do
+		if string.sub(key, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
 
 local function graphemeCount(text: string): number
 	local count = 0
@@ -98,11 +112,13 @@ local function isTimed(record: Record): boolean
 	return record.seconds ~= nil
 end
 
+-- Shown notices keep their place (two pills fit since 2026-11-21, so a problem jumping a shown pill
+-- would push it off mid-read); a waiting problem goes ahead of waiting tips and good news.
 local function timedRank(record: Record): number
-	if record.kind == "Problem" then
-		return if record.started then 0 else 1
+	if record.started then
+		return if record.kind == "Problem" then 0 else 1
 	end
-	return if record.started then 2 else 3
+	return if record.kind == "Problem" then 2 else 3
 end
 
 -- Persistent notices fill the screen newest first, but leave one slot for timed notices.
@@ -122,7 +138,7 @@ local function choose(): { Record }
 		if leftRank ~= rightRank then
 			return leftRank < rightRank
 		end
-		if leftRank == 1 then
+		if leftRank == 2 then
 			return left.order > right.order
 		end
 		if left.started then
@@ -130,16 +146,17 @@ local function choose(): { Record }
 		end
 		return left.arrival < right.arrival
 	end)
-	local persistentSlots = if #timed > 0 then CONFIG.MAX_VISIBLE - 1 else CONFIG.MAX_VISIBLE
+	local cap = CONFIG.MAX_VISIBLE
+	local persistentSlots = if #timed > 0 then cap - 1 else cap
 	local chosen: { Record } = {}
 	local usedPersistent = math.min(#persistent, persistentSlots)
 	for index = 1, usedPersistent do
 		table.insert(chosen, persistent[index])
 	end
-	for index = 1, math.min(#timed, CONFIG.MAX_VISIBLE - #chosen) do
+	for index = 1, math.min(#timed, cap - #chosen) do
 		table.insert(chosen, timed[index])
 	end
-	while #chosen < CONFIG.MAX_VISIBLE and usedPersistent < #persistent do
+	while #chosen < cap and usedPersistent < #persistent do
 		usedPersistent += 1
 		table.insert(chosen, persistent[usedPersistent])
 	end
@@ -265,6 +282,12 @@ publish = function(): ()
 	end
 end
 
+-- Quiet while a new player's Day 1 lessons run (DayOneLessons): the good-news finds in
+-- QUIET_GOOD_KEY_PREFIXES aren't shown.
+function HUDNotifications.SetQuietMode(active: boolean): ()
+	quiet = active
+end
+
 -- Foundation knows the place kind even in an unpublished Studio lobby.
 function HUDNotifications.SetPlaceKind(placeKind: "Game" | "Lobby"): ()
 	lobby = placeKind == "Lobby"
@@ -276,6 +299,9 @@ end
 
 function HUDNotifications.Show(key: string, text: string, kind: Kind, seconds: number?, spotlight: boolean?): ()
 	if lobby then
+		return
+	end
+	if isQuietGoodNews(key, kind) then
 		return
 	end
 	local now = os.clock()

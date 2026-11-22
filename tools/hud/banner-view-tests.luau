@@ -194,6 +194,29 @@ local function expectFit(viewport: any, label: string): ()
 	local titleFit, subFit = measured[title.Text], measured[subtitle.Text]
 	local maxWidth = math.floor(viewport.X * config.BANNER.MAX_WIDTH_SCALE)
 	local where = `{label} at {viewport.X}x{viewport.Y}`
+	-- A plain day has no subtitle since 2026-11-21: no row, and the banner ends under the stroke.
+	if subtitle.Text == "" then
+		expect(not subtitleGroup.Visible, `a plain day hides the subtitle row {where}`)
+		expect(title.TextSize == math.floor(title.TextSize) and titleFit.size == title.TextSize, `title size {where}`)
+		local plainWidth = titleGroup.Size.X.Offset
+		expect(plainWidth >= math.ceil(titleFit.bounds.X), `title box fits measured text {where}`)
+		expect(plainWidth >= titleFit.bounds.X * fitPad - 1, `title box keeps fit padding {where}`)
+		expect(titleGroup.Size.Y.Offset >= math.ceil(titleFit.bounds.Y), `title box fits measured lines {where}`)
+		expect(plainWidth <= group.Size.X.Offset, `title inside banner {where}`)
+		expect(group.Size.X.Offset <= maxWidth, `banner within max width {where}`)
+		local plainStroke =
+			math.min(maxWidth, math.max(titleFit.bounds.X, title.TextSize * config.BANNER.LINE_MIN_WIDTH_TITLE_RATIO))
+		expect(
+			brushLine.Size.X.Offset == whole(plainStroke * config.BANNER.LINE_WIDTH_RATIO),
+			`brush follows the title {where}`
+		)
+		expect(
+			brushLine.Position.Y.Offset + brushLine.Size.Y.Offset <= group.Size.Y.Offset + 1,
+			`the stroke ends inside the banner {where}`
+		)
+		return
+	end
+	expect(subtitleGroup.Visible, `a subtitle shows its row {where}`)
 	expect(title.TextSize == math.floor(title.TextSize) and titleFit.size == title.TextSize, `title size {where}`)
 	expect(subtitle.TextSize == math.floor(subtitle.TextSize) and subFit.size == subtitle.TextSize, `sub size {where}`)
 	local titleWidth, subWidth = titleGroup.Size.X.Offset, subtitle.Size.X.Offset
@@ -229,7 +252,7 @@ local function sweepFit(label: string): number
 		expectFit(viewport, `{label} estimate`)
 		advance(0)
 		expectFit(viewport, label)
-		if measured[subtitle.Text].bounds.Y > subtitle.TextSize then
+		if subtitle.Text ~= "" and measured[subtitle.Text].bounds.Y > subtitle.TextSize then
 			wrapped += 1
 		end
 	end

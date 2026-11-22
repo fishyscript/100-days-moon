@@ -1214,7 +1214,8 @@ local function AdaptiveGuidance(props: any)
 	local lessons = useDayOneLessons(
 		props.helpRequested == true and observedKnown and props.phase == GameConfig.RUN_OPENING.PHASES.NORMAL_RUN,
 		guidancePaused,
-		observedMask
+		observedMask,
+		props.helpRequested == true and observedKnown
 	)
 	local lessonStep: string? = lessons.step
 	local lessonsBusy = lessons.busy

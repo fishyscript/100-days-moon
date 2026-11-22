@@ -45,7 +45,7 @@ const prefix = original.slice(0, boundary)
   .replace('-- LOAD_PRODUCTION_LOADOUT', `
 GameConfig.RESCUE = { REWARD_STARDUST = ${number(gameConfig, 'REWARD_STARDUST')} }
 GameConfig.BRACELET_ONBOARDING = { COAL_COST = ${number(gameConfig.slice(gameConfig.indexOf('\tBRACELET_ONBOARDING = {')), 'COAL_COST')} }
-GameConfig.FOUNDATION = { TUTORIAL = { COMPLETION_REWARD_STAR_DUST = ${number(foundationConfig, 'COMPLETION_REWARD_STAR_DUST')}, DAY_ONE_LESSONS = { STORE_ORE_COUNT = ${number(foundationConfig, 'STORE_ORE_COUNT')} }, GOAL_LADDER = ${luaTable(foundationConfig, 'GOAL_LADDER')} } }
+GameConfig.FOUNDATION = { TUTORIAL = { COMPLETION_REWARD_STAR_DUST = ${number(foundationConfig, 'COMPLETION_REWARD_STAR_DUST')}, DAY_ONE_LESSONS = { STORE_ORE_COUNT = ${number(foundationConfig, 'STORE_ORE_COUNT')}, SHOWN_PAYOFFS = ${luaTable(foundationConfig, 'SHOWN_PAYOFFS')} }, GOAL_LADDER = ${luaTable(foundationConfig, 'GOAL_LADDER')} } }
 GameConfig.RAIDS = GameConfig.RAIDS or {}
 GameConfig.LOADOUT = { PRESENTATION = { NAME_HOLD_SECONDS = 1.35 } }
 ${settingsConfigFixture()}

@@ -1026,7 +1026,14 @@ advance(HUDConfig.MOTION.ITEM_NAME_OUT.DURATION)
 expect(not caption.Visible and registered[caption] == nil, "Superseding caption exit must still unregister on time")
 visibilityMotion:destroy()
 -- The store-ore lesson's payoff bumps the bracelet slot, then it settles back.
-GameConfig.FOUNDATION = { TUTORIAL = { DAY_ONE_LESSONS = { BRACELET_SLOT_PAYOFFS = { StoreOre = true } } } }
+GameConfig.FOUNDATION = {
+	TUTORIAL = {
+		DAY_ONE_LESSONS = {
+			BRACELET_SLOT_PAYOFFS = { StoreOre = true },
+			SHOWN_PAYOFFS = { DomeAirOutside = true, RaidWarning = true },
+		},
+	},
+}
 local storageScale = button(replacement, GameConfig.LOADOUT.STORAGE_SLOT):FindFirstChild(HUDConfig.MOTION.SCALE_NAME)
 local restingStorageScale = storageScale.Scale
 local tweensBeforePayoff = #TweenService.created

@@ -62,11 +62,13 @@ local astronaut = instance()
 function astronaut:IsDescendantOf(parent) return parent == Workspace end
 local astronautsTagged = {}
 local sent, published, fired = {}, {}, {}
+local quiet = nil
 local cache = {
  Network = { Packets = { GeneratorFuelBurst = { listen = function(fn) table.insert(deliveryListeners, fn) end, getListeners = function() return deliveryListeners end } } },
  FoundationNetwork = { TutorialCommandAction = { CompleteDayOneLessons = 7 }, Packets = { TutorialCommand = { send = function(value) table.insert(sent, { action = value.action, at = clock }) end } } },
  HUDNotificationSources = { LessonPayoff = function(id) return { id = id } end, Publish = function(value) table.insert(published, { id = value.id, at = clock }) end },
  GuidancePayoffs = { Fire = function(id) table.insert(fired, id) end },
+ HUDNotifications = { SetQuietMode = function(active) quiet = active end },
  UpgradeCatalog = { GetOxygenTierAttributeName = function() return 'OxygenCapacityTier' end },
 }
 -- React: one component's hooks; an effect reruns when its dependencies change, after cleanup.
@@ -111,13 +113,17 @@ local GameConfig = loadModule('GameConfig')
 local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
 local LESSONS = TUTORIAL.DAY_ONE_LESSONS
 local useDayOneLessons = loadModule('DayOneLessons')
+local DayOneLessonRules = loadModule('DayOneLessonRules')
+-- Only a few payoffs show text (2026-11-21); a hidden one waits a short beat, not the full gap.
+local fuelHold = DayOneLessonRules.PayoffHoldSeconds('FuelGenerator')
 local enabled, paused, mask = true, false, 0
+local quietEligible = true
 local view
 local function render()
  local attempts = 0
  repeat
   dirty = false; hookIndex = 0
-  view = useDayOneLessons(enabled, paused, mask)
+  view = useDayOneLessons(enabled, paused, mask, quietEligible)
   for _, h in hooks do
    if h.pending then
     if h.cleanup then h.cleanup() end
@@ -134,6 +140,15 @@ local function lastFired() return fired[#fired] end
 
 render()
 check(view.step == nil, 'no lesson before the bracelet')
+check(quiet == true, 'a player without the lessons gets a quiet screen')
+quietEligible = false; render()
+check(quiet == false, 'Guide Me off, or the save not known yet, is never quiet')
+quietEligible = true; render()
+Workspace.attributes[TUTORIAL.GOAL_LADDER.DAY_ATTRIBUTE_NAME] = LESSONS.QUIET_LAST_DAY + 1; render()
+check(quiet == false, 'quiet ends after QUIET_LAST_DAY even with lessons left')
+Workspace.attributes[TUTORIAL.GOAL_LADDER.DAY_ATTRIBUTE_NAME] = 1; render()
+check(quiet == true, 'quiet through the first days')
+check(fuelHold < LESSONS.PAYOFF_SECONDS and DayOneLessonRules.PayoffHoldSeconds('DomeAirOutside') == LESSONS.PAYOFF_SECONDS, 'a hidden payoff waits less than a shown one')
 localPlayer.attributes[GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME] = true
 tick()
 check(view.step == 'StoreOre' and view.stored == 0, 'the bracelet starts the store-ore lesson')
@@ -166,7 +181,7 @@ check(view.step == nil, 'no card shows ahead of the held payoff')
 tick()
 check(#published == 2 and published[2].id == 'FuelGenerator', 'the held payoff shows when the pause ends')
 check(view.step == nil and view.busy, 'the next card still waits so the payoff is read')
-tick(); tick(LESSONS.PAYOFF_SECONDS - 0.5)
+tick(); tick(fuelHold - 0.5)
 check(#published == 2 and view.step == nil, 'no second payoff on the heels of the first')
 tick(0.5)
 check(view.step == 'LeaveShield', 'the dome lesson starts a full gap after the held payoff')
@@ -227,6 +242,7 @@ mask = TUTORIAL.DAY_ONE_LESSONS_DONE_BIT; render()
 local firedBefore = #fired
 tick(); tick()
 check(view.step == nil and #fired == firedBefore, 'the saved bit ends the lessons')
+check(quiet == false, 'the screen is no longer quiet once the lessons are saved')
 print('PASS DayOneLessons hook: ' .. cases .. ' checks (production hook, offline doubles)')
 `;
 

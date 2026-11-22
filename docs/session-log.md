@@ -6737,3 +6737,26 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   raids are dropped when day 100 arrives); in infinite runs past day 100 with 5+ astronauts every
   change raids. The payoff's day can be a day or two early with rescues. Raid sizes not retuned.
 - **Status:** committed, not pushed.
+
+### Less text in the first five minutes (2026-11-21, Claude, main session)
+
+- **Asked:** "Less early text" (the plan's item 2).
+- **Done:** two pills on screen (was three), and a shown notice keeps its place when a problem
+  arrives; while a new player's Day 1 lessons run (Guide Me on, through day 3) discovery, Index and
+  refine pills are held back (`HUDNotifications.SetQuietMode`); six of the eight lesson payoffs show
+  no text and wait 2.5 s instead of 4; a plain day banner reads just
+  "Day N"; the intro has five captions instead of eight; the unused `EMERGENCY_TRANSMISSION` config
+  is gone ([HUDController](systems/HUDController.md#less-text-in-the-first-five-minutes-2026-11-21),
+  [RunIntro](systems/RunIntro.md#five-captions-2026-11-21)).
+- **Checks:** all 60 rules suites; every HUD and onboarding runner (notification stack 361,
+  notification sources 512, banner 172,875, lessons hook 46); onboarding verify; luau-lsp clean on the
+  changed files (older EasingStyle and line-133 errors aside). Studio: the day-2 banner has no subtitle
+  row; a raid banner keeps its subtitle.
+- **Review:** full (default model). It found quiet mode could stick on (Guide Me off, or a lesson
+  waiting on a craft), one pill at a time hid the lesson card, a problem could push a pill off
+  mid-read, the 1.5 s gap cut the generator camera reveal short, and the first caption leaned on a
+  cut line. All fixed: quiet needs Guide Me on and the save known and ends after day 3; quiet only
+  filters finds (dropped from the plan); shown notices keep their place; 2.5 s; caption rewritten.
+- **Not verified:** quiet mode in Studio (the dev profile has the lessons done; the offline stack and
+  hook tests cover it), and the five-caption intro by eye.
+- **Status:** committed, not pushed.

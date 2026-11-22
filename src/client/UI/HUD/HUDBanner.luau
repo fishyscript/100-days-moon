@@ -194,15 +194,19 @@ function HUDBanner.Start(
 			local headroom = CONFIG.TEXT_HEIGHT_RATIO - 1
 			local titleHeight = math.ceil(math.max(titleBounds.Y, titleSize) + titleSize * headroom)
 			local subHeight = math.ceil(math.max(subBounds.Y, subSize) + subSize * headroom)
-			local fitWidth = math.min(width, math.max(titleWidth, subTextWidth + dotGap))
+			local hasSubtitle = subText ~= ""
+			local fitWidth = math.min(width, math.max(titleWidth, if hasSubtitle then subTextWidth + dotGap else 0))
 			local lineHeight = titleSize * CONFIG.LINE_HEIGHT_RATIO
 			subtitleY = titleHeight + lineHeight + gap * 2
-			group.Size = UDim2.fromOffset(fitWidth, subtitleY + subHeight)
+			group.Size = UDim2.fromOffset(
+				fitWidth,
+				if hasSubtitle then subtitleY + subHeight else titleHeight + lineHeight + gap
+			)
 			titleGroup.Size = UDim2.fromOffset(fitWidth, titleHeight)
 			title.TextSize, shadow.TextSize, subtitle.TextSize = titleSize, titleSize, subSize
 			-- Short titles ("Day 2") still get a full brush stroke under them. The stroke follows the
 			-- unpadded text so the fit padding stays invisible.
-			local textWidth = math.max(titleBounds.X, subBounds.X + dotGap)
+			local textWidth = math.max(titleBounds.X, if hasSubtitle then subBounds.X + dotGap else 0)
 			local lineWidth = math.min(width, math.max(textWidth, titleSize * CONFIG.LINE_MIN_WIDTH_TITLE_RATIO))
 			lineHolder.Size = UDim2.fromOffset(lineWidth * CONFIG.LINE_WIDTH_RATIO, lineHeight)
 			lineHolder.Position = UDim2.new(0.5, 0, 0, titleHeight + gap)
@@ -281,6 +285,8 @@ function HUDBanner.Start(
 			title.MaxVisibleGraphemes, shadow.MaxVisibleGraphemes = 0, 0
 			title.Text, subtitle.Text = Rules.Copy(request, CONFIG.COPY)
 			shadow.Text = title.Text
+			-- A plain day has no subtitle (COPY.DAY_SUBTITLE is empty): no dot, no row.
+			subtitleGroup.Visible = subtitle.Text ~= ""
 			local accent = if request.kind == "day" then CONFIG.DAY_COLOR else CONFIG.RAID_COLOR
 			line.ImageColor3 = Color3.fromRGB(accent.R, accent.G, accent.B)
 			dot.ImageColor3 = line.ImageColor3

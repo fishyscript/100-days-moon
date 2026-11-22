@@ -19,6 +19,7 @@ local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local GuidancePayoffs = require(ReplicatedStorage.Shared.UI.GuidancePayoffs)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
+local HUDNotifications = require(ReplicatedStorage.Shared.UI.HUDNotifications)
 
 local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
 local LESSONS = TUTORIAL.DAY_ONE_LESSONS
@@ -123,7 +124,13 @@ end
 -- `enabled`: Guide Me is on, the saved tutorial mask has loaded, and the run is past the
 -- opening. `paused`: a raid, low oxygen or a screen in the way. Actions still count while
 -- paused, but their payoffs wait.
-local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask: number): View
+local function useDayOneLessons(
+	enabled: boolean,
+	paused: boolean,
+	observedMask: number,
+	-- Guide Me is on and the saved lessons are known (before that, the mask reads 0 for everyone).
+	quietEligible: boolean
+): View
 	local view, setView = React.useState(EMPTY_VIEW)
 	local stateRef = React.useRef(nil :: DayOneLessonRules.State?)
 	local deliveriesRef = React.useRef(0)
@@ -132,6 +139,17 @@ local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask:
 	local lastSendRef = React.useRef(-math.huge)
 	pausedRef.current = paused
 	local done = TutorialRules.IsDayOneLessonsDone(observedMask)
+	-- A player who hasn't finished the Day 1 lessons gets a quiet screen, no good-news finds, until they
+	-- have or the run passes QUIET_LAST_DAY (human, 2026-11-21: "way too much text on the players
+	-- screen"). Read each render; the guidance re-renders often enough to catch the day.
+	local day = numberAttribute(Workspace, TUTORIAL.GOAL_LADDER.DAY_ATTRIBUTE_NAME)
+	local quiet = quietEligible and not done and not view.finished and day <= LESSONS.QUIET_LAST_DAY
+	React.useEffect(function(): () -> ()
+		HUDNotifications.SetQuietMode(quiet)
+		return function(): ()
+			HUDNotifications.SetQuietMode(false)
+		end
+	end, { quiet })
 
 	-- Every client hears every delivery, so a teammate's delivery counts too.
 	React.useEffect(function(): () -> ()
@@ -172,6 +190,7 @@ local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask:
 			while #pending > 0 and not pausedRef.current and now >= pending[1].at do
 				local payoff = (table.remove(pending, 1) :: PendingPayoff).payoff
 				local nextRaidDay = Workspace:GetAttribute(GameConfig.RAIDS.WARNING.NEXT_DAY_ATTRIBUTE_NAME)
+				-- Nil for the payoffs that show no text (LESSONS.SHOWN_PAYOFFS).
 				HUDNotificationSources.Publish(
 					HUDNotificationSources.LessonPayoff(
 						payoff,
@@ -182,7 +201,7 @@ local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask:
 				-- A payoff held by a pause still gets its reading time before the next card.
 				local held = stateRef.current
 				if held ~= nil then
-					held.resumeAt = math.max(held.resumeAt, now + LESSONS.PAYOFF_SECONDS)
+					held.resumeAt = math.max(held.resumeAt, now + DayOneLessonRules.PayoffHoldSeconds(payoff))
 				end
 			end
 			if not braceletAcquired() then
@@ -192,7 +211,7 @@ local function useDayOneLessons(enabled: boolean, paused: boolean, observedMask:
 			local state = stateRef.current or DayOneLessonRules.Start(observation, now)
 			-- One payoff at a time: while one is queued, the next lesson doesn't start.
 			if #pending > 0 then
-				state.resumeAt = math.max(state.resumeAt, now + LESSONS.PAYOFF_SECONDS)
+				state.resumeAt = math.max(state.resumeAt, now + DayOneLessonRules.PayoffHoldSeconds(pending[1].payoff))
 			end
 			local finishedStep = DayOneLessonRules.GetCardStep(state, now)
 			local nextState, payoff = DayOneLessonRules.Step(state, observation, pausedRef.current, now)

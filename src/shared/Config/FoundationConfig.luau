@@ -146,6 +146,17 @@ local FoundationConfig = {
 			REQUIRED_GENERATOR_LEVEL = 2,
 			-- The next lesson's card waits this long after a payoff pops, so the payoff is read.
 			PAYOFF_SECONDS = 4,
+			-- Only these payoffs show text (human, 2026-11-21: "just looking through the first 5
+			-- minutes, there is way too much text on the players screen"); the others keep their
+			-- done mark and world effects (GuidancePayoffs) and the next card waits
+			-- QUIET_PAYOFF_SECONDS.
+			SHOWN_PAYOFFS = { DomeAirOutside = true, RaidWarning = true },
+			-- Long enough for the generator-level camera reveal (LessonPayoffController's 2.5 s
+			-- REVEAL_FOCUS_SECONDS) before the next card (review, 2026-11-21).
+			QUIET_PAYOFF_SECONDS = 2.5,
+			-- Good-news finds stay quiet for a new player only through this day, even if a lesson is
+			-- still open (one can wait on a craft forever), so quiet means the first few minutes.
+			QUIET_LAST_DAY = 3,
 			-- The finished lessons are sent again if the save hasn't shown up this long after,
 			-- up to this many sends in a run.
 			COMPLETE_RETRY_SECONDS = 5,
@@ -293,22 +304,6 @@ local FoundationConfig = {
 			FABRICATOR_GUIDANCE_DELAY_SECONDS = 4,
 			POSITION_RESET_STUDS = 2,
 			SIGNATURE_REFRESH_SECONDS = 0.25,
-		},
-		EMERGENCY_TRANSMISSION = {
-			LINES = {
-				"SHIELD GENERATOR OFFLINE.",
-				"POWER RESERVES DEPLETED.",
-				"HOSTILE LIFEFORMS DETECTED AFTER SUNSET.",
-			},
-			SECOND_LINE_AT_SECONDS = 0.8,
-			THIRD_LINE_AT_SECONDS = 1.6,
-			INPUT_DISMISS_ARM_SECONDS = 3.25,
-			DISMISS_AT_SECONDS = 5.5,
-			PANEL_WIDTH_PIXELS = 470,
-			COMPACT_PANEL_WIDTH_PIXELS = 340,
-			PANEL_HEIGHT_PIXELS = 112,
-			TOP_INSET_PIXELS = 76,
-			HORIZONTAL_MARGIN_PIXELS = 12,
 		},
 		OBSERVATIONS = {
 			{

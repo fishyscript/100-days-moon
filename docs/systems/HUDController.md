@@ -1247,3 +1247,29 @@ From the approved [generator-health-and-oxygen-bubble](../specs/generator-health
 - The template's look itself (white icon and label on a dark plate, per
   [touch-action-buttons](../specs/touch-action-buttons.md)) is unchanged; a colour restyle is in the
   [plan](../specs/playtest-2026-11-21-plan.md#4-mobile-action-buttons).
+
+## Less text in the first five minutes (2026-11-21)
+
+- **Asked** (human, chat, 2026-11-21): "just looking through the first 5 minutes, there is way too much text on the players screen". Approved as the
+  [plan's item 2](../specs/playtest-2026-11-21-plan.md#2-less-text-in-the-first-five-minutes).
+- **Pills:** `HUDConfig.NOTIFICATIONS.MAX_VISIBLE` 3 → 2 (the objective and one timed notice). A
+  shown timed notice now keeps its place: a problem goes ahead of waiting tips and good news but no
+  longer pushes a pill off mid-read (`HUDNotifications` `timedRank`).
+- **Quiet mode:** [DayOneLessons](../../src/shared/UI/Foundation/DayOneLessons.luau) turns on
+  `HUDNotifications.SetQuietMode` while Guide Me is on, the saved lessons are known, the Day 1 lessons
+  aren't finished and the run is on day `QUIET_LAST_DAY` (3) or earlier. Quiet hides good-news finds
+  (keys starting `discovery:`, `index:`, `refined:`; `QUIET_GOOD_KEY_PREFIXES`); they still save and
+  show NEW in the lobby Index. The day cap stops a lesson that waits on a craft from muting finds for
+  the whole run.
+- **Dropped from the plan:** one pill at a time while quiet. The full review found that any notice
+  then pushed the lesson card off screen, so quiet only filters finds.
+- **Lesson payoffs:** only "Air Drains Outside" and the raid warning show text
+  (`FoundationConfig ... DAY_ONE_LESSONS.SHOWN_PAYOFFS`). The other six keep their done mark and world
+  effects (`GuidancePayoffs`), and the next card waits `QUIET_PAYOFF_SECONDS` (2.5, long enough for the
+  generator camera reveal) instead of `PAYOFF_SECONDS` (4) (`DayOneLessonRules.PayoffHoldSeconds`).
+- **Day banner:** a plain day shows just "Day N" (`COPY.DAY_SUBTITLE` is empty; HUDBanner hides the
+  subtitle row and sizes the banner to the title and stroke). Raid days keep "Raid When This Day Ends"
+  and "Raid Incoming!". Studio: the day-2 banner read "Day 2" with no subtitle row (107 × 63); a raid
+  banner still showed its subtitle.
+- Not done from the plan: nothing; the intro captions are in [RunIntro](RunIntro.md), and the unused
+  `EMERGENCY_TRANSMISSION` lines are gone from FoundationConfig.

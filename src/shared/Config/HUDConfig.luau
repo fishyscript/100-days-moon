@@ -133,16 +133,15 @@ return table.freeze({
 		FONT_ASSET = "rbxassetid://12187365364",
 		-- The draft voice script (docs/specs/run-intro-cutscene.md, revision 2). The voice takes
 		-- will set the final timing.
+		-- Five lines since 2026-11-21 (human, 2026-11-21: "just looking through the first 5
+		-- minutes, there is way too much text on the players screen"): the opening signal report,
+		-- "clear to land" and "Good luck down there" are cut, and the pilot's first line no longer
+		-- answers the first.
 		CAPTIONS = table.freeze({
-			table.freeze({
-				startsAt = 1.6,
-				endsAt = 5.6,
-				text = "CONTROL: Selene 12, Control. The signals from the basin haven't stopped.",
-			}),
 			table.freeze({
 				startsAt = 6.2,
 				endsAt = 11,
-				text = "PILOT: Copy. Crew, that's why you're here. Something's down there, and it isn't human.",
+				text = "PILOT: Crew, something's down there, and it isn't human. That's why you're here.",
 			}),
 			table.freeze({
 				startsAt = 11.4,
@@ -154,15 +153,13 @@ return table.freeze({
 				endsAt = 18.7,
 				text = "PILOT: Relief ship reaches you in 100 days. Hold on, we're going in.",
 			}),
-			table.freeze({ startsAt = 20, endsAt = 23.4, text = "CONTROL: Selene 12, you're clear to land." }),
-			table.freeze({ startsAt = 35.8, endsAt = 38.4, text = "PILOT: Good luck down there." }),
 			table.freeze({ startsAt = 41.3, endsAt = 43.2, text = "PILOT: Control, something's coming up fast—" }),
 			table.freeze({ startsAt = 46.4, endsAt = 50.9, text = "CONTROL: Selene 12, respond. Selene 12?" }),
 		}),
 		-- Infinite runs have no relief ship and no day 100, so these lines replace the caption at the
 		-- same index (same window and radio squelch). Read by RunIntroController.
 		INFINITE_CAPTION_TEXT = table.freeze({
-			[4] = "PILOT: No relief is coming. Hold out as long as you can. Going in.",
+			[3] = "PILOT: No relief is coming. Hold out as long as you can. Going in.",
 		}),
 		-- Keeps clear of Skip on both sides, so the caption stays centred on a phone.
 		CAPTION_SIDE_INSET = 174,
@@ -265,7 +262,10 @@ return table.freeze({
 		RAID_MAX_SECONDS = 3,
 		COPY = table.freeze({
 			DAY_TITLE = "Day {n}",
-			DAY_SUBTITLE = "A New Day Begins",
+			-- A plain day shows just "Day N" ("A New Day Begins" until 2026-11-21; human,
+			-- 2026-11-21: "just looking through the first 5 minutes, there is way too much text on
+			-- the players screen"). Raid days keep their subtitles.
+			DAY_SUBTITLE = "",
 			-- A day that ends in a raid, and a day that starts with one.
 			PRE_RAID_SUBTITLE = "Raid When This Day Ends",
 			RAID_DAY_SUBTITLE = "Raid Incoming!",
@@ -1014,7 +1014,13 @@ return table.freeze({
 		ICON_NAME = "Icon",
 		REDUCED_MOTION_ATTRIBUTE = "ReducedHudMotion",
 		EXPLORATION_RADIUS_ATTRIBUTE = "ExplorationRadius",
-		MAX_VISIBLE = 3,
+		-- Pills on screen at once (3 until 2026-11-21; human, 2026-11-21: "just looking through the
+		-- first 5 minutes, there is way too much text on the players screen").
+		MAX_VISIBLE = 2,
+		-- While a new player's Day 1 lessons run (HUDNotifications.SetQuietMode) these good-news pills
+		-- aren't shown; the finds still save and show NEW in the lobby Index. (One pill at a time was
+		-- tried and dropped: any notice pushed the lesson card itself off screen; review, 2026-11-21.)
+		QUIET_GOOD_KEY_PREFIXES = table.freeze({ "discovery:", "index:", "refined:" }),
 		-- Timed notices beyond the screen wait their turn; past this many, the oldest waiting
 		-- tip is dropped.
 		MAX_WAITING = 8,

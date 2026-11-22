@@ -32,7 +32,18 @@ stuff the first time".
 | Style references | `astronaut-helmet`, `aliens-lineup`, `generator-mk5` |
 | `game_style` to pass | `Roblox, stylized low-poly 3D` |
 
-The brief covers the render style, the lunar setting, each alien, the astronaut, the MK5
+**Second style, for ads and store thumbnails** (created 2026-11-22; see "Ad-look
+direction" below):
+
+| Field | Value |
+|---|---|
+| Name | `100 Days on the Moon - ad look v1` |
+| `style_id` | `210ea72c-1c94-4144-8462-8867e8a2a08b` |
+| `style_version` | `1` |
+| Style references | the same three |
+| `game_style` to pass | `Roblox, polished 3D render` |
+
+The game-look brief below covers the render style, the lunar setting, each alien, the astronaut, the MK5
 generator, the hex-cell dome and the camp-machine palette, plus composition rules (one
 focal action, at most three subjects, bottom fifth clear, no text or UI). Read it with
 `style_get` (free). The style's three images take three of the six reference slots, so a
@@ -116,10 +127,10 @@ Limit: Roblox cuts exposure for thumbnails that don't match the game (see
 `~/roblox-kb/06`). Exaggerating scale, closeness and emotion is normal, but every subject
 has to exist in the game.
 
-### Ad-look direction (proposed, not yet generated)
+### Ad-look direction (generated 2026-11-22)
 
-- **A new style, "ad look v1"** (`style_create` is free), with the same three reference
-  images so the designs stay recognizable. Its brief replaces "flat-shaded" with a
+- **A new style, "ad look v1"** (`style_create` is free; ids in "Style identity" above),
+  with the same three reference images so the designs stay recognizable. Its brief replaces "flat-shaded" with a
   polished render: glossy shading, cinematic rim light, bloom, shallow depth of field,
   saturated cyan-versus-red contrast on black space, Earth in the sky, one or two
   subjects shot close, a blurred background, and big cartoon emotion through the helmet
@@ -131,6 +142,35 @@ has to exist in the game.
     and a small astronaut backs away inside.
   - **C. Day 99.** A big outlined "DAY 99" title, with a horde of red eyes on the horizon
     under Earth. It tests in-image text, since KB 07 calls the day count "the whole pitch".
+
+**Results.** All three look far more like the Charts thumbnails than recipes 1 to 4 did.
+Files are in `tmp/forge/` (gitignored); the full prompts are in `generation_list`.
+
+- **C. `thumb-ad-day99-v1`** (`mcp-artifact:f72c3205-2619-4971-bc68-b524c070c028:0`), 2,130
+  credits. **The best so far, and the store-thumbnail pick.**
+  - Works: "DAY 99" came out spelled correctly in chunky outlined letters with a cyan
+    glow. The astronaut stands centre-frame with a determined face and sweat drops,
+    holding a pickaxe and glowing ore. The dome with the MK5 and camp is on the left, a
+    horde led by the Brute on the right, and Earth is huge. Every subject exists in the
+    game.
+  - Off: the astronaut is mid-size rather than close. The rock and boots sit in the
+    bottom fifth. The ore came out as a blue crystal, but crystal pickups aren't fuel
+    (DESIGN.md), so a variant could make it coal.
+- **A. `thumb-ad-behind-you-v1`** (`mcp-artifact:54ba174c-03ac-4b32-a20e-e8fd23c9ab43:0`),
+  1,969 credits. **The best ad hook.**
+  - Works: an extreme close-up of the helmet with worried eyes and a sweat drop, the
+    Brute raising its glowing spiked fist behind, Earth and the dome in the background,
+    and cyan against red.
+  - Off: the eyes look like a flat 2D sticker on the mask. The Brute stands at middle
+    distance instead of looming over the astronaut.
+- **B. `thumb-ad-at-the-glass-v1`** (`mcp-artifact:dd05a217-d42d-4452-8f94-2c8729e6bb21:0`),
+  2,101 credits. **Striking, but the story is inverted.**
+  - Works: a huge Scythe face with its glowing red visor, the blade throwing sparks and
+    cracks off the hex cells.
+  - Off: the dome sits between the camera and the alien, so the Scythe looks trapped
+    inside while the panicking astronaut is outside. It also added fangs the model
+    doesn't have. Fix it as a variant: pass its artifact ref, and say explicitly that the
+    astronaut and camera are inside the dome.
 
 ## Prompt recipes
 
@@ -226,12 +266,16 @@ Expected cost per call. Update after every job.
 | 2026-11-22 | Web UI Thumbnails, Nano Banana Pro | 1 | ~2,000 (Generate button quote, not spent) | - |
 | 2026-11-22 | Setup: 10 uploads, `style_create` | - | 0 (free tools) | Done |
 | 2026-11-22 | MCP `generation_image` / `thumbnail`, recipe 1 + `alien-brute`, style v1 | 1 | **1,715** (balance 35,433 → 33,718) | Usable draft. Strong on aliens, MK5 and dome; astronaut face and framing off (see recipe 1 notes) |
-| 2026-11-22 | MCP `generation_image` / `thumbnail` ×3 in parallel: recipes 2, 3, 4 (+ `generator-mk1` on 4), style v1 | 3 | **6,445** for the three, about 2,148 each (balance 33,718 → 27,273) | All usable. Raid is the best store thumbnail and rescue the best ad layout (see recipe notes). Went over the 5,500 cap the human approved |
+| 2026-11-22 | MCP `generation_image` / `thumbnail` ×3 in parallel: recipes 2, 3, 4 (+ `generator-mk1` on 4), style v1 | 3 | **6,445** for the three, about 2,148 each (balance 33,718 → 27,273) | All usable. Raid is the best store thumbnail and rescue the best ad layout (see recipe notes). Went over the 5,500 cap the human approved. The human then rejected all four as "too much like the game" |
+| 2026-11-22 | `style_create` "ad look v1" | - | 0 (free) | Done |
+| 2026-11-22 | MCP `thumbnail`, ad look v1: A behind you (+ `alien-brute`) | 1 | **1,969** (27,273 → 25,304) | Best ad hook; eyes look like a sticker |
+| 2026-11-22 | MCP `thumbnail`, ad look v1: B at the glass | 1 | **2,101** (25,304 → 23,203) | Striking; story inverted (alien looks inside the dome) |
+| 2026-11-22 | MCP `thumbnail`, ad look v1: C "DAY 99" (in-image text) | 1 | **2,130** (23,203 → 21,073) | Best so far; text spelled right. Batch 6,200, under the 8,000 cap |
 
-**What an MCP thumbnail costs: not a fixed price. Plan on about 2,200.** The first
-job cost 1,715. Three run in parallel then cost 6,445 together. Over the four, the
-average is 2,040 (35,433 → 27,273). Usage History showed 4 generations that day, so
-nothing else was charged. The price may depend on the prompt, the references or the
+**What an MCP thumbnail costs: not a fixed price. Plan on about 2,200.** Measured one
+at a time, jobs cost 1,715, 1,969, 2,101 and 2,130. Three run in parallel cost 6,445
+together. All seven jobs on 2026-11-22 averaged 2,051 (35,433 → 21,073). Usage History
+showed 7 generations that day, so nothing else was charged. The price may depend on the prompt, the references or the
 model the server picks; unknown (verify).
 
 - **Where the numbers come from:** results report no amount, only

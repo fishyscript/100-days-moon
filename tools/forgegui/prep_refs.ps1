@@ -39,6 +39,7 @@ $Refs = @(
     @{ Name = 'fabricator';        Source = 'assets/models/fabricator/beauty-three-quarter.png' }
     @{ Name = 'shuttle-selene12';  Source = 'assets/models/shuttle-selene-12/.runtime/renders/front.png' }
     @{ Name = 'nest-ingame';       Source = 'tmp/nest-capture-2026-11-22/ingame-1-overview.jpg'; Crop = @(370, 200, 310, 270) }
+    @{ Name = 'stalker';           Source = 'assets/models/stalker/beauty-three-quarter.png' }
 )
 
 $Lineup = @{ Name = 'aliens-lineup'; Members = @('alien-brute', 'alien-scythe', 'alien-lancer') }

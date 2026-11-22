@@ -75,6 +75,21 @@ sampled at 30 fps into [anims/](../../assets/models/stalker/anims/) (schema
 - Legs use a linear stance sweep and a Hermite swing that lands at the planted
   speed, so the foot doesn't skate at contact.
 
+## Reference still
+
+[render_beauty.py](../../assets/models/stalker/render_beauty.py) renders the rest pose
+headless (no live Blender needed) to `beauty-three-quarter.png`: 1024x1280, transparent
+background, front three-quarter view, EEVEE, about 90 seconds. It adds a camera and
+lights only in memory, so `stalker.blend` isn't changed.
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b assets\models\stalker\stalker.blend --python assets\models\stalker\render_beauty.py
+```
+
+`tools/forgegui/prep_refs.ps1` flattens it into the ForgeGUI reference `stalker` (see
+[forgegui-references](forgegui-references.md)). First used for the event teaser
+thumbnail, 2026-11-22.
+
 ## Open (verify)
 
 - **Not exported to Roblox.** Like the Burrower, it needs a Motor6D export for

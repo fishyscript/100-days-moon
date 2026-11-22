@@ -72,6 +72,7 @@ transparency onto grey and caps the longest side at 1280 px. All were uploaded o
 | `shuttle-selene12` | `c79537cf-c853-4942-bd4a-e3f939146d47` | Intro shuttle hull, three-quarter, with scale dummies | `assets/models/shuttle-selene-12/.runtime/renders/front.png` | Final model |
 | `astronaut-helmet` | `87ca0944-7b79-4f07-9017-996e881358fa` | In-game close-up: bubble helmet, face mask, hose, shoulders | `tmp/appearance-check/1-default-dark-face-cover.jpg`, cropped | In-game, but a debug capture |
 | `nest-ingame` | `c293ff50-f39c-452a-bc06-4fe7c1fd3f8d` | Alien Nest core in raid lighting (small, 310x270) | `tmp/nest-capture-2026-11-22/ingame-1-overview.jpg`, cropped | In-game |
+| `stalker` | `6b8ce8eb-4d03-4a80-82d2-a9c98fc6699d` | The Stalker ("Long Watcher"): full body, front three-quarter, rest pose, glossy near-black armour, maroon joint bands, pale eyes | `assets/models/stalker/beauty-three-quarter.png`, rendered headless by [render_beauty.py](../../assets/models/stalker/render_beauty.py) (2026-11-22) | Blender model; not in the game yet ([stalker](stalker.md)) |
 
 Sources under `tmp/` are gitignored, so only their committed outputs survive.
 
@@ -221,6 +222,36 @@ F's title runs nearest the edge and was checked after the crop: it's intact. Wit
 copy, that makes four candidates for Home thumbnail personalization, which takes 2 to 5
 active.
 
+### Event teaser: the Stalker (2026-11-22)
+
+The human asked for a thumbnail for "the first event", of the Stalker, with "coming
+soon" text, "dark and kinda creepy but not super scary". The Stalker belongs to phase 3
+of [exploration-content](../specs/exploration-content.md#the-stalker) (Lunar Nights,
+**not approved yet**), so this is a teaser for content that isn't in the game. Don't use
+it as the main store thumbnail until the Stalker ships.
+
+- **Reference:** none existed, so `stalker` was rendered from `stalker.blend` and
+  uploaded (free; see the reference table).
+- **Request:** `thumb-event-stalker-coming-soon-v1`, ad look v1 with
+  `style_application: "text_only"` (to keep the raider and MK5 references out) and the
+  `stalker` content reference.
+- **Prompt:** the Stalker leans out from behind a ridge with its claws over the rock
+  and a curious head tilt; a lone astronaut in the distance; cold blue rim light; no
+  red glow; the text "COMING SOON". The full prompt is in `generation_list`.
+- **Result** (`mcp-artifact:4b6c8db2-1d9a-4177-9fa7-f9704acfd827:0`), 1,915 credits:
+  - Works: the Stalker matches the model closely (glossy black armour, maroon joint
+    bands, small head, big pale eye, long claws curled over the rock) and fills the right
+    half, rim-lit in cold blue. It's eerie rather than gory: no teeth, no red glow.
+    "COMING SOON" is spelled correctly in chunky outlined letters, top left. The dome
+    glows faint blue on the left.
+  - Off: the astronaut is mid-size and faces the camera, worried, instead of being tiny
+    and unaware. It shows a default Roblox face instead of the mask, because `text_only`
+    also dropped the astronaut-helmet style image. Earth came out as a plain grey
+    crescent moon. The astronaut's boots touch the bottom fifth.
+- **Store-ready copy:** `tmp/forge/thumb-event-stalker-coming-soon-v1-1920x1080.png`
+  (`mcp-artifact:3df1c7aa-ef2f-4698-afae-19ad2ff5410c:0`, 2.04 MB, free `asset_prepare`).
+  It isn't uploaded to Roblox.
+
 ## Prompt recipes
 
 Each recipe applies the style above. "Add" lists the content references to attach on top.
@@ -324,11 +355,13 @@ Expected cost per call. Update after every job.
 | 2026-11-22 | MCP `thumbnail`, ad look v1: D unaware miner (+ `alien-brute`) | 1 | **1,728** (21,073 → 19,345) | Strong ad (arrow and "!!" trend) |
 | 2026-11-22 | MCP `thumbnail`, ad look v1: E giant Brute (+ `alien-brute`) | 1 | **2,336** (19,345 → 17,009) | Strong ad; screaming mouths off-model |
 | 2026-11-22 | MCP `thumbnail`, ad look v1: F "100 DAYS" lineup | 1 | **1,681** (17,009 → 15,328) | Title right; Scythe holds its blade. Batch 5,745, under the 8,000 cap |
+| 2026-11-22 | `asset_prepare` resize D, E, F; upload `stalker` reference | - | 0 (free) | Done |
+| 2026-11-22 | MCP `thumbnail`, ad look v1 `text_only` + `stalker`: event teaser "COMING SOON" | 1 | **1,915** (15,328 → 13,413) | Stalker on-model and eerie; astronaut off-model. Under the 2,500 cap |
 
 **What an MCP thumbnail costs: not a fixed price. Plan on about 2,200, and cap at
-about 2,400 each.** Measured one at a time, seven jobs cost between 1,681 and 2,336.
-Three run in parallel cost 6,445 together. All ten jobs on 2026-11-22 averaged 2,011
-(35,433 → 15,328). Usage History showed 10 generations that day, so nothing else was
+about 2,400 each.** Measured one at a time, eight jobs cost between 1,681 and 2,336.
+Three run in parallel cost 6,445 together. All eleven jobs on 2026-11-22 averaged 2,002
+(35,433 → 13,413). Usage History showed 11 generations that day, so nothing else was
 charged. The price may depend on the prompt, the references or the
 model the server picks; unknown (verify).
 

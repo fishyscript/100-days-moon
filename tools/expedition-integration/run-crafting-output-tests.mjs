@@ -54,6 +54,8 @@ local destroyPendingOutput=function() destroyed+=1; pendingOutput=nil end
 local startOutputReveal=function() reveals+=1 end
 ${extract('local function syncStock(', '\nlocal function publishMaterialCount')}
 ${extract('local function spendRecipeMaterials(', '\nlocal function configureOutputPhysics')}
+-- No held tools among these recipes (CraftingSystem's top-level helper isn't in a slice).
+local function isHeldToolOutput() return false end
 ${extract('local function canReceiveRecipeOutput(', '\nlocal function createPendingOutput')}
 local createPendingOutput=function(_, r)
   local item=spawnRecipeOutput(r,{})

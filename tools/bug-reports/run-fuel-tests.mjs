@@ -376,8 +376,7 @@ do
   assert(condition,'Generator health: '..message)
  end
  local function near(actual: number,expected: number): boolean return math.abs(actual-expected)<0.000001 end
- local hammer=false
- local repairer={GetAttribute=function(_,name)return if name==HEALTH_ATTRIBUTES.HAS_REPAIR_HAMMER then hammer else nil end}
+ local repairer={}
  ${extract('local function getLevelConfig(', '\nlocal function getFuelRequirement(')}
  ${extract('local function isFinite(', '\nlocal function publishRevealWaitHint(')}
  ${extract('local function getMaxHealth(', '\nlocal function publishHealth(')}
@@ -406,16 +405,19 @@ do
  expect(#criticalEvents==1 and criticalEvents[1]==true,'critical is announced once')
  expect(not isPowered() and fuelPercent==60,'a destroyed generator is unpowered but keeps its fuel')
  expect(ShieldGenerator.DamageShield(3)==0,'a destroyed generator takes no more hits')
- -- Repair: hands 4 per second, the hammer 12, and 30 percent ends critical.
+ -- Repair: hands a share of the maximum per second (the prompt), a hammer swing a share per swing
+ -- (playtest 2026-11-22, part 2), and 30 percent ends critical.
  local max=HEALTH.MAX_BY_LEVEL[2]
  local handsRate=HEALTH.REPAIR_PERCENT_PER_SECOND_HANDS*max/100
- local hammerRate=HEALTH.REPAIR_PERCENT_PER_SECOND_HAMMER*max/100
+ local swingPercent=2.7
  expect(near(ShieldGenerator.RepairGenerator(repairer,1),handsRate),'hands repair a share of the maximum per second')
- hammer=true
- expect(near(ShieldGenerator.RepairGenerator(repairer,1),hammerRate),'the hammer repairs faster')
+ expect(near(ShieldGenerator.RepairGeneratorByPercent(swingPercent),swingPercent*max/100),'a hammer swing repairs its share of the maximum')
+ for _,bad in {0,-1,0/0,math.huge} do
+  expect(ShieldGenerator.RepairGeneratorByPercent(bad)==0,'an invalid swing share repairs nothing')
+ end
  expect(isCritical(),'still critical under the recover share')
  local needed=max*HEALTH.CRITICAL_RECOVER_PERCENT/100-generatorHealth
- ShieldGenerator.RepairGenerator(repairer,needed/hammerRate)
+ ShieldGenerator.RepairGeneratorByPercent(needed/max*100)
  expect(not isCritical() and isPowered(),'repairing to the recover share restores power')
  expect(#criticalEvents==2 and criticalEvents[2]==false,'recovery is announced once')
  generatorHealth=max-1

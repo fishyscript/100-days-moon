@@ -1,8 +1,9 @@
 // GeneratorRepairSystem (docs/specs/generator-health-and-oxygen-bubble.md): the real module runs
 // against engine doubles. Checks the prompt's visibility and text, hold tracking, and that each
 // tick re-validates the holder (participant, acting, in range) before calling RepairGenerator.
-// Also the Repair Hammer ownership (docs/specs/repair-hammer.md): grant, refusals, and the
-// attribute clearing on death and on leaving.
+// Also the Repair Hammer, a held hotbar tool since playtest 2026-11-22 (part 2 of
+// docs/specs/playtest-2026-11-22-features.md): TrySwing's checks and repair share, and the prompt
+// skipping a player who has the hammer out.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -11,6 +12,9 @@ const source = fs.readFileSync('src/server/Systems/GeneratorRepairSystem.luau', 
 const gameConfig = fs.readFileSync('src/shared/Config/GameConfig.luau', 'utf8').replaceAll('\r\n', '\n');
 const health = gameConfig.slice(gameConfig.indexOf('\tGENERATOR = {')).match(/\n\t\tHEALTH = (\{[\s\S]*?\n\t\t\}),/)?.[1];
 if (!health) throw Error('Missing GENERATOR.HEALTH');
+const heldTools = gameConfig.match(/\n\tHELD_TOOLS = (\{[\s\S]*?\n\t\}),/)?.[1];
+if (!heldTools) throw Error('Missing HELD_TOOLS');
+const heldToolRules = fs.readFileSync('src/shared/Modules/HeldToolRules.luau', 'utf8').replaceAll('\r\n', '\n');
 if (source.includes(']====]')) throw Error('Conflicting delimiter');
 
 const code = `--!strict
@@ -24,7 +28,19 @@ local function signal()
  }
 end
 local HEALTH = ${health}
-local GameConfig = { GENERATOR = { HEALTH = HEALTH, FIRST_ACTIVE_LEVEL = 1 } }
+local HELD_TOOLS = ${heldTools}
+local GameConfig = { GENERATOR = { HEALTH = HEALTH, FIRST_ACTIVE_LEVEL = 1 }, HELD_TOOLS = HELD_TOOLS }
+local HeldToolRules = assert(loadstring([====[${heldToolRules}]====], 'HeldToolRules'))()
+local equipped, held, cooldownOpen, reserves = {}, {}, true, 0
+local LoadoutSystem = {
+ GetEquippedItemType = function(p) return equipped[p] end,
+ HoldsItemType = function(p, itemType) return held[p] == itemType end,
+}
+local ToolSwingCooldown = { Reserve = function(_, seconds, grace)
+ assert(seconds == HELD_TOOLS.HAMMER.SWING_SECONDS and grace == HELD_TOOLS.HAMMER.SWING_GRACE_SECONDS, 'the hammer shares the swing cooldown with its own timing')
+ reserves += 1
+ return cooldownOpen
+end }
 local attributeSignals = {}
 local Workspace = {}
 function Workspace:GetAttributeChangedSignal(name) attributeSignals[name] = attributeSignals[name] or signal(); return attributeSignals[name] end
@@ -75,28 +91,27 @@ local ShieldGenerator = {
  IsCritical = function() return critical end,
  GetShieldCenter = function() return Vector3.new(0, 0, 0) end,
  RepairGenerator = function(player, seconds) table.insert(repairs, { player = player, seconds = seconds }); return 1 end,
+ RepairGeneratorByPercent = function(percent) table.insert(repairs, { percent = percent }); return percent end,
 }
+local clockNow = 100
 local chunk = assert(loadstring([====[${source}]====], 'GeneratorRepairSystem'))
 setfenv(chunk, setmetatable({
+ os = { clock = function() return clockNow end },
  game = { GetService = function(_, name) return if name == 'Players' then Players elseif name == 'Workspace' then Workspace else {} end },
  require = function(target) return target end,
- script = { Parent = { RunState = RunState, ShieldGenerator = ShieldGenerator } },
+ script = { Parent = { RunState = RunState, ShieldGenerator = ShieldGenerator, LoadoutSystem = LoadoutSystem, Parent = { Modules = { ToolSwingCooldown = ToolSwingCooldown } } } },
  Instance = Instance,
 }, { __index = getfenv() }))
 -- The module requires ReplicatedStorage.Shared.Config.GameConfig: route it to the fixture.
 local env = getfenv(chunk)
 env.game = { GetService = function(_, name)
  if name == 'Players' then return Players elseif name == 'Workspace' then return Workspace end
- return { Shared = { Config = { GameConfig = GameConfig } } }
+ return { Shared = { Config = { GameConfig = GameConfig }, Modules = { HeldToolRules = HeldToolRules } } }
 end }
 local System = chunk()
 local function notify() for _, name in { HEALTH.ATTRIBUTES.HEALTH, HEALTH.ATTRIBUTES.MAX_HEALTH, HEALTH.ATTRIBUTES.CRITICAL } do if attributeSignals[name] then attributeSignals[name]:Fire() end end end
 
-local preJoined = newPlayer(9, Vector3.new(0, 0, 0))
-preJoined:SetAttribute(HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER, true)
-table.insert(playersList, preJoined)
 System.Init()
-expect(preJoined:GetAttribute(HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER) == false, 'players already in the server are bound at Init')
 local prompt = prompts[1]
 expect(prompt ~= nil and prompt.Parent == marker, 'the prompt sits on the generator marker')
 expect(prompt.ActionText == HEALTH.PROMPT.ACTION_TEXT and prompt.ObjectText == HEALTH.PROMPT.OBJECT_TEXT, 'prompt text')
@@ -147,29 +162,60 @@ healthNow = 450; notify()
 System.Tick(HEALTH.REPAIR_TICK_SECONDS)
 expect(prompt.Enabled == false and #repairs == 2, 'a repaired generator hides the prompt and clears holders')
 
--- Repair Hammer ownership.
-local HAMMER = HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER
-local smith = newPlayer(4, Vector3.new(0, 0, 0))
-Players.PlayerAdded:Fire(smith)
-expect(smith:GetAttribute(HAMMER) == false, 'a joining player starts without a hammer')
-expect(System.CanReceiveHammer(smith) and not System.HasHammer(smith), 'a living participant can receive one')
-expect(System.TryGrantHammer(smith) and System.HasHammer(smith), 'using the output grants the hammer')
-expect(not System.CanReceiveHammer(smith) and not System.TryGrantHammer(smith), 'one hammer per player')
-smith:SetAttribute('IsAlive', true)
-expect(System.HasHammer(smith), 'staying alive keeps it')
-smith:SetAttribute('IsAlive', false)
-expect(not System.HasHammer(smith), 'death clears the hammer')
-smith.alive = false
-expect(not System.TryGrantHammer(smith), 'the dead cannot receive one')
-smith.alive = true
+-- Repair Hammer: a held tool swung at the generator.
+local HAMMER = HELD_TOOLS.HAMMER
+local smith = newPlayer(4, Vector3.new(5, 0, 0))
+healthNow, level = 200, 2
+local function swing(): number
+ local before = #repairs
+ local added = System.TrySwing(smith)
+ expect(#repairs == before or (#repairs == before + 1 and repairs[#repairs].percent == HAMMER.REPAIR_PERCENT_PER_SWING), 'a swing repairs its configured share')
+ return added
+end
+expect(swing() == 0 and reserves == 0, 'without the hammer out a swing does nothing, not even the cooldown')
+equipped[smith] = HAMMER.ITEM_TYPE
+held[smith] = HAMMER.ITEM_TYPE
+expect(System.HasHammer(smith), 'the hammer in the hotbar is owned')
+expect(swing() == HAMMER.REPAIR_PERCENT_PER_SWING and reserves == 1, 'a swing beside a damaged generator repairs')
+cooldownOpen = false
+expect(swing() == 0, 'a swing inside the cooldown does nothing')
+cooldownOpen = true
+smith.root.Position = Vector3.new(HEALTH.REPAIR_RANGE_STUDS + 1, 0, 0)
+expect(swing() == 0, 'a swing out of reach does nothing')
+smith.root.Position = Vector3.new(5, 0, 0)
+healthNow = maxHealth
+expect(swing() == 0, 'a full generator takes no swing')
+healthNow, level = 200, 0
+expect(swing() == 0, 'the opening generator takes no swing')
+level = 2
+smith.acting = false
+expect(swing() == 0, 'a player who cannot act does not repair')
+smith.acting = true
 smith.participant = false
-expect(not System.TryGrantHammer(smith), 'non-participants cannot receive one')
+expect(swing() == 0, 'non-participants never repair')
 smith.participant = true
-expect(System.TryGrantHammer(smith), 'a respawned participant can own one again')
-Players.PlayerRemoving:Fire(smith)
-expect(not System.HasHammer(smith), 'leaving clears the hammer')
-smith.Parent = nil
-expect(not System.TryGrantHammer(smith), 'a departed player cannot receive one')
+runActive = false
+expect(swing() == 0, 'no swings once the run ends')
+runActive = true
+expect(swing() == HAMMER.REPAIR_PERCENT_PER_SWING, 'swinging again after all that repairs')
+-- The prompt gives nothing to a holder with the hammer out, nor within a swing of their last
+-- swing (putting the hammer away between swings), and resumes once they stop swinging.
+notify()
+local before = #repairs
+prompt.PromptButtonHoldBegan:Fire(smith)
+System.Tick(HEALTH.REPAIR_TICK_SECONDS)
+expect(#repairs == before, 'the prompt and the hammer never stack')
+swing()
+before = #repairs
+equipped[smith] = nil
+clockNow += HAMMER.SWING_SECONDS - 0.05
+System.Tick(HEALTH.REPAIR_TICK_SECONDS)
+expect(#repairs == before, 'putting the hammer away between swings adds no prompt repair')
+clockNow += 0.1
+System.Tick(HEALTH.REPAIR_TICK_SECONDS)
+expect(#repairs == before + 1 and repairs[#repairs].player == smith, 'a swing later, the held prompt repairs again')
+held[smith] = nil
+expect(not System.HasHammer(smith), 'a dropped hammer is not owned')
 print('PASS '..checks..' generator repair prompt and tick checks')
 `;
 const file = path.resolve('tmp/bug-reports/generator-repair-tests.luau');

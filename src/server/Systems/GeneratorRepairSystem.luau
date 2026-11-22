@@ -2,30 +2,36 @@
 
 -- Repairing the generator (docs/specs/generator-health-and-oxygen-bubble.md). Anyone holds the
 -- Repair prompt at the generator; while they hold it and stay in range, the server repairs every
--- HEALTH.REPAIR_TICK_SECONDS through ShieldGenerator.RepairGenerator, which applies the hands or
--- Repair Hammer rate. Repairers stack. The prompt shows only while the generator is damaged.
+-- HEALTH.REPAIR_TICK_SECONDS through ShieldGenerator.RepairGenerator at the bare-hands rate.
+-- Repairers stack. The prompt shows only while the generator is damaged.
 --
--- It also owns the Repair Hammer (docs/specs/repair-hammer.md): using the crafted output sets
--- the player attribute HAS_REPAIR_HAMMER for the run, through UpgradeSystem's Repair family.
--- There is no hotbar slot. Death and leaving clear it; a level-up keeps it.
+-- The Repair Hammer is a held hotbar tool (docs/specs/playtest-2026-11-22-features.md, part 2):
+-- HeldToolSystem calls TrySwing for each swing, which repairs HELD_TOOLS.HAMMER's share of the
+-- maximum. A player with the hammer out gets nothing from the prompt, so the two never stack.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local HeldToolRules = require(ReplicatedStorage.Shared.Modules.HeldToolRules)
+local ToolSwingCooldown = require(script.Parent.Parent.Modules.ToolSwingCooldown)
+local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 
 local HEALTH = GameConfig.GENERATOR.HEALTH
 local ATTRIBUTES = HEALTH.ATTRIBUTES
 local PROMPT = HEALTH.PROMPT
--- PlayerLifeSystem's alive flag, written false on every death path.
-local IS_ALIVE_ATTRIBUTE = "IsAlive"
+local HELD_TOOLS = GameConfig.HELD_TOOLS
+local HAMMER = HELD_TOOLS.HAMMER
+local HAMMER_ITEM_TYPE = HAMMER.ITEM_TYPE
 
 local GeneratorRepairSystem = { Priority = 41 }
 
 local holders: { [Player]: boolean } = {}
+-- When each player last swung the hammer (os.clock), so the prompt can't add to it.
+local lastSwingAt: { [Player]: number } = {}
 local prompt: ProximityPrompt? = nil
 local initialized = false
 
@@ -52,34 +58,44 @@ local function canRepair(player: Player): boolean
 	return (root.Position - ShieldGenerator.GetShieldCenter()).Magnitude <= HEALTH.REPAIR_RANGE_STUDS
 end
 
+-- Whether a Repair Hammer sits in the player's hotbar.
 function GeneratorRepairSystem.HasHammer(player: Player): boolean
-	return player:GetAttribute(ATTRIBUTES.HAS_REPAIR_HAMMER) == true
+	return LoadoutSystem.HoldsItemType(player, HAMMER_ITEM_TYPE)
 end
 
--- A living run participant who doesn't own one yet. The fabricator asks this before it
--- builds the hammer, and the Use request asks it again before granting.
-function GeneratorRepairSystem.CanReceiveHammer(player: Player): boolean
-	return player.Parent == Players
-		and RunState.IsParticipant(player)
-		and RunState.IsPlayerAliveInRun(player)
-		and not GeneratorRepairSystem.HasHammer(player)
+local function isHoldingHammer(player: Player): boolean
+	return LoadoutSystem.GetEquippedItemType(player) == HAMMER_ITEM_TYPE
 end
 
-function GeneratorRepairSystem.TryGrantHammer(player: Player): boolean
-	if not GeneratorRepairSystem.CanReceiveHammer(player) then
-		return false
+-- One hammer swing, from HeldToolSystem (which has checked the sender may act, is holding the
+-- hammer and isn't carrying anything). The swing shares the pickaxe and melee cooldown, so
+-- swapping tools can't skip it. Returns the health added: 0 for a swing that hits nothing.
+function GeneratorRepairSystem.TrySwing(player: Player): number
+	if
+		not isHoldingHammer(player)
+		or not ToolSwingCooldown.Reserve(player, HAMMER.SWING_SECONDS, HAMMER.SWING_GRACE_SECONDS)
+	then
+		return 0
 	end
-	player:SetAttribute(ATTRIBUTES.HAS_REPAIR_HAMMER, true)
-	return true
-end
-
-local function bindHammerOwner(player: Player): ()
-	player:SetAttribute(ATTRIBUTES.HAS_REPAIR_HAMMER, false)
-	player:GetAttributeChangedSignal(IS_ALIVE_ATTRIBUTE):Connect(function(): ()
-		if player:GetAttribute(IS_ALIVE_ATTRIBUTE) ~= true then
-			player:SetAttribute(ATTRIBUTES.HAS_REPAIR_HAMMER, false)
-		end
-	end)
+	lastSwingAt[player] = os.clock()
+	if not canRepair(player) then
+		return 0
+	end
+	local root = getRoot(player)
+	if
+		root == nil
+		or not HeldToolRules.CanHammerRepair(
+			(root.Position - ShieldGenerator.GetShieldCenter()).Magnitude,
+			HEALTH.REPAIR_RANGE_STUDS,
+			ShieldGenerator.GetHealth(),
+			ShieldGenerator.GetMaxHealth(),
+			ShieldGenerator.GetLevel(),
+			GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL
+		)
+	then
+		return 0
+	end
+	return ShieldGenerator.RepairGeneratorByPercent(HAMMER.REPAIR_PERCENT_PER_SWING)
 end
 
 local function refreshPrompt(): ()
@@ -132,12 +148,8 @@ function GeneratorRepairSystem.Init(): ()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player): ()
 		holders[player] = nil
-		player:SetAttribute(ATTRIBUTES.HAS_REPAIR_HAMMER, false)
+		lastSwingAt[player] = nil
 	end)
-	Players.PlayerAdded:Connect(bindHammerOwner)
-	for _, player in Players:GetPlayers() do
-		bindHammerOwner(player)
-	end
 	for _, name in { ATTRIBUTES.HEALTH, ATTRIBUTES.MAX_HEALTH, ATTRIBUTES.CRITICAL } do
 		Workspace:GetAttributeChangedSignal(name):Connect(refreshPrompt)
 	end
@@ -147,13 +159,16 @@ function GeneratorRepairSystem.Init(): ()
 	refreshPrompt()
 end
 
--- One repair tick: every holder still allowed to repair adds `seconds` of work; others drop.
+-- One repair tick: every holder still allowed to repair adds `seconds` of work; others drop. A
+-- holder with the hammer out, or who swung it within a swing's length, skips: putting the hammer
+-- away between swings can't add the prompt's rate to it (full review, 2026-11-22).
 function GeneratorRepairSystem.Tick(seconds: number): ()
+	local now = os.clock()
 	for player in holders do
-		if canRepair(player) then
-			ShieldGenerator.RepairGenerator(player, seconds)
-		else
+		if not canRepair(player) then
 			holders[player] = nil
+		elseif not isHoldingHammer(player) and now - (lastSwingAt[player] or -math.huge) >= HAMMER.SWING_SECONDS then
+			ShieldGenerator.RepairGenerator(player, seconds)
 		end
 	end
 end

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local HeldToolRules = require(ReplicatedStorage.Shared.Modules.HeldToolRules)
 local ItemModelFactory = require(script.Parent.Parent.Modules.ItemModelFactory)
 local RunState = require(script.Parent.RunState)
 local TutorialProgressSystem = require(script.Parent.TutorialProgressSystem)
@@ -146,12 +147,17 @@ local function canReceivePickup(player: Player): boolean
 end
 
 local function findAvailablePickupSlot(loadout: PlayerLoadout, itemType: string): number?
+	-- A held tool never takes the pickaxe or bracelet slot, so it can't block the starter
+	-- pickaxe or the T1 bracelet (full review, 2026-11-22).
+	local firstSlot = if HeldToolRules.IsHeldTool(itemType, GameConfig.HELD_TOOLS.ITEM_KINDS)
+		then math.max(GameConfig.LOADOUT.PICKAXE_SLOT, GameConfig.LOADOUT.STORAGE_SLOT) + 1
+		else FIRST_HOTBAR_SLOT
 	local emptySlot: number? = nil
 	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
 		local slotItemType = getSlotItemType(loadout, slot)
 		if slotItemType == itemType then
 			return nil
-		elseif slotItemType == nil and emptySlot == nil then
+		elseif slotItemType == nil and emptySlot == nil and slot >= firstSlot then
 			emptySlot = slot
 		end
 	end
@@ -632,6 +638,20 @@ function LoadoutSystem.HasWeapon(player: Player): boolean
 		local itemType = getSlotItemType(loadout, slot)
 		local definition = if itemType ~= nil then GROUND_TOOL_DEFINITIONS[itemType] else nil
 		if definition ~= nil and definition.isWeapon == true then
+			return true
+		end
+	end
+	return false
+end
+
+-- Whether any hotbar slot holds this item type (the held tools are one of each).
+function LoadoutSystem.HoldsItemType(player: Player, itemType: string): boolean
+	local loadout = playerLoadouts[player]
+	if loadout == nil or player.Parent ~= Players then
+		return false
+	end
+	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
+		if getSlotItemType(loadout, slot) == itemType then
 			return true
 		end
 	end

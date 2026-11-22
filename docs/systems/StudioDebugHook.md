@@ -647,3 +647,14 @@ From the [dev-panel spec](../specs/dev-panel.md); the panel itself is [DevPanel]
 run). 0 leaves the generator needing a restart, as running dry does. Added to run the level-5 tank
 dry ([playtest spec](../specs/playtest-2026-11-22-features.md) part 4). `AddFuel` can't remove fuel.
 Tests: `StudioDebugCommandRulesTests` (parse and range).
+
+## Held tools (2026-11-22)
+
+- `CraftAndUse:<index>` also takes a held-tool recipe (`HELD_TOOLS.ITEM_KINDS`): it checks
+  `LoadoutSystem.CanAddItem` before topping up materials, then picks the output up with
+  `WorldItemSystem.TryPickupLoadoutItem` (reports `PickedUp=<recipe>`). Upgrade outputs report
+  `Used=<recipe>`.
+- `UseHeldTool` (no argument): for the first living participant, equips the first held tool in the
+  hotbar if none is out and runs one `HeldToolSystem.HandleRequest`, reporting
+  `Used=<kind>:Health=<before>-><after>`. A locked Studio can't click.
+  [HeldToolSystem](HeldToolSystem.md).

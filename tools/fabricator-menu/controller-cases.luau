@@ -385,9 +385,15 @@ player:SetAttribute(catalog.GetStockRemainingAttributeName("SpaceKnife"), 0)
 check(buy:GetAttribute("CraftState") == "OutOfStock", "Stock refreshes live")
 check(cards.SpaceKnife.Card.ModelM.MarkH.TagF.T.Text == "0 Left", "The out-of-stock card is tagged")
 player:SetAttribute(catalog.GetStockRemainingAttributeName("SpaceKnife"), 2)
-player:SetAttribute(config.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER, true)
-check(cards.RepairHammer.Card.ModelM.MarkH.TagF.T.Text == "Owned", "An owned hammer's card is tagged Owned")
-player:SetAttribute(config.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER, nil)
+-- The hammer is a held hotbar tool (playtest 2026-11-22): Owned while one is in the hotbar.
+do
+	local slotName = `HotbarSlot{config.LOADOUT.HOTBAR_SIZE}ItemType`
+	local slotWas = player:GetAttribute(slotName)
+	player:SetAttribute(slotName, "RepairHammer")
+	check(cards.RepairHammer.Card.ModelM.MarkH.TagF.T.Text == "Owned", "A held hammer's card is tagged Owned")
+	player:SetAttribute(slotName, slotWas)
+	check(cards.RepairHammer.Card.ModelM.MarkH.TagF.T.Text ~= "Owned", "Dropping the hammer clears Owned")
+end
 do
 	local oxygenTierName = loadModule("UpgradeCatalog").GetOxygenTierAttributeName()
 	local tierWas = player:GetAttribute(oxygenTierName)

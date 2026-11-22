@@ -174,6 +174,7 @@ do
  end
  ${extract('local function syncStock(', '\nlocal function publishMaterialCount')}
  ${extract('local function spendRecipeMaterials(', '\nlocal function configureOutputPhysics')}
+ local function isHeldToolOutput() return false end
  ${extract('local function canReceiveRecipeOutput(', '\nlocal function spawnRecipeOutput')}
  ${extract('function CraftingSystem.CanAfford(', '\nfunction CraftingSystem.TryCollectReadyWeaponOutput')}
  Workspace:SetAttribute('OpeningMachinesReady',false)

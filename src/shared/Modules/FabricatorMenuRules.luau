@@ -4,7 +4,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local BraceletOnboardingRules = require(ReplicatedStorage.Shared.Modules.BraceletOnboardingRules)
-local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local BlueprintRules = require(ReplicatedStorage.Shared.Modules.BlueprintRules)
 local CONFIG = GameConfig.CRAFTING
 local TEXT = CONFIG.MENU.TEXT
@@ -97,11 +96,9 @@ function Rules.GetCraftState(input: CraftInput): CraftState
 		label = TEXT.NEEDS_BLUEPRINT
 		statusText = string.format(TEXT.STATUS_BLUEPRINT, if blueprint then blueprint.siteName else "")
 		notificationKey = "MESSAGE_BLUEPRINT_REQUIRED"
-	elseif
-		input.owned == true or (not input.prerequisiteMet and UpgradeCatalog.IsRepairTool(recipe.outputItemType))
-	then
-		-- An upgrade the player already has (or has passed) is owned, not a missing tier. A
-		-- one-per-run tool has no previous tier: an unmet prerequisite means it is owned.
+	elseif input.owned == true then
+		-- An upgrade the player already has (or has passed), or a held tool already in the
+		-- hotbar, is owned, not a missing tier.
 		state = "Owned"
 		labelKey = "OWNED"
 		label = TEXT.OWNED

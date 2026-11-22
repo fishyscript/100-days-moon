@@ -49,12 +49,6 @@ function GeneratorHealthRules.ApplyRepair(
 	return current + added, added
 end
 
--- The repair rate for one player: the hammer rate when they carry the Repair Hammer.
-function GeneratorHealthRules.GetRepairRate(hasHammer: boolean, handsPerSecond: number, hammerPerSecond: number): number
-	local rate = if hasHammer then hammerPerSecond else handsPerSecond
-	return if finite(rate) and rate > 0 then rate else 0
-end
-
 -- Health 0 starts Life Support Critical.
 function GeneratorHealthRules.IsDestroyed(health: number): boolean
 	return not finite(health) or health <= 0

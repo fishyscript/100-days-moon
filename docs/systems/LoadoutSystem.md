@@ -26,3 +26,13 @@ Replicates `HotbarSlot{slot}ItemType`, `EquippedSlot`, and `EquippedItemType`; m
 ## Known issues
 
 - (verify) Authored hotbar slots must be GuiButtons with selection indicators; validate viewport previews and touch equip behavior in Studio. [HotbarController.luau](../../src/client/Controllers/HotbarController.luau)
+
+## Held tools (2026-11-22)
+
+- `LoadoutSystem.HoldsItemType(player, itemType)` reports whether any slot holds a type (the held
+  tools are one of each). Used by the fabricator gate and `GeneratorRepairSystem.HasHammer`.
+- The Repair Hammer is an ordinary addable ground tool now (not an upgrade), droppable, so it goes
+  to the first free slot like the knife and rifle ([HeldToolSystem](HeldToolSystem.md)).
+- Known, unchanged: the first free slot can be 1 or 2 when those are empty, as for the knife. The
+  hammer's recipe unlocks only after the T1 bracelet, so in a normal run slots 1 and 2 are taken
+  first; a teammate's dropped hammer picked up before the bracelet is the exception.

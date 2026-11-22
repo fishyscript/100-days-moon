@@ -91,9 +91,10 @@ copies don't share the running server's state. Set `StudioFastMode=true`
 before Play. Then, from the server context, set `StudioDebugCommand`:
 `SkipOpening`, `SkipOpening:RestoreGenerator`, `EndDay`, `JumpToDay:<n>`,
 `StartRaid[:<index>]`, `DeliverCoal[:<n>]`, `AddFuel:<n>`, `SetFuel:<percent>` (sets the current
-level's bar; 0 needs a restart), `DeliverFuel`, `DrainShield` (destroys the
+level's bar; 0 needs a restart), `UseHeldTool` (swings the hammer or uses the scanner in the first
+player's hotbar), `DeliverFuel`, `DrainShield` (destroys the
 generator: Life Support Critical), `RepairGenerator:<seconds>`, `CraftAndUse:<recipe index>`
-(crafts and uses an upgrade output, e.g. `12` for the Repair Hammer), `OpenFabricator` (opens a
+(crafts and uses an upgrade output, or picks up a held tool, e.g. `12` for the Repair Hammer), `OpenFabricator` (opens a
 real fabricator session; prompts never show on a locked screen), `OpenCache`, `MeteorShower`
 (starts a meteor shower now, skipping the schedule), `StartBeacon` (switches on the Signal Beacon
 nearest the first player, skipping reachability, and stands them in its ring), `CompleteBeacon`

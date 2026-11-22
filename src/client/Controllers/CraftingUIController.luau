@@ -13,6 +13,7 @@ local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfi
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local HeldToolRules = require(ReplicatedStorage.Shared.Modules.HeldToolRules)
 local BlueprintRules = require(ReplicatedStorage.Shared.Modules.BlueprintRules)
 local CraftingFlowController = require(script.Parent.CraftingFlowController)
 local HotbarController = require(script.Parent.HotbarController)
@@ -57,9 +58,6 @@ function CraftingUIController._isUpgradePrerequisiteMet(recipe: RecipeDefinition
 		local currentTier = LOCAL_PLAYER:GetAttribute(UpgradeCatalog.GetOxygenTierAttributeName())
 		return type(currentTier) == "number"
 			and UpgradeCatalog.CanApplyOxygenUpgrade(currentTier, recipe.outputItemType)
-	elseif definition.family == "Repair" then
-		-- One per run; FabricatorMenuRules shows an owned hammer as Owned.
-		return LOCAL_PLAYER:GetAttribute(GameConfig.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER) ~= true
 	end
 
 	local slot = definition.hotbarSlot
@@ -75,6 +73,15 @@ end
 -- Owned instead of naming a previous tier. The opening bracelet stays craftable for unfunded
 -- crewmates, as in _isUpgradePrerequisiteMet.
 function CraftingUIController._isUpgradeOwned(recipe: RecipeDefinition): boolean
+	if HeldToolRules.IsHeldTool(recipe.outputItemType, GameConfig.HELD_TOOLS.ITEM_KINDS) then
+		-- One each: the server refuses another while one is in the hotbar.
+		for slot = 1, GameConfig.LOADOUT.HOTBAR_SIZE do
+			if LOCAL_PLAYER:GetAttribute(`HotbarSlot{slot}ItemType`) == recipe.outputItemType then
+				return true
+			end
+		end
+		return false
+	end
 	if recipe.id == GameConfig.BRACELET_ONBOARDING.RECIPE_ID then
 		local unfunded = Workspace:GetAttribute(GameConfig.BRACELET_ONBOARDING.UNFUNDED_COUNT_ATTRIBUTE_NAME)
 		if type(unfunded) == "number" and unfunded > 0 then
@@ -506,7 +513,6 @@ local function initMenu(layout: FabricatorMenuLayout.Layout): ()
 		connect(LOCAL_PLAYER:GetAttributeChangedSignal(`HotbarSlot{slot}ItemType`), renderAll)
 	end
 	connect(LOCAL_PLAYER:GetAttributeChangedSignal(UpgradeCatalog.GetOxygenTierAttributeName()), renderAll)
-	connect(LOCAL_PLAYER:GetAttributeChangedSignal(GameConfig.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER), renderAll)
 	connect(LOCAL_PLAYER:GetAttributeChangedSignal(GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME), renderAll)
 	for _, attribute in
 		{

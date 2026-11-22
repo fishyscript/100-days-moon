@@ -1114,13 +1114,58 @@ local GameConfig = {
 			isWeapon = false,
 			droppable = false,
 		},
+		-- A held hotbar tool swung at the generator (HELD_TOOLS; playtest 2026-11-22, part 2).
+		-- Droppable so it can be handed over or swapped out of a full hotbar.
 		RepairHammer = {
 			color = Color3.fromRGB(196, 202, 208),
 			material = Enum.Material.Metal,
 			spawnOffsetFromGenerator = Vector3.zero,
 			spawnInWorld = false,
 			isWeapon = false,
-			droppable = false,
+			droppable = true,
+		},
+	},
+
+	-- Hotbar tools held out and used with the primary action (HeldToolSystem, HeldToolController;
+	-- docs/specs/playtest-2026-11-22-features.md, parts 2 and 3). Each is a GROUND_TOOLS entry
+	-- that is not an upgrade: crafted as a pickup, kept in a free hotbar slot, one of each.
+	HELD_TOOLS = {
+		-- Item type -> HeldToolRules kind.
+		ITEM_KINDS = {
+			RepairHammer = "Hammer",
+		},
+		-- HeldToolRequest per player per second; a held hammer sends under 2.
+		MAX_REQUESTS_PER_SECOND = 10,
+		HAMMER = {
+			ITEM_TYPE = "RepairHammer",
+			-- One swing per SWING_SECONDS, shared with the pickaxe and melee swing cooldown. Each
+			-- swing near a damaged generator repairs REPAIR_PERCENT_PER_SWING of its maximum:
+			-- 2.7 every 0.6 s is 4.5 a second, three times GENERATOR.HEALTH.REPAIR_PERCENT_PER_SECOND_HANDS
+			-- (the hammer's rate before it was held). Critical (30 %) in about 6.7 s alone.
+			SWING_SECONDS = 0.6,
+			-- Absorbs network jitter; the cooldown schedules from max(now, next), so it can't raise
+			-- the sustained rate (full review, 2026-11-22).
+			SWING_GRACE_SECONDS = 0.2,
+			REPAIR_PERCENT_PER_SWING = 2.7,
+		},
+		TOUCH_LABELS = {
+			REPAIR = "REPAIR",
+			SWING = "SWING",
+			SCAN = "SCAN",
+			-- Arg: whole seconds until the scanner is ready.
+			SCAN_RECHARGING_FORMAT = "SCAN %dS",
+		},
+		PRESENTATION = {
+			-- PlayerAnimationConfig key; the pickaxe's swing until the hammer gets its own.
+			SWING_ANIMATION_KEY = "PickaxeSwing",
+			ANIMATION_FADE_SECONDS = 0.05,
+			-- From the press to the swing's contact, for the spark and sound at the generator.
+			HAMMER_HIT_DELAY_SECONDS = 0.18,
+			-- SoundCueConfig key: the metal ore hit until a hammer clang is made.
+			HAMMER_HIT_CUE = "ore_hit_metal",
+			-- How often the touch label and the hidden Repair prompt are refreshed while a held
+			-- tool is out (a slow poll, not a per-frame callback).
+			LABEL_REFRESH_SECONDS = 0.25,
 		},
 	},
 
@@ -1197,12 +1242,6 @@ local GameConfig = {
 				tier = 3,
 				previousTier = 2,
 				maxOxygen = 360,
-			},
-			-- Using it sets GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER for the run; no hotbar
-			-- slot (docs/specs/repair-hammer.md).
-			RepairHammer = {
-				family = "Repair",
-				tier = 1,
 			},
 		},
 	},
@@ -2276,8 +2315,6 @@ local GameConfig = {
 				Mining = "REQUIRES PICKAXE TIER %d",
 				Storage = "REQUIRES STORAGE BRACELET TIER %d",
 				Oxygen = "REQUIRES OXYGEN TIER %d",
-				-- The Repair family has no tiers to require; this shows once it is owned.
-				Repair = "ALREADY OWNED",
 			},
 		},
 		PICKUP_FEEDBACK = {
@@ -2393,7 +2430,7 @@ local GameConfig = {
 				Flare = "Carry it and Use to throw a light that burns for 40 seconds. Aliens near where it lands are stunned for 2 seconds.",
 				MedGel = "Use it to heal 50 health over 5 seconds. One at a time.",
 				Scanner = "Use it to point at the nearest unopened supply cache or stranded astronaut. Reusable; recharges for 30 seconds.",
-				RepairHammer = "Use it once to repair the generator three times faster for the rest of the run. Lost if you die.",
+				RepairHammer = "A hotbar tool. Hold it out and swing it at the generator to repair it three times faster than by hand.",
 				EmergencyFuelCell = "Opening-only reserve fuel. Carry it to the shield intake to restore emergency power.",
 				Lunar_MRE = "A sealed lunar meal ration.",
 				RationBar = "A vacuum-packed ration bar recovered from a buried expedition cache.",
@@ -3704,7 +3741,7 @@ local GameConfig = {
 				},
 			},
 			-- Cheap in the commonest ore: its cost is the time to mine and grind the Coal
-			-- (docs/specs/repair-hammer.md).
+			-- (docs/specs/repair-hammer.md). A held hotbar tool since playtest 2026-11-22 (HELD_TOOLS).
 			RepairHammer = {
 				index = 12,
 				stockPerCrewMember = 1,
@@ -3712,7 +3749,7 @@ local GameConfig = {
 				displayType = "REPAIR TOOL",
 				outputItemType = "RepairHammer",
 				requiredShieldLevel = 1,
-				description = "Repair the generator three times faster for the rest of the run. No hotbar slot: owning it is enough.",
+				description = "A hotbar tool: swing it at the generator to repair it three times faster than by hand.",
 				previewAssetName = "RepairHammer",
 				costs = {
 					Coal = 2,
@@ -4075,8 +4112,8 @@ local GameConfig = {
 			-- Percent of the current level's maximum per second, so reaching the recover share
 			-- takes the same time at every level (20 s by hand, solo). Review, 2026-11-15: a flat
 			-- 4 per second made a solo recovery impossible at levels 4-5 within CRITICAL_SECONDS.
+			-- The Repair prompt's bare-hands rate. The Repair Hammer's swings are HELD_TOOLS.HAMMER.
 			REPAIR_PERCENT_PER_SECOND_HANDS = 1.5,
-			REPAIR_PERCENT_PER_SECOND_HAMMER = 4.5,
 			REPAIR_TICK_SECONDS = 0.25,
 			REPAIR_RANGE_STUDS = 18,
 			-- Level 5 regenerates health after this long without a hit.
@@ -4087,8 +4124,6 @@ local GameConfig = {
 				MAX_HEALTH = "GeneratorMaxHealth",
 				CRITICAL = "GeneratorCritical",
 				CRITICAL_ENDS_AT = "GeneratorCriticalEndsAt",
-				-- Player attribute: carries the Repair Hammer this run.
-				HAS_REPAIR_HAMMER = "HasRepairHammer",
 				-- Workspace attribute set when a run is lost to the generator.
 				RUN_END_REASON = "RunEndReason",
 			},

@@ -202,6 +202,13 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				hitPosition = ByteNet.vec3,
 			}),
 		}),
+		-- Use the held hotbar tool (Repair Hammer, Scanner). Only a sequence: the server reads
+		-- the equipped item itself (HeldToolSystem).
+		HeldToolRequest = ByteNet.definePacket({
+			value = ByteNet.struct({
+				sequence = ByteNet.uint16,
+			}),
+		}),
 		MeleeFeedback = ByteNet.definePacket({
 			value = ByteNet.struct({
 				sequence = ByteNet.uint16,

@@ -1329,20 +1329,11 @@ function ShieldGenerator.DamageShield(amount: number): number
 	return removed
 end
 
--- Repairs `seconds` of work by `player`: the hammer rate if they carry the Repair Hammer.
--- Callers validate the player (participant, alive, in range). Repairing past the recover share
--- ends Life Support Critical. Returns the health added.
-function ShieldGenerator.RepairGenerator(player: Player, seconds: number): number
-	if not RunState.IsActive() or currentLevel < FIRST_ACTIVE_LEVEL or not isFinite(seconds) or seconds <= 0 then
-		return 0
-	end
+-- Adds `amount` health (already a share of the maximum), ending Life Support Critical once the
+-- recover share is back. Returns the health added.
+local function applyRepairAmount(amount: number): number
 	local maxHealth = getMaxHealth()
-	local rate = GeneratorHealthRules.GetRepairRate(
-		player:GetAttribute(HEALTH_ATTRIBUTES.HAS_REPAIR_HAMMER) == true,
-		HEALTH.REPAIR_PERCENT_PER_SECOND_HANDS,
-		HEALTH.REPAIR_PERCENT_PER_SECOND_HAMMER
-	) * maxHealth / 100
-	local nextHealth, added = GeneratorHealthRules.ApplyRepair(generatorHealth, maxHealth, rate, seconds)
+	local nextHealth, added = GeneratorHealthRules.ApplyRepair(generatorHealth, maxHealth, amount, 1)
 	if added <= 0 then
 		return 0
 	end
@@ -1357,6 +1348,29 @@ function ShieldGenerator.RepairGenerator(player: Player, seconds: number): numbe
 		criticalChanged:Fire(false)
 	end
 	return added
+end
+
+-- `seconds` of bare-hands repair (the Repair prompt): REPAIR_PERCENT_PER_SECOND_HANDS of the
+-- maximum per second. The Repair Hammer swings through RepairGeneratorByPercent instead.
+function ShieldGenerator.RepairGenerator(_player: Player, seconds: number): number
+	if not RunState.IsActive() or currentLevel < FIRST_ACTIVE_LEVEL or not isFinite(seconds) or seconds <= 0 then
+		return 0
+	end
+	return applyRepairAmount(HEALTH.REPAIR_PERCENT_PER_SECOND_HANDS * getMaxHealth() / 100 * seconds)
+end
+
+-- One Repair Hammer swing: `percentOfMax` of the current level's maximum
+-- (HELD_TOOLS.HAMMER.REPAIR_PERCENT_PER_SWING; GeneratorRepairSystem checks the swing first).
+function ShieldGenerator.RepairGeneratorByPercent(percentOfMax: number): number
+	if
+		not RunState.IsActive()
+		or currentLevel < FIRST_ACTIVE_LEVEL
+		or not isFinite(percentOfMax)
+		or percentOfMax <= 0
+	then
+		return 0
+	end
+	return applyRepairAmount(percentOfMax * getMaxHealth() / 100)
 end
 
 -- Studio debug only (StudioDebugHook's SetFuel, gated there): sets the current level's bar to a

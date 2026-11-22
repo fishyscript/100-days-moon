@@ -148,9 +148,11 @@ function Tests.Run(): { casesTested: number }
 	end
 	local hammerRecipe = CraftingCatalog.GetRecipe("RepairHammer")
 	assert(hammerRecipe ~= nil)
+	-- A held tool (playtest 2026-11-22): the controller sets `owned` while one is in the hotbar.
 	value = input()
 	value.recipe = hammerRecipe
-	value.prerequisiteMet = false
+	value.prerequisiteMet = true
+	value.owned = true
 	value.remainingStock = 0
 	local owned = Rules.GetCraftState(value)
 	check(
@@ -161,7 +163,7 @@ function Tests.Run(): { casesTested: number }
 			and owned.notification == GameConfig.CRAFTING.NOTIFICATION.MESSAGE_ALREADY_OWNED,
 		"an owned hammer reads Owned, even after its owner used the last stock"
 	)
-	value.prerequisiteMet = true
+	value.owned = false
 	check(Rules.GetCraftState(value).state == "OutOfStock", "an unowned hammer with no stock is out of stock")
 	-- An upgrade the player already has (or has passed) reads Owned, not "Needs T0".
 	local passed = input()

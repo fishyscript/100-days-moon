@@ -42,6 +42,7 @@ function Tests.Run(): TestReport
 			"SetFuel:0",
 			"SetFuel:5",
 			"SetFuel:100",
+			"UseHeldTool",
 			"OpenCache",
 			"DrainShield",
 			"DeliverFuel",
@@ -123,6 +124,7 @@ function Tests.Run(): TestReport
 		"SetFuel:",
 		"SetFuel:-1",
 		"SetFuel:2.5",
+		"UseHeldTool:1",
 		"OpenCache:",
 		"OpenCache:1",
 		"DrainShield:",
@@ -524,6 +526,12 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			end,
 		}
 		f.modules.GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
+		f.modules.HeldToolRules = require(ReplicatedStorage.Shared.Modules.HeldToolRules)
+		f.modules.HeldToolSystem = {
+			HandleRequest = function(): any
+				return nil
+			end,
+		}
 		f.modules.LootCacheSystem = {
 			StudioOpenNearest = function(_player: any): (boolean, string)
 				f.cacheOpenCalls = (f.cacheOpenCalls or 0) + 1

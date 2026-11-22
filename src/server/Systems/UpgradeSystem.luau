@@ -3,7 +3,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
-local GeneratorRepairSystem = require(script.Parent.GeneratorRepairSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local Oxygen = require(script.Parent.Oxygen)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
@@ -18,8 +17,6 @@ local function canReceiveUpgrade(player: Player, itemType: string): boolean
 		return false
 	elseif definition.family == "Oxygen" then
 		return Oxygen.CanApplyCapacityUpgrade(player, itemType)
-	elseif definition.family == "Repair" then
-		return GeneratorRepairSystem.CanReceiveHammer(player)
 	end
 	return LoadoutSystem.CanReplaceItem(player, itemType)
 end
@@ -30,8 +27,6 @@ local function applyUpgrade(player: Player, itemType: string): boolean
 		return false
 	elseif definition.family == "Oxygen" then
 		return Oxygen.TryApplyCapacityUpgrade(player, itemType)
-	elseif definition.family == "Repair" then
-		return GeneratorRepairSystem.TryGrantHammer(player)
 	end
 	return LoadoutSystem.TryReplaceItem(player, itemType)
 end

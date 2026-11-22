@@ -11,6 +11,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CommandRules = require(ReplicatedStorage.Shared.Modules.StudioDebugCommandRules)
 local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
 local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
+local HeldToolRules = require(ReplicatedStorage.Shared.Modules.HeldToolRules)
 local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local DevAccess = require(ServerScriptService.ServerShared.DevPanel.DevAccess)
@@ -20,6 +21,7 @@ local DayCycle = require(script.Parent.DayCycle)
 local LootCacheSystem = require(script.Parent.LootCacheSystem)
 local EnemySystem = require(script.Parent.EnemySystem)
 local GrinderSystem = require(script.Parent.GrinderSystem)
+local HeldToolSystem = require(script.Parent.HeldToolSystem)
 local IndexSystem = require(script.Parent.IndexSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local MeteorShowerSystem = require(script.Parent.MeteorShowerSystem)
@@ -744,10 +746,11 @@ local function firstLivingParticipant(): Player?
 	return nil
 end
 
--- CraftAndUse:<recipe index>: the real CraftingSystem.TryCraft and WorldItemSystem.TryUseUpgradeItem
--- for the first living participant (docs/specs/repair-hammer.md). The fabricator menu and the Use
--- key can't be driven in a locked Studio, so this tops up the shared materials, holds the crafting
--- session flag for the non-yielding TryCraft only, and stands the player beside the output.
+-- CraftAndUse:<recipe index>: the real CraftingSystem.TryCraft, then WorldItemSystem.TryUseUpgradeItem
+-- for an upgrade output or TryPickupLoadoutItem for a held tool (the Repair Hammer, Scanner), for
+-- the first living participant. The fabricator menu and the Use key can't be driven in a locked
+-- Studio, so this tops up the shared materials, holds the crafting session flag for the
+-- non-yielding TryCraft only, and stands the player beside the output.
 local function craftAndUse(job: Job, recipeIndex: number): string
 	local recipes: { [string]: { index: number, outputItemType: string, costs: { [string]: number } } } =
 		GameConfig.CRAFTING.RECIPES :: any
@@ -761,12 +764,16 @@ local function craftAndUse(job: Job, recipeIndex: number): string
 		error(`UnknownRecipe:{recipeIndex}`, 0)
 	end
 	local recipe = recipes[recipeId :: string]
-	if not UpgradeCatalog.IsUpgradeOutput(recipe.outputItemType) then
+	local heldTool = HeldToolRules.IsHeldTool(recipe.outputItemType, GameConfig.HELD_TOOLS.ITEM_KINDS)
+	if not heldTool and not UpgradeCatalog.IsUpgradeOutput(recipe.outputItemType) then
 		error(`NotAnUpgradeOutput:{recipeId}`, 0)
 	end
 	local player = assert(firstLivingParticipant(), "NoLivingParticipant")
 	-- Refuse before adding materials, so a refused craft leaves the shared pool untouched.
-	if not WorldItemSystem.CanReceiveLoadoutPickup(player, recipe.outputItemType) then
+	local canReceive = if heldTool
+		then LoadoutSystem.CanAddItem(player, recipe.outputItemType)
+		else WorldItemSystem.CanReceiveLoadoutPickup(player, recipe.outputItemType)
+	if not canReceive then
 		error(`CannotReceive:{recipeId}`, 0)
 	end
 	for materialId, cost in recipe.costs do
@@ -812,13 +819,19 @@ local function craftAndUse(job: Job, recipeIndex: number): string
 				stand = output.Position + offset.Unit * (GameConfig.WORLD_ITEMS.GRAB_DISTANCE / 2)
 			end
 			character:PivotTo(CFrame.new(stand))
-			local used, useReason = WorldItemSystem.TryUseUpgradeItem(player, output, itemRevision)
-			if used then
-				return `Used={recipeId}:HasRepairHammer={player:GetAttribute(
-					GameConfig.GENERATOR.HEALTH.ATTRIBUTES.HAS_REPAIR_HAMMER
-				) == true}`
+			if heldTool then
+				local picked, pickupReason = WorldItemSystem.TryPickupLoadoutItem(player, output, itemRevision)
+				if picked then
+					return `PickedUp={recipeId}`
+				end
+				lastReason = `PickupRefused:{pickupReason}`
+			else
+				local used, useReason = WorldItemSystem.TryUseUpgradeItem(player, output, itemRevision)
+				if used then
+					return `Used={recipeId}`
+				end
+				lastReason = `UseRefused:{useReason}`
 			end
-			lastReason = `UseRefused:{useReason}`
 		end
 		job.detail = `WaitingForOutput:{lastReason}`
 		publish("Running", job.detail, job.revision)
@@ -955,6 +968,27 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 		end
 		assert(ShieldGenerator.AddFuel(command.argument :: number), "FuelRefused")
 		return `Level={ShieldGenerator.GetLevel()}:Fuel={math.floor(ShieldGenerator.GetFuelPercent() + 0.5)}`
+	elseif command.verb == "UseHeldTool" then
+		-- One HeldToolRequest for the first living participant (a locked Studio can't click),
+		-- taking out the first held tool in the hotbar if none is equipped.
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		local player = assert(firstLivingParticipant(), "NoLivingParticipant")
+		local kinds: { [string]: string } = GameConfig.HELD_TOOLS.ITEM_KINDS :: any
+		if not HeldToolRules.IsHeldTool(LoadoutSystem.GetEquippedItemType(player), kinds) then
+			for slot = 1, GameConfig.LOADOUT.HOTBAR_SIZE do
+				if HeldToolRules.IsHeldTool(player:GetAttribute(`HotbarSlot{slot}ItemType`), kinds) then
+					LoadoutSystem.EquipSlot(player, slot)
+					break
+				end
+			end
+		end
+		local before = ShieldGenerator.GetHealth()
+		local kind = HeldToolSystem.HandleRequest(player)
+		assert(kind, `UseRefused:Equipped={LoadoutSystem.GetEquippedItemType(player) or "Nothing"}`)
+		return `Used={kind}:Health={math.floor(before + 0.5)}->{math.floor(ShieldGenerator.GetHealth() + 0.5)}`
 	elseif command.verb == "SetFuel" then
 		-- Sets the bar directly (playtest 2026-11-22: running the level-5 tank dry). 0 needs a restart.
 		local rejected = normalRunRejection(false)

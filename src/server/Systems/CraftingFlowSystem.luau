@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
+local HeldToolRules = require(ReplicatedStorage.Shared.Modules.HeldToolRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CraftingSystem = require(script.Parent.CraftingSystem)
 local RunState = require(script.Parent.RunState)
@@ -92,10 +93,10 @@ local function observeMaterialPlayer(player: Player?): ()
 	updatePromptMaterials()
 end
 
-local function isRepairToolRecipe(recipeId: string): boolean
+-- A held hotbar tool (Repair Hammer, Scanner): one each, so a refusal means it's already held.
+local function isHeldToolRecipe(recipeId: string): boolean
 	local recipe = CraftingCatalog.GetRecipe(recipeId)
-	local upgrade = if recipe then GameConfig.UPGRADES.DEFINITIONS[recipe.outputItemType] else nil
-	return upgrade ~= nil and upgrade.family == "Repair"
+	return recipe ~= nil and HeldToolRules.IsHeldTool(recipe.outputItemType, GameConfig.HELD_TOOLS.ITEM_KINDS)
 end
 
 local function getCraftingMessage(reason: number, recipeId: string): string
@@ -111,8 +112,8 @@ local function getCraftingMessage(reason: number, recipeId: string): string
 	elseif reason == CraftingResultReason.InventoryBlocked then
 		return notification.MESSAGE_INVENTORY_BLOCKED
 	elseif reason == CraftingResultReason.UpgradePrerequisite then
-		-- A one-per-run tool has no previous tier: the refusal means it is already owned.
-		return if isRepairToolRecipe(recipeId)
+		-- A held tool has no previous tier: the refusal means one is already in the hotbar.
+		return if isHeldToolRecipe(recipeId)
 			then notification.MESSAGE_ALREADY_OWNED
 			else notification.MESSAGE_UPGRADE_PREREQUISITE
 	elseif reason == CraftingResultReason.OutputUnavailable then

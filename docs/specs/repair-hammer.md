@@ -1,5 +1,10 @@
 # Repair Hammer
 
+**Superseded in part (2026-11-22):** the hammer is now a held hotbar tool swung at the generator
+([playtest-2026-11-22-features](playtest-2026-11-22-features.md), part 2; [HeldToolSystem](../systems/HeldToolSystem.md)).
+Decisions 1, 3, 4 and 5 below (upgrade output, the `HasRepairHammer` attribute, no hotbar slot,
+lost on death) no longer hold; the recipe, cost and stock stand.
+
 Status: **approved** in advance. The human approved going with the recommendations for
 TromsDev's craftable-hammer request, and this spec follows the already approved
 [generator health spec](generator-health-and-oxygen-bubble.md#decisions-my-recommendations-approved-in-advance)

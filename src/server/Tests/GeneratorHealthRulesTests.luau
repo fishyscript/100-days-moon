@@ -47,9 +47,6 @@ function Tests.Run(): { casesTested: number }
 	health, removed = Rules.ApplyRepair(10, 0, 12, 1)
 	check(health == 10 and removed == 0, "no maximum, no repair")
 
-	check(Rules.GetRepairRate(false, 4, 12) == 4 and Rules.GetRepairRate(true, 4, 12) == 12, "hammer rate")
-	check(Rules.GetRepairRate(true, 4, 0 / 0) == 0, "a bad rate repairs nothing")
-
 	check(Rules.IsDestroyed(0) and Rules.IsDestroyed(-1) and Rules.IsDestroyed(0 / 0), "destroyed at 0")
 	check(not Rules.IsDestroyed(0.01), "any health left is alive")
 	check(Rules.HasRecovered(75, 250, 30) and not Rules.HasRecovered(74.9, 250, 30), "recovers at 30 percent")

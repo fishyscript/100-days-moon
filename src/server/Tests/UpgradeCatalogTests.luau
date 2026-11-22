@@ -163,13 +163,10 @@ function UpgradeCatalogTests.Run(): TestReport
 		recipesTested += 1
 	end
 
-	-- The Repair Hammer: a one-per-run Repair tool, used from the fabricator, no hotbar slot.
-	local hammer = UpgradeCatalog.Get("RepairHammer")
-	expect(hammer ~= nil and hammer.family == "Repair" and hammer.tier == 1, "hammer is a tier 1 Repair tool")
-	expect(hammer ~= nil and hammer.hotbarSlot == nil, "hammer takes no hotbar slot")
-	expect(UpgradeCatalog.IsRepairTool("RepairHammer"), "hammer is a repair tool")
-	expect(UpgradeCatalog.IsUpgradeOutput("RepairHammer"), "hammer output is used, not picked up")
-	expect(not UpgradeCatalog.IsRepairTool("LunarTechPickaxeT2"), "pickaxes are not repair tools")
+	-- The Repair Hammer: a held hotbar tool since playtest 2026-11-22 (HELD_TOOLS), not an upgrade:
+	-- its fabricator output is a pickup that goes into a free hotbar slot.
+	expect(UpgradeCatalog.Get("RepairHammer") == nil, "the hammer is not an upgrade")
+	expect(not UpgradeCatalog.IsUpgradeOutput("RepairHammer"), "the hammer output is picked up, not used")
 	expect(
 		not UpgradeCatalog.IsPickaxe("RepairHammer") and not UpgradeCatalog.IsStorageItem("RepairHammer"),
 		"hammer is neither a pickaxe nor storage"

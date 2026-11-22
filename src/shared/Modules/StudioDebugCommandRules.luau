@@ -65,6 +65,7 @@ function Rules.Parse(raw: any, maxLength: number): (Command?, string?)
 		or verb == "HitNestCore"
 		or verb == "WakeNest"
 		or verb == "LavaTubeStatus"
+		or verb == "UseHeldTool"
 	then
 		if text ~= nil then
 			return nil, "BadArgument"
@@ -129,6 +130,7 @@ function Rules.Validate(command: Command, context: Context): string?
 		or verb == "HitNestCore"
 		or verb == "WakeNest"
 		or verb == "LavaTubeStatus"
+		or verb == "UseHeldTool"
 	then
 		return if argument == nil then nil else "BadArgument"
 	elseif verb == "GoToSite" then

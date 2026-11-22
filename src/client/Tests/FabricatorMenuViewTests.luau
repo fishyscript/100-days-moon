@@ -250,7 +250,8 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	check(at("Main.DetailsF.CraftB.T").Text == "Need 1 Iron", "Short label")
 	input.materials = { Coal = 3, Iron = 1, Lunacite = 0, Crimsonite = 0 }
 	local hammer = assert(Catalog.GetRecipe("RepairHammer"))
-	input.prerequisiteMet, input.remainingStock = false, 0
+	-- A held tool in the hotbar reads Owned (playtest 2026-11-22: the hammer is a hotbar tool).
+	input.owned, input.remainingStock = true, 0
 	local owned = snapshot(true, 1, hammer)
 	view:Render(owned)
 	check(at("Main.DetailsF.CraftB.T").Text == "Owned", "Owned label")
@@ -259,7 +260,7 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 		"An owned hammer's card is tagged Owned"
 	)
 	check(at("Main.DetailsF.BodyH.StockT.ValueT").Text == "0 Left", "Empty stock")
-	input.prerequisiteMet, input.remainingStock = true, 2
+	input.owned, input.prerequisiteMet, input.remainingStock = nil, true, 2
 	local pickaxe = assert(Catalog.GetRecipe("LunarTechPickaxeT3"))
 	local locked = snapshot(true, 3, pickaxe)
 	view:Render(locked)

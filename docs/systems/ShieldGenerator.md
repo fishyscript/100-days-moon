@@ -465,3 +465,11 @@ approved as written (dry = the same as levels 1–4).
   these docs. The fixes had no second review (small, test-backed).
 - **(verify):** a bracelet drop at the generator at level 5 on a phone; the HUD bar and low-fuel
   hum at level 5 by eye.
+
+## Repair by the swing (2026-11-22)
+
+- `RepairGenerator(player, seconds)` is bare hands only (`REPAIR_PERCENT_PER_SECOND_HANDS`); the
+  `HasRepairHammer` attribute and `REPAIR_PERCENT_PER_SECOND_HAMMER` are gone.
+- `RepairGeneratorByPercent(percentOfMax)` adds one Repair Hammer swing
+  (`HELD_TOOLS.HAMMER.REPAIR_PERCENT_PER_SWING`); both share `applyRepairAmount`, which ends Life
+  Support Critical once at the recover share. [HeldToolSystem](HeldToolSystem.md).

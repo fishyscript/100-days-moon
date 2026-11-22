@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local CraftingOutputRules = require(ReplicatedStorage.Shared.Modules.CraftingOutputRules)
+local HeldToolRules = require(ReplicatedStorage.Shared.Modules.HeldToolRules)
 local BraceletOnboardingRules = require(ReplicatedStorage.Shared.Modules.BraceletOnboardingRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
@@ -57,6 +58,11 @@ local pendingOutput: PendingOutput? = nil
 local deferredRejoinOutputByPlayer: { [Player]: string } = {}
 local hoverPart: BasePart? = nil
 local initialized = false
+
+-- A held hotbar tool (Repair Hammer, Scanner; playtest 2026-11-22): one each in the hotbar.
+local function isHeldToolOutput(recipe: RecipeDefinition): boolean
+	return HeldToolRules.IsHeldTool(recipe.outputItemType, GameConfig.HELD_TOOLS.ITEM_KINDS)
+end
 local cleanupPendingForPlayer: (Player) -> ()
 
 local CraftingSystem = {
@@ -347,7 +353,11 @@ end
 
 local function canReceiveRecipeOutput(player: Player, recipe: RecipeDefinition): boolean
 	-- Production creates a physical spare. Personal inventory validation belongs
-	-- to pickup/equip; only permanent upgrade progression constrains production.
+	-- to pickup/equip; only permanent upgrade progression constrains production,
+	-- and a held tool (one each) isn't built for someone whose hotbar already holds one.
+	if isHeldToolOutput(recipe) then
+		return not LoadoutSystem.HoldsItemType(player, recipe.outputItemType)
+	end
 	return recipe.id == BRACELET_CONFIG.RECIPE_ID
 		or not UpgradeCatalog.IsUpgradeOutput(recipe.outputItemType)
 		or WorldItemSystem.CanReceiveLoadoutPickup(player, recipe.outputItemType)
@@ -679,7 +689,7 @@ function CraftingSystem.TryCraft(player: Player, recipeId: string): (boolean, nu
 		return false, CraftingResultReason.InsufficientMaterials
 	elseif not canReceiveRecipeOutput(player, recipe) then
 		return false,
-			if UpgradeCatalog.IsUpgradeOutput(recipe.outputItemType)
+			if UpgradeCatalog.IsUpgradeOutput(recipe.outputItemType) or isHeldToolOutput(recipe)
 				then CraftingResultReason.UpgradePrerequisite
 				else CraftingResultReason.InventoryBlocked
 	end

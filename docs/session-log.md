@@ -7066,3 +7066,52 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   one (unpaid demand: no generator feed, no respawn). That path is covered by the fixture (verify in
   a two-player test).
 - **Status:** committed, not pushed. The game place needs republishing.
+
+### Playtest features: grinder zone, level-5 fuel, held hammer and scanner (2026-11-22, Claude, side session)
+
+- **Asked** (human's playtest notes, relayed by the main session): ore landing on the grinder from
+  the bracelet should go in; "make the building hammer an item you hold out and use"; "make the
+  scanner an item in your hotbar"; "make it so that the gen at lvl 5 loses fuel and u have to fuel
+  it". Spec first: [playtest-2026-11-22-features](specs/playtest-2026-11-22-features.md), approved
+  "as written" (dry level 5 = levels 1–4, drop to swap in a full hotbar, prompt kept for hands, the
+  Repair Hammer is the hammer, 0.05 %/s pending a supply measurement). Commit `809d604`.
+- **Done** (one commit each, not pushed):
+  - `d67ddc7` grinder capture zone: loose ore anywhere in the grinder's bounding box + 3 studs (4
+    over the roof) is claimed through the same contributor and lock rules; power loss keeps the
+    contributor ([GrinderSystem](systems/GrinderSystem.md#capture-zone-ore-near-the-grinder-goes-in-2026-11-22)).
+  - `ddf9a99` level 5 drains 0.05 %/s of a 1500 tank, takes a piece only if it fits whole, never
+    levels up; dry = power and air off until a 50-fuel restart; Sappers drain it; health regenerates
+    only while powered. New `SetFuel:<percent>` debug command
+    ([ShieldGenerator](systems/ShieldGenerator.md#level-5-burns-fuel-2026-11-22)).
+  - `553b821` Repair Hammer as a held hotbar tool: new `HeldToolRequest` packet and
+    `HeldToolSystem`/`HeldToolController`/`HeldToolRules`; 2.7 % a swing every 0.6 s; the prompt
+    stays for hands and never stacks with swings; slots 3–5; `UseHeldTool` debug command
+    ([HeldToolSystem](systems/HeldToolSystem.md)).
+  - `61a2213` Scanner as a held hotbar tool (`FieldItemSystem.TryScan`, `ScannerReadyAt`, touch
+    countdown) ([FieldItemSystem](systems/FieldItemSystem.md#the-scanner-is-a-held-hotbar-tool-2026-11-22)).
+- **Checks:** all 64 default rules suites; fuel (level-5 suite 22), grinder (zone 17 + 14),
+  generator repair 42, new held-tool runner 21, fabricator, crafting, onboarding verify, guidance
+  and other runners touching the changed files; luau-lsp clean on changed files apart from errors
+  that were already there. Studio (game place, fast mode): a roof-dropped Coal Chunk ground and
+  credited once, 15/15 resolved bracelet drop spots fell in the zone; level 5 drained 0.0500 %/s,
+  dry and restart behaved; 12 hammer swings ended Life Support Critical, held R2 swung on the real
+  client; the scanner found a cache and refused a second scan inside the recharge. Galaxy A06
+  emulation: "Repair" and "Scan 27s" touch buttons, Repair prompt hidden with the hammer out.
+- **Measured:** a solo map held 7,925 raw ore fuel (about 29,700 at the intake), against about
+  7,400 the level-5 drain needs to day 100, so the rate stayed at 0.05.
+- **Reviews:** full for parts 1, 2 and 4, quick for part 3. Fixed: power-loss contributor, scan
+  double query, zone tilt warning (1); fits-whole fuel rule, `SetFuel` range (4); prompt stacking by
+  putting the hammer away between swings, held tools taking slot 1 or 2, swing grace 0.2, request
+  tests (2); stale comments (3). Fixes had no second review (small, test-backed).
+- **Also fixed:** a stale shield-fuel expectation in `FoundationRunRulesTests` (50 vs 20) so it runs.
+- **Studio state:** `ServerStorage.Assets.ItemModels.Tools.Scanner` exists only in the open game
+  place: **save it (Ctrl+S)**, or the scanner shows a placeholder Tool. Both places need
+  republishing. Studio's HTTP queue was still stalled (no images or animations load in Play).
+- **Not verified:** the hammer's grip from third person (default grip, held mid-mesh), the hotbar
+  icons in Play (HTTP stall), the hammer spark and sound by eye, a real phone, the fuel intake's
+  size at level 5 against the grinder zone (overlap can't pay twice), opening rocks within 3 studs
+  of the grinder, a real bracelet drop on a phone.
+- **Open:** the DEV button overlaps the touch primary button's corner on a Galaxy A06 (dev
+  accounts only; dev-panel layout). The first free hotbar slot rule still lets the knife and rifle
+  take slot 1 or 2 (pre-existing, unchanged for weapons).
+- **Status:** done, committed, not pushed.

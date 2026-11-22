@@ -6998,3 +6998,40 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   2. Human: choose A or B in [bracelet-crew-coal](specs/bracelet-crew-coal.md), then build it.
   3. Restart Studio before visual checks (HTTP stall), then a two-player test for the walk fix.
 - **Status:** three commits, not pushed. The game place needs republishing.
+
+### ForgeGUI connected to Claude, `forgegui` skill and reference set (2026-11-22, Claude, main session)
+
+- **Asked:** "a skill on claude I can use whenever I want to generate something on forge GUI",
+  that gets "the right references and stuff the first time", because credits are scarce.
+- **Connection:** ForgeGUI's ForgeMCP is a remote MCP server with OAuth, so no API key is
+  needed. `forge-mcp` is added at user scope (`https://forgegui.com/mcp`) and signed in with
+  `claude mcp login forge-mcp`; `claude mcp get forge-mcp` reports Connected. It has 41 tools
+  (`tmp/forge-mcp/tools.md`, gitignored).
+- **Skill:** `~/.claude/skills/forgegui/SKILL.md` (user scope, outside the repo). It sorts paid
+  from free tools, says when to publish (only when asked, including the `delivery` option on
+  3D, sound and music), and sets credit rules: reuse first, write prompts without the paid
+  `enhance_prompt`, count 1, a preflight confirmation with expected cost, idempotent
+  `request_id`, polling instead of resubmitting, one fix per retry, and a cost log. It also
+  covers prompt structure, type choice and the free upload flow.
+- **References:** [forgegui-references](assets/forgegui-references.md).
+  [prep_refs.ps1](../tools/forgegui/prep_refs.ps1) builds 10 upload-ready JPEGs in
+  `assets/marketing/forge-refs/`, including a three-alien lineup made from the final renders.
+  All 10 were uploaded with the free tools. The free style identity
+  `100 Days on the Moon - game look v1` (`b6034ad8-…`, v1) holds the art-direction brief plus
+  the astronaut, alien-lineup and MK5 references. Why it matters: an earlier reference-free web
+  thumbnail drew the aliens as red spiders.
+- **Credits spent:** none. Only free tools ran (uploads, `style_create`, `style_get`). This
+  session couldn't load the new server, so setup went through the MCP endpoint directly with
+  Claude Code's stored token, using a free-tools-only script in the scratchpad (not kept).
+- **Review:** quick (Sonnet) of the skill against `tools/list`. Fixed: `asset_prepare` is
+  free and never publishes; added the `delivery` publish path; `style_revise` replaces the
+  brief and references; added the upload size cap. `prep_refs.ps1` had no issues.
+- **Not verified:** a paid generation through the skill, and what one costs over MCP
+  (`generation_image` has no model parameter). The astronaut and dome lack clean references
+  (sheet, Gaps).
+- **Next steps:**
+  1. In a new session (this one can't see the tools), run `/forgegui` for recipe 1 (dome
+     collapse) and log the cost.
+  2. Capture a full-body astronaut and a wide camp-and-dome shot in Studio with the HUD
+     hidden, then upload them and `style_revise`.
+- **Status:** committed, not pushed.

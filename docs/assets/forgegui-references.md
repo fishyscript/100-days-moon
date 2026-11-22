@@ -251,6 +251,26 @@ it as the main store thumbnail until the Stalker ships.
 - **Store-ready copy:** `tmp/forge/thumb-event-stalker-coming-soon-v1-1920x1080.png`
   (`mcp-artifact:3df1c7aa-ef2f-4698-afae-19ad2ff5410c:0`, 2.04 MB, free `asset_prepare`).
   It isn't uploaded to Roblox.
+- **The human rejected v1:** "it should be just the stalker with glowy eyes with a dark
+  background and there should be a text that says coming soon".
+
+**v2, the pick** (`thumb-event-stalker-coming-soon-v2`,
+`mcp-artifact:69c773f4-915e-4ae0-a273-1f814dc1fb8a:0`), 2,129 credits.
+
+- **Request:** no saved style, because the ad style's brief asks for Earth and
+  cyan-versus-red light. Only the `stalker` content reference. The prompt asked for the
+  Stalker alone, waist up, emerging from pitch darkness on the right two-thirds, with
+  glowing pale white eyes as the brightest thing in the image, a faint cold blue rim
+  light, a little mist, and "COMING SOON" stacked on the left.
+- **Works:** exactly that. The eyes glow white out of a near-black background with mist.
+  The Stalker matches the model (glossy black armour, maroon joint bands, small tilted
+  head). "COMING SOON" is spelled correctly in two chunky outlined lines with a glow, and
+  the text and eyes stay above the bottom fifth. It's eerie, not gory.
+- **Off:** the raised hand's claws are shorter and stubbier than the model's long
+  fingers, and the hand sits across the chest rather than beside the face.
+- **Store-ready copy:** `tmp/forge/thumb-event-stalker-coming-soon-v2-1920x1080.png`
+  (`mcp-artifact:22b5da63-eedb-4034-bcea-279de04a45f7:0`, 1.57 MB, free). It isn't
+  uploaded to Roblox.
 
 ## Prompt recipes
 
@@ -356,13 +376,14 @@ Expected cost per call. Update after every job.
 | 2026-11-22 | MCP `thumbnail`, ad look v1: E giant Brute (+ `alien-brute`) | 1 | **2,336** (19,345 → 17,009) | Strong ad; screaming mouths off-model |
 | 2026-11-22 | MCP `thumbnail`, ad look v1: F "100 DAYS" lineup | 1 | **1,681** (17,009 → 15,328) | Title right; Scythe holds its blade. Batch 5,745, under the 8,000 cap |
 | 2026-11-22 | `asset_prepare` resize D, E, F; upload `stalker` reference | - | 0 (free) | Done |
-| 2026-11-22 | MCP `thumbnail`, ad look v1 `text_only` + `stalker`: event teaser "COMING SOON" | 1 | **1,915** (15,328 → 13,413) | Stalker on-model and eerie; astronaut off-model. Under the 2,500 cap |
+| 2026-11-22 | MCP `thumbnail`, ad look v1 `text_only` + `stalker`: event teaser "COMING SOON" | 1 | **1,915** (15,328 → 13,413) | Stalker on-model and eerie; astronaut off-model. Under the 2,500 cap. Rejected: wanted the Stalker alone |
+| 2026-11-22 | MCP `thumbnail`, no style, + `stalker`: event teaser v2, Stalker alone, glowing eyes | 1 | **2,129** (13,413 → 11,284) | The pick; claws a little short. Under the 2,500 cap |
 
 **What an MCP thumbnail costs: not a fixed price. Plan on about 2,200, and cap at
-about 2,400 each.** Measured one at a time, eight jobs cost between 1,681 and 2,336.
-Three run in parallel cost 6,445 together. All eleven jobs on 2026-11-22 averaged 2,002
-(35,433 → 13,413). Usage History showed 11 generations that day, so nothing else was
-charged. The price may depend on the prompt, the references or the
+about 2,400 each.** Measured one at a time, nine jobs cost between 1,681 and 2,336.
+Three run in parallel cost 6,445 together. All twelve jobs on 2026-11-22 averaged 2,012
+(35,433 → 11,284). Usage History showed 12 generations that day, so nothing else was
+charged. A job with no style cost about the same (2,129). The price may depend on the prompt, the references or the
 model the server picks; unknown (verify).
 
 - **Where the numbers come from:** results report no amount, only

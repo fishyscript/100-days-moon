@@ -78,6 +78,60 @@ hidden: the astronaut standing full-body, and the camp with dome and generator f
 60 studs out. Capture them in Edit or a quiet playtest, run `prep_refs.ps1`, upload, then
 add them to the style with `style_revise`.
 
+## What stands out on Roblox (2026-11-22)
+
+The human rejected recipes 1 to 4 as looking "too much like the game itself and not very
+visually appealing". To find out why, we compared them with the first 16:9 thumbnail of
+the top 10 Top Trending and top 10 Top Playing Now games on roblox.com/charts (logged
+out, US, computer). The 19 unique images came from the public thumbnails API and are not
+kept in the repo. They include 99 Nights in the Forest, Steal An Egg, Adopt Me, Blox
+Fruits, RIVALS, Scare Your Favorite Streamer and 100 Miles Down the River.
+
+What the top thumbnails do, and ours didn't:
+
+1. **One huge subject, shot close.** A head, an egg, a monster or a pet fills half the
+   frame or more, often cut off by the edge. Ours were wide shots of a whole scene, with
+   mid-size subjects in a middle band, so they read as gameplay screenshots.
+2. **A big emotion.** Faces are shocked, laughing or terrified, and monsters grin. Our
+   astronaut's mask hides the face, and its eyes stayed neutral.
+3. **A threat looming over someone who hasn't seen it yet, or who is panicking.** Scare
+   Your Favorite Streamer, 99 Nights (a deer over a sleeping player by a campfire) and 100
+   Miles (a giant shadow over a boat) all use it. It fits a survival game exactly.
+4. **One strong light and saturated, contrasting colour on a simple dark or blurred
+   background.** A spotlight, a campfire or fire, or a clean blue sky over green grass.
+   Ours used flat, even lighting, muted grey regolith, and every detail in focus.
+5. **A polished render, not the in-engine look.** Glossy shading, rim light, bloom and
+   depth of field. Our style brief asks for "flat-shaded low-poly", which is what made
+   them look like the game.
+6. **One to three subjects.** Ours had up to six, plus the dome and camp.
+7. **About half carry text:** a heavily outlined title logo, or one huge number
+   ("$89,121Sp/s"). Graphic devices such as "!!", arrows and "zzz" add humour and
+   curiosity.
+8. **Classic blocky Roblox avatars** with expressive faces are the relatable stand-in.
+9. **RIVALS' thumbnail is already a glowing cyan hex dome on black.** A dome on its own
+   won't stand out; the alien threat and the astronaut's fear are what make ours different.
+10. **Nothing signalled "Moon".** Earth hanging in a black sky would do it at a glance.
+
+Limit: Roblox cuts exposure for thumbnails that don't match the game (see
+`~/roblox-kb/06`). Exaggerating scale, closeness and emotion is normal, but every subject
+has to exist in the game.
+
+### Ad-look direction (proposed, not yet generated)
+
+- **A new style, "ad look v1"** (`style_create` is free), with the same three reference
+  images so the designs stay recognizable. Its brief replaces "flat-shaded" with a
+  polished render: glossy shading, cinematic rim light, bloom, shallow depth of field,
+  saturated cyan-versus-red contrast on black space, Earth in the sky, one or two
+  subjects shot close, a blurred background, and big cartoon emotion through the helmet
+  (wide eyes, raised eyebrows, sweat drops). The aliens keep their faceted designs.
+- **Concepts:**
+  - **A. Behind you.** The astronaut's terrified face fills the left half while a giant
+    Brute looms behind with its red fist raised.
+  - **B. At the glass.** A Scythe's face presses against the cracking dome from outside,
+    and a small astronaut backs away inside.
+  - **C. Day 99.** A big outlined "DAY 99" title, with a horde of red eyes on the horizon
+    under Earth. It tests in-image text, since KB 07 calls the day count "the whole pitch".
+
 ## Prompt recipes
 
 Each recipe applies the style above. "Add" lists the content references to attach on top.

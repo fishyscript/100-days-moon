@@ -177,6 +177,36 @@ Files are in `tmp/forge/` (gitignored); the full prompts are in `generation_list
     doesn't have. Fix it as a variant: pass its artifact ref, and say explicitly that the
     astronaut and camera are inside the dome.
 
+**Second ad-look batch: front-page trends (2026-11-22).** Each concept borrows one trend
+from the Charts comparison above. Generated one at a time; files in `tmp/forge/`.
+
+- **D. `thumb-ad-unaware-miner-v1`** (`mcp-artifact:e964988a-f308-43e4-97ba-3adfcdf5edfa:0`,
+  plus `alien-brute`), 1,728 credits. Trends: danger behind someone who hasn't noticed,
+  plus Steal An Egg's red curved arrow and "!!". **A strong ad.**
+  - Works: the astronaut has happy closed-arc eyes and music notes and mines a coal rock
+    with orange cracks, while the Brute grins over a shoulder with its fist raised. The
+    arrow and "!!" point at the Brute. Earth and the dome-camp sit in the background.
+  - Off: the astronaut's body reaches into the bottom fifth.
+- **E. `thumb-ad-giant-brute-v1`** (`mcp-artifact:449051ad-74cb-4564-8ce6-1a397039a12e:0`,
+  plus `alien-brute`), 2,336 credits. Trends: a giant monster over tiny players (100
+  Miles), plus a frozen moment of impact with a burst (Hyper Realistic Ragdoll). **A
+  strong ad.**
+  - Works: the Brute's fist hits the dome in a white burst, with hex cells flying. Three
+    screaming astronauts and the MK5 are inside, with the inside and outside correct this
+    time. Earth sits behind the Brute.
+  - Off: the astronauts show open screaming mouths, which the in-game mask doesn't have.
+    Their feet reach into the bottom fifth. The Brute is about twice the dome's height,
+    not mountain-sized.
+- **F. `thumb-ad-title-lineup-v1`** (`mcp-artifact:b38c404f-0caa-4cda-9587-e3b1f889e9d6:0`),
+  1,681 credits. Trend: a bold title with the cast posed together (Murder Mystery 2, Blox
+  Fruits). **Brand key art, but off-model.**
+  - Works: "100 DAYS" is spelled correctly and huge. The astronaut stands in the middle
+    with a determined face, a raised fist and a pickaxe, flanked by the three aliens.
+  - Off: the Scythe holds a scythe instead of having a bone blade for an arm. The Brute's
+    face turned orc-like. The dome became an odd hologram sphere. The astronaut is small.
+  - Fix as a variant: attach `alien-scythe` as a content reference and say the blade
+    *is* its forearm.
+
 ## Prompt recipes
 
 Each recipe applies the style above. "Add" lists the content references to attach on top.
@@ -276,11 +306,16 @@ Expected cost per call. Update after every job.
 | 2026-11-22 | MCP `thumbnail`, ad look v1: A behind you (+ `alien-brute`) | 1 | **1,969** (27,273 → 25,304) | Best ad hook; eyes look like a sticker |
 | 2026-11-22 | MCP `thumbnail`, ad look v1: B at the glass | 1 | **2,101** (25,304 → 23,203) | Striking; story inverted (alien looks inside the dome) |
 | 2026-11-22 | MCP `thumbnail`, ad look v1: C "DAY 99" (in-image text) | 1 | **2,130** (23,203 → 21,073) | Best so far; text spelled right. Batch 6,200, under the 8,000 cap |
+| 2026-11-22 | `asset_prepare` image resize, C → 1920x1080 | - | 0 (free) | Store-ready copy |
+| 2026-11-22 | MCP `thumbnail`, ad look v1: D unaware miner (+ `alien-brute`) | 1 | **1,728** (21,073 → 19,345) | Strong ad (arrow and "!!" trend) |
+| 2026-11-22 | MCP `thumbnail`, ad look v1: E giant Brute (+ `alien-brute`) | 1 | **2,336** (19,345 → 17,009) | Strong ad; screaming mouths off-model |
+| 2026-11-22 | MCP `thumbnail`, ad look v1: F "100 DAYS" lineup | 1 | **1,681** (17,009 → 15,328) | Title right; Scythe holds its blade. Batch 5,745, under the 8,000 cap |
 
-**What an MCP thumbnail costs: not a fixed price. Plan on about 2,200.** Measured one
-at a time, jobs cost 1,715, 1,969, 2,101 and 2,130. Three run in parallel cost 6,445
-together. All seven jobs on 2026-11-22 averaged 2,051 (35,433 → 21,073). Usage History
-showed 7 generations that day, so nothing else was charged. The price may depend on the prompt, the references or the
+**What an MCP thumbnail costs: not a fixed price. Plan on about 2,200, and cap at
+about 2,400 each.** Measured one at a time, seven jobs cost between 1,681 and 2,336.
+Three run in parallel cost 6,445 together. All ten jobs on 2026-11-22 averaged 2,011
+(35,433 → 15,328). Usage History showed 10 generations that day, so nothing else was
+charged. The price may depend on the prompt, the references or the
 model the server picks; unknown (verify).
 
 - **Where the numbers come from:** results report no amount, only

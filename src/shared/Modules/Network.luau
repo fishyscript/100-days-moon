@@ -415,6 +415,14 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				entryId = ByteNet.string,
 			}),
 		}),
+		-- Lobby server to owner only: opening this NEW card paid these Coins
+		-- (docs/specs/economy-rebalance.md). Sent only after the grant, never predicted.
+		IndexReward = ByteNet.definePacket({
+			value = ByteNet.struct({
+				entryId = ByteNet.string,
+				coins = ByteNet.uint16,
+			}),
+		}),
 	}
 end)
 

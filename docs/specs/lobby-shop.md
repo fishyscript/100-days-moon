@@ -39,6 +39,7 @@ class stock already resets.
   ([ProfileTemplate.luau:75-111](../../src/server-shared/Data/ProfileTemplate.luau)).
   Players earn them from rescues (25 each, `GameConfig.RESCUE.REWARD_STARDUST`)
   and supply caches (15, 30 or 50, [CacheCatalog:54,72,92](../../src/shared/Config/CacheCatalog.luau)).
+  (Since 2026-11-22: 15 and 8 / 15 / 25, see [economy-rebalance](economy-rebalance.md).)
   There's also a one-time 50-coin tutorial reward. A good run earns
   roughly 100-250 coins (verify by play).
 - **Classes** cost 100 (Salvager), 750 (Medic, Scout) and 900 (Engineer,

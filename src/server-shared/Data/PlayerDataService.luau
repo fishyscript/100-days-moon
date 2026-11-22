@@ -515,6 +515,17 @@ function PlayerDataService.UpdateIndex(player: Player, mutator: (IndexRules.Inde
 	return changed
 end
 
+-- Opening a NEW Index card in the lobby: clears the tag and pays its once-only `coins` in one
+-- non-yielding mutation (ProfileMutationRules.MarkIndexSeen). Returns whether the tag changed
+-- and the Coins paid. The caller tags the coin change and publishes the snapshot.
+function PlayerDataService.MarkIndexSeen(player: Player, entryId: string, coins: number): (boolean, number)
+	local data = PlayerDataService.GetProfileData(player)
+	if data == nil then
+		return false, 0
+	end
+	return ProfileMutationRules.MarkIndexSeen(data, entryId, coins)
+end
+
 function PlayerDataService.GetIndexRevision(player: Player): number?
 	local data = PlayerDataService.GetProfileData(player)
 	return if data then data.Index.Revision else nil

@@ -56,13 +56,13 @@ function Tests.Run(): { casesTested: number }
 	-- A first week: the approved payouts, one claim per UTC day.
 	local data = profile()
 	local expected = {
-		{ coins = 100, lucky = 0 },
+		{ coins = 50, lucky = 0 },
 		{ coins = 0, lucky = 1 },
-		{ coins = 200, lucky = 0 },
+		{ coins = 75, lucky = 0 },
+		{ coins = 0, lucky = 1 },
+		{ coins = 100, lucky = 0 },
 		{ coins = 0, lucky = 2 },
-		{ coins = 300, lucky = 0 },
-		{ coins = 0, lucky = 3 },
-		{ coins = 500, lucky = 0 },
+		{ coins = 200, lucky = 0 },
 	}
 	for day = 1, 7 do
 		local now = NOW + (day - 1) * DAY
@@ -74,17 +74,17 @@ function Tests.Run(): { casesTested: number }
 		local again = DailyRewardRules.Claim(data, now + 3600, false)
 		check(again == "AlreadyClaimed", `Day {day} could be claimed twice in one UTC day`)
 	end
-	check(data.Currencies.StarDust == 1100 and lucky(data) == 6, "first week totals")
+	check(data.Currencies.StarDust == 425 and lucky(data) == 4, "first week totals")
 	check(data.Classes.Owned.Pioneer == true and data.Classes.Equipped == "Astronaut", "Pioneer owned, not equipped")
 	check(data.DailyRewards.NextDay == 1 and data.DailyRewards.Weeks == 1, "week wrapped")
 
-	-- Repeat weeks: Day 7 pays 5 Lucky Rerolls in place of the class.
+	-- Repeat weeks: Day 7 pays 3 Lucky Rerolls in place of the class.
 	for day = 1, 7 do
 		local result, payout = DailyRewardRules.Claim(data, NOW + (6 + day) * DAY, false)
 		check(result == "Claimed", `repeat Day {day} claimed`)
 		if day == 7 then
 			local paid = payout :: DailyRewardRules.Payout
-			check(paid.lucky == 5 and paid.coins == 500 and paid.classId == nil, "repeat Day 7 pays Lucky Rerolls")
+			check(paid.lucky == 3 and paid.coins == 200 and paid.classId == nil, "repeat Day 7 pays Lucky Rerolls")
 		end
 	end
 	check(data.DailyRewards.Weeks == 2, "second week counted")
@@ -100,7 +100,7 @@ function Tests.Run(): { casesTested: number }
 	DailyRewardRules.Claim(restricted, NOW, true)
 	local result, payout = DailyRewardRules.Claim(restricted, NOW + DAY, true)
 	check(result == "Claimed" and (payout :: DailyRewardRules.Payout).coins == 75, "restricted Lucky paid coins")
-	check(lucky(restricted) == 0 and restricted.Currencies.StarDust == 175, "restricted pays no Lucky")
+	check(lucky(restricted) == 0 and restricted.Currencies.StarDust == 125, "restricted pays no Lucky")
 
 	-- An owned Pioneer (from anywhere) makes Day 7 pay the repeat reward.
 	local owner = profile()
@@ -108,7 +108,7 @@ function Tests.Run(): { casesTested: number }
 	owner.DailyRewards = { NextDay = 7, LastClaimDay = -1, Weeks = 0 }
 	local _, ownerPayout = DailyRewardRules.Claim(owner, NOW, false)
 	check((ownerPayout :: DailyRewardRules.Payout).classId == nil, "owned class granted again")
-	check((ownerPayout :: DailyRewardRules.Payout).lucky == 5, "owned class didn't fall back to the repeat reward")
+	check((ownerPayout :: DailyRewardRules.Payout).lucky == 3, "owned class didn't fall back to the repeat reward")
 
 	-- Bad input never pays.
 	check(DailyRewardRules.Claim(nil, NOW, false) == "Invalid", "nil profile")
@@ -143,8 +143,8 @@ function Tests.Run(): { casesTested: number }
 	})
 	check(#fresh == 7 and fresh[1].state == "Ready" and fresh[2].state == "Later", "fresh week states")
 	check(fresh[7].slots[1].kind == "Class" and fresh[7].slots[1].name == "Pioneer Class", "Day 7 shows the class")
-	check(fresh[2].slots[1].name == "1 Lucky Reroll" and fresh[4].slots[1].name == "2 Lucky Rerolls", "Lucky names")
-	check(fresh[1].slots[1].name == "100 Coins", "coin name")
+	check(fresh[2].slots[1].name == "1 Lucky Reroll" and fresh[6].slots[1].name == "2 Lucky Rerolls", "Lucky names")
+	check(fresh[1].slots[1].name == "50 Coins", "coin name")
 	local waiting = DailyRewardRules.GetCards({
 		nextDay = 3,
 		claimedToday = true,

@@ -311,7 +311,7 @@ for code, text in
 	{
 		[Network.RescueFeedbackCode.Rescued] = "Astronaut Ready for Transport",
 		[Network.RescueFeedbackCode.Stored] = "Astronaut Stored",
-		[Network.RescueFeedbackCode.Delivered] = "Astronaut Rescued! +25 Coins",
+		[Network.RescueFeedbackCode.Delivered] = `Astronaut Rescued! +{GameConfig.RESCUE.REWARD_STARDUST} Coins`,
 	}
 do
 	check(Sources.Rescue(code), "rescue", "Good", text, CONFIG.GOOD_SECONDS)

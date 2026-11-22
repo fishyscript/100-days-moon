@@ -7,7 +7,7 @@ stands beside each Crashed Cargo Lander site (level 2). A crew member holds its 
 switch it on. The crew then keeps someone within 30 studs for 45 s while two Sword Aliens (the
 spec's "Scythes") and a Sapper attack the mast.
 
-- **Success:** 30 Coins to the party, a light beam over the nearest unvisited site, and a supply
+- **Success:** 15 Coins to the party (30 until the 2026-11-22 economy rebalance), a light beam over the nearest unvisited site, and a supply
   pod at camp at the next day change.
 - **Failure:** leaving the ring past a 3 s grace, or losing the mast, puts it on a 60 s cooldown.
 

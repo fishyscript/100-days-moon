@@ -253,6 +253,11 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 	local Enums = {
 		UserInputType = { MouseButton1 = "MouseButton1", Touch = "Touch" },
 		KeyCode = { ButtonA = "ButtonA" },
+		-- The reward pop (showRewardPop).
+		DominantAxis = { Height = "Height" },
+		SizeConstraint = { RelativeYY = "RelativeYY" },
+		FontWeight = { Heavy = "Heavy" },
+		TextXAlignment = { Left = "Left" },
 	}
 
 	local function fixture(options: any?): any
@@ -266,6 +271,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		f.playerGui = new("PlayerGui", "PlayerGui", localPlayer)
 		f.renderStepped = makeSignal()
 		local snapshotListeners = {}
+		local rewardListeners = {}
 		f.models = new("Folder", IndexConfig.MODELS.FOLDER_NAME)
 		local coal = new("Model", "Coal", f.models)
 		new("Part", IndexConfig.MODELS.COLLIDER_PART_NAME, coal).Transparency = 0
@@ -306,6 +312,11 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 				IndexRequest = {
 					send = function(data: any): ()
 						table.insert(f.requests, data)
+					end,
+				},
+				IndexReward = {
+					listen = function(callback: any): ()
+						table.insert(rewardListeners, callback)
 					end,
 				},
 			},
@@ -385,6 +396,11 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		function f.snapshot(entries: { any }): ()
 			for _, listener in snapshotListeners do
 				listener({ entries = entries })
+			end
+		end
+		function f.reward(entryId: string, coins: number): ()
+			for _, listener in rewardListeners do
+				listener({ entryId = entryId, coins = coins })
 			end
 		end
 		function f.flush(): ()
@@ -520,6 +536,16 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 		expect(seen.action == 2 and seen.entryId == "Coal", "mark-seen names the entry")
 		expect(ui.count.Text == "2" and not cards.Coal.NewBadgeF.Visible, "the NEW tag clears at once")
 		expect(f.renderStepped:Count() == 1, "the detail model turns")
+		expect(ui.detail:FindFirstChild("RewardPopF") == nil, "no coins are shown before the server pays")
+		f.reward("Iron", IndexConfig.REWARD.COINS)
+		expect(ui.detail:FindFirstChild("RewardPopF") == nil, "a reward for a card not showing shows nothing")
+		f.reward("Coal", IndexConfig.REWARD.COINS)
+		local pop = ui.detail:FindFirstChild("RewardPopF")
+		expect(pop ~= nil and pop.Active == false, "the server's reward shows a pop that never takes taps")
+		expect(pop.AmountT.Text == `+{IndexConfig.REWARD.COINS}` and pop.AmountT.TextTransparency == 0, "pop amount")
+		f.flush()
+		f.flush()
+		expect(ui.detail:FindFirstChild("RewardPopF") == nil, "the pop removes itself")
 		f.tap(cards.Coal)
 		expect(#f.requests == requestsBefore + 1, "a seen entry is not sent twice")
 		expect(f.renderStepped:Count() == 1, "reopening keeps one turning connection")

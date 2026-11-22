@@ -9,7 +9,7 @@ coins, shown in the artist's `LobbyHUD.QuestsF`. Spec:
 ## Code
 
 - [QuestConfig](../../src/shared/Config/QuestConfig.luau) (`GameConfig.QUESTS`):
-  the 12-quest pool by tier, rewards (40 / 75 / 125), cooldowns, panel timings
+  the 12-quest pool by tier, rewards (15 / 30 / 50 since the 2026-11-22 [economy rebalance](../specs/economy-rebalance.md); were 40 / 75 / 125), cooldowns, panel timings
   and text.
 - [QuestRules](../../src/shared/Modules/QuestRules.luau) (pure):
   - `PickQuests(userId, day)`: one quest per tier. A small integer generator

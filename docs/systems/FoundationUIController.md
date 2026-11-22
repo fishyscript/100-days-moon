@@ -399,7 +399,7 @@ From the approved [astronaut-tutorial-and-raid-warning](../specs/astronaut-tutor
   The tutorial astronaut's delivery by anyone (Workspace
   `RESCUE.TUTORIAL_RESCUED_ATTRIBUTE_NAME`) pays off with "Rescues Make Days Pass Faster".
   Another astronaut delivered first doesn't count. The existing delivery notice already
-  shows "+25 Coins".
+  shows the rescue Coins ("+15 Coins" since the 2026-11-22 economy rebalance).
 - **Skips:** the lesson is skipped when the tutorial astronaut was already delivered, or
   when there is no tutorial astronaut this run.
 - **Server check:** `TutorialRules.CanCompleteDayOneLessons` now also needs that rescue (or

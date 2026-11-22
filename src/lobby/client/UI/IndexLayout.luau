@@ -259,11 +259,22 @@ local function buildCardTemplate(parent: Instance): Frame
 	scaleRect(name, L.CARD.NAME)
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 	local badge = frame(card, "NewBadgeF")
-	scaleRect(badge, L.CARD.BADGE)
+	local pays = IndexConfig.REWARD.COINS > 0
+	scaleRect(badge, if pays then L.CARD.BADGE_REWARD else L.CARD.BADGE)
 	badge.BackgroundColor3, badge.BackgroundTransparency, badge.Visible = COLORS.GREEN, 0, false
 	corner(badge, UDim.new(0.5, 0))
 	local tag = label(badge, "T", COPY.NEW_BADGE, HEAVY)
 	tag.Size, tag.TextColor3 = UDim2.fromScale(1, 1), COLORS.DARK
+	-- Opening a NEW card pays Coins (docs/specs/economy-rebalance.md), so the badge says how many.
+	if pays then
+		scaleRect(tag, L.CARD.BADGE_TEXT)
+		local coin = image(badge, "CoinI", L.ASSETS.COIN)
+		coin.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		scaleRect(coin, L.CARD.BADGE_COIN)
+		local amount = label(badge, "AmountT", string.format(COPY.NEW_BADGE_REWARD, IndexConfig.REWARD.COINS), HEAVY)
+		scaleRect(amount, L.CARD.BADGE_AMOUNT)
+		amount.TextColor3, amount.TextWrapped = COLORS.DARK, false
+	end
 	local defeated = frame(card, "DefeatedF")
 	defeated.SizeConstraint = Enum.SizeConstraint.RelativeXX
 	scaleRect(defeated, L.CARD.DEFEATED)
@@ -358,9 +369,9 @@ local function styleCard(card: GuiObject, m: Metrics)
 		name.TextSize = m.CARD_TEXT
 	end
 	local badge = child(card, "NewBadgeF")
-	local tag = if badge ~= nil then child(badge, "T") else nil
-	if tag ~= nil and tag:IsA("TextLabel") then
-		tag.TextSize = m.BADGE_TEXT
+	if badge ~= nil then
+		setTextSize(badge, "T", m.BADGE_TEXT)
+		setTextSize(badge, "AmountT", m.BADGE_TEXT)
 	end
 end
 

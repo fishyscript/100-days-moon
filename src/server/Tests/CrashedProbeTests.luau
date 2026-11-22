@@ -163,7 +163,7 @@ function CrashedProbeTests.Run(): { casesTested: number }
 	local fieldCache = CACHES.DEFINITIONS.FieldCache
 	check(POIS.LOOT_PROFILES[PROBE.CACHE_ID].cacheId == PROBE.CACHE_ID, "the loot profile names the cache")
 	check(POIS.LOOT_PROFILES[PROBE.CACHE_ID].socketNames[1] == "Loot_01", "the cache stands at Loot_01")
-	check(probeCache.starDust == 15 and probeCache.starDust == fieldCache.starDust, "15 Coins, as the lander's")
+	check(probeCache.starDust == 8 and probeCache.starDust == fieldCache.starDust, "8 Coins, as the lander's")
 	check(probeCache.rolls == fieldCache.rolls, "the Probe's cache draws from the field pool")
 	check(countItem(probeCache.guaranteed, "Rosalite_Fragment") == 1, "one guaranteed Rosalite Fragment")
 	check(countItem(probeCache.guaranteed, "RationBar") == 1, "the field cache's ration is kept")

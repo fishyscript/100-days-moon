@@ -1,12 +1,14 @@
 --!strict
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
 local ResourceCatalog = require(ReplicatedStorage.Shared.Config.ResourceCatalog)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local ItemDisplayName = require(ReplicatedStorage.Shared.Modules.ItemDisplayName)
+local ProfileMutationRules = require(ServerScriptService.ServerShared.Data.ProfileMutationRules)
 
 export type TestReport = {
 	casesTested: number,
@@ -389,6 +391,68 @@ local function testCounts()
 	expect(snapshot[4].id == "SwordAlien" and snapshot[4].stage == 2 and snapshot[4].isNew, "alien snapshot fields")
 end
 
+-- Opening a NEW card pays IndexConfig.REWARD.COINS once per entry per stage, through the
+-- profile's once-only grant ledger (docs/specs/economy-rebalance.md).
+local function testRewards()
+	local coins = IndexConfig.REWARD.COINS
+	expect(coins > 0 and coins % 1 == 0, "the reward is a whole number of Coins")
+	expectEqual(IndexRules.GetRewardGrantId("Coal", 1), "Index:Coal:1", "grant id names the entry and stage")
+	expectEqual(IndexRules.GetRewardGrantId("SwordAlien", 2), "Index:SwordAlien:2", "an alien's Defeated stage")
+	expectEqual(IndexRules.GetRewardGrantId("Coal", 2), nil, "an ore has no stage 2")
+	expectEqual(IndexRules.GetRewardGrantId("Coal", 0), nil, "stage 0")
+	expectEqual(IndexRules.GetRewardGrantId("Unknown", 1), nil, "unknown id")
+	for _, tabId in IndexConfig.TABS do
+		for _, definition in IndexRules.GetTabEntries(tabId) do
+			for stage = 1, IndexRules.GetMaxStage(definition.id) do
+				expect(
+					IndexRules.GetRewardGrantId(definition.id, stage) ~= nil,
+					`{definition.id} stage {stage} can pay`
+				)
+			end
+		end
+	end
+
+	local profile: any = { Currencies = { StarDust = 0 }, Unlocks = {}, Index = IndexRules.CreateEmpty() }
+	local index = profile.Index
+	IndexRules.ApplyDiscovery(index, "Coal", 1, "run-a")
+	IndexRules.ApplyDiscovery(index, "SwordAlien", 1, "run-a")
+	local revision = index.Revision
+	local changed, paid = ProfileMutationRules.MarkIndexSeen(profile, "Coal", coins)
+	expect(changed and paid == coins, "opening a NEW card pays")
+	expect(profile.Currencies.StarDust == coins and index.Entries.Coal.New == false, "paid and seen together")
+	expectEqual(index.Revision, revision + 1, "clearing the tag bumps the revision")
+	expect(profile.Unlocks["Grant:Index:Coal:1"] == true, "the ledger entry is in the profile")
+	changed, paid = ProfileMutationRules.MarkIndexSeen(profile, "Coal", coins)
+	expect(not changed and paid == 0, "a seen card pays nothing")
+	expectEqual(index.Revision, revision + 1, "a refused request leaves the revision")
+	changed, paid = ProfileMutationRules.MarkIndexSeen(profile, "Silver", coins)
+	expect(not changed and paid == 0, "an undiscovered entry pays nothing")
+	changed, paid = ProfileMutationRules.MarkIndexSeen(profile, "Unknown", coins)
+	expect(not changed and paid == 0, "an unknown id pays nothing")
+	expectEqual(profile.Currencies.StarDust, coins, "refusals changed no Coins")
+
+	-- An alien pays when met, and again when its card turns NEW after the first kill.
+	changed, paid = ProfileMutationRules.MarkIndexSeen(profile, "SwordAlien", coins)
+	expect(changed and paid == coins, "an encountered alien pays")
+	IndexRules.ApplyDiscovery(index, "SwordAlien", 2, "run-b")
+	changed, paid = ProfileMutationRules.MarkIndexSeen(profile, "SwordAlien", coins)
+	expect(changed and paid == coins, "the Defeated stage pays again")
+	expectEqual(profile.Currencies.StarDust, coins * 3, "three cards paid")
+
+	-- A NEW tag set again for a stage already paid (a lost save restored only the tag) clears
+	-- without paying twice.
+	index.Entries.Coal.New = true
+	changed, paid = ProfileMutationRules.MarkIndexSeen(profile, "Coal", coins)
+	expect(changed and paid == 0, "the ledger stops a second payment")
+	expectEqual(profile.Currencies.StarDust, coins * 3, "still three cards paid")
+
+	-- Bad amounts never pay, but the tag still clears.
+	IndexRules.ApplyDiscovery(index, "Iron", 1, "run-c")
+	changed, paid = ProfileMutationRules.MarkIndexSeen(profile, "Iron", 0 / 0)
+	expect(changed and paid == 0 and profile.Currencies.StarDust == coins * 3, "NaN pays nothing")
+	expect(profile.Unlocks["Grant:Index:Iron:1"] == nil, "an unpaid card leaves no ledger entry")
+end
+
 function IndexRulesTests.Run(): TestReport
 	casesTested = 0
 	testCatalog()
@@ -398,6 +462,7 @@ function IndexRulesTests.Run(): TestReport
 	testStages()
 	testNormalize()
 	testCounts()
+	testRewards()
 	return { casesTested = casesTested }
 end
 

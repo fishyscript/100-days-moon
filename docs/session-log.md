@@ -7115,3 +7115,41 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   accounts only; dev-panel layout). The first free hotbar slot rule still lets the knife and rifle
   take slot 1 or 2 (pre-existing, unchanged for weapons).
 - **Status:** done, committed, not pushed.
+
+### Economy rebalance: slower coins, Index coins, class emblem drafts (2026-11-22, Claude, main session)
+
+- **Asked:** make players want the dev products: "add icons for all the classes like the pioneer
+  class icon, then make it harder to get coins. It should take a few runs to save up for a
+  class", and 5 coins for opening a newly unlocked Index entry. Spec first:
+  [economy-rebalance](specs/economy-rebalance.md) (commit `6ecc1b4`), approved "Approve as written".
+- **Done (coins):** run payouts about halved (rescue 15, caches 8 / 15 / 25, beacon 15), daily
+  quests 15 / 30 / 50, Daily Rewards 50 / 75 / 100 / 200 coins and 1 / 1 / 2 / 3 Lucky Rerolls,
+  2x Coins text "Doubles the coins you earn in runs." Class prices, packs and passes unchanged.
+- **Done (Index):** opening a NEW card pays 5 once per entry per stage through the once-only ledger
+  (`ProfileMutationRules.MarkIndexSeen`), new `IndexReward` packet, "+5" pop over the entry, coin
+  and "+5" on the NEW badge, `IndexEntry` analytics SKU, Studio-only `StudioIndexDiscover`
+  attribute ([IndexSystem](systems/IndexSystem.md#new-cards-pay-5-coins-2026-11-22)).
+- **Done (emblems, drafts):** `tools/ui/class_emblems.mjs` draws six shield emblems from the
+  Pioneer's frame (rim = price tier: grey, green, blue, purple; gold stays the Pioneer's) and, with
+  `--png`, renders 256 px PNGs and a contact sheet with headless Chrome. In
+  `assets/ui/icons/classes/`. Sent to the human; **not uploaded**, `ClassConfig` icons unchanged.
+- **Checks:** all 64 rules suites, the four class-shop profile suites, the HUD notification
+  runners, luau-lsp clean on changed files. Studio (mock profiles, tester owns 2x Coins and VIP):
+  probe cache 0 → 17 pending (8 × 2.2), beacon 0 → 33 (15 × 2.2); lobby Coal paid 5, repeats and
+  bad ids 0, Sword Alien 5 when met and 5 after Defeated, `IndexReward` received.
+- **Reviews:** full (default model) on the code: fixed two HUD tests that hard-coded "+25 Coins",
+  scoped the pop to the paid entry and one pop at a time. Quick (Sonnet) on those fixes and the
+  Studio hook: no issues.
+- **Not verified:** the pop and badge on screen, a real phone, quest and Daily Rewards claims in
+  Play (rules tests only), the economy pace itself (estimates from site counts; check the Coins
+  sources in Economy analytics after release).
+- **Open:** restricted regions' Daily Rewards pay Lucky days at 75 coins each (725 a week vs 425 +
+  4 Lucky); spec "Open" (decide).
+- **Next steps:**
+  1. Human: approve the emblem sheet (`assets/ui/icons/classes/contact-sheet.png`) or ask for changes.
+  2. Then upload the six PNGs, put the ids in `ClassConfig` (`icon` and the `foodKit` fallback),
+     write `docs/assets/class-emblems.md`, and check the class menu and party menu at phone,
+     tablet and desktop sizes.
+  3. Republish both places together (game: run payouts; lobby: quests, Daily Rewards, Index).
+- **Status:** coins and Index reward done and committed; emblems drafted and committed, waiting on
+  approval. Not pushed.

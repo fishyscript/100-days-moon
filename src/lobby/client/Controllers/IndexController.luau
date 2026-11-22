@@ -504,6 +504,80 @@ local function refreshCards()
 	end
 end
 
+-- The coin and "+5" over the entry panel once the server has paid for a NEW card
+-- (docs/specs/economy-rebalance.md). Never predicted: only IndexReward shows it, and only over
+-- the entry it paid for; a late reward for a card the player has moved past shows nothing (the
+-- coin count still rises). A newer pop replaces an older one.
+local function showRewardPop(entryId: string, coins: number)
+	local current = binding
+	if current == nil or not isOpen or coins <= 0 or detailId ~= entryId then
+		return
+	end
+	local pop = UI.REWARD_POP
+	local layout = UI.LAYOUT
+	local previous = current.detail:FindFirstChild("RewardPopF")
+	if previous ~= nil then
+		previous:Destroy()
+	end
+	local holder = Instance.new("Frame")
+	holder.Name = "RewardPopF"
+	holder.Active = false
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(1, 0)
+	holder.Size = UDim2.fromScale(1, pop.H)
+	holder.Position = UDim2.fromScale(pop.X, pop.Y + pop.RISE)
+	holder.ZIndex = pop.Z_INDEX
+	local aspect = Instance.new("UIAspectRatioConstraint")
+	aspect.AspectRatio = pop.ASPECT
+	aspect.DominantAxis = Enum.DominantAxis.Height
+	aspect.Parent = holder
+	local coin = Instance.new("ImageLabel")
+	coin.Name = "CoinI"
+	coin.BackgroundTransparency = 1
+	coin.Image = layout.ASSETS.COIN
+	coin.ImageTransparency = 1
+	coin.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	coin.Size = UDim2.fromScale(1, 1)
+	coin.ZIndex = pop.Z_INDEX
+	coin.Parent = holder
+	local amount = Instance.new("TextLabel")
+	amount.Name = "AmountT"
+	amount.BackgroundTransparency = 1
+	amount.Text = string.format(COPY.REWARD_POP, coins)
+	amount.FontFace = Font.new(layout.FONT_ASSET, Enum.FontWeight.Heavy)
+	amount.TextColor3 = layout.COLORS.COIN
+	amount.TextStrokeColor3 = layout.COLORS.DARK
+	amount.TextScaled = true
+	amount.TextXAlignment = Enum.TextXAlignment.Left
+	amount.TextTransparency, amount.TextStrokeTransparency = 1, 1
+	amount.Position = UDim2.fromScale(pop.TEXT_X, 0)
+	amount.Size = UDim2.fromScale(1 - pop.TEXT_X, 1)
+	amount.ZIndex = pop.Z_INDEX
+	amount.Parent = holder
+	holder.Parent = current.detail
+	SoundCues.play(pop.SOUND)
+	tween(holder, pop.IN_SECONDS, { Position = UDim2.fromScale(pop.X, pop.Y) })
+	tween(coin, pop.IN_SECONDS, { ImageTransparency = 0 })
+	tween(amount, pop.IN_SECONDS, { TextTransparency = 0, TextStrokeTransparency = 0 })
+	task.delay(pop.IN_SECONDS + pop.HOLD_SECONDS, function()
+		if holder.Parent == nil then
+			return
+		end
+		tween(holder, pop.OUT_SECONDS, { Position = UDim2.fromScale(pop.X, pop.Y - pop.RISE) })
+		tween(coin, pop.OUT_SECONDS, { ImageTransparency = 1 })
+		tween(amount, pop.OUT_SECONDS, { TextTransparency = 1, TextStrokeTransparency = 1 })
+		task.delay(pop.OUT_SECONDS, function()
+			holder:Destroy()
+		end)
+	end)
+end
+
+local function onReward(data: { entryId: string, coins: number })
+	if type(data) == "table" and type(data.entryId) == "string" and type(data.coins) == "number" then
+		showRewardPop(data.entryId, data.coins)
+	end
+end
+
 openDetail = function(entryId: string)
 	detailId = entryId
 	if isNew(entryId) and not seenRequested[entryId] then
@@ -776,6 +850,7 @@ function IndexController.Start()
 	end
 	started = true
 	Packets.IndexSnapshot.listen(onSnapshot)
+	Packets.IndexReward.listen(onReward)
 	Packets.IndexRequest.send({ action = IndexRequestAction.Sync, entryId = "" })
 	for _, attribute in BLOCKING_ATTRIBUTES do
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(syncBlocking)

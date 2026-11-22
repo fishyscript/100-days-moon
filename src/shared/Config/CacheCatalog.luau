@@ -90,7 +90,7 @@ local CacheCatalog = {
 		FieldCache = {
 			displayName = "Field Cache",
 			templateName = "SupplyCache",
-			starDust = 15,
+			starDust = 8,
 			guaranteed = { { spawnKind = "Consumable", itemType = "RationBar" } },
 			rolls = FIELD_ROLLS,
 		},
@@ -100,7 +100,7 @@ local CacheCatalog = {
 		ProbeCache = {
 			displayName = "Field Cache",
 			templateName = "SupplyCache",
-			starDust = 15,
+			starDust = 8,
 			guaranteed = {
 				{ spawnKind = "Consumable", itemType = "RationBar" },
 				{ spawnKind = "WorldItem", itemType = "Rosalite_Fragment" },
@@ -110,7 +110,7 @@ local CacheCatalog = {
 		ExpeditionCache = {
 			displayName = "Expedition Cache",
 			templateName = "SupplyCache",
-			starDust = 30,
+			starDust = 15,
 			guaranteed = {
 				{ spawnKind = "Consumable", itemType = "ExpeditionMealTray" },
 				{ spawnKind = "WorldItem", itemType = "Battery" },
@@ -146,7 +146,7 @@ local CacheCatalog = {
 		CrimsonCache = {
 			displayName = "Crimson Cache",
 			templateName = "SupplyCache",
-			starDust = 50,
+			starDust = 25,
 			guaranteed = {
 				{ spawnKind = "Consumable", itemType = "ExpeditionMealTray" },
 				{ spawnKind = "WorldItem", itemType = "Battery" },

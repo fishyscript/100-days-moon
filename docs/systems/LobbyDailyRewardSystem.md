@@ -11,13 +11,18 @@ on 2026-11-08 ("Approve as drafted").
 
 | Day | First week | Repeat weeks |
 |-----|------------|--------------|
-| 1 | 100 Coins | same |
+| 1 | 50 Coins | same |
 | 2 | 1 Lucky Reroll | same |
-| 3 | 200 Coins | same |
-| 4 | 2 Lucky Rerolls | same |
-| 5 | 300 Coins | same |
-| 6 | 3 Lucky Rerolls | same |
-| 7 | Pioneer class + 500 Coins | 5 Lucky Rerolls + 500 Coins |
+| 3 | 75 Coins | same |
+| 4 | 1 Lucky Reroll | same |
+| 5 | 100 Coins | same |
+| 6 | 2 Lucky Rerolls | same |
+| 7 | Pioneer class + 200 Coins | 3 Lucky Rerolls + 200 Coins |
+
+Cut on 2026-11-22 by the economy rebalance ([economy-rebalance](../specs/economy-rebalance.md)): the track was 100 / 200 / 300 / 500 coins
+and 1 / 2 / 3 / 5 Lucky Rerolls. A week now pays 425 coins and 4 Lucky Rerolls (7 in repeat
+weeks). The Lucky icons follow the new counts (Day 4 `LuckyToken`, Day 6 `LuckyPair`, repeat
+Day 7 `LuckyTrio`; `LuckyBundle` is unused).
 
 - **Missed days:** they pause the track; nothing resets.
 - **After Day 7:** the next claim starts a new week at Day 1.

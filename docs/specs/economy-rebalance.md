@@ -1,6 +1,8 @@
 # Economy rebalance: slower coins, class emblems, Index coins
 
-**Status:** draft, waiting on the human's approval (2026-11-22). Nothing is built.
+**Status:** approved as written (human, chat, 2026-11-22: "Approve as written"). Parts 2 and 3
+are built (see [Built](#built-2026-11-22)). Part 1's emblems are drawn and waiting on the human's
+approval of the contact sheet before upload.
 
 **Asked (human, chat, 2026-11-22):** "I want players to actually want to buy the dev products
 and stuff so first of all add icons for all the classes like the pioneer class icon, then make
@@ -259,3 +261,35 @@ Index in the lobby.
 [ProfileMutationRules](../../src/server-shared/Data/ProfileMutationRules.luau),
 [IndexSystem note](../systems/IndexSystem.md), [LobbyClassShopSystem note](../systems/LobbyClassShopSystem.md),
 [lobby-shop spec](lobby-shop.md), [lobby-daily-rewards spec](lobby-daily-rewards.md), chat 2026-11-22.
+
+## Built (2026-11-22)
+
+- **Part 2:** every number in "Proposed" is in config: `GameConfig.RESCUE.REWARD_STARDUST` 15,
+  `CacheCatalog` 8 / 15 / 25, `SignalBeaconConfig.REWARD.COINS` 15, `QuestConfig.REWARDS`
+  15 / 30 / 50, `DailyRewardConfig.DAYS` (Lucky icons follow the counts), and the 2x Coins
+  pass text. Tests that asserted the old numbers now read config or the new values
+  (`DailyRewardRulesTests`, `CrashedProbeTests`, the two HUD notification tests).
+- **Part 3:** `ProfileMutationRules.MarkIndexSeen` clears NEW and pays through the ledger in one
+  call; `PlayerDataService.MarkIndexSeen` wraps it; `IndexLobbySystem` tags the coin change
+  (`AnalyticsConfig.ECONOMY.SKUS.IndexEntry`), publishes the snapshot and sends `IndexReward`.
+  The pop shows only over the entry that was paid for; a newer pop replaces an older one
+  (review). Studio only: `IndexConfig.STUDIO_DISCOVER_ATTRIBUTE` marks an entry NEW in the live
+  profile, because Studio profiles are empty mocks.
+- **Studio (2026-11-22, the tester owns 2x Coins and VIP, so x2.2):** game place, the Crashed
+  Probe's cache raised pending coins 0 → 17 (8 × 2.2) and a finished Signal Beacon 0 → 33
+  (15 × 2.2). Lobby: Coal's NEW card paid 5, a second open, an undiscovered card and a made-up id
+  paid 0, the Sword Alien paid 5 when met and 5 more after its Defeated stage, and the client
+  received `IndexReward`. The built NEW badge holds "NEW", the coin and "+5".
+- **Not verified:** the pop and the badge on screen (Studio's screen can't be captured or tapped
+  here), a real phone, a quest claim and a Daily Rewards claim in Play (both covered by their
+  rules tests and the config read in Studio).
+
+### Open
+
+- **Restricted regions** (review): where paid random items are banned, Daily Rewards' Lucky days
+  pay 75 coins per reroll (`ShopConfig.LUCKY_COIN_VALUE`, unchanged), so their first week is 725
+  coins against 425 coins and 4 Lucky Rerolls elsewhere, and Day 6 (150) outpays Day 5 (100). It
+  is the same value at the shop's Robux rate. Changing it needs its own daily conversion, since
+  the 75 also converts pack purchases. (decide)
+- An alien first seen at its Defeated stage (killed before it was ever met) has one NEW card, so it
+  pays 5, not 10.

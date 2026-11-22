@@ -76,7 +76,7 @@ local HUDNotificationSources=loadSource(${quote(read('src/shared/UI/HUDNotificat
 })
 do
  ${region(astronaut, 'local function onRescueFeedback(', 'function AstronautController.Init(')}
- for _,case in {{1,'Astronaut Ready for Transport','Good'},{2,'Astronaut Stored','Good'},{3,'Astronaut Rescued! +25 Coins','Good'},{4,'Shield Offline — Restore Power to Revive','Problem'}} do
+ for _,case in {{1,'Astronaut Ready for Transport','Good'},{2,'Astronaut Stored','Good'},{3,'Astronaut Rescued! +'..GameConfig.RESCUE.REWARD_STARDUST..' Coins','Good'},{4,'Shield Offline — Restore Power to Revive','Problem'}} do
   local before=#calls
   onRescueFeedback({code=case[1],message='UNTRUSTED LEGACY COPY'})
   expect(#calls==before+1 and calls[#calls].text==case[2] and calls[#calls].kind==case[3],'rescue code did not route to new configured message')

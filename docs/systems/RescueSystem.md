@@ -20,13 +20,13 @@ States include `Stranded`, `Ragdolled`, `Stored`, `Recovering` and `Delivered`. 
 
 ## Config
 
-`GameConfig.RESCUE` supplies counts (seven since 2026-11-14; was ten), prompt hold/range/tolerance, carry clearance, delivery timing, reward (currently 25 Stardust), invulnerability, patrol/path limits, animations, audio/particles/speech, feedback and client `HEAD_TRACK_*` settings. Server validation remains active even though `PROMPT_REQUIRES_LINE_OF_SIGHT` is false for prompt presentation. Client styling uses `HUDConfig.RESCUE_PROMPT` and `HUD.LUNAR_STYLE.ASSETS.DIAL_FILL` (the white HUD prompt since 2026-11-15; see below). Sources: [GameConfig](../../src/shared/Config/GameConfig.luau), [server](../../src/server/Systems/RescueSystem.luau), [prompt UI](../../src/client/Controllers/RescueUIController.luau), [astronaut client](../../src/client/Controllers/AstronautController.luau).
+`GameConfig.RESCUE` supplies counts (seven since 2026-11-14; was ten), prompt hold/range/tolerance, carry clearance, delivery timing, reward (15 Stardust since the 2026-11-22 economy rebalance; was 25), invulnerability, patrol/path limits, animations, audio/particles/speech, feedback and client `HEAD_TRACK_*` settings. Server validation remains active even though `PROMPT_REQUIRES_LINE_OF_SIGHT` is false for prompt presentation. Client styling uses `HUDConfig.RESCUE_PROMPT` and `HUD.LUNAR_STYLE.ASSETS.DIAL_FILL` (the white HUD prompt since 2026-11-15; see below). Sources: [GameConfig](../../src/shared/Config/GameConfig.luau), [server](../../src/server/Systems/RescueSystem.luau), [prompt UI](../../src/client/Controllers/RescueUIController.luau), [astronaut client](../../src/client/Controllers/AstronautController.luau).
 
 ## Known issues
 
 - Init errors if the tagged marker count differs from `RESCUE.SPAWN_COUNT`; marker/profile changes must stay aligned. Source: [registerAstronautSpawns](../../src/server/Systems/RescueSystem.luau).
 - (verify) Touch hold prompts, storage/release, shield power loss during recovery, pathfinding and head layering need a fresh Play pass. This note does not establish live asset, animation or physics correctness.
-- The delivery message is `RESCUE.MESSAGE_DELIVERED` formatted with `RESCUE.REWARD_STARDUST` and reads `ASTRONAUT RESCUED! +25 COINS`; Coins is the visible currency name, save fields keep StarDust ([RescueSystem](../../src/server/Systems/RescueSystem.luau), commit `358a219`).
+- The delivery message is `RESCUE.MESSAGE_DELIVERED` formatted with `RESCUE.REWARD_STARDUST` and reads `ASTRONAUT RESCUED! +15 COINS` (+25 before the 2026-11-22 economy rebalance); Coins is the visible currency name, save fields keep StarDust ([RescueSystem](../../src/server/Systems/RescueSystem.luau), commit `358a219`).
 
 ## Seven astronauts and the tutorial astronaut (2026-11-14)
 

@@ -4205,7 +4205,8 @@ local GameConfig = {
 		DELIVERY_CONFIRM_SECONDS = 0.5,
 		RECOVERY_SECONDS = 1.5,
 		INACTIVE_WARNING_COOLDOWN_SECONDS = 1,
-		REWARD_STARDUST = 25,
+		-- 25 until the economy rebalance (docs/specs/economy-rebalance.md, approved 2026-11-22).
+		REWARD_STARDUST = 15,
 		MAX_DELIVERED = 7,
 		INVULNERABLE_HEALTH = 1000000,
 		WALK_SPEED = 8,

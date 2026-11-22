@@ -79,7 +79,7 @@ note for the area they are touching.
 - [specs/exploration-phase-2.md](specs/exploration-phase-2.md) — phase 2 detail: the Burrower ore ambush, the Alien Nest fight with reinforcements, the Lava Tube with its air pocket; numbers, split, world generation and build order (approved 2026-11-20).
 - [specs/beacon-oxygen-zone.md](specs/beacon-oxygen-zone.md) — a finished Signal Beacon refills oxygen within 30 studs and keeps a light column rising from its tip for the rest of the run (approved and built 2026-11-22; the look at full speed and a real phone unverified).
 - [specs/dev-panel.md](specs/dev-panel.md) — a dev panel for the trailer maker (skardev21 only, by UserId): hide UI, free camera with repeatable moves, run, alien and player commands; game-changing commands make a dev run that saves nothing (approved as written 2026-11-22).
-- [specs/economy-rebalance.md](specs/economy-rebalance.md) — slower coins (run payouts about halved, quests and Daily Rewards cut), shield emblems for every class in the Pioneer's style, 5 coins for opening a NEW Index card; class and pack prices unchanged (draft, waiting on approval, 2026-11-22).
+- [specs/economy-rebalance.md](specs/economy-rebalance.md) — slower coins (run payouts about halved, quests and Daily Rewards cut), shield emblems for every class in the Pioneer's style, 5 coins for opening a NEW Index card; class and pack prices unchanged (approved as written 2026-11-22; coins and Index reward built, emblems waiting on the contact sheet).
 - [specs/bracelet-crew-coal.md](specs/bracelet-crew-coal.md) — why a day-1 bracelet can't store crew coal in a party until every crewmate has one, and two fixes (a clear refusal, or bracelets that carry crew coal) waiting on the human's choice (2026-11-22).
 
 ## UI

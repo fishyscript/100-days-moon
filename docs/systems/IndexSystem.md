@@ -387,3 +387,26 @@ pixel metrics. The screen labels (`TITLE`, `CLOSE`, `BACK`, `NEW_BADGE`,
   lobby starting (the earlier hang was the Studio stall). A swap that throws is now counted as failed
   instead of stopping the rebuild (review).
 - Studio (desktop and Galaxy A06): all five aliens framed whole; every ore shows its colour.
+
+## NEW cards pay 5 coins (2026-11-22)
+
+[economy-rebalance](../specs/economy-rebalance.md), Part 3, approved as written.
+- **Rule:** opening a card that shows NEW pays `IndexConfig.REWARD.COINS` (5), once per entry per
+  stage. An alien pays when met and again when its card turns NEW after the first kill; tapes pay
+  on top of their find reward. The 2x Coins pass doesn't apply.
+- **Server:** `IndexLobbySystem.markSeen` calls `PlayerDataService.MarkIndexSeen(player, id, coins)`,
+  which runs `ProfileMutationRules.MarkIndexSeen`: it clears NEW (only when the entry exists and
+  is NEW), bumps `Index.Revision` and pays through the once-only ledger, id
+  `Index:<entryId>:<stage>` (`IndexRules.GetRewardGrantId`), all without yielding, so the tag and
+  the coins save together. A paid open tags `CoinFlowAnalytics` (`IndexEntry`), publishes the
+  profile snapshot and sends `IndexReward {entryId, coins: uint16}` to the owner. No forced save.
+- **Client:** `IndexController` shows a coin and "+5" over the entry panel only for the entry
+  that was paid for (`UI.REWARD_POP`, never Active; reduced motion snaps it). `IndexLayout`
+  widens the card's NEW badge (`CARD.BADGE_REWARD`) to hold "NEW", the coin
+  (`LAYOUT.ASSETS.COIN`) and "+5".
+- **Studio only:** setting the player attribute `StudioIndexDiscover` to `<entryId>` or
+  `<entryId>:<stage>` from the server marks that entry NEW in the live (mock) profile.
+- **Tests:** `IndexRulesTests` (grant ids for every entry and stage, pay once, refusals, the
+  Defeated stage, a re-set NEW tag, NaN), `IndexControllerTests` (no pop before the server pays,
+  none for another entry, the pop clears itself).
+- **Studio:** see the spec's "Built" section. The pop and badge weren't seen on screen.

@@ -345,6 +345,16 @@ function IndexRules.IsValidStage(entryId: string, stage: unknown): boolean
 		and stage <= IndexRules.GetMaxStage(entryId)
 end
 
+-- The once-only grant id that pays IndexConfig.REWARD.COINS for opening this entry's NEW card
+-- at this stage, or nil for an unknown entry or stage (docs/specs/economy-rebalance.md).
+function IndexRules.GetRewardGrantId(entryId: string, stage: number): string?
+	if not IndexRules.IsEntry(entryId) or not IndexRules.IsValidStage(entryId, stage) then
+		return nil
+	end
+	local grantId = `{IndexConfig.REWARD.GRANT_ID_PREFIX}{entryId}:{stage}`
+	return if #grantId <= IndexConfig.MAX_ENTRY_ID_LENGTH then grantId else nil
+end
+
 function IndexRules.GetRangeLevel(entryId: string): number?
 	local record = sources[entryId]
 	return if record ~= nil then record.level else nil

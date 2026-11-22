@@ -150,8 +150,9 @@ ships a single near detail level instead of the earlier three. Every POI also
 holds one sealed supply cache at its `Loot_01` socket
 ([poi-supply-caches spec](specs/poi-supply-caches.md)): a player holds the
 prompt for 0.6 seconds, the lid opens, a guaranteed item plus two pool draws
-land in an arc in front of the chest, and the whole party is paid 15, 30 or
-50 StarDust (field, expedition and Crimson caches). Caches open with their site's
+land in an arc in front of the chest, and the whole party is paid 8, 15 or
+25 StarDust (field, expedition and Crimson caches; 15, 30 and 50 until the
+[economy rebalance](specs/economy-rebalance.md), 2026-11-22). Caches open with their site's
 generator level: the level-1 [Crashed Probe](systems/MapGenerationSystem.md)'s at Shield
 Level 1 (Studio, 2026-11-18), every other site's at level 2 or later. They are one-shot per run.
 
@@ -283,8 +284,8 @@ Level 1 (Studio, 2026-11-18), every other site's at level 2 or later. They are o
 - Releasing a rescued astronaut inside the active shield restores them. They
   then idle and pathfind around the current shield area, with at most three
   astronauts walking at once.
-- Each delivered astronaut awards every connected run participant 25 pending
-  Coins and adds +1 to every completed real-day advance. Three delivered
+- Each delivered astronaut awards every connected run participant 15 pending
+  Coins (25 until the [economy rebalance](specs/economy-rebalance.md), 2026-11-22) and adds +1 to every completed real-day advance. Three delivered
   astronauts therefore make the day counter advance by four per cycle.
 - The Day 1 lessons include rescuing the level 2 (tutorial) astronaut, right
   after the oxygen tank: it is marked with the highlight, arrow and trail from
@@ -683,8 +684,13 @@ Level 1 (Studio, 2026-11-18), every other site's at level 2 or later. They are o
   cost 25 Coins. Lucky is a free Studio simulation labeled TEST; published
   clients show COMING SOON until the shop sells Lucky Rerolls. Owned classes
   equip regardless of stock.
-- Rescues still pay 25 Coins per eligible participant; the one-time tutorial
-  reward remains 50. No earning amounts change with the visible rename.
+- Rescues pay 15 Coins per eligible participant; the one-time tutorial
+  reward remains 50.
+- **Earning pace** ([economy-rebalance](specs/economy-rebalance.md), approved
+  2026-11-22): run payouts were about halved and lobby freebies cut harder,
+  so a Medic takes about six runs instead of three; class and coin pack prices
+  stay matched (Medic = the 249 R$ Cargo Pod, all five paid classes = the
+  999 R$ ISS Shipment). Opening a NEW Index card pays 5 Coins.
 - **Void Crystals** — hard currency, scarce (think gems): daily rewards,
   quests, surviving 100 days; tiny amounts obtainable in-game
 - **StarDrops shop** — Robux storefront; classes, pets, cosmetics

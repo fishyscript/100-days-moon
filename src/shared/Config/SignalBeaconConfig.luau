@@ -134,8 +134,9 @@ local SignalBeaconConfig = {
 	},
 
 	REWARD = {
-		-- RunCurrencySystem.AwardParty on success.
-		COINS = 30,
+		-- RunCurrencySystem.AwardParty on success. 30 until the economy rebalance
+		-- (docs/specs/economy-rebalance.md, approved 2026-11-22).
+		COINS = 15,
 		-- A change from the spec ("for the rest of the run"), confirmed by the human (chat,
 		-- 2026-11-18): the beam over a marked site goes out once the crew has visited it, so beams
 		-- don't pile up on sites already found.

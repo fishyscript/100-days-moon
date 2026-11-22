@@ -31,7 +31,8 @@ local function quest(value: QuestDefinition): QuestDefinition
 end
 
 local TIER_ORDER: { Tier } = { "Easy", "Medium", "Hard" }
-local REWARDS: { [string]: number } = { Easy = 40, Medium = 75, Hard = 125 }
+-- 40 / 75 / 125 until the economy rebalance (docs/specs/economy-rebalance.md, approved 2026-11-22).
+local REWARDS: { [string]: number } = { Easy = 15, Medium = 30, Hard = 50 }
 
 local POOL: { [string]: QuestDefinition } = {
 	EatMeals = quest({ tier = "Easy", kind = "Eat", target = 5, text = "Eat 5 meals" }),

@@ -51,17 +51,20 @@ end
 return table.freeze({
 	ENABLED = true,
 	DAY_COUNT = 7,
-	-- The approved track (chat, 2026-11-08: "Approve as drafted").
+	-- The track approved 2026-11-08 ("Approve as drafted"), cut by the economy rebalance
+	-- (docs/specs/economy-rebalance.md, approved 2026-11-22): coins 100/200/300/500 became
+	-- 50/75/100/200, and Lucky Rerolls 1/2/3/5 became 1/1/2/3, so free rerolls don't
+	-- replace the Lucky packs. The Lucky icons follow the new counts.
 	DAYS = table.freeze({
-		day({ coins(100, "CoinsHandful") }),
+		day({ coins(50, "CoinsHandful") }),
 		day({ lucky(1, "LuckyToken", "CoinsHandful") }),
-		day({ coins(200, "CoinsStack") }),
+		day({ coins(75, "CoinsStack") }),
+		day({ lucky(1, "LuckyToken", "CoinsHandful") }),
+		day({ coins(100, "CoinsTower") }),
 		day({ lucky(2, "LuckyPair", "CoinsStack") }),
-		day({ coins(300, "CoinsTower") }),
-		day({ lucky(3, "LuckyTrio", "CoinsStack") }),
 		day(
-			{ class("Pioneer", "Pioneer Class", "PioneerEmblem"), coins(500, "CoinsCrate") },
-			{ lucky(5, "LuckyBundle", "CoinsTower"), coins(500, "CoinsCrate") }
+			{ class("Pioneer", "Pioneer Class", "PioneerEmblem"), coins(200, "CoinsCrate") },
+			{ lucky(3, "LuckyTrio", "CoinsStack"), coins(200, "CoinsCrate") }
 		),
 	} :: { DayDefinition }),
 	-- rbxassetid images for each icon key; an empty one keeps the artist's placeholder art.

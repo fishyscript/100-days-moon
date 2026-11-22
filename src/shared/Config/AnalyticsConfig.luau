@@ -164,6 +164,8 @@ local AnalyticsConfig = {
 			Quest = "Quest",
 			-- A Data Tape's once-per-account Coins, paid during a run.
 			Tape = "Tape",
+			-- Coins for opening a NEW Index card in the lobby.
+			IndexEntry = "IndexEntry",
 			ClassReroll = "ClassReroll",
 			Code = "Code",
 			Gift = "Gift",

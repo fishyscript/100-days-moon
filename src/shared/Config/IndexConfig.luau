@@ -75,6 +75,17 @@ local IndexConfig = {
 	MAX_RUN_ID_LENGTH = 96,
 	-- A saved Revision above this resets to 0; far beyond any real count, and well inside exact float range.
 	MAX_REVISION = 2_147_483_647,
+	-- Opening a NEW card pays these Coins, once per entry per stage (an alien pays when met and
+	-- again after its first kill), through the profile's once-only grant ledger with ids
+	-- "<GRANT_ID_PREFIX><entryId>:<stage>" (docs/specs/economy-rebalance.md, approved 2026-11-22).
+	REWARD = table.freeze({
+		COINS = 5,
+		GRANT_ID_PREFIX = "Index:",
+	}),
+	-- Studio only: set this player attribute from the server command bar to "<entryId>" or
+	-- "<entryId>:<stage>" to mark that entry discovered and NEW in the live profile, so the NEW
+	-- card reward can be tested in a lobby Play (Studio profiles are empty mocks).
+	STUDIO_DISCOVER_ATTRIBUTE = "StudioIndexDiscover",
 
 	TABS = table.freeze({ "Ores", "Items", "Aliens", "Tapes" }),
 	ENTRIES = table.freeze({
@@ -193,6 +204,9 @@ local IndexConfig = {
 		CLOSE = "Close",
 		BACK = "Back",
 		NEW_BADGE = "NEW",
+		-- The coin amount beside NEW, and the pop over the entry panel when it pays (REWARD.COINS).
+		NEW_BADGE_REWARD = "+%d",
+		REWARD_POP = "+%d",
 		HINT = "Tap a card to read its entry",
 		BUTTON_LABEL = "Index",
 	}),
@@ -234,6 +248,24 @@ local IndexConfig = {
 		TAB_SWITCH_SCALE = 0.98,
 		-- A touch that moves farther than this scrolls the grid instead of opening a card.
 		TAP_SLOP_PIXELS = 12,
+		-- The "+5" and coin over the entry panel when opening a NEW card pays
+		-- (docs/specs/economy-rebalance.md). Placed at the panel's top right as fractions of the
+		-- panel (X is its right edge); its width is ASPECT times its height, and the amount starts
+		-- at TEXT_X of that width, clear of the square coin. It rises by RISE while it fades in,
+		-- holds, then rises again as it fades out. It is never Active, so taps and scrolls pass.
+		REWARD_POP = table.freeze({
+			X = 0.96,
+			Y = 0.035,
+			H = 0.085,
+			ASPECT = 2.6,
+			TEXT_X = 0.42,
+			RISE = 0.04,
+			IN_SECONDS = 0.12,
+			HOLD_SECONDS = 0.6,
+			OUT_SECONDS = 0.3,
+			Z_INDEX = 20,
+			SOUND = "item_acquired",
+		}),
 		EASING_STYLE = Enum.EasingStyle.Quad,
 		EASING_DIRECTION = Enum.EasingDirection.Out,
 		SPIN_DEGREES_PER_SECOND = 30,
@@ -278,6 +310,8 @@ local IndexConfig = {
 				BLACK = Color3.fromRGB(0, 0, 0),
 				GREEN = Color3.fromRGB(93, 255, 5),
 				CRAFT_FILL = Color3.fromRGB(26, 82, 10),
+				-- The reward pop's amount: the Pioneer emblem's gold.
+				COIN = Color3.fromRGB(255, 211, 31),
 			}),
 			-- Roblox transparency (1 - the Figma alpha).
 			ALPHA = table.freeze({
@@ -303,12 +337,21 @@ local IndexConfig = {
 				UNDERLINE = "rbxassetid://81067042279771",
 				-- assets/ui/icons/IndexBook.png, uploaded 2026-11-05.
 				INDEX_ICON = "rbxassetid://84759990844435",
+				-- The lobby artist's coin (ShopConfig.ART.COIN), on the NEW badge and the reward pop.
+				COIN = "rbxassetid://122702067758564",
 			}),
 			-- Pieces inside a card, as fractions of the card (Figma 200 x 236).
 			CARD = table.freeze({
 				MODEL = table.freeze({ X = 0.05, Y = 0.042, W = 0.9, H = 0.678 }),
 				NAME = table.freeze({ X = 0.04, Y = 0.745, W = 0.92, H = 0.22 }),
 				BADGE = table.freeze({ X = 0.04, Y = 0.034, W = 0.33, H = 0.119 }),
+				-- The badge while NEW cards pay (REWARD.COINS > 0): wide enough for "NEW", the coin
+				-- and "+5". Its parts are fractions of the badge; the coin is square (SizeConstraint
+				-- RelativeYY, so its W is a share of the badge's height).
+				BADGE_REWARD = table.freeze({ X = 0.04, Y = 0.034, W = 0.52, H = 0.119 }),
+				BADGE_TEXT = table.freeze({ X = 0.05, Y = 0, W = 0.47, H = 1 }),
+				BADGE_COIN = table.freeze({ X = 0.53, Y = 0.15, W = 0.7, H = 0.7 }),
+				BADGE_AMOUNT = table.freeze({ X = 0.72, Y = 0, W = 0.26, H = 1 }),
 				-- Square: H is a share of the card's width (SizeConstraint RelativeXX).
 				DEFEATED = table.freeze({ X = 0.78, Y = 0.034, W = 0.18, H = 0.18 }),
 			}),

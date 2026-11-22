@@ -1,5 +1,9 @@
 --!strict
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
+
 local ProfileMutationRules = {}
 
 function ProfileMutationRules.HasGrant(data: any, grantId: string): boolean
@@ -92,6 +96,25 @@ function ProfileMutationRules.GrantStarDustOnce(data: any, grantId: string, amou
 	data.Unlocks[ledgerKey] = true
 	data.Currencies.StarDust += amount
 	return true
+end
+
+-- Clears an Index entry's NEW tag and, the first time the entry is opened at its current stage,
+-- pays `coins` through the once-only grant ledger. Both happen in this one call, so they always
+-- save together: a lost save restores the NEW tag with the coins unpaid
+-- (docs/specs/economy-rebalance.md). Returns whether the tag changed and the Coins paid.
+function ProfileMutationRules.MarkIndexSeen(data: any, entryId: string, coins: number): (boolean, number)
+	local index = data.Index
+	local stage = IndexRules.GetStage(index, entryId)
+	if not IndexRules.MarkSeen(index, entryId) then
+		return false, 0
+	end
+	index.Revision += 1
+	local grantId = IndexRules.GetRewardGrantId(entryId, stage)
+	local amount = if coins == coins and coins > 0 and coins % 1 == 0 then coins else 0
+	if amount > 0 and grantId ~= nil and ProfileMutationRules.GrantStarDustOnce(data, grantId, amount) then
+		return true, amount
+	end
+	return true, 0
 end
 
 -- The player skipped the tutorial (docs/specs/skip-tutorial.md). The reward stays Granted only when

@@ -258,15 +258,15 @@ local bottomPosition = dropOf(first).Position
 changeRoot(first)
 expectGroup(first, "hints", true, "Keyboard shortcuts")
 expectGroup(first, "drop", true, "Droppable held item")
-expect(rowOf(first, 1).Text == "[V] Unlock Cursor", "Cursor shortcut default")
+expect(rowOf(first, 1).Text == "[V/MMB] Unlock Cursor", "Cursor shortcut default names both keys")
 expect(rowOf(first, 2).Text == "[F] Store", "Storage shortcut default")
 expect(rowOf(first, 3).Text == "[E] Eat", "World-item context shortcut default")
 expect(rowOf(first, 4).Text == "[G] Guide", "Guide text only")
 expect(dropText(first).Text == "[Q] Drop Item", "Held item drop text")
 setCursor(true)
-expect(rowOf(first, 1).Text == "[V] Lock Cursor", "Cursor signal flips label")
+expect(rowOf(first, 1).Text == "[V/MMB] Lock Cursor", "Cursor signal flips label")
 setCursor(false)
-expect(rowOf(first, 1).Text == "[V] Unlock Cursor", "Cursor signal resets label")
+expect(rowOf(first, 1).Text == "[V/MMB] Unlock Cursor", "Cursor signal resets label")
 
 for _, preferred in { Enum.PreferredInput.Touch, Enum.PreferredInput.Gamepad } do
 	input(preferred, Enum.UserInputType.Keyboard)
@@ -458,6 +458,7 @@ changedConfig.HINTS.LABELS = table.clone(CONFIG.LABELS)
 for key, value in changedConfig.HINTS.LABELS do
 	changedConfig.HINTS.LABELS[key] = "Configured " .. value
 end
+changedConfig.HINTS.CURSOR_TOGGLE_KEYS_FORMAT = "%s+Wheel"
 changedConfig.GUIDE_KEY_CODE = Enum.KeyCode.H
 modules.HUDConfig = changedConfig
 GameConfig.CAMERA.CURSOR_TOGGLE_KEY_CODE = Enum.KeyCode.C
@@ -470,13 +471,13 @@ local third = makeRoot()
 changeRoot(third)
 local changedStop = changedView.Start(Controller)
 advance(0)
-expect(rowOf(third, 1).Text == "[C] Configured Unlock Cursor", "Cursor key/copy must come from config")
+expect(rowOf(third, 1).Text == "[C+Wheel] Configured Unlock Cursor", "Cursor keys/copy must come from config")
 expect(rowOf(third, 2).Text == "[R] Configured Store", "Store key/copy must come from config")
 expect(rowOf(third, 3).Text == "[T] Configured Eat", "Eat key/copy must come from config")
 expect(rowOf(third, 4).Text == "[H] Configured Guide", "Guide key/copy must come from config")
 expect(dropText(third).Text == "[X] Configured Drop Item", "Held-drop key/copy must come from config")
 setCursor(true)
-expect(rowOf(third, 1).Text == "[C] Configured Lock Cursor", "Unlocked cursor copy must come from config")
+expect(rowOf(third, 1).Text == "[C+Wheel] Configured Lock Cursor", "Unlocked cursor copy must come from config")
 playerValue(CONFIG.ATTRIBUTES.EQUIPPED_ITEM, "LunarBraceletT3")
 expect(dropText(third).Text == "[X] Configured Drop Last", "Bracelet drop copy must come from config")
 changedStop()

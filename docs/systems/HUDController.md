@@ -635,6 +635,13 @@ Sources: [approved spec](../specs/new-game-hud.md#key-hints-and-drop-hint),
   (`customCursorVisible`). The old cursor button and desktop prompts were
   hidden. Still (verify): phone/tablet hiding on a real touch device, and
   the drop hint with a real held item.
+- The cursor row reads `[V/MMB] Unlock Cursor` / `[V/MMB] Lock Cursor` since
+  2026-11-22 (human: "in the hints add that you can press middle mouse
+  button to unlock cursor"; CameraModeController binds both). The keys come
+  from `HINTS.CURSOR_TOGGLE_KEYS_FORMAT` in
+  [HUDConfig](../../src/shared/Config/HUDConfig.luau). "Middle Mouse" in full
+  shrank the TextScaled row to 11 px in Studio; `MMB` keeps it at 16 px (the
+  other rows are 18 px). Layout unchanged. Hint tests: 322.
 
 ## Panels (step 7)
 

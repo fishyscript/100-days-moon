@@ -35,12 +35,17 @@ local function hintText(key: Enum.KeyCode, label: string): string
 	return string.format(CONFIG.TEXT_FORMAT, key.Name, label)
 end
 
+local function cursorHintText(): string
+	return string.format(
+		CONFIG.TEXT_FORMAT,
+		string.format(CONFIG.CURSOR_TOGGLE_KEYS_FORMAT, GameConfig.CAMERA.CURSOR_TOGGLE_KEY_CODE.Name),
+		if CameraModeController.IsCursorUnlocked() then LABELS.CURSOR_LOCK else LABELS.CURSOR_UNLOCK
+	)
+end
+
 local function shortcutTexts(): { string }
 	return {
-		hintText(
-			GameConfig.CAMERA.CURSOR_TOGGLE_KEY_CODE,
-			if CameraModeController.IsCursorUnlocked() then LABELS.CURSOR_LOCK else LABELS.CURSOR_UNLOCK
-		),
+		cursorHintText(),
 		hintText(GameConfig.SACK.STORE_KEY_CODE, LABELS.STORE),
 		hintText(GameConfig.WORLD_ITEMS.CONTEXT_KEY_CODE, LABELS.EAT),
 		hintText(HUDConfig.GUIDE_KEY_CODE, LABELS.GUIDE),

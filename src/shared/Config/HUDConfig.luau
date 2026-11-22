@@ -847,6 +847,10 @@ return table.freeze({
 		ROW_NAME = "Bck",
 		TEXT_NAME = "T",
 		TEXT_FORMAT = "[%s] %s",
+		-- The cursor toggle's keys: CAMERA.CURSOR_TOGGLE_KEY_CODE and the middle mouse button, which
+		-- CameraModeController also binds (human, 2026-11-22: "in the hints add that you can press middle
+		-- mouse button to unlock cursor"). "Middle Mouse" in full shrank the row's text to 11 px.
+		CURSOR_TOGGLE_KEYS_FORMAT = "%s/MMB",
 		-- The left key hints only show for keyboard players and read small on PC screens.
 		ROW_SCALE = 1.5,
 		RUN_ACTIVE_STATE = "Active",

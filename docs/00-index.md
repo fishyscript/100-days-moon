@@ -77,6 +77,7 @@ note for the area they are touching.
 - [specs/day-night.md](specs/day-night.md) — day and night step 1: the sun crosses the sky each day, raids are fought at night, the sun rises when a raid is cleared; lighting only, no rule changes (approved 2026-11-19).
 - [specs/exploration-phase-2.md](specs/exploration-phase-2.md) — phase 2 detail: the Burrower ore ambush, the Alien Nest fight with reinforcements, the Lava Tube with its air pocket; numbers, split, world generation and build order (approved 2026-11-20).
 - [specs/beacon-oxygen-zone.md](specs/beacon-oxygen-zone.md) — a finished Signal Beacon refills oxygen within 30 studs and keeps a light column rising from its tip for the rest of the run (approved and built 2026-11-22; the look at full speed and a real phone unverified).
+- [specs/dev-panel.md](specs/dev-panel.md) — a dev panel for the trailer maker (skardev21 only, by UserId): hide UI, free camera with repeatable moves, run, alien and player commands; game-changing commands make a dev run that saves nothing (approved as written 2026-11-22).
 
 ## UI
 
@@ -118,6 +119,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [LavaTubeSystem](systems/LavaTubeSystem.md)
 - [BraceletOnboardingSystem](systems/BraceletOnboardingSystem.md)
 - [CameraMode](systems/CameraMode.md)
+- [DevPanel](systems/DevPanel.md)
 - [CampConstructionSystem](systems/CampConstructionSystem.md)
 - [CampPresentationSystem](systems/CampPresentationSystem.md)
 - [ClassSystem](systems/ClassSystem.md)

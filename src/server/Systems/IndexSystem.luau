@@ -15,6 +15,7 @@ local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
 local IndexRules = require(ReplicatedStorage.Shared.Modules.IndexRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local DevRun = require(ServerScriptService.ServerShared.DevPanel.DevRun)
 local CraftingSystem = require(script.Parent.CraftingSystem)
 local EnemySystem = require(script.Parent.EnemySystem)
 local HungerSystem = require(script.Parent.HungerSystem)
@@ -114,6 +115,10 @@ end
 -- middle of a pickup, before the world item is destroyed.
 function IndexSystem.Discover(player: Player, entryId: string, stage: number): boolean
 	if not IndexConfig.ENABLED or not RunState.IsActive() or not RunState.IsParticipant(player) then
+		return false
+	end
+	-- A dev run saves nothing (docs/specs/dev-panel.md).
+	if DevRun.IsActive() then
 		return false
 	end
 	if not IndexRules.IsEntry(entryId) or not IndexRules.IsValidStage(entryId, stage) then

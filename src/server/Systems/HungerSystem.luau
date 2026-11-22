@@ -128,7 +128,12 @@ local function getLivingHumanoid(player: Player): Humanoid?
 end
 
 local function updatePlayer(player: Player, state: PlayerHungerState, deltaTime: number, now: number)
-	if areVitalsProtected() or RunState.IsCinematicActive() or not RunState.IsPlayerAliveInRun(player) then
+	if
+		areVitalsProtected()
+		or RunState.IsCinematicActive()
+		or not RunState.IsPlayerAliveInRun(player)
+		or RunState.IsDevGodMode(player)
+	then
 		return
 	end
 

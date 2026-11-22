@@ -118,6 +118,7 @@ function TapeSystem.Init(): ()
 	local CoinFlowAnalytics = require(ServerScriptService.ServerShared.Analytics.CoinFlowAnalytics)
 	local GameAnalytics = require(ServerScriptService.ServerShared.Analytics.GameAnalytics)
 	local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+	local DevRun = require(ServerScriptService.ServerShared.DevPanel.DevRun)
 	local IndexConfig = require(ReplicatedStorage.Shared.Config.IndexConfig)
 	local DayCycle = require(script.Parent.DayCycle)
 	local IndexSystem = require(script.Parent.IndexSystem)
@@ -145,8 +146,9 @@ function TapeSystem.Init(): ()
 		end,
 		grantCoinsOnce = function(player: Player, grantId: string, amount: number): boolean
 			-- Checked first so the coin tracker is given a reason only when Coins will move.
-			-- Nothing yields between the check, the tag and the grant.
-			if PlayerDataService.HasStarDustGrant(player, grantId) ~= false then
+			-- Nothing yields between the check, the tag and the grant. A dev run pays nothing
+			-- (docs/specs/dev-panel.md).
+			if DevRun.IsActive() or PlayerDataService.HasStarDustGrant(player, grantId) ~= false then
 				return false
 			end
 			CoinFlowAnalytics.Tag(

@@ -88,3 +88,14 @@ From the approved [generator-health-and-oxygen-bubble](../specs/generator-health
 - [HUDClock](../../src/client/UI/HUD/HUDClock.luau) shows `RAID` and the frozen time in red
   while paused (clock tests 148).
 - **(verify)** In Studio: the clock stops for a raid and resumes after it.
+
+## Dev panel day hold (2026-11-22)
+
+From the [dev-panel spec](../specs/dev-panel.md) ([DevPanel](DevPanel.md)).
+- `DayCycle.SetDevHold(held)` pauses the day timer through the same branch as a raid pause
+  (`DayPaused`, no `DayEndsAt`), so the day doesn't end and no recurring raid comes; releasing resumes
+  where it stopped. Gated on `DevAccess.CanUseDebugHelpers()` and an active run. `IsDevHeld()` reads
+  it; the Workspace attribute `DevDayHeld` mirrors it for the panel. A new opening clears both.
+- The Studio helpers `StudioEndDayNow` and `StudioSetDayBeforeBoundary` now gate on
+  `DevAccess.CanUseDebugHelpers()` (fast mode, or a dev run); `getDayLength` still uses fast mode only.
+- Checked in Studio: hold on set `DayPaused`; Jump to day 12 released it and landed on day 12.

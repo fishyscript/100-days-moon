@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
@@ -12,6 +13,7 @@ local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitio
 local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
 local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local DevAccess = require(ServerScriptService.ServerShared.DevPanel.DevAccess)
 local CraftingSystem = require(script.Parent.CraftingSystem)
 local CraftingFlowSystem = require(script.Parent.CraftingFlowSystem)
 local DayCycle = require(script.Parent.DayCycle)
@@ -59,6 +61,11 @@ local revision = 0
 local lifecycle = 0
 local cancellation = "LifecycleChanged"
 local firstContactOutcome: string? = nil
+-- The dev panel's sender while its job runs (one job at a time): commands prefer this player
+-- (docs/specs/dev-panel.md). Nil for Studio attribute commands, which use the first player.
+local currentActor: Player? = nil
+
+export type Finished = (ok: boolean, detail: string) -> ()
 
 type Job = {
 	revision: number,
@@ -87,10 +94,35 @@ local function isStudioFastMode(): boolean
 	return RunService:IsStudio() and Workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
 end
 
+-- Commands run in Studio fast mode, or in a dev run the panel started.
+local function canRun(): boolean
+	return DevAccess.CanUseDebugHelpers()
+end
+
+-- Players in the order commands should pick them: the panel's sender first, then the rest.
+local function candidates(): { Player }
+	local players = Players:GetPlayers()
+	local actor = currentActor
+	if actor == nil or actor.Parent ~= Players then
+		return players
+	end
+	local ordered: { Player } = { actor }
+	for _, player in players do
+		if player ~= actor then
+			table.insert(ordered, player)
+		end
+	end
+	return ordered
+end
+
 local function publish(status: string, detail: string, requestRevision: number): ()
 	-- A newer Busy/invalid response wins over an older job's progress. A job's terminal
 	-- result takes a fresh revision first (see readCommand), so it always lands.
 	if requestRevision ~= revision then
+		return
+	end
+	-- Live dev panel jobs report through their callback; only Studio publishes these attributes.
+	if not RunService:IsStudio() then
 		return
 	end
 	Workspace:SetAttribute(CONFIG.DETAIL_ATTRIBUTE, detail)
@@ -99,7 +131,7 @@ local function publish(status: string, detail: string, requestRevision: number):
 end
 
 local function checkJob(job: Job): ()
-	if not isStudioFastMode() then
+	if not canRun() then
 		error("Gate:StudioFastModeOff", 0)
 	end
 	if not RunState.IsActive() then
@@ -126,7 +158,7 @@ local function checkJob(job: Job): ()
 end
 
 local function getParticipant(requireAction: boolean): (Player?, BasePart?)
-	for _, player in Players:GetPlayers() do
+	for _, player in candidates() do
 		local character = player.Character
 		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 		if
@@ -704,7 +736,7 @@ local function deliverFuelItem(job: Job): string
 end
 
 local function firstLivingParticipant(): Player?
-	for _, player in Players:GetPlayers() do
+	for _, player in candidates() do
 		if RunState.IsPlayerAliveInRun(player) then
 			return player
 		end
@@ -910,13 +942,7 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 		if rejected then
 			error(rejected, 0)
 		end
-		local opener: Player? = nil
-		for _, player in Players:GetPlayers() do
-			if RunState.IsPlayerAliveInRun(player) then
-				opener = player
-				break
-			end
-		end
+		local opener = firstLivingParticipant()
 		assert(opener, "NoLivingParticipant")
 		local opened, detail = LootCacheSystem.StudioOpenNearest(opener :: Player)
 		assert(opened, `CacheRefused:{detail}`)
@@ -946,13 +972,7 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 		if rejected then
 			error(rejected, 0)
 		end
-		local repairer: Player? = nil
-		for _, player in Players:GetPlayers() do
-			if RunState.IsPlayerAliveInRun(player) then
-				repairer = player
-				break
-			end
-		end
+		local repairer = firstLivingParticipant()
 		assert(repairer, "NoLivingParticipant")
 		local added = ShieldGenerator.RepairGenerator(repairer :: Player, command.argument :: number)
 		return `Added={math.floor(added + 0.5)}:Health={math.floor(ShieldGenerator.GetHealth() + 0.5)}:Critical={ShieldGenerator.IsCritical()}`
@@ -965,13 +985,7 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 		if rejected then
 			error(rejected, 0)
 		end
-		local operator: Player? = nil
-		for _, player in Players:GetPlayers() do
-			if RunState.IsPlayerAliveInRun(player) then
-				operator = player
-				break
-			end
-		end
+		local operator = firstLivingParticipant()
 		assert(operator, "NoLivingParticipant")
 		assert(CraftingFlowSystem.StudioBeginSession(operator :: Player), "SessionRefused")
 		return "SessionOpen"
@@ -1179,20 +1193,17 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 	end
 end
 
-local function readCommand(): boolean
-	local raw = Workspace:GetAttribute(CONFIG.COMMAND_ATTRIBUTE)
-	if raw == "" or raw == nil then
-		return false
-	end
-	Workspace:SetAttribute(CONFIG.COMMAND_ATTRIBUTE, "")
+-- Validates one command and starts its job. Returns false and the reason when it can't start;
+-- `onFinished` gets the job's outcome. Both the Studio attribute and the dev panel come here.
+local function submit(raw: any, actor: Player?, onFinished: Finished?): (boolean, string)
 	revision += 1
-	if not isStudioFastMode() then
+	if not canRun() then
 		publish("Rejected", "Gate:StudioFastModeOff", revision)
-		return false
+		return false, "Gate:StudioFastModeOff"
 	end
 	if running then
 		publish("Rejected", "Busy", revision)
-		return false
+		return false, "Busy"
 	end
 	local command, reason = CommandRules.Parse(raw, CONFIG.MAX_COMMAND_LENGTH)
 	if command then
@@ -1230,7 +1241,7 @@ local function readCommand(): boolean
 	end
 	if not command or reason then
 		publish("Rejected", reason or "BadCommand", revision)
-		return false
+		return false, reason or "BadCommand"
 	end
 	local snapshot = RunOpeningSystem.GetSnapshot()
 	local job: Job = {
@@ -1245,10 +1256,12 @@ local function readCommand(): boolean
 		coalClaimed = false,
 	}
 	running = true
+	currentActor = actor
 	publish("Running", command.verb, job.revision)
 	task.spawn(function(): ()
 		local ok, result = pcall(runCommand, command :: CommandRules.Command, job)
 		running = false
+		currentActor = nil
 		-- A later Busy/Gate reply took the job's revision; republish the outcome under a
 		-- fresh one, tagged with the job's revision, so the agent can still read it.
 		local superseded = job.revision ~= revision
@@ -1257,26 +1270,24 @@ local function readCommand(): boolean
 		end
 		local detail = if superseded then `Job{job.revision}:{tostring(result)}` else tostring(result)
 		publish(if ok then "Done" else "Failed", detail, revision)
+		if onFinished ~= nil then
+			onFinished(ok, tostring(result))
+		end
 	end)
-	return true
+	return true, (command :: CommandRules.Command).verb
 end
 
-function StudioDebugHook.Init(): boolean
-	if not RunService:IsStudio() then
+local function readCommand(): boolean
+	local raw = Workspace:GetAttribute(CONFIG.COMMAND_ATTRIBUTE)
+	if raw == "" or raw == nil then
 		return false
 	end
-	if initialized then
-		return isStudioFastMode()
-	end
-	initialized = true
-	-- Studio-only wiring remains available when fast mode is off so commands can be rejected
-	-- and fast mode can be enabled later. No worker starts without both gates.
 	Workspace:SetAttribute(CONFIG.COMMAND_ATTRIBUTE, "")
-	publish("Idle", "", revision)
-	Workspace:GetAttributeChangedSignal(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME):Connect(function(): ()
-		lifecycle += 1
-		cancellation = "StudioFastModeChanged"
-	end)
+	local accepted = submit(raw, nil, nil)
+	return accepted
+end
+
+local function trackRunLifecycle(): ()
 	RunState.OnStateChanged(function(state: string): ()
 		lifecycle += 1
 		cancellation = `RunStateChanged:{state}`
@@ -1288,6 +1299,39 @@ function StudioDebugHook.Init(): boolean
 		if number == 1 then
 			firstContactOutcome = outcome
 		end
+	end)
+end
+
+-- The dev panel's entry (docs/specs/dev-panel.md): the same validation and job as a Studio
+-- attribute command, acting on `actor` first. DevPanelSystem marks the dev run before calling,
+-- which is what lets the job run outside Studio fast mode.
+function StudioDebugHook.SubmitCommand(raw: string, actor: Player, onFinished: Finished): (boolean, string)
+	return submit(raw, actor, onFinished)
+end
+
+function StudioDebugHook.IsBusy(): boolean
+	return running
+end
+
+function StudioDebugHook.Init(): boolean
+	if initialized then
+		return isStudioFastMode()
+	end
+	initialized = true
+	-- Every server tracks the run's lifecycle and First Contact's outcome, so a dev panel job can
+	-- be cancelled and SkipOpening can see the clear. Nothing else is wired outside Studio: no
+	-- attribute is written and no command attribute is read.
+	trackRunLifecycle()
+	if not RunService:IsStudio() then
+		return false
+	end
+	-- Studio-only wiring remains available when fast mode is off so commands can be rejected
+	-- and fast mode can be enabled later. No worker starts without both gates.
+	Workspace:SetAttribute(CONFIG.COMMAND_ATTRIBUTE, "")
+	publish("Idle", "", revision)
+	Workspace:GetAttributeChangedSignal(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME):Connect(function(): ()
+		lifecycle += 1
+		cancellation = "StudioFastModeChanged"
 	end)
 	Workspace:GetAttributeChangedSignal(CONFIG.COMMAND_ATTRIBUTE):Connect(readCommand)
 	return isStudioFastMode()

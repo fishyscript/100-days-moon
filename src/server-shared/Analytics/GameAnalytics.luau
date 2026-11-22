@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local DevRun = require(script.Parent.Parent.DevPanel.DevRun)
 
 export type Step = AnalyticsConfig.Step
 export type Fields = { string }
@@ -126,6 +127,9 @@ local function canSend(env: Environment, player: Player): boolean
 	if not AnalyticsConfig.ENABLED then
 		return false
 	elseif env.isStudio() and not AnalyticsConfig.LOG_IN_STUDIO then
+		return false
+	elseif DevRun.IsActive() then
+		-- A dev run sends no analytics (docs/specs/dev-panel.md).
 		return false
 	elseif not env.isConnected(player) then
 		return false

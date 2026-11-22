@@ -216,6 +216,12 @@ local function updatePlayer(player: Player)
 	player:SetAttribute("IsInsideShield", isInsideShield)
 	local zoneRefillSeconds = AirZoneRules.GetRefillSeconds(airZones, root.Position)
 	player:SetAttribute(AIR_ZONE_ATTRIBUTE_NAME, zoneRefillSeconds ~= nil)
+	-- The dev panel's god mode (docs/specs/dev-panel.md): a full tank; the dome attributes above
+	-- still follow the player so the visor, light and sound change as usual.
+	if RunState.IsDevGodMode(player) then
+		player:SetAttribute("Oxygen", Oxygen.GetMaxOxygen(player))
+		return
+	end
 
 	local current = player:GetAttribute("Oxygen")
 	local oxygen = if type(current) == "number" then current else GameConfig.OXYGEN.STARTING

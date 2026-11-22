@@ -18,13 +18,13 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local AnalyticsBuckets = require(ReplicatedStorage.Shared.Modules.AnalyticsBuckets)
 local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local DevAccess = require(ServerScriptService.ServerShared.DevPanel.DevAccess)
 local SignalBeaconRules = require(ReplicatedStorage.Shared.Modules.SignalBeaconRules)
 local SignalBeaconModelFactory = require(script.Parent.Parent.Modules.SignalBeaconModelFactory)
 local DayCycle = require(script.Parent.DayCycle)
@@ -119,10 +119,6 @@ end
 
 local function isFinite(value: any): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
-end
-
-local function isStudioFastMode(): boolean
-	return RunService:IsStudio() and Workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
 end
 
 local function setAttribute(instance: Instance?, name: string, value: any): ()
@@ -1018,8 +1014,10 @@ end
 
 -- `StartBeacon`: the mast nearest to `player`, spawned now if its site isn't shown yet, switched on
 -- without the reachability and range checks, with the player stood inside the ring.
+-- Studio fast mode, or a dev run the dev panel started (docs/specs/dev-panel.md). Fast mode's
+-- timing changes stay on isStudioFastMode(); this is only who may call the Studio helpers.
 function SignalBeaconSystem.StudioStartBeacon(player: Player): (boolean, string)
-	if not isStudioFastMode() then
+	if not DevAccess.CanUseDebugHelpers() then
 		return false, "Gate"
 	elseif not initialized then
 		return false, "NotInitialized"
@@ -1071,7 +1069,7 @@ end
 
 -- `CompleteBeacon`: the active beacon succeeds now through the real success path.
 function SignalBeaconSystem.StudioCompleteBeacon(): (boolean, string)
-	if not isStudioFastMode() then
+	if not DevAccess.CanUseDebugHelpers() then
 		return false, "Gate"
 	elseif not initialized then
 		return false, "NotInitialized"

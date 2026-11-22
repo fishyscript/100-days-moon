@@ -11,6 +11,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local RunSettlementRules = require(ReplicatedStorage.Shared.Modules.RunSettlementRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local DevRun = require(ServerScriptService.ServerShared.DevPanel.DevRun)
 local EnemySystem = require(script.Parent.EnemySystem)
 local RunReturnSystem = require(script.Parent.RunReturnSystem)
 local RunSessionSystem = require(script.Parent.RunSessionSystem)
@@ -27,9 +28,12 @@ type RecapRecord = {
 	elapsedSeconds: number,
 	partySize: number,
 	receipts: { [number]: SettlementReceipt },
+	-- A dev run (docs/specs/dev-panel.md) shows its recap with no rewards and saves nothing.
+	devRun: boolean,
 }
 
 local CONFIG = GameConfig.FOUNDATION.SETTLEMENT
+local DEV_RUN_MESSAGE = "DEV RUN - NOT SAVED"
 local Packets = FoundationNetwork.Packets
 local RunRecapState = FoundationNetwork.RunRecapState
 local RunResult = FoundationNetwork.RunResult
@@ -106,7 +110,7 @@ local function publishTo(player: Player, state: number, message: string)
 		dayReached = recap.dayReached,
 		astronautsRescued = recap.astronautsRescued,
 		enemiesDefeated = receipt.enemiesDefeated,
-		starDustEarned = receipt.starDust,
+		starDustEarned = if recap.devRun then 0 else receipt.starDust,
 		starDustBalance = profile.starDust,
 		elapsedSeconds = recap.elapsedSeconds,
 		readyCount = getReadyCount(connected),
@@ -123,7 +127,7 @@ local function publishAll(state: number, message: string)
 end
 
 local function logRunFunnel(player: Player, runId: string, step: number, stepName: string)
-	if RunService:IsStudio() then
+	if RunService:IsStudio() or DevRun.IsActive() then
 		return
 	end
 	pcall(function()
@@ -180,6 +184,7 @@ local function buildRecap(result: "Won" | "Lost", runId: string): RecapRecord
 		elapsedSeconds = elapsedSeconds,
 		partySize = receiptCount,
 		receipts = receipts,
+		devRun = DevRun.IsActive(),
 	}
 end
 
@@ -227,7 +232,8 @@ end
 local function waitForRecapReturn(runId: string)
 	settlementReady = true
 	returnAt = Workspace:GetServerTimeNow() + CONFIG.RETURN_COUNTDOWN_SECONDS
-	publishAll(RunRecapState.Ready, "RUN DATA SEALED")
+	local recap = activeRecap
+	publishAll(RunRecapState.Ready, if recap ~= nil and recap.devRun then DEV_RUN_MESSAGE else "RUN DATA SEALED")
 
 	while true do
 		local connected = getConnectedParticipants()
@@ -247,6 +253,13 @@ end
 local function settle(result: "Won" | "Lost")
 	local runId = RunSessionSystem.GetEffectiveRunId()
 	activeRecap = buildRecap(result, runId)
+	if (activeRecap :: RecapRecord).devRun then
+		-- Receipts are built only for the recap screen; none is applied or messaged.
+		print(`[RunSettlementSystem] Dev run {runId}: recap shown, nothing saved`)
+		receiptsDurablyConfirmed = true
+		waitForRecapReturn(runId)
+		return
+	end
 	publishAll(RunRecapState.Saving, "SYNCING RUN DATA")
 
 	local retryCount = 0
@@ -301,6 +314,11 @@ function RunSettlementSystem.Init()
 	end)
 	RunSessionSystem.OnParticipantDeparted(function(departure)
 		if departureReceiptStartedByUserId[departure.userId] then
+			return
+		end
+		if DevRun.IsActive() then
+			-- A dev run saves nothing, for anyone (docs/specs/dev-panel.md).
+			departureReceiptStartedByUserId[departure.userId] = true
 			return
 		end
 		departureReceiptStartedByUserId[departure.userId] = true

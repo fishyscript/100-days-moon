@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local AnalyticsBuckets = require(ReplicatedStorage.Shared.Modules.AnalyticsBuckets)
 local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local DevAccess = require(ServerScriptService.ServerShared.DevPanel.DevAccess)
 local MeteorShowerRules = require(ReplicatedStorage.Shared.Modules.MeteorShowerRules)
 local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local SeedUtil = require(ReplicatedStorage.Shared.Modules.SeedUtil)
@@ -613,8 +614,10 @@ local function resetRun(): ()
 end
 
 -- StudioDebugHook `MeteorShower`: a shower now, skipping the schedule but not its gates.
+-- Studio fast mode, or a dev run the dev panel started (docs/specs/dev-panel.md). Fast mode's
+-- timing changes stay on isStudioFastMode(); this is only who may call the Studio helpers.
 function MeteorShowerSystem.StudioStartShower(): (boolean, string)
-	if not isStudioFastMode() then
+	if not DevAccess.CanUseDebugHelpers() then
 		return false, "Gate"
 	elseif not initialized then
 		return false, "NotInitialized"

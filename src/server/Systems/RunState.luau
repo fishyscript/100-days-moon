@@ -9,6 +9,8 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local DevPanelConfig = require(ReplicatedStorage.Shared.Config.DevPanelConfig)
+local DevRun = require(ServerScriptService.ServerShared.DevPanel.DevRun)
 
 type RunStateName = "Waiting" | "Active" | "Won" | "Lost"
 
@@ -261,6 +263,16 @@ function RunState.IsParticipant(player: Player): boolean
 	return participants[player.UserId] ~= nil
 end
 
+-- The run's configured roster, including members who haven't arrived or are rejoining.
+function RunState.GetOriginalCrewUserIds(): { number }
+	local userIds: { number } = {}
+	for userId in originalCrewUserIds do
+		table.insert(userIds, userId)
+	end
+	table.sort(userIds)
+	return userIds
+end
+
 function RunState.IsOriginalParticipantUserId(userId: number): boolean
 	return originalCrewUserIds[userId] == true
 end
@@ -269,8 +281,14 @@ function RunState.IsOriginalParticipant(player: Player): boolean
 	return originalCrewUserIds[player.UserId] == true and player:GetAttribute("RunSessionAuthorized") ~= false
 end
 
+-- The dev panel's god mode (docs/specs/dev-panel.md): no damage, no oxygen or hunger drain. The
+-- attribute is server-set by DevPanelSystem, and counts only in a dev run.
+function RunState.IsDevGodMode(player: Player): boolean
+	return DevRun.IsActive() and player:GetAttribute(DevPanelConfig.ATTRIBUTES.GOD_MODE) == true
+end
+
 function RunState.CanPlayerTakeDamage(player: Player): boolean
-	if not RunState.IsPlayerAliveInRun(player) or cinematicActive then
+	if not RunState.IsPlayerAliveInRun(player) or cinematicActive or RunState.IsDevGodMode(player) then
 		return false
 	end
 	local phase = workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)

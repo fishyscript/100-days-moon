@@ -13,6 +13,7 @@ local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local RunRouteRules = require(ReplicatedStorage.Shared.Modules.RunRouteRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local DevRun = require(ServerScriptService.ServerShared.DevPanel.DevRun)
 local RunSessionRouting = require(ServerScriptService.ServerShared.RunSessionRouting)
 local PassOwnership = require(ServerScriptService.ServerShared.Shop.PassOwnership)
 local ShopRules = require(ReplicatedStorage.Shared.Modules.ShopRules)
@@ -97,7 +98,7 @@ local participantDepartedSignal = Instance.new("BindableEvent")
 local closing = false
 
 local function logRejoinEvent(player: Player, eventName: string, value: number, status: string)
-	if RunService:IsStudio() then
+	if RunService:IsStudio() or DevRun.IsActive() then
 		return
 	end
 	pcall(function()

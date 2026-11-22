@@ -2,10 +2,12 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local DevAccess = require(ServerScriptService.ServerShared.DevPanel.DevAccess)
 local NestRules = require(ReplicatedStorage.Shared.Modules.NestRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
@@ -1082,8 +1084,10 @@ function RaidDirector.IsRaidBusy(): boolean
 	return raidTaskRunning or pendingRaid ~= nil
 end
 
+-- Studio fast mode, or a dev run the dev panel started (docs/specs/dev-panel.md). Fast mode's
+-- timing changes stay on isStudioFastMode(); this is only who may call the Studio helpers.
 function RaidDirector.StudioStartRaid(scheduleIndex: number?): (boolean, string)
-	if not isStudioFastMode() then
+	if not DevAccess.CanUseDebugHelpers() then
 		return false, "Gate"
 	end
 	if not initialized or not RunState.IsActive() or not DayCycle.HasCompletedOpening() then
@@ -1128,7 +1132,7 @@ end
 -- Allowed while a raid runs or waits: the count only feeds later recordDayAdvance calls.
 function RaidDirector.StudioSyncCadence(day: number): boolean
 	if
-		not isStudioFastMode()
+		not DevAccess.CanUseDebugHelpers()
 		or not initialized
 		or not RunState.IsActive()
 		or not DayCycle.HasCompletedOpening()

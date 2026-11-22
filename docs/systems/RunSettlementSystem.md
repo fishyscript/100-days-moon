@@ -26,3 +26,12 @@ The [system](../../src/server/Systems/RunSettlementSystem.luau) waits for every 
 
 - (verify) Durable queue acceptance for an offline user means the message is queued, not that their next profile load has already applied/saved it. Test both sides of the [message path](../../src/server-shared/Data/PlayerDataService.luau) in published servers.
 - [RunSettlementSystem](../../src/server/Systems/RunSettlementSystem.luau) retries while running but warns if shutdown confirmation times out. Failure/retry and duplicate-message cases have not been exercised in this documentation pass.
+
+## Dev runs (2026-11-22)
+
+From the [dev-panel spec](../specs/dev-panel.md) ([DevPanel](DevPanel.md)).
+- When `DevRun.IsActive()` at settlement, `buildRecap` marks the recap `devRun`: receipts are built
+  for the recap screen only, none is applied or messaged, StarDust shows 0 and the Ready message reads
+  "DEV RUN - NOT SAVED". `receiptsDurablyConfirmed` is set at once, so `BindToClose` doesn't wait.
+- A departure during a dev run sends no receipt. The run funnel logs nothing in a dev run.
+- Not checked in Studio: a dev run's end screen (verify).

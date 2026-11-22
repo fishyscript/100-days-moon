@@ -93,6 +93,7 @@ function QuestTrackingSystem.Init()
 	end
 	initialized = true
 	local QuestProgress = require(ServerScriptService.ServerShared.Quests.QuestProgress)
+	local DevRun = require(ServerScriptService.ServerShared.DevPanel.DevRun)
 	local CraftingSystem = require(script.Parent.CraftingSystem)
 	local DayCycle = require(script.Parent.DayCycle)
 	local EnemySystem = require(script.Parent.EnemySystem)
@@ -150,7 +151,12 @@ function QuestTrackingSystem.Init()
 			return player.Parent == Players and RunState.IsParticipant(player)
 		end,
 		isAlive = RunState.IsPlayerAliveInRun,
-		add = QuestProgress.Add,
+		add = function(player: Player, kind: string, amount: number?)
+			-- A dev run saves nothing (docs/specs/dev-panel.md).
+			if not DevRun.IsActive() then
+				QuestProgress.Add(player, kind, amount)
+			end
+		end,
 	})
 end
 

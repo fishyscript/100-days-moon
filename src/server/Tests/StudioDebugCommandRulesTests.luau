@@ -399,6 +399,7 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.raidSignal = signal()
 		f.phaseSignal = signal()
 		f.modules.GameConfig = GameConfig
+		f.modules.DevPanelConfig = require(ReplicatedStorage.Shared.Config.DevPanelConfig)
 		f.modules.StudioDebugCommandRules = Rules
 		f.modules.DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
 		f.modules.RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
@@ -734,8 +735,15 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				return true, "POI_Lander_1:Marked=POI_Drill_2:PendingPods=1"
 			end,
 		}
+		-- The dev panel's gate (docs/specs/dev-panel.md): Studio fast mode, or a dev run.
+		f.modules.DevAccess = {
+			CanUseDebugHelpers = function(): boolean
+				return (f.studio and f.attrs.StudioFastMode == true) or f.devRun == true
+			end,
+		}
 		local services: any = {
 			ReplicatedStorage = node("ReplicatedStorage"),
+			ServerScriptService = node("ServerScriptService"),
 			RunService = {
 				IsStudio = function(): boolean
 					return f.studio
@@ -753,6 +761,7 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 				end,
 			},
 		}
+		f.services = services
 		local env: any = setmetatable({
 			workspace = world,
 			game = {
@@ -1976,7 +1985,8 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		local f = fixture()
 		f.studio = false
 		local before = f.connections
-		expect(f.hook.Init() == false and f.connections == before, "live Init is inert")
+		-- Live servers track only the run lifecycle and First Contact's outcome, for dev panel jobs.
+		expect(f.hook.Init() == false and f.connections == before + 2, "live Init adds only the lifecycle listeners")
 		expect(
 			f.attrs.StudioDebugCommand == nil
 				and f.attrs.StudioDebugStatus == nil
@@ -1986,6 +1996,50 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		)
 		expect(f.modules.DayCycle.StudioEndDayNow() == false, "live EndDay gated")
 		expect(f.modules.DayCycle.StudioSetDayBeforeBoundary(19) == false, "live day setter gated")
+		local panelPlayer = f.participant()
+		local accepted, reason = f.hook.SubmitCommand("DrainShield", panelPlayer, function() end)
+		expect(not accepted and reason == "Gate:StudioFastModeOff", "a live panel command needs a dev run")
+	end
+	do
+		-- A live dev run: the panel's sender is the one acted on, and the outcome comes back.
+		local f = fixture()
+		f.studio = false
+		f.devRun = true
+		f.hook.Init()
+		local first = f.participant()
+		local sender = f.participant()
+		sender.Parent = f.services.Players
+		local repairedBy: any = nil
+		f.modules.ShieldGenerator.RepairGenerator = function(player: any, seconds: number): number
+			repairedBy = player
+			expect(seconds == 600, "the panel's repair seconds arrive")
+			return 40
+		end
+		f.modules.ShieldGenerator.GetHealth = function(): number
+			return 100
+		end
+		f.modules.ShieldGenerator.IsCritical = function(): boolean
+			return false
+		end
+		local finished: { ok: boolean, detail: string }? = nil
+		local accepted = f.hook.SubmitCommand("RepairGenerator:600", sender, function(ok: boolean, detail: string)
+			finished = { ok = ok, detail = detail }
+		end)
+		expect(accepted and f.hook.IsBusy(), "a dev run accepts the panel's command outside Studio")
+		f.step(0)
+		expect(repairedBy == sender and repairedBy ~= first, "the panel's sender repairs, not the first player")
+		expect(
+			finished ~= nil and finished.ok and finished.detail == "Added=40:Health=100:Critical=false",
+			"the outcome reaches the panel"
+		)
+		expect(not f.hook.IsBusy(), "the job is done")
+		sender.alive = false
+		repairedBy = nil
+		f.hook.SubmitCommand("RepairGenerator:600", sender, function() end)
+		f.step(0)
+		expect(repairedBy == first, "a dead sender falls back to a living player")
+		local rejected, why = f.hook.SubmitCommand("JumpToDay:1", sender, function() end)
+		expect(not rejected and why == "DayOutOfRange", "the hook's own validation still applies")
 	end
 	do
 		local f = fixture()
@@ -2441,6 +2495,7 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			recurringRaidsScheduled = 2,
 			studioRaidsStarted = 0,
 			-- The real isFinite/isStudioFastMode section runs against these, so the live gate is tested.
+			DevAccess = f.modules.DevAccess,
 			RunService = {
 				IsStudio = function(): boolean
 					return f.studio
@@ -2490,6 +2545,13 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 			director.StudioStartRaid() == false and director.StudioSyncCadence(1) == false,
 			"raid APIs fast-mode gated"
 		)
+		f.studio = false
+		f.attrs.StudioFastMode = true
+		f.devRun = true
+		local devAccepted, devReason = director.StudioStartRaid(0 / 0)
+		expect(not devAccepted and devReason ~= "Gate", "a live dev run passes the raid gate")
+		f.devRun = false
+		f.studio = true
 		f.attrs.StudioFastMode = true
 		for _, index in { 0 / 0, math.huge, -math.huge, -2, 1, 2.5, #GameConfig.RAIDS.SCHEDULE + 1 } do
 			expect(director.StudioStartRaid(index) == false, "raid API validates direct index")

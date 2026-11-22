@@ -3,11 +3,12 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local DevAccess = require(ServerScriptService.ServerShared.DevPanel.DevAccess)
 local CacheLootRules = require(ReplicatedStorage.Shared.Modules.CacheLootRules)
 local RunState = require(script.Parent.RunState)
 local RunCurrencySystem = require(script.Parent.RunCurrencySystem)
@@ -368,9 +369,10 @@ function LootCacheSystem.GetOpenedCount(): number
 end
 
 -- Studio debug hook only: open the nearest sealed cache through the same validation as the prompt.
--- The hook gates on Studio fast mode; this helper refuses outside Studio regardless.
+-- Studio fast mode, or a dev run the dev panel started (docs/specs/dev-panel.md). Fast mode's
+-- timing changes stay on isStudioFastMode(); this is only who may call the Studio helpers.
 function LootCacheSystem.StudioOpenNearest(player: Player): (boolean, string)
-	if not RunService:IsStudio() or Workspace:GetAttribute("StudioFastMode") ~= true then
+	if not DevAccess.CanUseDebugHelpers() then
 		return false, "StudioOnly"
 	end
 	local character = player.Character

@@ -10,6 +10,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local OnboardingAnalyticsRules = require(ReplicatedStorage.Shared.Modules.OnboardingAnalyticsRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local DevRun = require(ServerScriptService.ServerShared.DevPanel.DevRun)
 local RunState = require(script.Parent.RunState)
 
 type StepDefinition = {
@@ -142,7 +143,8 @@ local function getFunnelFields(player: Player, state: PlayerAnalyticsState): { [
 end
 
 local function canSend(player: Player): boolean
-	return not RunService:IsStudio() and player.Parent == Players
+	-- A dev run sends no analytics (docs/specs/dev-panel.md).
+	return not RunService:IsStudio() and not DevRun.IsActive() and player.Parent == Players
 end
 
 local function logOnboardingStep(player: Player, state: PlayerAnalyticsState, definition: StepDefinition)

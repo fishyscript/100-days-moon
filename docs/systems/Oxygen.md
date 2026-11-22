@@ -114,3 +114,11 @@ Source: [Oxygen](../../src/server/Systems/Oxygen.luau), [AirZoneRules](../../src
 - Tests: UpgradeCatalogTests, ExpeditionIntegrationTests, MapGenerationTests (the planning key).
 - Map unchanged in Studio: seed 350273735 still reports digest `4edc7a29` (2026-11-21, after the
   change), the same as before it.
+
+## Dev panel god mode (2026-11-22)
+
+From the [dev-panel spec](../specs/dev-panel.md) ([DevPanel](DevPanel.md)): in a dev run, a player
+with the server-set attribute `DevGodMode` keeps a full tank. `updatePlayer` still writes
+`IsInsideShield` and `IsInsideAirZone` first, so the visor, mood light and breathing follow the
+player as usual; only the drain is skipped. HungerSystem skips its drain the same way, and
+`RunState.CanPlayerTakeDamage` refuses all damage.

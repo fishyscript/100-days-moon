@@ -610,3 +610,32 @@ Added with the [Alien Nest's fight](NestSystem.md) (spec step 4). Sources:
   whether the Nest lives, the cache's loot state, and each player's air-pocket state and distance.
   `site=None` without a tube. See [LavaTubeSystem](LavaTubeSystem.md#debug).
 - Parsed in `StudioDebugCommandRules`; tested in `StudioDebugCommandRulesTests`.
+
+## Dev panel (2026-11-22)
+
+From the [dev-panel spec](../specs/dev-panel.md); the panel itself is [DevPanel](DevPanel.md).
+- **One entry for both callers.** `readCommand` now hands the attribute's text to `submit(raw,
+  actor, onFinished)`. `StudioDebugHook.SubmitCommand(raw, actor, onFinished)` is the dev panel's
+  entry: the same parse, validation, gates and job, with the outcome passed to `onFinished(ok,
+  detail)`. `StudioDebugHook.IsBusy()` reports a running job.
+- **Targeting.** While a panel job runs, `candidates()` puts its sender first, so
+  `getParticipant` and `firstLivingParticipant` act on that player and fall back to the others
+  (a dead sender's repair goes to a living player). OpenCache, RepairGenerator and OpenFabricator
+  now use `firstLivingParticipant`. Attribute commands keep the first-player order.
+- **Gate.** The permission check is `DevAccess.CanUseDebugHelpers()`: Studio fast mode as before,
+  or an active dev run. The panel marks the dev run before submitting, so live servers run panel
+  jobs at normal timings; fast mode's timing changes are untouched.
+- **Live servers.** `Init` now tracks the run lifecycle and First Contact's outcome on every server
+  (for job cancellation and SkipOpening's clear check) and returns false outside Studio, without
+  writing attributes or reading the command attribute. `publish` writes the status attributes only
+  in Studio; panel jobs report through their callback.
+- **Helper gates moved to DevAccess:** `DayCycle.StudioEndDayNow`/`StudioSetDayBeforeBoundary`,
+  `RaidDirector.StudioStartRaid`/`StudioSyncCadence`, `MeteorShowerSystem.StudioStartShower`,
+  `SignalBeaconSystem.StudioStartBeacon`/`StudioCompleteBeacon`, `LootCacheSystem.StudioOpenNearest`
+  and `RunIntroSystem.StudioSkip`. SignalBeaconSystem's now-unused `isStudioFastMode` is gone.
+- **Tests:** the live Init case now expects the two lifecycle listeners; new cases cover a live
+  panel command refused without a dev run, a dev-run command acting on its sender with the outcome
+  delivered, the dead-sender fallback, the hook's own validation, and the raid gate in a dev run.
+- **Checked in Studio** (game place, fast mode off): SkipIntro, SkipOpening (18 s at live timings),
+  JumpToDay 12, DrainShield, RepairGenerator, GoToSite, the Burrower ambush and MeteorShower, all
+  through the panel's remote.

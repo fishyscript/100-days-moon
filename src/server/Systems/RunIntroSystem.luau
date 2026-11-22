@@ -3,11 +3,13 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local DevAccess = require(ServerScriptService.ServerShared.DevPanel.DevAccess)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RequestRules = require(ReplicatedStorage.Shared.Modules.RunIntroRequestRules)
 local ShotRules = require(ReplicatedStorage.Shared.Modules.RunIntroShotRules)
@@ -511,8 +513,10 @@ function RunIntroSystem.IsPlaying(): boolean
 end
 
 -- Same path as an all-crew skip, without the votes.
+-- Studio fast mode, or a dev run the dev panel started (docs/specs/dev-panel.md). Fast mode's
+-- timing changes stay on isStudioFastMode(); this is only who may call the Studio helpers.
 function RunIntroSystem.StudioSkip(): boolean
-	return isStudioFastMode() and applySkip()
+	return DevAccess.CanUseDebugHelpers() and applySkip()
 end
 
 local function handleRequest(player: Player, action: any)

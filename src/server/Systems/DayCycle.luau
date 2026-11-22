@@ -2,8 +2,11 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local DevAccess = require(ServerScriptService.ServerShared.DevPanel.DevAccess)
+local DevPanelConfig = require(ReplicatedStorage.Shared.Config.DevPanelConfig)
 local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
 local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
 local RescueSystem = require(script.Parent.RescueSystem)
@@ -30,6 +33,8 @@ for _, state in GameConfig.RUN.DAY_PAUSE_RAID_STATES do
 end
 -- When the current raid pause began (os.clock), or nil while the day is counting.
 local pausedAtClock: number? = nil
+-- The dev panel's Hold day timer (docs/specs/dev-panel.md): pauses the day like a raid does.
+local devHeld = false
 
 local function isStudioFastMode(): boolean
 	return RunService:IsStudio() and workspace:GetAttribute(GameConfig.STUDIO_TEST.ATTRIBUTE_NAME) == true
@@ -70,6 +75,8 @@ local function resetForOpening()
 	DayCycle.CurrentDay = 1
 	normalDayStartedAtClock = nil
 	pausedAtClock = nil
+	devHeld = false
+	workspace:SetAttribute(DevPanelConfig.ATTRIBUTES.DAY_HELD, nil)
 	workspace:SetAttribute(DAY_PAUSED_ATTRIBUTE, false)
 	workspace:SetAttribute(GameConfig.INFINITE_MODE.MILESTONE_ATTRIBUTE, false)
 	workspace:SetAttribute(GameConfig.HUD.DAY_TRANSITION_ENDS_AT_ATTRIBUTE, 0)
@@ -133,8 +140,10 @@ function DayCycle.HasCompletedOpening(): boolean
 	return normalDayStartedAtClock ~= nil
 end
 
+-- Studio fast mode, or a dev run the dev panel started (docs/specs/dev-panel.md). Fast mode's
+-- timing changes stay on isStudioFastMode(); this is only who may call the Studio helpers.
 local function canUseStudioDayHook(): boolean
-	return isStudioFastMode() and RunState.IsActive() and normalDayStartedAtClock ~= nil and canAdvance()
+	return DevAccess.CanUseDebugHelpers() and RunState.IsActive() and normalDayStartedAtClock ~= nil and canAdvance()
 end
 
 function DayCycle.StudioEndDayNow(): boolean
@@ -148,6 +157,21 @@ function DayCycle.StudioEndDayNow(): boolean
 		pausedAtClock = os.clock()
 	end
 	return true
+end
+
+-- Holds or releases the day timer for the dev panel. While held the day doesn't end, so no
+-- recurring raid comes; releasing resumes the day where it stopped.
+function DayCycle.SetDevHold(held: boolean): boolean
+	if not DevAccess.CanUseDebugHelpers() or not RunState.IsActive() then
+		return false
+	end
+	devHeld = held
+	workspace:SetAttribute(DevPanelConfig.ATTRIBUTES.DAY_HELD, if held then true else nil)
+	return true
+end
+
+function DayCycle.IsDevHeld(): boolean
+	return devHeld
 end
 
 function DayCycle.StudioSetDayBeforeBoundary(day: number): boolean
@@ -231,7 +255,7 @@ function DayCycle.Start()
 			continue
 		end
 
-		if isRaidPausing() then
+		if isRaidPausing() or devHeld then
 			if pausedAtClock == nil then
 				pausedAtClock = os.clock()
 				local remaining = math.max(0, dayLength - (os.clock() - dayStartedAt))

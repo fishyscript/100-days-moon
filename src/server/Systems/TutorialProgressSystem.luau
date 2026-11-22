@@ -12,6 +12,7 @@ local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNet
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
+local DevRun = require(ServerScriptService.ServerShared.DevPanel.DevRun)
 local OnboardingAnalyticsSystem = require(script.Parent.OnboardingAnalyticsSystem)
 local RunState = require(script.Parent.RunState)
 
@@ -519,6 +520,10 @@ function TutorialProgressSystem.CompleteFirstContact(player: Player): boolean
 	if player.Parent ~= Players or not PlayerDataService.IsReady(player) then
 		return false
 	end
+	-- A dev run saves nothing, so First Contact stays unfinished (docs/specs/dev-panel.md).
+	if DevRun.IsActive() then
+		return false
+	end
 	local tutorial = getTutorial(player)
 	if tutorial == nil or tutorial.FirstContactComplete then
 		return false
@@ -560,6 +565,9 @@ function TutorialProgressSystem.CompleteFirstContact(player: Player): boolean
 end
 
 function TutorialProgressSystem.CompleteFirstContactForUserId(userId: number, completionId: string): boolean
+	if DevRun.IsActive() then
+		return false
+	end
 	local player = Players:GetPlayerByUserId(userId)
 	if player ~= nil and PlayerDataService.IsReady(player) then
 		return TutorialProgressSystem.CompleteFirstContact(player)
@@ -582,6 +590,10 @@ end
 
 function TutorialProgressSystem.RecordAcceptedAction(player: Player, actionId: string, evidence: any?): boolean
 	if player.Parent ~= Players or not PlayerDataService.IsReady(player) then
+		return false
+	end
+	-- A dev run saves no tutorial progress (docs/specs/dev-panel.md).
+	if DevRun.IsActive() then
 		return false
 	end
 	if actionId == "FirstContactComplete" or actionId == "ClearFirstRaid" then

@@ -182,7 +182,7 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 					if service == "Workspace" then
 						return f.world
 					end
-					if service == "ReplicatedStorage" then
+					if service == "ReplicatedStorage" or service == "ServerScriptService" then
 						return ref(service)
 					end
 					if service == "ContextActionService" then
@@ -316,6 +316,12 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 				end
 				table.insert(f.spawns, { at = f.now, position = pose.Position })
 				return model
+			end,
+		}
+		-- The dev panel's helper gate (docs/specs/dev-panel.md); no Studio helper runs here.
+		modules.DevAccess = {
+			CanUseDebugHelpers = function(): boolean
+				return false
 			end,
 		}
 		modules.CraftingFlowSystem = { CloseActiveSessionForCinematic = function(): () end }

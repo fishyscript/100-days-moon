@@ -68,9 +68,13 @@ local workspace = {
 		attrs[name] = value
 	end,
 }
+local devGod = false
 local run = {
 	IsPlayerAliveInRun = function()
 		return alive
+	end,
+	IsDevGodMode = function()
+		return devGod
 	end,
 	IsParticipant = function()
 		return true
@@ -94,6 +98,9 @@ expect(run.CanPlayerTakeDamage(p), "refueling remained protected")
 env.cinematicActive = true
 expect(not run.CanPlayerTakeDamage(p), "cinematic allowed health damage")
 env.cinematicActive = false
+devGod = true
+expect(not run.CanPlayerTakeDamage(p), "dev panel god mode allowed health damage")
+devGod = false
 local life = {
 	IsAlive = function()
 		return alive

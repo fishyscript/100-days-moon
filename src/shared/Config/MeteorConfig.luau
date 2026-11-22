@@ -129,6 +129,9 @@ local MeteorConfig = {
 		IMPACT_AT_ATTRIBUTE = "ImpactAt",
 		RADIUS_ATTRIBUTE = "Radius",
 		CLEANUP_SECONDS = 3,
+		-- A Workspace boolean, true from a shower's start to its end; the HUD clock shows the
+		-- meteor shower icon while it's set.
+		ACTIVE_WORKSPACE_ATTRIBUTE = "MeteorShowerActive",
 		-- On the state folder, for Studio checks.
 		STATUS_ATTRIBUTE = "Status",
 		PLANNED_ATTRIBUTE = "MeteorsPlanned",

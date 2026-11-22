@@ -123,6 +123,12 @@ local function setState(attribute: string, value: any): ()
 	end
 end
 
+-- The replicated on/off the HUD clock's meteor icon reads (STATE.ACTIVE_WORKSPACE_ATTRIBUTE).
+local function setShowerActive(active: boolean): ()
+	showerActive = active
+	Workspace:SetAttribute(STATE.ACTIVE_WORKSPACE_ATTRIBUTE, active)
+end
+
 local function publishNodeCount(): ()
 	setState(STATE.NODES_ALIVE_ATTRIBUTE, ledger.count)
 end
@@ -394,7 +400,7 @@ local function finishShower(epoch: number, landed: number, outcome: string): ()
 	if epoch ~= runEpoch then
 		return
 	end
-	showerActive = false
+	setShowerActive(false)
 	setState(STATE.STATUS_ATTRIBUTE, outcome)
 	local log = logCustom
 	local reporter = findReporter()
@@ -498,7 +504,7 @@ local function startShower(seedKey: string, needsWindow: boolean): (boolean, str
 	local count = MeteorShowerRules.ChooseMeteorCount(random, SHOWER.MIN_METEORS, SHOWER.MAX_METEORS)
 	local plan = MeteorShowerRules.PlanImpactTimes(random, count, timing.duration, timing.firstImpact, timing.minGap)
 	local facing = MeteorShowerRules.ChooseFacing(random)
-	showerActive = true
+	setShowerActive(true)
 	showersStarted += 1
 	setState(STATE.SHOWERS_ATTRIBUTE, showersStarted)
 	setState(STATE.PLANNED_ATTRIBUTE, count)
@@ -594,7 +600,7 @@ local function resetRun(): ()
 	runEpoch += 1
 	schedule = MeteorShowerRules.NewScheduleState()
 	currentChange = 0
-	showerActive = false
+	setShowerActive(false)
 	removeAllNodes()
 	local folder = stateFolder
 	if folder then
@@ -659,6 +665,7 @@ function MeteorShowerSystem.Init(): ()
 	folder:SetAttribute(STATE.SHOWERS_ATTRIBUTE, 0)
 	folder.Parent = runtime
 	stateFolder = folder
+	setShowerActive(false)
 
 	RaidDirector.OnDayChangeRecorded(onDayChangeRecorded)
 	MiningSystem.OnNodeDepleted(onNodeDepleted)

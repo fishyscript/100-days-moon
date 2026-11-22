@@ -5,6 +5,21 @@ local workspace = Instance.new("Workspace")
 function workspace:GetServerTimeNow(): number
 	return clockNow
 end
+-- DayNightController writes ClockTime; the clock's sky icon reads it.
+local lighting = Instance.new("Lighting")
+lighting.ClockTime = 12
+-- The doubles have no text engine; tests set TextBounds by hand.
+local ClockInstance = {
+	new = function(class: string): any
+		local instance = Instance.new(class)
+		if class == "TextLabel" then
+			instance.TextBounds = Vector2.new(0, 0)
+		end
+		return instance
+	end,
+}
+-- HUDClock reads only this key of GameConfig.METEOR (MeteorConfig).
+GameConfig.METEOR = { STATE = { ACTIVE_WORKSPACE_ATTRIBUTE = "MeteorShowerActive" } }
 local function moduleToken(name: string): any
 	return setmetatable({ _path = name }, {
 		__index = function(_self: any, key: string): any
@@ -13,7 +28,7 @@ local function moduleToken(name: string): any
 	})
 end
 local environment: any = setmetatable({
-	Instance = Instance,
+	Instance = ClockInstance,
 	Enum = Enum,
 	TweenInfo = TweenInfo,
 	UDim2 = UDim2,
@@ -36,6 +51,8 @@ local environment: any = setmetatable({
 				return { LocalPlayer = localPlayer }
 			elseif name == "Workspace" then
 				return workspace
+			elseif name == "Lighting" then
+				return lighting
 			elseif name == "TweenService" then
 				return TweenService
 			elseif name == "ReplicatedStorage" then
@@ -308,11 +325,15 @@ local artist = makeRoot()
 local authored = child(artist, "Frame", CONFIG.NAME)
 local authoredTime = child(authored, "TextLabel", CONFIG.TIME_NAME)
 authoredTime.Text = "ARTIST"
+authoredTime.TextBounds = Vector2.new(0, 0)
 changeRoot(artist)
 expect(clock._destroyed, "Changing Main destroys the built clock")
 expect(clockOf(first) == nil, "The old Main keeps no clock")
 expect(clockOf(artist) == authored, "Uses the artist's DayClockH")
-expect(#authored:GetChildren() == 1, "Adds no labels to the artist's frame")
+expect(
+	#authored:GetChildren() == 2 and authored:FindFirstChild(CONFIG.STATUS_ICONS.NAME) ~= nil,
+	"Adds no labels to the artist's frame, only the status icons"
+)
 expectShown(artist, "Artist clock")
 expect(authoredTime.Text ~= "ARTIST", "Writes the time into the artist's label")
 
@@ -346,10 +367,83 @@ expect(pendingJobs() == 0, "A far-off end time doesn't poll")
 worldValue(ENDS_AT, clockNow + 20)
 expectShown(skewRoot, "A sane end time again")
 
+-- Status icons: a sun or moon from Lighting.ClockTime, and a meteor during a shower.
+local ICONS = CONFIG.STATUS_ICONS
+local METEOR_ACTIVE = GameConfig.METEOR.STATE.ACTIVE_WORKSPACE_ATTRIBUTE
+local function near(a: number, b: number): boolean
+	return math.abs(a - b) < 1e-6
+end
+local skyClock = clockOf(skewRoot)
+local row = skyClock:FindFirstChild(ICONS.NAME)
+local skyIcon = if row then row:FindFirstChild(ICONS.SKY_NAME) else nil
+local meteorIcon = if row then row:FindFirstChild(ICONS.METEOR_NAME) else nil
+expect(row ~= nil and skyIcon ~= nil and meteorIcon ~= nil, "The clock builds its status icons")
+expect(skyIcon.Image == ICONS.SUN_IMAGE, "Midday shows the sun")
+expect(not meteorIcon.Visible and meteorIcon.Image == ICONS.METEOR_IMAGE, "No shower, no meteor")
+expect(skyIcon.ZIndex == timeOf(skewRoot).ZIndex, "The icons sit on the time's layer")
+lighting.ClockTime = 17.9
+advance(0)
+expect(skyIcon.Image == ICONS.SUN_IMAGE, "Dusk keeps the sun until it sets")
+lighting.ClockTime = ICONS.SUNSET_HOUR
+advance(0)
+expect(skyIcon.Image == ICONS.MOON_IMAGE, "Sunset brings the moon")
+lighting.ClockTime = 0
+advance(0)
+expect(skyIcon.Image == ICONS.MOON_IMAGE, "A raid night shows the moon")
+lighting.ClockTime = 9
+advance(0)
+expect(skyIcon.Image == ICONS.SUN_IMAGE, "Dawn brings the sun back")
+worldValue(METEOR_ACTIVE, true)
+expect(meteorIcon.Visible, "A shower shows the meteor")
+expect(skyIcon.Image == ICONS.SUN_IMAGE, "The sky icon stays beside it")
+worldValue(METEOR_ACTIVE, false)
+expect(not meteorIcon.Visible, "It hides when the shower ends")
+worldValue(METEOR_ACTIVE, true)
+
+-- They sit just past the time's text, sized from its line (the built label is the frame's width
+-- and the part under the title, so 240 x 60 from y = 40 here).
+local skyTime = timeOf(skewRoot)
+skyClock.AbsoluteSize = Vector2.new(240, 100)
+skyTime.TextBounds = Vector2.new(100, 50)
+expect(pendingJobs() > 0, "A size change queues a layout rather than running at once")
+advance(ICONS.LAYOUT_DELAY_SECONDS)
+local side = 60 * ICONS.SIZE_SHARE
+expect(
+	near(row.Position.X.Scale, (100 + side * ICONS.TEXT_GAP_SHARE) / 240)
+		and near(row.Position.Y.Scale, (40 + (60 - side) / 2) / 100),
+	"The icons start just past the text, centred on the time's line"
+)
+expect(
+	near(row.Size.X.Scale, side * (2 + ICONS.SPACING_SHARE) / 240) and near(row.Size.Y.Scale, side / 100),
+	"The row holds two square icons"
+)
+skyTime.TextBounds = Vector2.new(120, 50)
+advance(ICONS.LAYOUT_DELAY_SECONDS)
+expect(near(row.Position.X.Scale, (120 + side * ICONS.TEXT_GAP_SHARE) / 240), "Wider text moves them along")
+local settled = row.Position
+skyTime.AbsoluteSize = Vector2.new(300, 75)
+advance(ICONS.LAYOUT_DELAY_SECONDS)
+expect(row.Position == settled, "The final-seconds tick (a scale on the label) doesn't move them")
+skyTime.TextXAlignment = Enum.TextXAlignment.Right
+skyTime.TextBounds = Vector2.new(100, 50)
+advance(ICONS.LAYOUT_DELAY_SECONDS)
+expect(near(row.Position.X.Scale, (240 + side * ICONS.TEXT_GAP_SHARE) / 240), "Right-aligned text ends at the edge")
+skyTime.TextXAlignment = Enum.TextXAlignment.Left
+
+-- A new clock reads the state as it is.
+local iconRoot = makeRoot()
+changeRoot(iconRoot)
+local freshRow = clockOf(iconRoot):FindFirstChild(ICONS.NAME)
+expect(freshRow:FindFirstChild(ICONS.METEOR_NAME).Visible, "A rebuilt clock shows a shower already running")
+expect(freshRow:FindFirstChild(ICONS.SKY_NAME).Image == ICONS.SUN_IMAGE, "and the sky as it is")
+worldValue(METEOR_ACTIVE, false)
+expect(skewRoot:FindFirstChild(CONFIG.NAME) == nil or row._destroyed, "The old clock's icons went with it")
+
 -- A lost clock is rebuilt.
 local second = makeRoot()
 changeRoot(second)
 expect(authoredTime.Text == "ARTIST", "Leaving restores the artist's text")
+expect(authored:FindFirstChild(CONFIG.STATUS_ICONS.NAME) == nil, "Leaving removes the icons from the artist's frame")
 expect(registered[authored] == nil, "Leaving unregisters the artist's clock")
 local built = clockOf(second)
 built.Parent = nil

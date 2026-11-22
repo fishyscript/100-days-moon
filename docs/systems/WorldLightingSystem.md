@@ -61,3 +61,14 @@ controller stands down, and its profile replicates over the client's values. Und
 - (verify) Current graphics tiers, touch-device visibility and flashlight framing need visual/runtime acceptance. Profile application in source does not prove the final scene appearance.
 - The diagnostics share map attribute names with world generation; verify tooling chooses the intended mode for both systems. Source: [WorldLightingConfig](../../src/shared/Config/WorldLightingConfig.luau).
 - (verify) With the brighter world, the camera flashlight matters less outside camp; check whether its brightness and range still suit play.
+
+## The Sky's moon is hidden (2026-11-22)
+
+The human asked "why is there a moon in the sky if we are on the moon lol" (chat, 2026-11-22). The
+authored Sky (`Space - made by flufffybuns`) kept Roblox's default moon (`rbxasset://sky/moon.jpg`,
+`MoonAngularSize` 11), which rises opposite the sun when [DayNightController](DayNight.md) takes the
+clock to night. [NightSkyGFX](../../src/client/NightSkyGFX.client.luau) now sets `MoonAngularSize`
+from `WorldLightingConfig.STARS.MOON_ANGULAR_SIZE` (0) next to the star count. Studio (raid night,
+camera on `Lighting:GetMoonDirection()`): stars only; set back to 11 for comparison, the moon sat in
+the centre of the frame. The lobby place's Sky has `CelestialBodiesShown` off, so it draws no
+sun or moon (checked in Edit, 2026-11-22).

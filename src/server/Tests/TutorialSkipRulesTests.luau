@@ -15,6 +15,7 @@ local function state(overrides: { [string]: any }?): Rules.State
 		skipped = false,
 		rewardEligible = true,
 		hintsOn = false,
+		guidanceOver = false,
 		confirmingSince = nil,
 	}
 	if overrides ~= nil then
@@ -100,6 +101,23 @@ function Tests.Run(): { casesTested: number }
 	check(row.title == COPY.SKIPPED_LOBBY and not row.enabled and not row.onActive, "the lobby shows Tutorial Skipped")
 	check(Rules.Press(skipped, "Lobby", true, 20) == "None", "On in the lobby does nothing after a skip")
 	check(Rules.Press(skipped, "Lobby", false, 20) == "None", "Off in the lobby does nothing after a skip")
+
+	-- From GUIDANCE_ENDS_ON_DAY on: no guidance, and the row can't bring it back or skip.
+	check(TUTORIAL.GUIDANCE_ENDS_ON_DAY == 10, "guidance ends on day 10, as asked")
+	local over = state({ guidanceOver = true })
+	check(not Rules.GuidanceEnabled(over), "no guidance once the run reaches the day")
+	check(
+		not Rules.GuidanceEnabled(state({ guidanceOver = true, skipped = true, hintsOn = true })),
+		"hints turned back on end too"
+	)
+	row = Rules.Row(over, "Game", 30)
+	check(row.title == COPY.GUIDANCE_OVER and not row.enabled and not row.onActive, "the row says the tutorial is done")
+	check(Rules.Press(over, "Game", true, 30) == "None", "On does nothing once guidance is over")
+	check(Rules.Press(over, "Game", false, 30) == "None", "Off sends no skip once guidance is over")
+	check(
+		Rules.Press(state({ guidanceOver = true, confirmingSince = 29.5 }), "Game", false, 30) == "None",
+		"a confirm open at the day change can't skip"
+	)
 
 	return { casesTested = cases }
 end

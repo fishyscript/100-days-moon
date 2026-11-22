@@ -818,6 +818,29 @@ return table.freeze({
 		-- How far past a day out an end time may sit (client clock skew) before it's ignored.
 		SKEW_SECONDS = 1,
 		INCOMPLETE_WARNING = "[HUDClock] Main.DayClockH has no ClockT label; the day clock is off until it has one",
+		-- Small icons just right of the time (asked for in chat, 2026-11-22): a sun while the sun is
+		-- up and a moon at night, from Lighting.ClockTime (DayNightController moves it), and a
+		-- meteor while a shower runs (GameConfig.METEOR.STATE.ACTIVE_WORKSPACE_ATTRIBUTE). Images
+		-- from tools/ui/color_icons.mjs, uploaded through Studio's upload_image.
+		STATUS_ICONS = table.freeze({
+			NAME = "StatusIcons",
+			SKY_NAME = "SkyIcon",
+			METEOR_NAME = "MeteorIcon",
+			SUN_IMAGE = "rbxassetid://84714646606291",
+			MOON_IMAGE = "rbxassetid://99418896086267",
+			METEOR_IMAGE = "rbxassetid://131944327527713",
+			-- Roblox's sun rises at 6:00 and sets at 18:00 on the place's latitude (0).
+			SUNRISE_HOUR = 6,
+			SUNSET_HOUR = 18,
+			-- Icon size as a share of the time line's height, and the gaps as shares of the icon.
+			-- 0.78 read as a speck beside the digits in Studio (2026-11-22); the art has padding.
+			SIZE_SHARE = 1,
+			TEXT_GAP_SHARE = 0.2,
+			SPACING_SHARE = 0.2,
+			-- A size or text change queues one relayout this much later (the arrival scale tweens
+			-- the frame's size every frame).
+			LAYOUT_DELAY_SECONDS = 0.1,
+		}),
 	}),
 	HINTS = table.freeze({
 		SHORTCUTS_NAME = "Shortcuts",

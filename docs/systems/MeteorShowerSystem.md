@@ -117,7 +117,10 @@ only). [MeteorShowerSystem.luau](../../src/server/Systems/MeteorShowerSystem.lua
 
 ## Remotes and data
 
-No new remote. `Workspace.Runtime.MeteorShower` (Folder, `MeteorShowerOwned`) holds one Folder
+No new remote. A Workspace boolean, `MeteorShowerActive` (`STATE.ACTIVE_WORKSPACE_ATTRIBUTE`), is
+true from a shower's start to its end, false at Init and on a run reset; the HUD clock's meteor
+icon reads it ([HUDController](HUDController.md#clock-status-icons-2026-11-22), 2026-11-22).
+`Workspace.Runtime.MeteorShower` (Folder, `MeteorShowerOwned`) holds one Folder
 per meteor (`Meteor_<n>`), added 2 s before impact with `Position`, `Normal` (ground), `Facing`,
 `ImpactAt` (server time) and `Radius`, and removed 3 s after impact. Its own attributes are for
 Studio checks: `Status`, `MeteorsPlanned`, `MeteorsLanded`, `NodesAlive`, `ShowersStarted`,

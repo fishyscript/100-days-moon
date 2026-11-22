@@ -737,6 +737,7 @@ function Rules.ValidateConfig(
 		requireText(errors, config.NOTICE.REVISION_ATTRIBUTE_NAME, "NOTICE.REVISION_ATTRIBUTE_NAME")
 	end
 	requireText(errors, config.STATE.FOLDER_NAME, "STATE.FOLDER_NAME")
+	requireText(errors, config.STATE.ACTIVE_WORKSPACE_ATTRIBUTE, "STATE.ACTIVE_WORKSPACE_ATTRIBUTE")
 	requirePositive(errors, config.STATE.CLEANUP_SECONDS, "STATE.CLEANUP_SECONDS")
 	return errors
 end

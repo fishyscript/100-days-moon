@@ -83,6 +83,8 @@ local FoundationConfig = {
 				YES = "YES",
 				-- The lobby can't turn hints back on for a run, so it just says so.
 				SKIPPED_LOBBY = "Tutorial Skipped",
+				-- From GUIDANCE_ENDS_ON_DAY on, in the run.
+				GUIDANCE_OVER = "Tutorial Done",
 			},
 		},
 		PANEL_WIDTH_PIXELS = 320,
@@ -271,6 +273,10 @@ local FoundationConfig = {
 		CLIENT_COMPLETION_SEQUENCE_ACTIVE_ATTRIBUTE_NAME = "FoundationCompletionSequenceActive",
 		CLIENT_PRIMARY_NOTICE_VISIBLE_ATTRIBUTE_NAME = "FoundationPrimaryNoticeVisible",
 		CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME = "GuidanceEnabled",
+		-- From this day of a run on there is no guidance: GuidanceEnabled stays false whatever the
+		-- Settings Tutorial row says (asked for in chat, 2026-11-22). DayCycle publishes the day.
+		GUIDANCE_ENDS_ON_DAY = 10,
+		CURRENT_DAY_ATTRIBUTE_NAME = "CurrentDay",
 		ORE_TRACKED_NODE_ID_ATTRIBUTE_NAME = "TutorialOreTrackedNodeId",
 		ORE_LAYERS_COMPLETED_ATTRIBUTE_NAME = "TutorialOreLayersCompleted",
 		ORE_LAYERS_REQUIRED_ATTRIBUTE_NAME = "TutorialOreLayersRequired",

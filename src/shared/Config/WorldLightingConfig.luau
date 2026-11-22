@@ -31,6 +31,9 @@ local WorldLightingConfig = {
 	},
 	STARS = {
 		STAR_COUNT = 3000,
+		-- The authored Sky keeps Roblox's default moon, which rises opposite the sun at night. The
+		-- run is on the Moon, so it's drawn at 0 (nothing).
+		MOON_ANGULAR_SIZE = 0,
 		SHOOTING_STARS = {
 			ENABLED = true,
 			RETRY_SECONDS = 1,

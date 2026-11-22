@@ -747,6 +747,35 @@ do
 			and lit(false),
 		"Off hides them again without asking"
 	)
+	press(on)
+	advance(1)
+	workspace:SetAttribute(TUTORIAL.CURRENT_DAY_ATTRIBUTE_NAME, TUTORIAL.GUIDANCE_ENDS_ON_DAY - 1)
+	advance(1)
+	expect(
+		localPlayer:GetAttribute(TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME) == true and lit(true),
+		"Hints stay on the day before guidance ends"
+	)
+	workspace:SetAttribute(TUTORIAL.CURRENT_DAY_ATTRIBUTE_NAME, TUTORIAL.GUIDANCE_ENDS_ON_DAY)
+	advance(1)
+	expect(
+		localPlayer:GetAttribute(TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME) == false
+			and title.Text == SKIP.COPY.GUIDANCE_OVER
+			and lit(false),
+		"Day 10 ends guidance, hints turned back on included"
+	)
+	press(on)
+	press(off)
+	advance(SKIP.CONFIRM_MIN_SECONDS + 0.05)
+	press(off)
+	advance(1)
+	expect(
+		localPlayer:GetAttribute(TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME) == false
+			and skipSends == SKIP.MAX_SENDS + 1
+			and title.Text == SKIP.COPY.GUIDANCE_OVER,
+		"Neither button changes anything after day 10"
+	)
+	workspace:SetAttribute(TUTORIAL.CURRENT_DAY_ATTRIBUTE_NAME, nil)
+	advance(1)
 end
 
 local oldButtons = first:FindFirstChild("ButtonsH")

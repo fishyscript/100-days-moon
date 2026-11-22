@@ -21,6 +21,9 @@ export type State = {
 	rewardEligible: boolean,
 	-- After a skip, hints turned back on for this server only (game place).
 	hintsOn: boolean,
+	-- The run has reached TUTORIAL.GUIDANCE_ENDS_ON_DAY (game place only): no guidance from here,
+	-- and the row can't change that.
+	guidanceOver: boolean,
 	-- os.clock() of the first tap on Off, while it asks to confirm.
 	confirmingSince: number?,
 }
@@ -45,11 +48,14 @@ function TutorialSkipRules.IsConfirming(state: State, now: number): boolean
 end
 
 function TutorialSkipRules.GuidanceEnabled(state: State): boolean
-	return not state.skipped or state.hintsOn
+	return not state.guidanceOver and (not state.skipped or state.hintsOn)
 end
 
 function TutorialSkipRules.Row(state: State, place: Place, now: number): Row
 	local copy = SKIP.COPY
+	if state.guidanceOver then
+		return { title = copy.GUIDANCE_OVER, offText = nil, enabled = false, onActive = false }
+	end
 	if not state.skipped then
 		if TutorialSkipRules.IsConfirming(state, now) then
 			return {
@@ -72,6 +78,9 @@ end
 
 -- What a tap does: `on` is true for the On button, false for Off.
 function TutorialSkipRules.Press(state: State, place: Place, on: boolean, now: number): Press
+	if state.guidanceOver then
+		return "None"
+	end
 	if not state.skipped then
 		local confirming = TutorialSkipRules.IsConfirming(state, now)
 		if on then

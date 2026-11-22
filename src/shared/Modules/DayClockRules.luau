@@ -40,4 +40,14 @@ function DayClockRules.ShouldPulse(seconds: number, finalSeconds: number): boole
 	return seconds > 0 and seconds <= finalSeconds
 end
 
+-- Whether the sun is up at this Lighting.ClockTime, for the clock's sun or moon icon. A clock
+-- that isn't a finite number reads as day.
+function DayClockRules.IsSunUp(clockTime: any, sunriseHour: number, sunsetHour: number): boolean
+	if not isFiniteNumber(clockTime) then
+		return true
+	end
+	local hour = clockTime % 24
+	return hour >= sunriseHour and hour < sunsetHour
+end
+
 return table.freeze(DayClockRules)

@@ -6807,3 +6807,54 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   - The artist may want to restyle the copied row.
   - Take a DataStore snapshot before publishing.
 - **Status:** committed, not pushed. Both places need republishing.
+
+### Clock icons, no moon in the sky, no guidance from day 10 (2026-11-22, Claude, main session)
+
+- **Asked** (chat, 2026-11-22):
+  - "why is there a moon in the sky if we are on the moon lol";
+  - "add a little moon signal next to clock if it's night and add a sun if it's day";
+  - "also add a meteor shower symbol if there is a meteor shower";
+  - "there should be no more guidance after they make it to day 10".
+  - A beacon oxygen-zone request went to its own session (spec first).
+- **Done:**
+  - **Moon:** the authored Sky kept Roblox's default moon, which rises at night now that the
+    clock moves. `NightSkyGFX` sets `MoonAngularSize` to `WorldLightingConfig.STARS.MOON_ANGULAR_SIZE`
+    (0) ([WorldLightingSystem](systems/WorldLightingSystem.md#the-skys-moon-is-hidden-2026-11-22)).
+    The lobby's Sky already draws no sun or moon (`CelestialBodiesShown` off).
+  - **Clock icons:** `HUDClock` shows a sun or moon from `Lighting.ClockTime` and a meteor while
+    the new Workspace boolean `MeteorShowerActive` (set by `MeteorShowerSystem`) is true. New colour
+    icons from `color_icons.mjs`, uploaded through Studio's `upload_image`
+    ([HUDController](systems/HUDController.md#clock-status-icons-2026-11-22)).
+  - **Day 10:** `TutorialSkipClient` keeps `GuidanceEnabled` false from
+    `TUTORIAL.GUIDANCE_ENDS_ON_DAY` (10); the Settings row reads "Tutorial Done" with both
+    buttons inert ([HUDController](systems/HUDController.md#settings-no-guidance-from-day-10-2026-11-22)).
+- **Checks:**
+  - Offline: 61 rules suites (new `IsSunUp` and day-10 cases), every HUD runner (clock 172, panels
+    575), every onboarding runner, onboarding verify and the profile tests; luau-lsp clean on the
+    changed files.
+  - Studio (game place): sun on day 1, sun and meteor during a debug shower, moon in a raid night;
+    no moon in the sky at the moon's direction (it was there at size 11); day 9 guidance on, day 10
+    off with "Mine Coal 0/3" gone and "Tutorial Done" in Settings; on the Galaxy A06 the icons sit
+    beside the time at the digits' height.
+- **Review:** quick (Sonnet), no blocking bugs. Fixed what it found:
+  - the final-seconds tick (a UIScale on the time label) relaid the icons every frame; the layout
+    now uses the label's own Position and Size, so the tick doesn't move them;
+  - the HUD's arrival scale did the same for its quarter second; a size change now queues one
+    layout 0.1 s later (`LAYOUT_DELAY_SECONDS`);
+  - a skip pressed on day 9 could still resend after day 10; resends stop once guidance is over.
+  Clock tests 172 after the fixes; Studio desktop showed the icons at the time line's height.
+- **Notes:**
+  - The game-place Studio crashed earlier (GPU "Device removed") and was reopened; the game Rojo
+    server on 34872 had stopped and was restarted from this checkout (terminal tab "rojo game
+    34872"), and the human reconnected the plugin.
+  - Studio logged "ProfileStore: Roblox API services available - data will be saved" in this
+    session, so the dev universe's saved data for the test account may now hold these test runs
+    (day 10 reached by `JumpToDay`/`EndDay`).
+  - The beacon session works in this same checkout; its files (oxygen, beacon, survival tests,
+    `GameConfig`, the rules runner, `docs/00-index.md`) were left out of this commit.
+- **Open:**
+  - The three icons aren't approved by the human yet, and the UI artist may want to restyle or move
+    the row.
+  - The keyboard key hints on the left still show after day 10 (they aren't guidance; ask if they
+    should go too).
+- **Status:** committed, not pushed. The game place needs republishing.

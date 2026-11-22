@@ -49,6 +49,16 @@ function Tests.Run(): { casesTested: number }
 	expect(not Rules.ShouldPulse(11, 10), "earlier seconds don't")
 	expect(not Rules.ShouldPulse(0, 10), "0:00 doesn't")
 
+	expect(Rules.IsSunUp(12, 6, 18), "noon is day")
+	expect(Rules.IsSunUp(6, 6, 18), "sunrise is day")
+	expect(not Rules.IsSunUp(18, 6, 18), "sunset is night")
+	expect(not Rules.IsSunUp(0, 6, 18), "a raid night's midnight is night")
+	expect(not Rules.IsSunUp(5.99, 6, 18), "just before sunrise is night")
+	expect(Rules.IsSunUp(30, 6, 18), "hours wrap round the day")
+	expect(not Rules.IsSunUp(-1, 6, 18), "a negative hour wraps to late night")
+	expect(Rules.IsSunUp(0 / 0, 6, 18), "NaN reads as day")
+	expect(Rules.IsSunUp(nil, 6, 18), "a missing clock reads as day")
+
 	return { casesTested = count }
 end
 return Tests

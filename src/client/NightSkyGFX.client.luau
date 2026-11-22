@@ -1,6 +1,6 @@
 --!strict
 
--- Adds client-only background stars and camera-aware shooting stars.
+-- Adds client-only background stars and camera-aware shooting stars, and hides the Sky's moon.
 -- WorldLightingSystem remains the sole owner of the global lighting profile.
 
 local Debris = game:GetService("Debris")
@@ -21,6 +21,7 @@ local randomGenerator = Random.new()
 local sky = Lighting:FindFirstChildOfClass("Sky") :: Sky?
 if sky then
 	sky.StarCount = CONFIG.STAR_COUNT
+	sky.MoonAngularSize = CONFIG.MOON_ANGULAR_SIZE
 else
 	warn("[NightSkyGFX] No authored Sky found; background stars were skipped")
 end

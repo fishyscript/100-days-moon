@@ -3,8 +3,10 @@
 -- The countdown to the next day, top left of the HUD. It counts down from the server's
 -- DayEndsAt against the synced server clock, waking once per shown second (never per frame),
 -- and shows with the day counter: the same reveal rule, and the HUD's "clock" group, which has
--- the day group's stage rules and arrival.
+-- the day group's stage rules and arrival. Just right of the time sit a sun or moon icon (from
+-- Lighting.ClockTime) and a meteor icon while a meteor shower runs.
 
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -35,14 +37,24 @@ type View = {
 	-- "normal", "raidNext" (the day before a raid) or "paused" (a raid is running).
 	titleMode: string,
 	motion: HUDMotion.Motion,
+	-- The status icons, built here in either holder and destroyed on unbind.
+	icons: Frame,
+	skyIcon: ImageLabel,
+	meteorIcon: ImageLabel,
+	sunUp: boolean?,
+	meteorOn: boolean?,
+	-- A queued relayout (ICONS.LAYOUT_DELAY_SECONDS), cancelled on unbind.
+	layoutThread: thread?,
 }
 
 local CONFIG = HUDConfig.DAY_CLOCK
+local ICONS = CONFIG.STATUS_ICONS
 local DAY = HUDConfig.DAY
 local TICK = HUDConfig.MOTION.CLOCK_TICK
 local OPENING = GameConfig.RUN_OPENING
 local WARNING = GameConfig.RAIDS.WARNING
 local PRESENTATION = GameConfig.ONBOARDING_PRESENTATION
+local METEOR_ACTIVE_ATTRIBUTE = GameConfig.METEOR.STATE.ACTIVE_WORKSPACE_ATTRIBUTE
 local localPlayer = Players.LocalPlayer
 local HUDClock = {}
 
@@ -128,6 +140,67 @@ local function build(root: Frame): (Frame, TextLabel)
 	return holder, timeLabel
 end
 
+local function newIcon(name: string, parent: Frame, zIndex: number): ImageLabel
+	local icon = Instance.new("ImageLabel")
+	icon.Name = name
+	icon.BackgroundTransparency = 1
+	icon.BorderSizePixel = 0
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.ZIndex = zIndex
+	icon.Parent = parent
+	return icon
+end
+
+-- The sky icon first, the meteor icon after it; their places inside the row never change.
+local function buildIcons(holder: Frame, timeLabel: TextLabel): (Frame, ImageLabel, ImageLabel)
+	local row = Instance.new("Frame")
+	row.Name = ICONS.NAME
+	row.BackgroundTransparency = 1
+	row.BorderSizePixel = 0
+	row.ZIndex = timeLabel.ZIndex
+	local width = 2 + ICONS.SPACING_SHARE
+	local sky = newIcon(ICONS.SKY_NAME, row, timeLabel.ZIndex)
+	sky.Size = UDim2.fromScale(1 / width, 1)
+	local meteor = newIcon(ICONS.METEOR_NAME, row, timeLabel.ZIndex)
+	meteor.Image = ICONS.METEOR_IMAGE
+	meteor.Position = UDim2.fromScale((1 + ICONS.SPACING_SHARE) / width, 0)
+	meteor.Size = UDim2.fromScale(1 / width, 1)
+	meteor.Visible = false
+	row.Parent = holder
+	return row, sky, meteor
+end
+
+-- Puts the row just past the end of the time's text, centred on its line. The label's place comes
+-- from its own Position and Size, so the final-seconds tick (a UIScale on the label) doesn't move
+-- the icons, and the result is in Scale units of the clock frame, so the HUD's arrival UIScale
+-- isn't applied twice.
+local function layoutIcons(current: View): ()
+	local holder, label = current.holder, current.timeLabel
+	local holderSize = holder.AbsoluteSize
+	if holderSize.X <= 0 or holderSize.Y <= 0 then
+		return
+	end
+	local position, size = label.Position, label.Size
+	local width = size.X.Scale * holderSize.X + size.X.Offset
+	local height = size.Y.Scale * holderSize.Y + size.Y.Offset
+	if width <= 0 or height <= 0 then
+		return
+	end
+	local labelLeft = position.X.Scale * holderSize.X + position.X.Offset - label.AnchorPoint.X * width
+	local labelTop = position.Y.Scale * holderSize.Y + position.Y.Offset - label.AnchorPoint.Y * height
+	local side = height * ICONS.SIZE_SHARE
+	local textWidth = math.min(label.TextBounds.X, width)
+	local alignment = label.TextXAlignment
+	local textRight = if alignment == Enum.TextXAlignment.Right
+		then width
+		elseif alignment == Enum.TextXAlignment.Center then (width + textWidth) / 2
+		else textWidth
+	local left = labelLeft + textRight + side * ICONS.TEXT_GAP_SHARE
+	local top = labelTop + (height - side) / 2
+	current.icons.Position = UDim2.fromScale(left / holderSize.X, top / holderSize.Y)
+	current.icons.Size = UDim2.fromScale(side * (2 + ICONS.SPACING_SHARE) / holderSize.X, side / holderSize.Y)
+end
+
 function HUDClock.Start(controller: Controller): () -> ()
 	local alive = true
 	local main: Frame? = nil
@@ -157,6 +230,42 @@ function HUDClock.Start(controller: Controller): () -> ()
 		current.motion:cancel(scale)
 		scale.Scale = 1
 		current.motion:play(scale, { Scale = TICK.SCALE }, "CLOCK_TICK", { reverses = true })
+	end
+
+	local function bump(current: View, icon: GuiObject): ()
+		if current.motion:isReduced() then
+			return
+		end
+		local scale = current.motion:scale(icon)
+		current.motion:cancel(scale)
+		scale.Scale = 1
+		current.motion:play(scale, { Scale = TICK.SCALE }, "CLOCK_TICK", { reverses = true })
+	end
+
+	-- Swaps the sky icon when the sun rises or sets, and shows the meteor icon during a shower.
+	-- Lighting.ClockTime moves with every DayNightController step, so this returns early unless
+	-- one of them flips.
+	local function updateIcons(animate: boolean): ()
+		local current = view
+		if not alive or current == nil then
+			return
+		end
+		local sunUp = DayClockRules.IsSunUp(Lighting.ClockTime, ICONS.SUNRISE_HOUR, ICONS.SUNSET_HOUR)
+		if sunUp ~= current.sunUp then
+			current.sunUp = sunUp
+			current.skyIcon.Image = if sunUp then ICONS.SUN_IMAGE else ICONS.MOON_IMAGE
+			if animate then
+				bump(current, current.skyIcon)
+			end
+		end
+		local meteorOn = Workspace:GetAttribute(METEOR_ACTIVE_ATTRIBUTE) == true
+		if meteorOn ~= current.meteorOn then
+			current.meteorOn = meteorOn
+			current.meteorIcon.Visible = meteorOn
+			if animate and meteorOn then
+				bump(current, current.meteorIcon)
+			end
+		end
 	end
 
 	local function update(): ()
@@ -259,7 +368,13 @@ function HUDClock.Start(controller: Controller): () -> ()
 		view = nil
 		lastSeconds = nil
 		if current then
+			local layoutThread = current.layoutThread
+			if layoutThread then
+				task.cancel(layoutThread)
+				current.layoutThread = nil
+			end
 			current.motion:destroy()
+			current.icons:Destroy()
 			if current.built then
 				current.holder:Destroy()
 			else
@@ -299,7 +414,8 @@ function HUDClock.Start(controller: Controller): () -> ()
 		local title: TextLabel? = if titleCandidate ~= nil and titleCandidate:IsA("TextLabel")
 			then titleCandidate
 			else nil
-		view = {
+		local icons, skyIcon, meteorIcon = buildIcons(frame, label)
+		local current: View = {
 			holder = frame,
 			timeLabel = label,
 			title = title,
@@ -309,7 +425,14 @@ function HUDClock.Start(controller: Controller): () -> ()
 			originalColor = label.TextColor3,
 			titleMode = "normal",
 			motion = HUDMotion.new(root, localPlayer),
+			icons = icons,
+			skyIcon = skyIcon,
+			meteorIcon = meteorIcon,
+			sunUp = nil,
+			meteorOn = nil,
+			layoutThread = nil,
 		}
+		view = current
 		for _, attribute in
 			{
 				CONFIG.DAY_ENDS_AT_ATTRIBUTE,
@@ -329,6 +452,31 @@ function HUDClock.Start(controller: Controller): () -> ()
 		do
 			table.insert(bindingConnections, localPlayer:GetAttributeChangedSignal(attribute):Connect(update))
 		end
+		local function iconsChanged(): ()
+			updateIcons(true)
+		end
+		table.insert(bindingConnections, Lighting:GetPropertyChangedSignal("ClockTime"):Connect(iconsChanged))
+		table.insert(
+			bindingConnections,
+			Workspace:GetAttributeChangedSignal(METEOR_ACTIVE_ATTRIBUTE):Connect(iconsChanged)
+		)
+		-- The frame's size moves every frame while the HUD's arrival scale tweens, so a change only
+		-- queues one layout a moment later instead of running each frame.
+		local function relayout(): ()
+			if not alive or view ~= current or current.layoutThread ~= nil then
+				return
+			end
+			current.layoutThread = task.delay(ICONS.LAYOUT_DELAY_SECONDS, function(): ()
+				current.layoutThread = nil
+				if alive and view == current then
+					layoutIcons(current)
+				end
+			end)
+		end
+		table.insert(bindingConnections, label:GetPropertyChangedSignal("TextBounds"):Connect(relayout))
+		table.insert(bindingConnections, frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout))
+		updateIcons(false)
+		layoutIcons(current)
 		-- Rebuild if the frame or its time label leaves Main; the HUD reloads replace Main itself.
 		local function lost(): ()
 			if alive and view and view.holder == frame and not label:IsDescendantOf(root) then

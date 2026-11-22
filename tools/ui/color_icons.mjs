@@ -400,7 +400,94 @@ function crystals(o) {
 	});
 }
 
+// --- HUD clock status (docs/systems/HUDController.md, "Clock status icons") ----------
+
+const SUN = { rays: "#FFB02E", disc: "#FFD447", light: "#FFF0A8", shade: "#F29A24" };
+const MOON = { base: "#E4EAF6", shade: "#A9B5CC", crater: "#C2CCDE", star: "#9FE8FF" };
+const FIRE = { outer: "#FF6A3D", mid: "#FFA53A", core: "#FFE27A" };
+const ROCK = { base: "#6E625C", light: "#9A8C84", dark: "#463D39" };
+
+function polar(r, degrees) {
+	const a = (degrees * Math.PI) / 180;
+	return [80 + r * Math.cos(a), 80 + r * Math.sin(a)];
+}
+
+function fmt([x, y]) {
+	return `${x.toFixed(1)} ${y.toFixed(1)}`;
+}
+
+// A four-point sparkle centred on (cx, cy).
+function sparkle(cx, cy, r, fill) {
+	const w = r * 0.32;
+	return {
+		d: `M${cx} ${cy - r} Q${cx + w} ${cy - w} ${cx + r} ${cy} Q${cx + w} ${cy + w} ${cx} ${cy + r} Q${cx - w} ${cy + w} ${cx - r} ${cy} Q${cx - w} ${cy - w} ${cx} ${cy - r} Z`,
+		fill,
+	};
+}
+
+function sun() {
+	let rays = "";
+	for (let i = 0; i < 8; i++) {
+		const angle = i * 45 - 90;
+		rays += `M${fmt(polar(44, angle - 13))} L${fmt(polar(72, angle))} L${fmt(polar(44, angle + 13))} Z `;
+	}
+	return svg({
+		body: [
+			{ d: rays.trim(), fill: SUN.rays },
+			{ circle: [80, 80, 40], fill: SUN.disc },
+			// lower-right shade and an upper-left highlight
+			{ d: `M${fmt(polar(40, 10))} A40 40 0 0 1 ${fmt(polar(40, 100))} A46 46 0 0 0 ${fmt(polar(40, 10))} Z`, fill: SUN.shade, noOutline: true },
+		],
+		details: [{ d: "M56 76 A26 26 0 0 1 76 56", stroke: SUN.light, width: 7 }],
+	});
+}
+
+// A crescent: the outer disc less an offset disc, with craters and two sparkles.
+function moon() {
+	const [ax, ay, ar] = [76, 82, 54];
+	const [bx, by, br] = [104, 62, 46];
+	const dx = bx - ax;
+	const dy = by - ay;
+	const d = Math.hypot(dx, dy);
+	const a = (ar * ar - br * br + d * d) / (2 * d);
+	const h = Math.sqrt(ar * ar - a * a);
+	const mx = ax + (a * dx) / d;
+	const my = ay + (a * dy) / d;
+	const p1 = [mx + (h * dy) / d, my - (h * dx) / d];
+	const p2 = [mx - (h * dy) / d, my + (h * dx) / d];
+	const crescent = `M${fmt(p1)} A${ar} ${ar} 0 1 0 ${fmt(p2)} A${br} ${br} 0 0 1 ${fmt(p1)} Z`;
+	return svg({
+		body: [
+			{ d: crescent, fill: MOON.base },
+			{ circle: [52, 104, 7], fill: MOON.crater, noOutline: true },
+			{ circle: [72, 122, 5], fill: MOON.crater, noOutline: true },
+			{ circle: [40, 78, 5], fill: MOON.crater, noOutline: true },
+			sparkle(108, 70, 13, MOON.star),
+			sparkle(136, 34, 10, MOON.star),
+		],
+		details: [{ d: `M38 60 Q44 44 58 36`, stroke: "#FFFFFF", width: 5 }],
+	});
+}
+
+// A rock falling to the lower left with its flame trail behind it.
+function meteor() {
+	return svg({
+		body: [
+			{ d: "M30 104 Q46 62 120 18 Q150 6 140 36 Q100 110 58 132 Z", fill: FIRE.outer },
+			{ d: "M44 102 Q62 70 120 30 Q136 24 130 40 Q98 98 60 120 Z", fill: FIRE.mid, noOutline: true },
+			{ d: "M56 100 Q76 76 116 44 Q124 42 120 50 Q94 90 64 110 Z", fill: FIRE.core, noOutline: true },
+			{ d: "M24 112 L36 88 L62 80 L82 96 L80 122 L58 140 L32 134 Z", fill: ROCK.base },
+			{ d: "M62 80 L82 96 L80 122 L58 140 L66 110 Z", fill: ROCK.dark, noOutline: true },
+			{ d: "M36 88 L62 80 L54 94 L34 104 Z", fill: ROCK.light, noOutline: true },
+			{ circle: [46, 118, 6], fill: ROCK.dark, noOutline: true },
+		],
+	});
+}
+
 const icons = {
+	HudSun: sun(),
+	HudMoon: moon(),
+	HudMeteorShower: meteor(),
 	LunarBraceletT1: bracelet(1),
 	LunarBraceletT2: bracelet(2),
 	LunarBraceletT3: bracelet(3),

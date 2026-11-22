@@ -2,10 +2,11 @@
 -- The Settings "Tutorial" row on the client (docs/specs/skip-tutorial.md): the confirm window,
 -- sending the skip, the per-server hints override, and the GuidanceEnabled attribute every guidance
 -- surface reads. FoundationUIClient starts it in both places; HUDPanels and LobbySettingsView draw
--- its row.
+-- its row. From TUTORIAL.GUIDANCE_ENDS_ON_DAY of a run on, guidance is off for good.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
@@ -34,6 +35,14 @@ local function savedSkipped(): boolean
 	return localPlayer:GetAttribute(SKIP.SKIPPED_ATTRIBUTE_NAME) == true
 end
 
+local function guidanceOver(): boolean
+	if place ~= "Game" then
+		return false
+	end
+	local day = Workspace:GetAttribute(TUTORIAL.CURRENT_DAY_ATTRIBUTE_NAME)
+	return type(day) == "number" and day >= TUTORIAL.GUIDANCE_ENDS_ON_DAY
+end
+
 local function state(): TutorialSkipRules.State
 	return {
 		known = localPlayer:GetAttribute(SKIP.SKIPPED_ATTRIBUTE_NAME) ~= nil,
@@ -41,6 +50,7 @@ local function state(): TutorialSkipRules.State
 		-- Unknown until the profile loads; warn about the reward until then.
 		rewardEligible = localPlayer:GetAttribute(SKIP.REWARD_ELIGIBLE_ATTRIBUTE_NAME) ~= false,
 		hintsOn = hintsOn,
+		guidanceOver = guidanceOver(),
 		confirmingSince = confirmingSince,
 	}
 end
@@ -68,7 +78,8 @@ local function send(): ()
 	-- The server can drop a skip (a save still loading after a teleport); try again a few times, then
 	-- stop pretending: the row and the guidance go back to the saved state.
 	task.delay(SKIP.RESEND_SECONDS, function()
-		if sends ~= sent or savedSkipped() then
+		-- Nothing on the row changes anything once guidance is over, a pending resend included.
+		if sends ~= sent or savedSkipped() or guidanceOver() then
 			return
 		end
 		if sends < SKIP.MAX_SENDS then
@@ -89,6 +100,9 @@ function TutorialSkipClient.Start(placeKind: TutorialSkipRules.Place): ()
 	place = placeKind
 	localPlayer:GetAttributeChangedSignal(SKIP.SKIPPED_ATTRIBUTE_NAME):Connect(apply)
 	localPlayer:GetAttributeChangedSignal(SKIP.REWARD_ELIGIBLE_ATTRIBUTE_NAME):Connect(apply)
+	if placeKind == "Game" then
+		Workspace:GetAttributeChangedSignal(TUTORIAL.CURRENT_DAY_ATTRIBUTE_NAME):Connect(apply)
+	end
 	apply()
 end
 

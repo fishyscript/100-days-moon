@@ -59,3 +59,10 @@ Accepted server APIs in [TutorialProgressSystem](../../src/server/Systems/Tutori
     false. On brought the hints back.
   - A skip during the opening hid "Grab a Pickaxe" and its arrow.
   - First Contact then completed with the save confirmed (status 3, not stuck) and no StarDust.
+
+## No guidance from day 10 (2026-11-22)
+
+Client only: from `TUTORIAL.GUIDANCE_ENDS_ON_DAY` (10) of a run, `TutorialSkipClient` keeps
+`GuidanceEnabled` false and the Settings row reads "Tutorial Done" with both buttons inert. Nothing
+on the server or in the saved record changes. See
+[HUDController](HUDController.md#settings-no-guidance-from-day-10-2026-11-22).

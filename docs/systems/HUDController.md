@@ -1295,3 +1295,56 @@ From the approved [generator-health-and-oxygen-bubble](../specs/generator-health
 - Studio (desktop and Galaxy A06): the row fits under Camera Shake; the confirm, YES and On all
   behaved as specified. `panels-tests` covers the confirm, double tap, time-out, cancel, resend and
   hints override (560 checks).
+
+## Clock status icons (2026-11-22)
+
+- **Asked** (human, chat, 2026-11-22): "add a little moon signal next to clock if it's night and add
+  a sun if it's day", then "also add a meteor shower symbol if there is a meteor shower".
+- **What:** `HUDClock` builds a `StatusIcons` row inside `DayClockH` (also inside an artist-built
+  clock), just past the end of the time's text and centred on its line:
+  - `SkyIcon`: the sun while `Lighting.ClockTime` is from 6:00 to before 18:00, else the moon
+    (`DayClockRules.IsSunUp`). [DayNightController](DayNight.md) moves the clock, so the icon flips
+    at dusk, in a day change's short night, in a raid night and back at dawn.
+  - `MeteorIcon`: shown while the Workspace boolean `MeteorShowerActive` is true
+    ([MeteorShowerSystem](MeteorShowerSystem.md#remotes-and-data)).
+  - A flip or a meteor arriving gets the clock's tick bump (`CLOCK_TICK`, skipped under reduced
+    motion).
+- **Layout:** the label's place comes from its own `Position`, `Size` and `AnchorPoint` against the
+  clock frame's size, plus its `TextBounds` and `TextXAlignment`, so the final-seconds tick (a
+  `UIScale` on the label) doesn't move the icons. The result is in Scale units of the clock frame,
+  so the HUD's arrival `UIScale` doesn't apply twice. A text-bounds or frame-size change queues one
+  layout `LAYOUT_DELAY_SECONDS` (0.1) later, so the arrival tween can't make it run every frame.
+  Icon size: `SIZE_SHARE` of the time line's height (0.78 read as a speck in Studio, so 1).
+- **Config:** `HUDConfig.DAY_CLOCK.STATUS_ICONS` (names, images, sunrise and sunset hours, sizes).
+- **Icons:** drawn by [color_icons.mjs](../../tools/ui/color_icons.mjs) (`HudSun`, `HudMoon`,
+  `HudMeteorShower`, sticker style), rasterised at 256 px with headless Chrome into
+  `assets/ui/icons/color/png/`, and uploaded through Studio's `upload_image` (a temporary local
+  server, since stopped). They aren't approved by the human yet (verify).
+
+  | Icon | Asset ID |
+  | --- | --- |
+  | Sun | 84714646606291 |
+  | Moon | 99418896086267 |
+  | Meteor shower | 131944327527713 |
+
+- **Tests:** `clock-tests` checks the icons, the sun/moon flips at 18:00 and 9:00, the meteor on
+  and off, the layout maths (left, right alignment) and cleanup in an artist frame (172 checks);
+  `DayClockRulesTests` covers `IsSunUp`.
+- **Studio** (game place, 2026-11-22): the sun beside "0:21" on day 1; sun and meteor beside
+  "RAID IN 0:23" during a debug shower; the moon in a raid night. On the Galaxy A06 (705x339) the
+  sun and meteor sit beside the time at about the digits' height.
+- **UI artist:** the row is added beside the artist's clock; they may want to restyle or move it.
+
+## Settings: no guidance from day 10 (2026-11-22)
+
+- **Asked** (human, chat, 2026-11-22): "there should be no more guidance after they make it to day 10".
+- From `TUTORIAL.GUIDANCE_ENDS_ON_DAY` (10) of a run, `TutorialSkipClient` keeps `GuidanceEnabled`
+  false, whatever the Tutorial row says. The row reads "Tutorial Done" (`SKIP.COPY.GUIDANCE_OVER`)
+  with Off lit, and neither button does anything (`TutorialSkipRules`). Game place only; the lobby
+  row is unchanged.
+- Everything that reads `GuidanceEnabled` stops with it: the adaptive guidance pills and arrows
+  (FoundationApp), FirstContact's presentation, the reveal boundary and the camera mode hook. The
+  Guide panel (G) and the keyboard key hints on the left aren't guidance and stay.
+- Studio (2026-11-22): on day 9 guidance was on and the row read "Tutorial"; `EndDay` to day 10
+  turned `GuidanceEnabled` false, "Mine Coal 0/3" left the screen, and Settings showed
+  "Tutorial Done" with Off lit. `panels-tests` covers day 9, day 10 and both buttons (575 checks).

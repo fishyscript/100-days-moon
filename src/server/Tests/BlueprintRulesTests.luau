@@ -97,10 +97,19 @@ function BlueprintRulesTests.Run(): { casesTested: number }
 			)
 		end
 		check(costCount == 1, `{id} has one cost`)
-		check(
-			(GameConfig.WORLD_ITEMS.DEFINITIONS :: any)[recipe.outputItemType].storable == true,
-			`{id} output is a storable world item`
-		)
+		-- The Scanner became a held hotbar tool (playtest 2026-11-22); the other two stay carried.
+		if id == "Scanner" then
+			check(
+				GameConfig.GROUND_TOOLS[recipe.outputItemType] ~= nil
+					and (GameConfig.WORLD_ITEMS.DEFINITIONS :: any)[recipe.outputItemType] == nil,
+				`{id} output is a hotbar tool`
+			)
+		else
+			check(
+				(GameConfig.WORLD_ITEMS.DEFINITIONS :: any)[recipe.outputItemType].storable == true,
+				`{id} output is a storable world item`
+			)
+		end
 		check(
 			CraftingCatalog.GetMaterial(expected.material) ~= nil,
 			`{expected.material} is in the shared material pool`

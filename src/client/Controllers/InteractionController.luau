@@ -200,7 +200,8 @@ local InteractionController = {
 	_fieldItemRules = require(ReplicatedStorage.Shared.Modules.FieldItemRules),
 }
 
--- Flare, Med Gel and Scanner: Used like the battery, through the world-item Use request.
+-- Flare and Med Gel: Used like the battery, through the world-item Use request (the Scanner is a
+-- held hotbar tool since playtest 2026-11-22: HeldToolController).
 function InteractionController._getFieldItemKind(item: BasePart?): string?
 	return if item ~= nil then InteractionController._fieldItemRules.GetKind(item:GetAttribute("ItemType")) else nil
 end
@@ -2461,7 +2462,7 @@ function InteractionController._requestUseUpgradeItem(item: BasePart?, revision:
 	})
 end
 
--- Use on a Flare, Med Gel or Scanner. The request's position field carries the Flare's aim
+-- Use on a Flare or Med Gel. The request's position field carries the Flare's aim
 -- point: straight ahead of the camera, flattened, at the flare's full range from the thrower.
 -- The server treats it as hostile and resolves the throw itself (FieldItemRules).
 function InteractionController._requestUseFieldItem(item: BasePart?, revision: number?)

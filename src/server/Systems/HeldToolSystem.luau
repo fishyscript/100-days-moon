@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local HeldToolRules = require(ReplicatedStorage.Shared.Modules.HeldToolRules)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
+local FieldItemSystem = require(script.Parent.FieldItemSystem)
 local GeneratorRepairSystem = require(script.Parent.GeneratorRepairSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
 local RunState = require(script.Parent.RunState)
@@ -46,12 +47,14 @@ function HeldToolSystem.HandleRequest(player: Player): HeldToolRules.Kind?
 	then
 		return nil
 	end
-	local kind = HeldToolRules.GetKind(LoadoutSystem.GetEquippedItemType(player), ITEM_KINDS)
+	local kind: HeldToolRules.Kind? = HeldToolRules.GetKind(LoadoutSystem.GetEquippedItemType(player), ITEM_KINDS)
 	if kind == "Hammer" then
 		GeneratorRepairSystem.TrySwing(player)
-		return kind
+	elseif kind == "Scanner" then
+		FieldItemSystem.TryScan(player)
 	end
-	return nil
+	-- The comparisons above widen the narrowed type to string; it is still a Kind.
+	return kind :: HeldToolRules.Kind?
 end
 
 function HeldToolSystem.Init(): ()

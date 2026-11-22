@@ -47,17 +47,14 @@ function FieldItemRulesTests.Run(): { casesTested: number }
 
 	-- Item kinds.
 	check(Rules.GetKind("Flare") == "Flare" and Rules.GetKind("MedGel") == "MedGel", "flare and gel kinds")
-	check(Rules.GetKind("Scanner") == "Scanner", "scanner kind")
+	-- The Scanner is a held hotbar tool since playtest 2026-11-22 (HeldToolSystem), not a field item.
+	check(Rules.GetKind("Scanner") == nil and not Rules.IsFieldItem("Scanner"), "the scanner is not a field item")
 	for _, other in { "Battery", "RationBar", "", "flare" } do
 		check(not Rules.IsFieldItem(other), `{other} is not a field item`)
 	end
 	check(not Rules.IsFieldItem(nil) and not Rules.IsFieldItem(12) and not Rules.IsFieldItem({}), "hostile item types")
-	check(
-		Rules.MustBeHeld("Flare") and not Rules.MustBeHeld("MedGel") and not Rules.MustBeHeld("Scanner"),
-		"only the flare must be held"
-	)
+	check(Rules.MustBeHeld("Flare") and not Rules.MustBeHeld("MedGel"), "only the flare must be held")
 	check(Rules.IsConsumedOnUse("Flare") and Rules.IsConsumedOnUse("MedGel"), "flare and gel are spent")
-	check(not Rules.IsConsumedOnUse("Scanner"), "the scanner is reusable")
 
 	-- Flare throw -------------------------------------------------------------------------
 	local origin = Vector3.new(10, 5, -20)
@@ -333,13 +330,23 @@ function FieldItemRulesTests.Run(): { casesTested: number }
 
 	-- Config validation --------------------------------------------------------------------
 	local worldItems = GameConfig.WORLD_ITEMS.DEFINITIONS
-	check(pcall(Rules.ValidateConfig, CONFIG, worldItems), "the shipped config is valid")
-	local function refuses(label: string, mutate: (config: any, worldItems: any) -> ()): ()
-		local config, items = copy(CONFIG), copy(worldItems)
+	local groundTools = GameConfig.GROUND_TOOLS
+	check(pcall(Rules.ValidateConfig, CONFIG, worldItems, groundTools), "the shipped config is valid")
+	local function refuses(label: string, mutate: (config: any, worldItems: any, groundTools: any) -> ()): ()
+		local config, items, tools = copy(CONFIG), copy(worldItems), copy(groundTools)
 		-- copy() turns Vector3 and Color3 doubles into plain tables; validation reads numbers only.
-		mutate(config, items)
-		check(not pcall(Rules.ValidateConfig, config, items), `config validation refuses {label}`)
+		mutate(config, items, tools)
+		check(not pcall(Rules.ValidateConfig, config, items, tools), `config validation refuses {label}`)
 	end
+	refuses("a scanner that is still a world item", function(_, items)
+		items.Scanner = { storable = true }
+	end)
+	refuses("a scanner with no hotbar tool", function(_, _, tools)
+		tools.Scanner = nil
+	end)
+	refuses("a missing scanner ready attribute", function(config)
+		config.SCANNER.READY_AT_ATTRIBUTE_NAME = ""
+	end)
 	refuses("a missing notice attribute", function(config)
 		config.NOTICE.TEXT_ATTRIBUTE_NAME = ""
 	end)

@@ -1124,6 +1124,16 @@ local GameConfig = {
 			isWeapon = false,
 			droppable = true,
 		},
+		-- A held hotbar tool used to scan (HELD_TOOLS; playtest 2026-11-22, part 3). It was a
+		-- carried WORLD_ITEMS entry stored in the bracelet; FIELD_ITEMS.SCANNER keeps its rules.
+		Scanner = {
+			color = Color3.fromRGB(196, 206, 214),
+			material = Enum.Material.Metal,
+			spawnOffsetFromGenerator = Vector3.zero,
+			spawnInWorld = false,
+			isWeapon = false,
+			droppable = true,
+		},
 	},
 
 	-- Hotbar tools held out and used with the primary action (HeldToolSystem, HeldToolController;
@@ -1133,6 +1143,7 @@ local GameConfig = {
 		-- Item type -> HeldToolRules kind.
 		ITEM_KINDS = {
 			RepairHammer = "Hammer",
+			Scanner = "Scanner",
 		},
 		-- HeldToolRequest per player per second; a held hammer sends under 2.
 		MAX_REQUESTS_PER_SECOND = 10,
@@ -2429,7 +2440,7 @@ local GameConfig = {
 				Battery = "A portable rifle battery. Use it to restore energy-weapon charge.",
 				Flare = "Carry it and Use to throw a light that burns for 40 seconds. Aliens near where it lands are stunned for 2 seconds.",
 				MedGel = "Use it to heal 50 health over 5 seconds. One at a time.",
-				Scanner = "Use it to point at the nearest unopened supply cache or stranded astronaut. Reusable; recharges for 30 seconds.",
+				Scanner = "A hotbar tool. Hold it out and use it to point at the nearest unopened supply cache or stranded astronaut. Recharges for 30 seconds.",
 				RepairHammer = "A hotbar tool. Hold it out and swing it at the generator to repair it three times faster than by hand.",
 				EmergencyFuelCell = "Opening-only reserve fuel. Carry it to the shield intake to restore emergency power.",
 				Lunar_MRE = "A sealed lunar meal ration.",
@@ -2483,13 +2494,6 @@ local GameConfig = {
 				displayName = "MED GEL",
 				color = Color3.fromRGB(96, 224, 142),
 				material = Enum.Material.SmoothPlastic,
-				storable = true,
-				expires = false,
-			},
-			Scanner = {
-				displayName = "SCANNER",
-				color = Color3.fromRGB(196, 206, 214),
-				material = Enum.Material.Metal,
 				storable = true,
 				expires = false,
 			},
@@ -3795,7 +3799,7 @@ local GameConfig = {
 				displayType = "FIELD TOOL",
 				outputItemType = "Scanner",
 				requiredShieldLevel = 4,
-				description = "Points at the nearest unopened supply cache or stranded astronaut. Reusable, with a 30 second recharge.",
+				description = "A hotbar tool: points at the nearest unopened supply cache or stranded astronaut. Recharges for 30 seconds.",
 				previewAssetName = "Scanner",
 				requiresBlueprint = "Scanner",
 				costs = {
@@ -3873,6 +3877,9 @@ local GameConfig = {
 			POSITION_ATTRIBUTE_NAME = "ScannerPingPosition",
 			EXPIRES_AT_ATTRIBUTE_NAME = "ScannerPingExpiresAt",
 			KIND_ATTRIBUTE_NAME = "ScannerPingKind",
+			-- On the player: when the next scan is ready (Workspace:GetServerTimeNow() time), for the
+			-- touch button's recharge readout. 0 when ready.
+			READY_AT_ATTRIBUTE_NAME = "ScannerReadyAt",
 			LABELS = {
 				Cache = "SUPPLY CACHE",
 				Astronaut = "ASTRONAUT",

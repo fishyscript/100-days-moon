@@ -275,6 +275,7 @@ AWAY", and sets a 25 s marker. It is reusable with a 30 s recharge per player
   the ping sound and marker are unchanged.
 - Model: a Tool template `ServerStorage.Assets.ItemModels.Tools.Scanner` made from the installed
   `WorldItems.Scanner` model, with a `Handle` and `Grip` (a place edit, saved by the human).
+  - *As built (2026-11-22):* made in the Edit place with the default grip; not saved yet.
 
 ### Acceptance checks
 

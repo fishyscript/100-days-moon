@@ -93,3 +93,31 @@ from replicated state only ([brief](../assets/field-items.md)):
   `ItemModelFactory` builds all three from their templates in Edit mode with no warning; not yet
   seen in a Play (verify), including how they settle on the ground as physics items.
 - A Scanner passed between players gives each their own cooldown.
+
+## The Scanner is a held hotbar tool (2026-11-22)
+
+Asked (human, playtest 2026-11-22): "make the scanner an item in your hotbar". Spec:
+[playtest-2026-11-22-features](../specs/playtest-2026-11-22-features.md) part 3, approved as written.
+
+- `WORLD_ITEMS.DEFINITIONS.Scanner` moved to `GROUND_TOOLS.Scanner` (droppable, not a weapon) and
+  `HELD_TOOLS.ITEM_KINDS`. Its fabricator output is a hotbar pickup; it is no longer carried in the
+  hands or stored in the bracelet ([HeldToolSystem](HeldToolSystem.md)).
+- `FieldItemSystem.TryScan(player)` is the old scan minus the world-item checks, called by
+  `HeldToolSystem` after its request checks. Same targets, notice, marker, ping sound and 30 s
+  per-player recharge; nothing found costs no recharge. It also sets the new player attribute
+  `FIELD_ITEMS.SCANNER.READY_AT_ATTRIBUTE_NAME` (`ScannerReadyAt`, server time; 0 on join and when
+  the run ends) for the touch button's countdown.
+- `FieldItemRules`: the Scanner is no longer a field item kind (`GetKind("Scanner")` is nil);
+  `ValidateConfig` takes `GROUND_TOOLS` and requires the Scanner there and not among world items.
+  The world-item Use path now serves only the Flare and Med Gel.
+- Model: `ServerStorage.Assets.ItemModels.Tools.Scanner`, made in the Edit place on 2026-11-22 from
+  `WorldItems.Scanner` (its `Handle` and welded parts moved into a Tool; default grip). **Not saved
+  yet: the human needs to save the game place (Ctrl+S).** Without it the Tool is a placeholder.
+- Checks: `FieldItemRulesTests` 156, `BlueprintRulesTests` (the Scanner output is a hotbar tool),
+  `run-held-tool-tests.mjs` (a held scanner scans). Studio (game place, fast mode): given through
+  the dev panel's own request and picked up through the real pickup request, it went to slot 3 and
+  was held as the 8-part model; `UseHeldTool` found a supply cache 89 m away with a 25 s marker and
+  `ScannerReadyAt` 30 s out; a second use 1 s later read "SCANNER RECHARGING: 29 S" and left the
+  recharge unchanged; no errors in either console.
+- Touch (Galaxy A06 emulation): the primary button read "Scan 27s" after a scan, counting down.
+  (verify) the grip by eye and a real phone.

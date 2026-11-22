@@ -9,6 +9,9 @@
 --   metal hit where it lands (a local guess; the repair itself is the server's). While the hammer
 --   is out, the generator's Repair prompt is hidden on this client: one repair action at a time,
 --   and no second button on a phone.
+-- - Scanner: one scan per press; the touch button counts down the recharge from the player's
+--   ScannerReadyAt (server time). The notice, marker and ping sound come from the server's
+--   attributes as before (RaidGuidanceController, FieldItemPresentationController).
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -27,6 +30,7 @@ local InteractionController = require(script.Parent.InteractionController)
 local HELD_TOOLS = GameConfig.HELD_TOOLS
 local ITEM_KINDS: { [string]: string } = HELD_TOOLS.ITEM_KINDS :: any
 local HAMMER = HELD_TOOLS.HAMMER
+local SCANNER = GameConfig.FIELD_ITEMS.SCANNER
 local PRESENTATION = HELD_TOOLS.PRESENTATION
 local HEALTH = GameConfig.GENERATOR.HEALTH
 local PRIMARY_ACTION_SOURCE = "HeldTool"
@@ -274,8 +278,14 @@ local function refreshButton(): ()
 	local kind: HeldToolRules.Kind? = getEquippedKind()
 	local show = UserInputService.TouchEnabled and kind ~= nil and isActionAvailable()
 	local nearRepair = kind == "Hammer" and isNearRepair()
+	local secondsLeft = if kind == "Scanner"
+		then HeldToolRules.GetSecondsUntilReady(
+			Workspace:GetServerTimeNow(),
+			localPlayer:GetAttribute(SCANNER.READY_AT_ATTRIBUTE_NAME)
+		)
+		else 0
 	local label = if kind ~= nil
-		then HeldToolRules.GetTouchLabel(kind :: HeldToolRules.Kind, HELD_TOOLS.TOUCH_LABELS, nearRepair, 0)
+		then HeldToolRules.GetTouchLabel(kind :: HeldToolRules.Kind, HELD_TOOLS.TOUCH_LABELS, nearRepair, secondsLeft)
 		else ""
 	InteractionController.SetPrimaryToolAction(PRIMARY_ACTION_SOURCE, label, show, show)
 end

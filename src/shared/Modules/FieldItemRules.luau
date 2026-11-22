@@ -8,7 +8,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 
-export type Kind = "Flare" | "MedGel" | "Scanner"
+-- The Scanner's rules stay here, but it is a held hotbar tool (HeldToolSystem), not a carried
+-- field item (docs/specs/playtest-2026-11-22-features.md, part 3).
+export type Kind = "Flare" | "MedGel"
 export type FlareReason = "None" | "NotHeld" | "InvalidAim" | "Cooldown" | "TooMany"
 export type FlareThrowInput = {
 	-- The thrower is carrying this flare (the server's drag record, never the client's word).
@@ -61,9 +63,9 @@ local function isName(value: any): boolean
 	return type(value) == "string" and value ~= ""
 end
 
--- Errors on numbers the systems can't run with. `worldItems` is WORLD_ITEMS.DEFINITIONS; both
--- are parameters so tests can pass broken ones.
-function Rules.ValidateConfig(config: any, worldItems: { [string]: any }): ()
+-- Errors on numbers the systems can't run with. `worldItems` is WORLD_ITEMS.DEFINITIONS and
+-- `groundTools` GROUND_TOOLS; all are parameters so tests can pass broken ones.
+function Rules.ValidateConfig(config: any, worldItems: { [string]: any }, groundTools: { [string]: any }): ()
 	local function fail(message: string): ()
 		error(`[FieldItemRules] {message}`, 3)
 	end
@@ -74,7 +76,7 @@ function Rules.ValidateConfig(config: any, worldItems: { [string]: any }): ()
 		fail("FIELD_ITEMS.NOTICE needs attribute names")
 	end
 	local seenItemTypes: { [string]: boolean } = {}
-	for _, key in { "FLARE", "MED_GEL", "SCANNER" } do
+	for _, key in { "FLARE", "MED_GEL" } do
 		local section = config[key]
 		local itemType = if type(section) == "table" then section.ITEM_TYPE else nil
 		local definition = if isName(itemType) then worldItems[itemType] else nil
@@ -83,6 +85,17 @@ function Rules.ValidateConfig(config: any, worldItems: { [string]: any }): ()
 			fail(`FIELD_ITEMS.{key}.ITEM_TYPE must be its own storable WORLD_ITEMS.DEFINITIONS entry`)
 		end
 		seenItemTypes[itemType] = true
+	end
+	-- The Scanner is a held hotbar tool: its own GROUND_TOOLS entry, not a world item.
+	local scannerSection = config.SCANNER
+	local scannerItemType = if type(scannerSection) == "table" then scannerSection.ITEM_TYPE else nil
+	if
+		not isName(scannerItemType)
+		or type(groundTools[scannerItemType]) ~= "table"
+		or worldItems[scannerItemType] ~= nil
+		or seenItemTypes[scannerItemType]
+	then
+		fail("FIELD_ITEMS.SCANNER.ITEM_TYPE must be its own GROUND_TOOLS entry and not a world item")
 	end
 	local flare, medGel, scanner = config.FLARE, config.MED_GEL, config.SCANNER
 	if
@@ -123,6 +136,7 @@ function Rules.ValidateConfig(config: any, worldItems: { [string]: any }): ()
 		or not isName(scanner.POSITION_ATTRIBUTE_NAME)
 		or not isName(scanner.EXPIRES_AT_ATTRIBUTE_NAME)
 		or not isName(scanner.KIND_ATTRIBUTE_NAME)
+		or not isName(scanner.READY_AT_ATTRIBUTE_NAME)
 		or not isName(scanner.LABELS.Cache)
 		or not isName(scanner.LABELS.Astronaut)
 	then
@@ -130,12 +144,11 @@ function Rules.ValidateConfig(config: any, worldItems: { [string]: any }): ()
 	end
 end
 
-Rules.ValidateConfig(CONFIG, GameConfig.WORLD_ITEMS.DEFINITIONS)
+Rules.ValidateConfig(CONFIG, GameConfig.WORLD_ITEMS.DEFINITIONS, GameConfig.GROUND_TOOLS)
 
 local KIND_BY_ITEM_TYPE: { [string]: Kind } = {
 	[FLARE.ITEM_TYPE] = "Flare",
 	[MED_GEL.ITEM_TYPE] = "MedGel",
-	[SCANNER.ITEM_TYPE] = "Scanner",
 }
 
 function Rules.GetKind(itemType: any): Kind?
@@ -146,7 +159,7 @@ function Rules.IsFieldItem(itemType: any): boolean
 	return Rules.GetKind(itemType) ~= nil
 end
 
--- A flare is thrown from the hand; the other two also work on an item at your feet.
+-- A flare is thrown from the hand; a Med Gel also works on an item at your feet.
 function Rules.MustBeHeld(kind: Kind?): boolean
 	return kind == "Flare"
 end
@@ -156,9 +169,9 @@ function Rules.IsUsableFromGround(itemType: any): boolean
 	return Rules.IsFieldItem(itemType) and not Rules.MustBeHeld(Rules.GetKind(itemType))
 end
 
--- Using the Scanner leaves it in the world; the other two are spent.
-function Rules.IsConsumedOnUse(kind: Kind): boolean
-	return kind ~= "Scanner"
+-- Both carried field items are spent when used (the reusable Scanner is a hotbar tool now).
+function Rules.IsConsumedOnUse(_kind: Kind): boolean
+	return true
 end
 
 -- Flare ----------------------------------------------------------------------------------

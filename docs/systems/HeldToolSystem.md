@@ -73,6 +73,20 @@ the hotbar and sends one request for the first living participant
 - **Review:** full (default model). Fixed: the prompt stacking by putting the hammer away between
   swings, held tools taking slot 1 or 2, the grace for jitter, an offline test of the request
   checks. The fixes had no second review (small, test-backed); the Studio run was before them.
+- Touch (Galaxy A06 emulation in Studio, 2026-11-22): with the hammer out beside the damaged
+  generator the primary button read "Repair" with the hammer's image, Drop Item showed beside it,
+  and the Repair prompt was hidden; putting the hammer away brought the prompt back. With the
+  scanner out after a scan the button read "Scan 27s", counting down, with the "SUPPLY CACHE 73m"
+  marker on screen. (The dev panel's DEV button, shown only to allowed accounts, overlaps the
+  primary button's corner on this phone.)
 - **(verify):** the hammer in hand from third person (the Tool template has the default grip, so
-  it is held at the middle of its 2.76-stud mesh); the hotbar icon (Studio's stalled HTTP queue
-  didn't load images); the spark and sound by eye; the touch button on a phone.
+  it is held at the middle of its 2.76-stud mesh); the hotbar icons (Studio's stalled HTTP queue
+  didn't load images); the spark and sound by eye; a real phone.
+
+## Scanner (2026-11-22, part 3)
+
+- `HELD_TOOLS.ITEM_KINDS.Scanner = "Scanner"`; `HeldToolSystem` calls `FieldItemSystem.TryScan`
+  ([FieldItemSystem](FieldItemSystem.md#the-scanner-is-a-held-hotbar-tool-2026-11-22)).
+- Client: one scan per press (left mouse, R2, touch); the touch label is `SCAN`, or `SCAN <n>S`
+  from the player's `ScannerReadyAt` while recharging. No swing animation.
+- Tests: `run-held-tool-tests.mjs` (21, with the scanner dispatch).

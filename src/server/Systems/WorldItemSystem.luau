@@ -2109,7 +2109,8 @@ function WorldItemSystem.RegisterUpgradeHandler(
 	return true
 end
 
--- FieldItemSystem takes the Use request for Flare, Med Gel and Scanner items. It gets the
+-- FieldItemSystem takes the Use request for Flare and Med Gel items (the Scanner is a held
+-- hotbar tool). It gets the
 -- request's item, revision and aim point unchecked and validates them itself. It returns
 -- whether the item is one of its own (false falls through to the upgrade path) and the
 -- DragReason to report to the player (None when the use happened or it sent its own notice).

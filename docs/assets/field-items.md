@@ -176,3 +176,11 @@ Prompts and takes in [manifest.json](../../assets/audio/sfx/manifest.json); slot
 
 Sources: the files linked above; Studio MCP reads of the game dev place (114300851838412),
 2026-11-18; the task brief from the main session (chat, 2026-11-18).
+
+## Scanner Tool template (2026-11-22)
+
+The Scanner became a held hotbar tool ([playtest spec](../specs/playtest-2026-11-22-features.md)
+part 3). `ServerStorage.Assets.ItemModels.Tools.Scanner` was made in the game dev place's Edit
+DataModel from `ItemModels.WorldItems.Scanner`: the model's `Handle` MeshPart and its seven welded
+parts moved into a `Tool` named `Scanner` (default grip, `RequiresHandle`). The world-item model
+stays for the Index. **Unsaved until the human saves the place.**

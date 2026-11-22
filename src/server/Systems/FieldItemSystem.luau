@@ -1,8 +1,10 @@
 --!strict
 
--- Flare, Med Gel and Scanner (docs/specs/exploration-content.md, phase 1). They are ordinary
--- storable world items, carried and kept in the bracelet like the battery. The client asks to
--- Use one through the existing world-item Use request; WorldItemSystem hands that request here.
+-- Flare, Med Gel and Scanner (docs/specs/exploration-content.md, phase 1). The Flare and Med Gel
+-- are ordinary storable world items, carried and kept in the bracelet like the battery; the client
+-- asks to Use one through the existing world-item Use request, which WorldItemSystem hands here.
+-- The Scanner is a held hotbar tool (docs/specs/playtest-2026-11-22-features.md, part 3):
+-- HeldToolSystem calls TryScan after its own checks.
 --
 -- Everything from the client is hostile: the item, its revision and the Flare's aim point.
 -- WorldItemSystem.CanUseNearbyWorldItem proves the sender may act, owns or may take the item,
@@ -260,20 +262,19 @@ local function clearPing(player: Player): ()
 	player:SetAttribute(SCANNER.EXPIRES_AT_ATTRIBUTE_NAME, 0)
 end
 
-local function useScanner(player: Player, item: BasePart, revision: number): number
-	-- Reusable: the check never spends it.
-	if not WorldItemSystem.CanUseNearbyWorldItem(player, item, SCANNER.ITEM_TYPE, revision, false) then
-		return DragReason.Invalid
-	end
+-- One scan with the held Scanner. HeldToolSystem has already checked the sender may act, is
+-- holding a Scanner and isn't carrying anything. Reusable, with a per-player recharge; a scan
+-- that finds nothing costs no recharge. Returns whether a target was found.
+function FieldItemSystem.TryScan(player: Player): boolean
 	local root = getRoot(player)
-	if root == nil then
-		return DragReason.NotAlive
+	if root == nil or not RunState.IsActive() or not RunState.IsPlayerAliveInRun(player) then
+		return false
 	end
 	local now = os.clock()
 	local ready, secondsLeft = FieldItemRules.CanScan(now, lastScanAt[player])
 	if not ready then
 		FieldNotice.Send(player, FieldItemRules.GetScanCooldownNotice(secondsLeft))
-		return DragReason.None
+		return false
 	end
 	local target = FieldItemRules.ChooseScanTarget(
 		root.Position,
@@ -282,14 +283,16 @@ local function useScanner(player: Player, item: BasePart, revision: number): num
 	)
 	FieldNotice.Send(player, FieldItemRules.GetScanNotice(target))
 	if target == nil then
-		-- Nothing to point at costs no cooldown.
-		return DragReason.None
+		-- Nothing to point at costs no recharge.
+		return false
 	end
 	lastScanAt[player] = now
+	local serverNow = Workspace:GetServerTimeNow()
 	player:SetAttribute(SCANNER.KIND_ATTRIBUTE_NAME, target.kind)
 	player:SetAttribute(SCANNER.POSITION_ATTRIBUTE_NAME, target.position)
-	player:SetAttribute(SCANNER.EXPIRES_AT_ATTRIBUTE_NAME, Workspace:GetServerTimeNow() + SCANNER.PING_SECONDS)
-	return DragReason.None
+	player:SetAttribute(SCANNER.EXPIRES_AT_ATTRIBUTE_NAME, serverNow + SCANNER.PING_SECONDS)
+	player:SetAttribute(SCANNER.READY_AT_ATTRIBUTE_NAME, serverNow + SCANNER.COOLDOWN_SECONDS)
+	return true
 end
 
 -- Request ---------------------------------------------------------------------------------
@@ -306,10 +309,8 @@ local function handleUse(player: Player, item: BasePart, revision: number, aim: 
 	end
 	if kind == "Flare" then
 		return true, useFlare(player, item, revision, aim)
-	elseif kind == "MedGel" then
-		return true, useMedGel(player, item, revision)
 	end
-	return true, useScanner(player, item, revision)
+	return true, useMedGel(player, item, revision)
 end
 
 local function clearPlayer(player: Player): ()
@@ -317,10 +318,14 @@ local function clearPlayer(player: Player): ()
 	flaresAlive[player] = nil
 	healsByPlayer[player] = nil
 	lastScanAt[player] = nil
+	if player.Parent == Players then
+		player:SetAttribute(SCANNER.READY_AT_ATTRIBUTE_NAME, 0)
+	end
 end
 
 local function bindPlayer(player: Player): ()
 	player:SetAttribute(MED_GEL.HEALING_ATTRIBUTE_NAME, false)
+	player:SetAttribute(SCANNER.READY_AT_ATTRIBUTE_NAME, 0)
 	clearPing(player)
 	-- PlayerLifeSystem's alive flag turns false on every death path: the heal and the ping go.
 	player:GetAttributeChangedSignal("IsAlive"):Connect(function(): ()

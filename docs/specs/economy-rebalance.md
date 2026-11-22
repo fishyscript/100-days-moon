@@ -1,8 +1,9 @@
 # Economy rebalance: slower coins, class emblems, Index coins
 
 **Status:** approved as written (human, chat, 2026-11-22: "Approve as written"). Parts 2 and 3
-are built (see [Built](#built-2026-11-22)). Part 1's emblems are drawn and waiting on the human's
-approval of the contact sheet before upload.
+are built (see [Built](#built-2026-11-22)). Part 1's emblems were approved from the contact sheet
+("Yes, upload them", 2026-11-22), uploaded and set in `ClassConfig`
+([class-emblems](../assets/class-emblems.md)).
 
 **Asked (human, chat, 2026-11-22):** "I want players to actually want to buy the dev products
 and stuff so first of all add icons for all the classes like the pioneer class icon, then make
@@ -34,6 +35,10 @@ Every screen reads `ClassConfig.DEFINITIONS[id].icon`, so swapping the ids updat
 - the party menu member cards, `ClassIcon`, 32 px when compact
   ([PartyMenuPresentation:217](../../src/lobby/client/UI/PartyMenuPresentation.luau));
 - the class kit preview, which falls back to the class icon (`foodKit` in ClassConfig).
+
+Correction (2026-11-22, while building): only the class menu row is drawn today.
+`PartyMenuPresentation.RenderMember` has no caller (its retained templates are unused and the
+live party screens show no class icons), and nothing reads `startingItem.icon`.
 
 ### Design
 

@@ -54,6 +54,7 @@ note for the area they are touching.
 - [assets/sound-effects.md](assets/sound-effects.md) — ElevenLabs sound effects: workflow, limits, every sound and its asset ID (2026-10-26).
 - [assets/thumbnail-kit.md](assets/thumbnail-kit.md) — the script-free `.rbxm` of core models and effects for the thumbnail artist, and how to rebuild it (2026-11-07).
 - [assets/forgegui-references.md](assets/forgegui-references.md) — ForgeGUI style identity, uploaded reference asset IDs, prompt recipes and cost log for the `forgegui` skill (2026-11-22).
+- [assets/class-emblems.md](assets/class-emblems.md) — shield emblems for the six shop classes in the Pioneer's style, rim colour by price tier, with asset IDs and the generator (2026-11-22).
 - [assets/crashed-probe.md](assets/crashed-probe.md) — the Crashed Probe wreck: code-built placeholder and the brief for its model (2026-11-18).
 
 ## Specs (October 2026)
@@ -79,7 +80,7 @@ note for the area they are touching.
 - [specs/exploration-phase-2.md](specs/exploration-phase-2.md) — phase 2 detail: the Burrower ore ambush, the Alien Nest fight with reinforcements, the Lava Tube with its air pocket; numbers, split, world generation and build order (approved 2026-11-20).
 - [specs/beacon-oxygen-zone.md](specs/beacon-oxygen-zone.md) — a finished Signal Beacon refills oxygen within 30 studs and keeps a light column rising from its tip for the rest of the run (approved and built 2026-11-22; the look at full speed and a real phone unverified).
 - [specs/dev-panel.md](specs/dev-panel.md) — a dev panel for the trailer maker (skardev21 only, by UserId): hide UI, free camera with repeatable moves, run, alien and player commands; game-changing commands make a dev run that saves nothing (approved as written 2026-11-22).
-- [specs/economy-rebalance.md](specs/economy-rebalance.md) — slower coins (run payouts about halved, quests and Daily Rewards cut), shield emblems for every class in the Pioneer's style, 5 coins for opening a NEW Index card; class and pack prices unchanged (approved as written 2026-11-22; coins and Index reward built, emblems waiting on the contact sheet).
+- [specs/economy-rebalance.md](specs/economy-rebalance.md) — slower coins (run payouts about halved, quests and Daily Rewards cut), shield emblems for every class in the Pioneer's style, 5 coins for opening a NEW Index card; class and pack prices unchanged (approved as written 2026-11-22; all three parts built).
 - [specs/bracelet-crew-coal.md](specs/bracelet-crew-coal.md) — why a day-1 bracelet can't store crew coal in a party until every crewmate has one, and two fixes (a clear refusal, or bracelets that carry crew coal) waiting on the human's choice (2026-11-22).
 
 ## UI

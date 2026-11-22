@@ -135,3 +135,11 @@ Step 4 of the [lobby shop build](../specs/lobby-shop.md#build-order).
   `ClassMenuView` now sizes the list canvas to its `UIListLayout`'s content and follows
   changes. Rows scale with the visible window, so their size is unchanged; checked in
   lobby Studio Play on 2026-11-08.
+
+## Class emblems (2026-11-22)
+
+The six shop classes' `ClassConfig` icons (and their `foodKit` fallbacks) are now shield emblems
+in the Pioneer's style, rim colour by price tier, replacing the flat white icons
+([class-emblems](../assets/class-emblems.md), [economy-rebalance](../specs/economy-rebalance.md)).
+Only the class menu's list rows (`PlayerIcon`) draw them today. Lobby Play: all seven load and
+read at 64 px in the row's icon well. The real menu opened from its NPC and a phone are (verify).

@@ -7129,10 +7129,13 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   (`ProfileMutationRules.MarkIndexSeen`), new `IndexReward` packet, "+5" pop over the entry, coin
   and "+5" on the NEW badge, `IndexEntry` analytics SKU, Studio-only `StudioIndexDiscover`
   attribute ([IndexSystem](systems/IndexSystem.md#new-cards-pay-5-coins-2026-11-22)).
-- **Done (emblems, drafts):** `tools/ui/class_emblems.mjs` draws six shield emblems from the
+- **Done (emblems):** `tools/ui/class_emblems.mjs` draws six shield emblems from the
   Pioneer's frame (rim = price tier: grey, green, blue, purple; gold stays the Pioneer's) and, with
   `--png`, renders 256 px PNGs and a contact sheet with headless Chrome. In
-  `assets/ui/icons/classes/`. Sent to the human; **not uploaded**, `ClassConfig` icons unchanged.
+  `assets/ui/icons/classes/`. Approved ("Yes, upload them"), uploaded through Studio's
+  `upload_image` and set in `ClassConfig` ([class-emblems](assets/class-emblems.md) has the ids).
+  Only the class menu rows draw class icons today; the party menu's `RenderMember` has no caller
+  (spec corrected).
 - **Checks:** all 64 rules suites, the four class-shop profile suites, the HUD notification
   runners, luau-lsp clean on changed files. Studio (mock profiles, tester owns 2x Coins and VIP):
   probe cache 0 → 17 pending (8 × 2.2), beacon 0 → 33 (15 × 2.2); lobby Coal paid 5, repeats and
@@ -7140,16 +7143,16 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
 - **Reviews:** full (default model) on the code: fixed two HUD tests that hard-coded "+25 Coins",
   scoped the pop to the paid entry and one pop at a time. Quick (Sonnet) on those fixes and the
   Studio hook: no issues.
-- **Not verified:** the pop and badge on screen, a real phone, quest and Daily Rewards claims in
-  Play (rules tests only), the economy pace itself (estimates from site counts; check the Coins
-  sources in Economy analytics after release).
+- **Seen on screen** (lobby Play, 1365 x 768): the new Daily Rewards track, all seven emblems at
+  64 px and inside cloned class-shop rows, and the NEW badge's "NEW", coin and "+5".
+- **Not verified:** the "+5" pop on screen, the real class menu from its NPC, a real phone, quest
+  and Daily Rewards claims in Play (rules tests only), the economy pace itself (estimates from
+  site counts; check the Coins sources in Economy analytics after release).
 - **Open:** restricted regions' Daily Rewards pay Lucky days at 75 coins each (725 a week vs 425 +
   4 Lucky); spec "Open" (decide).
 - **Next steps:**
-  1. Human: approve the emblem sheet (`assets/ui/icons/classes/contact-sheet.png`) or ask for changes.
-  2. Then upload the six PNGs, put the ids in `ClassConfig` (`icon` and the `foodKit` fallback),
-     write `docs/assets/class-emblems.md`, and check the class menu and party menu at phone,
-     tablet and desktop sizes.
-  3. Republish both places together (game: run payouts; lobby: quests, Daily Rewards, Index).
-- **Status:** coins and Index reward done and committed; emblems drafted and committed, waiting on
-  approval. Not pushed.
+  1. Republish both places together (game: run payouts; lobby: quests, Daily Rewards, Index,
+     emblems).
+  2. Open the class menu on a phone and check the emblems and the Index badge there.
+  3. Decide the restricted-region Daily Rewards conversion (spec "Open").
+- **Status:** done, committed, not pushed.

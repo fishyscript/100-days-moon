@@ -45,7 +45,7 @@ Maximum health uses each Humanoid's captured base value, with explicit applicati
 
 ## Assets
 
-The uploaded class icons and authored ExpeditionClassesUI are reused. Medic uses the existing white medkit asset (`rbxassetid://71862569603413`) in the class row, detail hero and temporary kit preview so its symbol matches the other white class icons. No new upload is required for this pass. The kit preview uses each class's existing icon as a temporary fallback because there is no dedicated Food icon in the current class asset set.
+The uploaded class icons and authored ExpeditionClassesUI are reused. (Since 2026-11-22 the class icons are coloured shield emblems: [class-emblems](assets/class-emblems.md).) Medic uses the existing white medkit asset (`rbxassetid://71862569603413`) in the class row, detail hero and temporary kit preview so its symbol matches the other white class icons. No new upload is required for this pass. The kit preview uses each class's existing icon as a temporary fallback because there is no dedicated Food icon in the current class asset set.
 
 The game continues to use its existing Food world-item model and normal starting tools. Class outfits, special preview rigs, ability animations, healing effects and a custom Food thumbnail can be added as polish; they are not required by the initial backend design.
 

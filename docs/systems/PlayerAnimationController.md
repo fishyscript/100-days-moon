@@ -47,3 +47,34 @@ This controller registers no network request or persistence. It observes local H
 - **Open:** the human's case is still unconfirmed (verify): when it happens (after a jump, sprint,
   crafting, a cutscene, on a phone, or on another player's character) decides whether more is
   needed.
+
+## Other players walking in place (fixed 2026-11-22)
+
+- **Report** (human, playtest 2026-11-22): "when I'm playing with someone else, it always looks like
+  the other person is walking in place when they don't move. On the client it's good, not on the
+  server though."
+- **Cause, proved in Studio:** the controller edited `AnimationId` on Animate's own Animation
+  children: once at spawn (stock IDs to ours) and on every sprint toggle (`RunAnim` between the Run
+  and Sprint clips). A track loaded from an Animation whose ID changes while it plays can't be
+  stopped for anyone else. The owner's `Stop()`, with or without `Destroy()`, never reaches the
+  server, so the server and every other client keep playing it. Probes on Animate's replicated
+  `climb`/`jump` Animations stayed playing on the server after the client stopped them; a probe
+  whose instance was replaced instead stopped. A real walk with the `RunAnim` ID edited mid-walk
+  (what a sprint toggle did) left the sprint clip at weight 0.55 on the server while the player
+  stood still, and nothing on the owner's client. The server's copy of an idle player also kept the
+  stock idle (`507766388`) from before the spawn patch.
+- **Fix** ([controller](../../src/client/Controllers/PlayerAnimationController.luau)):
+  `replaceAnimation` never edits a loaded Animation. It parents another Animation with the new ID
+  in the same set and unparents the old one; each set keeps one Animation per clip ID
+  (`animationVariants`), so sprint toggles swap two instances. Stock Animate reloads the set when
+  its children change, and old tracks still stop for everyone.
+- The idle repair's restart now also stops every track Animate loaded (from its children or a
+  retired Animation, `isAnimateTrack`), since a restarted Animate forgets them. That includes an
+  emote or the stock tool pose at that moment (the tool pose comes back after the restart).
+- **Checked in Studio** (game place, fast mode, solo, 2026-11-22): six sprint toggles while running
+  used two `RunAnim` instances and left the server's playing tracks equal to the owner's after
+  stopping; at spawn the server matched the owner too (no stale stock idle). Studio's HTTP queue was
+  stalled, so no clip loaded (`Length` 0) and the check read replicated track state, not motion.
+- **Not verified:** two real clients watching each other (verify), and the Land one-shot: a review
+  agent suspected script-set `Looped = false` may not replicate, but with no clips loading it
+  couldn't be checked (verify on a two-client test that a remote player's landing doesn't loop).

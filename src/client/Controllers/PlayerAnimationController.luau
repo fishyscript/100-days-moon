@@ -37,6 +37,10 @@ type CharacterState = {
 	connections: { RBXScriptConnection },
 	tracks: { [AnimationSlot]: AnimationTrack },
 	runAnimation: Animation?,
+	-- Animate children this controller unparented; tracks Animate loaded from them are still its own.
+	retiredAnimations: { [Animation]: true },
+	-- Per Animate set (its StringValue), the one Animation used for each clip ID.
+	animationVariants: { [Instance]: { [string]: Animation } },
 	activeCrouchSlot: AnimationSlot?,
 	stationarySince: number?,
 	-- When this stop last looked for a stale walk, and when Animate was last restarted for one.
@@ -112,6 +116,8 @@ local function destroyState()
 	end
 	table.clear(state.connections)
 	table.clear(state.tracks)
+	table.clear(state.retiredAnimations)
+	table.clear(state.animationVariants)
 end
 
 local function findAnimation(root: Instance, path: { string }): Animation?
@@ -130,6 +136,39 @@ local function isSprinting(): boolean
 	return localPlayer:GetAttribute("IsSprinting") == true
 end
 
+-- Never edit the AnimationId of an Animation that Animate may be playing. A track whose Animation
+-- changes ID can no longer be stopped for anyone else: the owner's Stop never reaches the server,
+-- so other players keep seeing it (proved in Studio 2026-11-22; each sprint swap left the run track
+-- on, and other players looked like they walked in place). Another Animation with the new ID takes
+-- its place instead; stock Animate reloads the set when its children change, and the old tracks
+-- still stop. Each set keeps one Animation per clip ID, so sprint toggles swap two instances.
+local function replaceAnimation(state: CharacterState, animation: Animation, animationId: string): Animation
+	local set = animation.Parent
+	if animation.AnimationId == animationId or set == nil then
+		return animation
+	end
+	local variants = state.animationVariants[set]
+	if variants == nil then
+		variants = {}
+		state.animationVariants[set] = variants
+	end
+	variants[animation.AnimationId] = animation
+	local cached: Animation? = variants[animationId]
+	local nextAnimation: Animation
+	if cached then
+		nextAnimation = cached
+	else
+		nextAnimation = animation:Clone()
+		nextAnimation.AnimationId = animationId
+		variants[animationId] = nextAnimation
+	end
+	nextAnimation.Parent = set
+	state.retiredAnimations[animation] = true
+	state.retiredAnimations[nextAnimation] = nil
+	animation.Parent = nil
+	return nextAnimation
+end
+
 local function applyRunAnimation(state: CharacterState)
 	local animation = state.runAnimation
 	if not animation or animation.Parent == nil then
@@ -138,8 +177,8 @@ local function applyRunAnimation(state: CharacterState)
 
 	local slot: AnimationSlot = if isSprinting() then "Sprint" else "Run"
 	local animationId = PlayerAnimationConfig.Resolve(slot)
-	if animationId and animation.AnimationId ~= animationId then
-		animation.AnimationId = animationId
+	if animationId then
+		state.runAnimation = replaceAnimation(state, animation, animationId)
 	end
 end
 
@@ -153,8 +192,8 @@ local function applyStandardAnimations(state: CharacterState, animateRoot: Insta
 		end
 
 		local animationId = PlayerAnimationConfig.Resolve(binding.slot)
-		if animationId and animation.AnimationId ~= animationId then
-			animation.AnimationId = animationId
+		if animationId then
+			animation = replaceAnimation(state, animation, animationId)
 		end
 		if binding.slot == "Run" then
 			state.runAnimation = animation
@@ -282,6 +321,18 @@ local function isConfiguredIdleTrack(state: CharacterState, track: AnimationTrac
 		)
 end
 
+-- A track stock Animate loaded: from one of its children, or from one replaceAnimation retired.
+-- A restarted Animate forgets these, so any left playing would never stop (a tool pose included).
+local function isAnimateTrack(state: CharacterState, track: AnimationTrack): boolean
+	local animation: Animation? = track.Animation
+	local animateScript = state.animateScript
+	return animation ~= nil
+		and (
+			state.retiredAnimations[animation] == true
+			or (animateScript ~= nil and animation:IsDescendantOf(animateScript))
+		)
+end
+
 -- An anchored root (crafting, raid cinematics) can't move however the keys are held.
 local function getMoveInput(state: CharacterState, root: BasePart): number
 	return if root.Anchored then 0 else state.humanoid.MoveDirection.Magnitude
@@ -349,7 +400,14 @@ local function restartAnimateForIdle(state: CharacterState, now: number): boolea
 	state.lastIdleRestartAt = now
 	animateScript.Enabled = false
 	for _, track in playingTracks do
-		if track.IsPlaying and (isConfiguredMovementTrack(state, track) or isConfiguredIdleTrack(state, track)) then
+		if
+			track.IsPlaying
+			and (
+				isConfiguredMovementTrack(state, track)
+				or isConfiguredIdleTrack(state, track)
+				or isAnimateTrack(state, track)
+			)
+		then
 			stopTrack(track, SETTINGS.FADE_SECONDS)
 		end
 	end
@@ -495,6 +553,8 @@ local function setupCharacter(character: Model)
 			connections = {},
 			tracks = {},
 			runAnimation = nil,
+			retiredAnimations = {},
+			animationVariants = {},
 			activeCrouchSlot = nil,
 			stationarySince = nil,
 			lastIdleScanAt = -math.huge,

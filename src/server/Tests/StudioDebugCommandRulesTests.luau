@@ -21,6 +21,7 @@ function Tests.Run(): TestReport
 		maxCoalPieces = 3,
 		maxFuelUnits = 5000,
 		maxRepairSeconds = 600,
+		maxFuelPercent = GameConfig.GENERATOR.MAX_FUEL_PERCENT,
 	}
 	local limit = GameConfig.STUDIO_TEST.DEBUG_HOOK.MAX_COMMAND_LENGTH
 	for _, raw in
@@ -38,6 +39,9 @@ function Tests.Run(): TestReport
 			"AddFuel:1",
 			"AddFuel:300",
 			"AddFuel:5000",
+			"SetFuel:0",
+			"SetFuel:5",
+			"SetFuel:100",
 			"OpenCache",
 			"DrainShield",
 			"DeliverFuel",
@@ -115,6 +119,10 @@ function Tests.Run(): TestReport
 		"AddFuel:-1",
 		"AddFuel:1.5",
 		"AddFuel:1:2",
+		"SetFuel",
+		"SetFuel:",
+		"SetFuel:-1",
+		"SetFuel:2.5",
 		"OpenCache:",
 		"OpenCache:1",
 		"DrainShield:",
@@ -168,13 +176,14 @@ function Tests.Run(): TestReport
 			"DeliverCoal:4",
 			"AddFuel:0",
 			"AddFuel:5001",
+			"SetFuel:101",
 		}
 	do
 		local parsed = Rules.Parse(raw, limit)
 		expect(parsed ~= nil and Rules.Validate(parsed, context) ~= nil, `range {raw}`)
 	end
 	local invalidArguments: { any } = { 0 / 0, math.huge, -math.huge, 1.5, -2, "20", true }
-	for _, verb in { "JumpToDay", "StartRaid", "DeliverCoal", "AddFuel" } do
+	for _, verb in { "JumpToDay", "StartRaid", "DeliverCoal", "AddFuel", "SetFuel" } do
 		for _, argument in invalidArguments do
 			expect(
 				Rules.Validate({ verb = verb, argument = argument } :: any, context) ~= nil,

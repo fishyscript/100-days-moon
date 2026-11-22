@@ -14,6 +14,7 @@ export type Context = {
 	maxCoalPieces: number,
 	maxFuelUnits: number,
 	maxRepairSeconds: number,
+	maxFuelPercent: number,
 }
 
 local function isInteger(value: any): boolean
@@ -84,6 +85,7 @@ function Rules.Parse(raw: any, maxLength: number): (Command?, string?)
 		or verb == "StartRaid"
 		or verb == "DeliverCoal"
 		or verb == "AddFuel"
+		or verb == "SetFuel"
 		or verb == "RepairGenerator"
 		or verb == "CraftAndUse"
 	then
@@ -138,6 +140,7 @@ function Rules.Validate(command: Command, context: Context): string?
 		and verb ~= "StartRaid"
 		and verb ~= "DeliverCoal"
 		and verb ~= "AddFuel"
+		and verb ~= "SetFuel"
 		and verb ~= "RepairGenerator"
 		and verb ~= "CraftAndUse"
 	then
@@ -155,6 +158,10 @@ function Rules.Validate(command: Command, context: Context): string?
 	end
 	if verb == "AddFuel" then
 		return if number >= 1 and number <= context.maxFuelUnits then nil else "FuelOutOfRange"
+	end
+	if verb == "SetFuel" then
+		-- A percent of the current level's bar (0 empties it).
+		return if number >= 0 and number <= context.maxFuelPercent then nil else "FuelPercentOutOfRange"
 	end
 	if verb == "RepairGenerator" then
 		return if number >= 1 and number <= context.maxRepairSeconds then nil else "RepairOutOfRange"

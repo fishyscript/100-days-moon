@@ -54,6 +54,11 @@ Two experiences in one universe:
   - a restart credits only the fuel paid;
   - day time pauses during raids.
   The bullets above and below describe the earlier dome.
+- **Level 5 burns fuel (2026-11-22,** [playtest spec](specs/playtest-2026-11-22-features.md)
+  part 4**):** a 1500-fuel tank draining 0.05 % a second (0.75 fuel a second, levels 3 and 4's
+  rate), refilled to full but never past level 5. A piece goes in only when it fits whole.
+  Running dry is the same as at levels 1–4: power and air off until a 50-fuel restart. Sappers
+  drain it too; health regenerates only while powered.
 - After depletion or destruction, normal fuel must complete a 50-raw restart
   charge, separate from the 20-raw opening charge. Partial charge grants no
   air or protection and does not drain. At 100%, power returns at the same

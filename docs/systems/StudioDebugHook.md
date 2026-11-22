@@ -639,3 +639,11 @@ From the [dev-panel spec](../specs/dev-panel.md); the panel itself is [DevPanel]
 - **Checked in Studio** (game place, fast mode off): SkipIntro, SkipOpening (18 s at live timings),
   JumpToDay 12, DrainShield, RepairGenerator, GoToSite, the Burrower ambush and MeteorShower, all
   through the panel's remote.
+
+## SetFuel (2026-11-22)
+
+`SetFuel:<percent>` (0 to `GENERATOR.MAX_FUEL_PERCENT`) sets the current level's fuel bar through
+`ShieldGenerator.StudioSetFuelPercent`, gated like the other normal-run commands (fast mode or a dev
+run). 0 leaves the generator needing a restart, as running dry does. Added to run the level-5 tank
+dry ([playtest spec](../specs/playtest-2026-11-22-features.md) part 4). `AddFuel` can't remove fuel.
+Tests: `StudioDebugCommandRulesTests` (parse and range).

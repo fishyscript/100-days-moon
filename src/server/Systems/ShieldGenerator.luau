@@ -189,9 +189,13 @@ local function getLevelConfig(level: number): GeneratorLevelConfig
 	return levelConfig
 end
 
+-- The fuel that fills the bar: a level's upgrade requirement, or at the max level its tank,
+-- which drains and refills but never levels up (docs/specs/playtest-2026-11-22-features.md).
 local function getFuelRequirement(level: number): number
 	if level == STARTING_LEVEL and level < FIRST_ACTIVE_LEVEL then
 		return ONBOARDING_FUEL_REQUIREMENT
+	elseif level == MAX_LEVEL then
+		return MAX_LEVEL_SHIELD_RAW_CAPACITY
 	end
 	return getLevelConfig(level).fuelRequirement
 end
@@ -238,11 +242,26 @@ local function isWorldLevelReady(level: number): boolean
 end
 
 local function canAcceptFuelAmount(amount: number): boolean
-	if not ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL) then
+	if
+		not ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL, MAX_FUEL_PERCENT)
+	then
 		return false
 	end
 	if ShieldFuelRules.IsRestartRequired(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL) then
 		return true
+	end
+	-- Level 5 takes a piece only when it fits whole; until then it waits in the intake.
+	if
+		not ShieldFuelRules.FitsWhole(
+			currentLevel,
+			fuelPercent,
+			amount,
+			getFuelRequirement(currentLevel),
+			MAX_LEVEL,
+			MAX_FUEL_PERCENT
+		)
+	then
+		return false
 	end
 	local nextLevel, _, leveledUp = ShieldFuelRules.ResolveAddition(
 		currentLevel,
@@ -250,7 +269,8 @@ local function canAcceptFuelAmount(amount: number): boolean
 		amount,
 		getFuelRequirement(currentLevel),
 		MAX_FUEL_PERCENT,
-		LEVEL_UP_FUEL_PERCENT
+		LEVEL_UP_FUEL_PERCENT,
+		MAX_LEVEL
 	)
 	if leveledUp and not isWorldLevelReady(nextLevel) then
 		publishRevealWaitHint(nextLevel)
@@ -1027,7 +1047,8 @@ local function notifyRejectedFuelAttempt(item: BasePart)
 	lastRejectedRevisionByItem[item] = revision
 	local now = os.clock()
 	if
-		now - (lastFuelRejectionAtByPlayer[player] or -math.huge) < FUEL_INTAKE_CONFIG.REJECTION_NOTICE_COOLDOWN_SECONDS
+		now - (lastFuelRejectionAtByPlayer[player] or -math.huge)
+		< FUEL_INTAKE_CONFIG.REJECTION_NOTICE_COOLDOWN_SECONDS
 	then
 		return
 	end
@@ -1044,7 +1065,7 @@ end
 local function isTakingFuel(): boolean
 	return RunOpeningRules.CanAcceptFuel(Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE))
 		and RunState.IsActive()
-		and ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL)
+		and ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL, MAX_FUEL_PERCENT)
 end
 
 local function getFuelCredit(itemType: unknown, fuelValue: number, interactor: Player?): number
@@ -1125,14 +1146,22 @@ end
 local function consumeOverlappingFuelItems()
 	if
 		not RunState.IsActive()
-		or not ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL)
+		or not ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL, MAX_FUEL_PERCENT)
 	then
 		return
 	end
 
 	local intake = getFuelIntake()
 	for _, item in Workspace:GetPartBoundsInBox(intake.CFrame, intake.Size, worldItemOverlapParams) do
-		if not ShieldFuelRules.CanAcceptFuel(currentLevel, fuelPercent, FIRST_ACTIVE_LEVEL, MAX_LEVEL) then
+		if
+			not ShieldFuelRules.CanAcceptFuel(
+				currentLevel,
+				fuelPercent,
+				FIRST_ACTIVE_LEVEL,
+				MAX_LEVEL,
+				MAX_FUEL_PERCENT
+			)
+		then
 			return
 		end
 		tryConsumeFuelItem(item, true)
@@ -1240,7 +1269,8 @@ function ShieldGenerator.AddFuel(amount: number): boolean
 		amount,
 		getFuelRequirement(currentLevel),
 		MAX_FUEL_PERCENT,
-		LEVEL_UP_FUEL_PERCENT
+		LEVEL_UP_FUEL_PERCENT,
+		MAX_LEVEL
 	)
 	currentLevel = nextLevel
 	fuelPercent = nextFuelPercent
@@ -1329,8 +1359,28 @@ function ShieldGenerator.RepairGenerator(player: Player, seconds: number): numbe
 	return added
 end
 
+-- Studio debug only (StudioDebugHook's SetFuel, gated there): sets the current level's bar to a
+-- percent. 0 leaves it needing a restart, as running dry does. Refused before the first level.
+function ShieldGenerator.StudioSetFuelPercent(percent: number): boolean
+	if
+		not RunState.IsActive()
+		or currentLevel < FIRST_ACTIVE_LEVEL
+		or not isFinite(percent)
+		or percent < MIN_FUEL_PERCENT
+		or percent > MAX_FUEL_PERCENT
+	then
+		return false
+	end
+	fuelPercent = percent
+	if percent > MIN_FUEL_PERCENT then
+		rechargePercent = 0
+	end
+	applyReplicatedState(false)
+	return true
+end
+
 -- The total raw fuel per second that latched aliens take. It is applied with the passive drain,
--- under the same limits: an active level below the maximum, fuel left, and a normal run.
+-- under the same limits: an active level (the max level included), fuel left, and a normal run.
 function ShieldGenerator.SetEnemyFuelDrain(rawUnitsPerSecond: number)
 	enemyFuelDrainPerSecond = if isFinite(rawUnitsPerSecond) then math.max(0, rawUnitsPerSecond) else 0
 end
@@ -1499,6 +1549,68 @@ function ShieldGenerator.Init()
 	)
 end
 
+-- One drain-loop step: fuel drain (every active level, level 5 included), level-5 health
+-- regeneration while powered, and the Life Support Critical deadline. Start calls it every
+-- DRAIN_INTERVAL_SECONDS; it is a named function so the fuel tests can run it.
+local function runDrainTick(): ()
+	if not RunState.IsActive() then
+		return
+	end
+	if
+		currentLevel >= FIRST_ACTIVE_LEVEL
+		and currentLevel <= MAX_LEVEL
+		and fuelPercent > MIN_FUEL_PERCENT
+		and RunOpeningRules.ShouldDrainGeneratorFuel(Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE))
+	then
+		local drain = getLevelConfig(currentLevel).drainPercentPerSecond * DRAIN_INTERVAL_SECONDS
+		fuelPercent = ShieldFuelRules.ResolveRawDrain(
+			currentLevel,
+			math.max(MIN_FUEL_PERCENT, fuelPercent - drain),
+			enemyFuelDrainPerSecond * DRAIN_INTERVAL_SECONDS,
+			getFuelRequirement(currentLevel),
+			FIRST_ACTIVE_LEVEL,
+			MAX_LEVEL,
+			MIN_FUEL_PERCENT,
+			MAX_FUEL_PERCENT
+		)
+		applyReplicatedState(false)
+	end
+	-- Level 5 regenerates generator health after a quiet spell (it used to regenerate fuel),
+	-- only while powered: a generator out of fuel doesn't heal itself.
+	if
+		currentLevel == MAX_LEVEL
+		and isPowered()
+		and generatorHealth < getMaxHealth()
+		and os.clock() - lastShieldDamageAt >= HEALTH.REGEN_DELAY_SECONDS
+	then
+		generatorHealth = GeneratorHealthRules.ApplyRepair(
+			generatorHealth,
+			getMaxHealth(),
+			HEALTH.REGEN_PER_SECOND,
+			DRAIN_INTERVAL_SECONDS
+		)
+		applyReplicatedState(false)
+	end
+	-- Life Support Critical ran out before the crew repaired the generator.
+	local endsAt = criticalEndsAtClock
+	if endsAt ~= nil and RunState.IsCinematicActive() then
+		-- Repairs are blocked during a cinematic, so the countdown waits for it.
+		criticalEndsAtClock = endsAt + DRAIN_INTERVAL_SECONDS
+		criticalEndsAtServerTime += DRAIN_INTERVAL_SECONDS
+		publishHealth()
+	elseif endsAt ~= nil and GeneratorHealthRules.HasCriticalExpired(os.clock(), endsAt) then
+		if GeneratorHealthRules.HasRecovered(generatorHealth, getMaxHealth(), HEALTH.CRITICAL_RECOVER_PERCENT) then
+			-- Backstop: health came back by another path; recover instead of losing.
+			criticalEndsAtClock = nil
+			applyReplicatedState(false)
+			criticalChanged:Fire(false)
+		else
+			Workspace:SetAttribute(HEALTH_ATTRIBUTES.RUN_END_REASON, HEALTH.RUN_END_REASON_DESTROYED)
+			RunState.EndRun("Lost")
+		end
+	end
+end
+
 function ShieldGenerator.Start()
 	task.spawn(function()
 		while true do
@@ -1513,64 +1625,7 @@ function ShieldGenerator.Start()
 
 	while true do
 		task.wait(DRAIN_INTERVAL_SECONDS)
-		if RunState.IsActive() then
-			if
-				currentLevel >= FIRST_ACTIVE_LEVEL
-				and currentLevel < MAX_LEVEL
-				and fuelPercent > MIN_FUEL_PERCENT
-				and RunOpeningRules.ShouldDrainGeneratorFuel(
-					Workspace:GetAttribute(GameConfig.RUN_OPENING.ATTRIBUTES.PHASE)
-				)
-			then
-				local drain = getLevelConfig(currentLevel).drainPercentPerSecond * DRAIN_INTERVAL_SECONDS
-				fuelPercent = ShieldFuelRules.ResolveRawDrain(
-					currentLevel,
-					math.max(MIN_FUEL_PERCENT, fuelPercent - drain),
-					enemyFuelDrainPerSecond * DRAIN_INTERVAL_SECONDS,
-					getFuelRequirement(currentLevel),
-					FIRST_ACTIVE_LEVEL,
-					MAX_LEVEL,
-					MIN_FUEL_PERCENT,
-					MAX_FUEL_PERCENT
-				)
-				applyReplicatedState(false)
-			end
-			-- Level 5 regenerates generator health after a quiet spell (it used to regenerate fuel).
-			if
-				currentLevel == MAX_LEVEL
-				and not isCritical()
-				and generatorHealth < getMaxHealth()
-				and os.clock() - lastShieldDamageAt >= HEALTH.REGEN_DELAY_SECONDS
-			then
-				generatorHealth = GeneratorHealthRules.ApplyRepair(
-					generatorHealth,
-					getMaxHealth(),
-					HEALTH.REGEN_PER_SECOND,
-					DRAIN_INTERVAL_SECONDS
-				)
-				applyReplicatedState(false)
-			end
-			-- Life Support Critical ran out before the crew repaired the generator.
-			local endsAt = criticalEndsAtClock
-			if endsAt ~= nil and RunState.IsCinematicActive() then
-				-- Repairs are blocked during a cinematic, so the countdown waits for it.
-				criticalEndsAtClock = endsAt + DRAIN_INTERVAL_SECONDS
-				criticalEndsAtServerTime += DRAIN_INTERVAL_SECONDS
-				publishHealth()
-			elseif endsAt ~= nil and GeneratorHealthRules.HasCriticalExpired(os.clock(), endsAt) then
-				if
-					GeneratorHealthRules.HasRecovered(generatorHealth, getMaxHealth(), HEALTH.CRITICAL_RECOVER_PERCENT)
-				then
-					-- Backstop: health came back by another path; recover instead of losing.
-					criticalEndsAtClock = nil
-					applyReplicatedState(false)
-					criticalChanged:Fire(false)
-				else
-					Workspace:SetAttribute(HEALTH_ATTRIBUTES.RUN_END_REASON, HEALTH.RUN_END_REASON_DESTROYED)
-					RunState.EndRun("Lost")
-				end
-			end
-		end
+		runDrainTick()
 	end
 end
 

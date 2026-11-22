@@ -3944,6 +3944,8 @@ local GameConfig = {
 		CORPSE_FUEL_CREDIT_MULTIPLIER_BY_TYPE = {
 			BruteAlien = 1,
 		},
+		-- Level 5's fuel tank: it drains LEVELS[5].drainPercentPerSecond and refills to full, and a
+		-- restart there credits the fuel paid as a share of it.
 		MAX_LEVEL_SHIELD_RAW_CAPACITY = 1500,
 		MAX_LEVEL_REGEN_DELAY_SECONDS = 10,
 		MAX_LEVEL_REGEN_RAW_UNITS_PER_SECOND = 10,
@@ -4051,7 +4053,10 @@ local GameConfig = {
 			[2] = { fuelRequirement = 300, drainPercentPerSecond = 0.15, enemyShieldDamageMultiplier = 1 },
 			[3] = { fuelRequirement = 750, drainPercentPerSecond = 0.1, enemyShieldDamageMultiplier = 1 },
 			[4] = { fuelRequirement = 1500, drainPercentPerSecond = 0.05, enemyShieldDamageMultiplier = 1 },
-			[5] = { fuelRequirement = 0, drainPercentPerSecond = 0, enemyShieldDamageMultiplier = 1 },
+			-- Level 5 never levels up, so it has no requirement; it burns its MAX_LEVEL_SHIELD_RAW_CAPACITY
+			-- tank (playtest 2026-11-22, "the gen at lvl 5 loses fuel and u have to fuel it"): 0.05 of
+			-- 1500 is 0.75 fuel a second, levels 3 and 4's rate, so the level-up changes no upkeep.
+			[5] = { fuelRequirement = 0, drainPercentPerSecond = 0.05, enemyShieldDamageMultiplier = 1 },
 		},
 		-- One fixed air bubble at the generator (docs/specs/generator-health-and-oxygen-bubble.md).
 		-- It never grows with level, gives air while the generator is powered and not destroyed,

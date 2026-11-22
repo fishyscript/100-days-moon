@@ -425,3 +425,43 @@ For the Sapper ([EnemySystem](EnemySystem.md)).
   generator from beside it ended on the ground. A normal jump inside the shield doesn't clear the
   12-stud roof here, so how the human got up is unknown (verify); the column covers the roof either
   way.
+
+## Level 5 burns fuel (2026-11-22)
+
+Asked (human, playtest 2026-11-22): "make it so that the gen at lvl 5 loses fuel and u have to fuel
+it". Spec: [playtest-2026-11-22-features](../specs/playtest-2026-11-22-features.md) part 4,
+approved as written (dry = the same as levels 1–4).
+
+- **Tank and drain.** `getFuelRequirement(MAX_LEVEL)` is `MAX_LEVEL_SHIELD_RAW_CAPACITY` (1500), the
+  size additions and Sapper drain divide by; `LEVELS[5].fuelRequirement` stays 0 (nothing to level
+  up to). `LEVELS[5].drainPercentPerSecond` is 0.05: 0.75 fuel a second, levels 3 and 4's rate.
+  From the level-up's 50 % it empties in 1000 s (about 8 days); a full bar lasts about 17 days.
+- **Fuel in.** `ShieldFuelRules.CanAcceptFuel` takes fuel at the max level while the bar is below
+  `MAX_FUEL_PERCENT` (a new argument for every caller, `AdaptiveGuidance` included);
+  `ResolveAddition` (new `maxLevel` argument) caps there and never levels up. A piece goes in only
+  if it fits whole (`ShieldFuelRules.FitsWhole`, in `canAcceptFuelAmount`): otherwise a piece
+  refused at a full bar would be eaten by the intake scan after the next drain tick for about
+  0.75 fuel (full review, 2026-11-22). It waits in the intake and goes in once there's room.
+- **Dry.** As at levels 1–4: unpowered (no air, grinder and fabricator stop), `RestartRequired`,
+  level kept; the 50-fuel restart credits 50 / 1500 = 3.3 %.
+- **Sappers** drain level 5 too (`ResolveRawDrain` now runs at the max level): one costs 0.2 % a
+  second. Closes the exploration-content open item.
+- **Health regeneration** at level 5 runs only while powered (`isPowered`).
+- **Code shape.** The drain loop body is `runDrainTick` (called from `Start` every
+  `DRAIN_INTERVAL_SECONDS`) so the fuel runner can run it. New Studio-only
+  `StudioSetFuelPercent` for the debug hook's `SetFuel`.
+- **Supply (Studio, 2026-11-22, solo, seed 584245905):** the map held 7,925 raw ore fuel in 202
+  deposits (about 29,700 at the intake), against about 7,400 the drain needs to day 100 even before
+  corpses. `ResourceAllocator` doesn't plan level-5 upkeep (it skips levels without a requirement);
+  the recipe guarantees already put far more ore on the map than its fuel floor.
+- **Checks:** `run-fuel-tests.mjs` (new level-5 suite, 22: drain, Sapper, opening phases, fill,
+  fits-whole, refusal, dry, restart, regeneration only while powered, level 4 unchanged);
+  `ShieldRestartRulesTests` 84, `SapperRulesTests`, `FoundationRunRulesTests` (a stale 50 vs 20
+  expectation fixed so it runs), `StudioDebugCommandRulesTests`, guidance target arrows (a level-5
+  test now uses a full bar). Studio: the bar fell 0.0500 % a second at level 5; a full bar refused
+  `AddFuel`; `SetFuel:0` turned power and air off with `RestartRequired`; 49 fuel left it at 98 %
+  charge, the 50th restored 3.3 % at level 5.
+- **Review:** full (default model). Fixed: the fits-whole rule, `SetFuel`'s range from config,
+  these docs. The fixes had no second review (small, test-backed).
+- **(verify):** a bracelet drop at the generator at level 5 on a phone; the HUD bar and low-fuel
+  hum at level 5 by eye.

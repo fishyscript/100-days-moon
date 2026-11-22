@@ -503,7 +503,8 @@ goalView={goalId='GeneratorLevel3',marks=true}
 refresh();render();renderStep.Fire()
 check(#find('AdaptiveGuidanceTargetArrow')==1,'an idle goal gets an arrow')
 for _,v in allInstances do if v.Name=='AdaptiveGuidanceTargetHighlight' and v.Parent==Workspace and not v.destroyed then check(v.Adornee==nearOre,'the goal points at ore to gather')end end
-generatorMarker.attributes={Level=#GameConfig.GENERATOR.LEVELS,FuelPercent=60}
+-- Level 5 burns fuel (playtest 2026-11-22): only a full level-5 bar takes nothing.
+generatorMarker.attributes={Level=#GameConfig.GENERATOR.LEVELS,FuelPercent=GameConfig.GENERATOR.MAX_FUEL_PERCENT}
 goalView={goalId='Day50',marks=true}
 refresh();render();renderStep.Fire()
 check(#find('AdaptiveGuidanceTargetArrow')==0,'a day goal with a full generator has nothing to feed')

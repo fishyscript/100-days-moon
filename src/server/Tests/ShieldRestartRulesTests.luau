@@ -62,7 +62,7 @@ function ShieldRestartRulesTests.Run(): { casesTested: number }
 	for level = 1, 5 do
 		expect(ShieldFuelRules.IsRestartRequired(level, 0, 1), `level {level}: empty shield needs restart`)
 		expect(not ShieldFuelRules.IsRestartRequired(level, 0.01, 1), `level {level}: powered shield is not restarting`)
-		expect(ShieldFuelRules.CanAcceptFuel(level, 0, 1, 5), `level {level}: broken shield accepts fuel`)
+		expect(ShieldFuelRules.CanAcceptFuel(level, 0, 1, 5, 100), `level {level}: broken shield accepts fuel`)
 		local progress, fuel, restarted =
 			ShieldFuelRules.ResolveRestartAddition(0, 20, generator.RESTART_FUEL_REQUIREMENT, 100, 20)
 		expect(near(progress, 40) and fuel == 0 and not restarted, `level {level}: partial restart stays offline`)
@@ -76,8 +76,27 @@ function ShieldRestartRulesTests.Run(): { casesTested: number }
 		expect(ShieldFuelRules.IsActive(level, fuel, 1), `level {level}: completed restart restores power`)
 	end
 	expect(not ShieldFuelRules.IsRestartRequired(0, 0, 1), "onboarding is not a broken shield")
-	expect(not ShieldFuelRules.CanAcceptFuel(5, 20, 1, 5), "powered max-level shield does not consume fuel")
-	expect(ShieldFuelRules.CanAcceptFuel(4, 20, 1, 5), "normal level still accepts upgrade fuel")
+	-- Level 5 burns fuel (playtest 2026-11-22, part 4): it takes fuel until its bar is full.
+	expect(ShieldFuelRules.CanAcceptFuel(5, 20, 1, 5, 100), "a powered max-level generator below full takes fuel")
+	expect(ShieldFuelRules.CanAcceptFuel(5, 99.9, 1, 5, 100), "a nearly full max-level generator still takes fuel")
+	expect(not ShieldFuelRules.CanAcceptFuel(5, 100, 1, 5, 100), "a full max-level generator refuses fuel")
+	expect(ShieldFuelRules.CanAcceptFuel(4, 100, 1, 5, 100), "a full lower level still takes fuel (it levels up)")
+	expect(ShieldFuelRules.CanAcceptFuel(4, 20, 1, 5, 100), "normal level still accepts upgrade fuel")
+	local maxLevel, maxFuel, maxLeveledUp = ShieldFuelRules.ResolveAddition(5, 50, 750, 1500, 100, 50, 5)
+	expect(maxLevel == 5 and near(maxFuel, 100) and not maxLeveledUp, "filling the level-5 tank never levels up")
+	maxLevel, maxFuel, maxLeveledUp = ShieldFuelRules.ResolveAddition(5, 90, 600, 1500, 100, 50, 5)
+	expect(maxLevel == 5 and maxFuel == 100 and not maxLeveledUp, "level-5 overflow caps at a full bar")
+	maxLevel, maxFuel, maxLeveledUp = ShieldFuelRules.ResolveAddition(5, 10, 56.25, 1500, 100, 50, 5)
+	expect(maxLevel == 5 and near(maxFuel, 13.75) and not maxLeveledUp, "a Coal Chunk adds 3.75 percent at level 5")
+	-- A piece goes into the level-5 tank only if it fits whole (full review, 2026-11-22).
+	expect(ShieldFuelRules.FitsWhole(5, 96.25, 56.25, 1500, 5, 100), "a Coal Chunk fits with exactly its room left")
+	expect(not ShieldFuelRules.FitsWhole(5, 96.3, 56.25, 1500, 5, 100), "a Coal Chunk waits when it would overflow")
+	expect(not ShieldFuelRules.FitsWhole(5, 99.95, 56.25, 1500, 5, 100), "a drain tick's sliver doesn't eat a piece")
+	expect(ShieldFuelRules.FitsWhole(4, 99, 750, 1500, 5, 100), "below the max level fuel always fits")
+	for _, amount in { 0, -1, 0 / 0, math.huge } do
+		expect(not ShieldFuelRules.FitsWhole(5, 10, amount, 1500, 5, 100), "an invalid amount never fits")
+	end
+	expect(not ShieldFuelRules.FitsWhole(5, 10, 5, 0, 5, 100), "a zero tank never fits")
 	local progress, fuel, restarted =
 		ShieldFuelRules.ResolveRestartAddition(90, 500, generator.RESTART_FUEL_REQUIREMENT, 100, 20)
 	expect(progress == 100 and fuel == 20 and restarted, "oversized restart deposit is clamped")
@@ -87,12 +106,12 @@ function ShieldRestartRulesTests.Run(): { casesTested: number }
 		expect(progress == 40 and fuel == 0 and not restarted, "invalid restart fuel is rejected")
 	end
 	local level, normalFuel, upgraded =
-		ShieldFuelRules.ResolveAddition(0, 0, 20, generator.ONBOARDING_FUEL_REQUIREMENT, 100, 50)
+		ShieldFuelRules.ResolveAddition(0, 0, 20, generator.ONBOARDING_FUEL_REQUIREMENT, 100, 50, 5)
 	expect(level == 1 and normalFuel == 50 and upgraded, "onboarding still advances to level 1 at half fuel")
-	level, normalFuel, upgraded = ShieldFuelRules.ResolveAddition(3, 90, 75, 750, 100, 50)
+	level, normalFuel, upgraded = ShieldFuelRules.ResolveAddition(3, 90, 75, 750, 100, 50, 5)
 	expect(level == 4 and normalFuel == 50 and upgraded, "normal level upgrade is preserved")
 	local _, startupCredit =
-		ShieldFuelRules.ResolveAddition(0, 0, 10 * 1.15, generator.ONBOARDING_FUEL_REQUIREMENT, 100, 50)
+		ShieldFuelRules.ResolveAddition(0, 0, 10 * 1.15, generator.ONBOARDING_FUEL_REQUIREMENT, 100, 50, 5)
 	local restartCredit =
 		ShieldFuelRules.ResolveRestartAddition(0, 10 * 1.15, generator.RESTART_FUEL_REQUIREMENT, 100, 20)
 	expect(

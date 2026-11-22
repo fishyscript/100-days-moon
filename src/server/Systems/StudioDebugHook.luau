@@ -955,6 +955,14 @@ local function runCommand(command: CommandRules.Command, job: Job): string
 		end
 		assert(ShieldGenerator.AddFuel(command.argument :: number), "FuelRefused")
 		return `Level={ShieldGenerator.GetLevel()}:Fuel={math.floor(ShieldGenerator.GetFuelPercent() + 0.5)}`
+	elseif command.verb == "SetFuel" then
+		-- Sets the bar directly (playtest 2026-11-22: running the level-5 tank dry). 0 needs a restart.
+		local rejected = normalRunRejection(false)
+		if rejected then
+			error(rejected, 0)
+		end
+		assert(ShieldGenerator.StudioSetFuelPercent(command.argument :: number), "FuelRefused")
+		return `Level={ShieldGenerator.GetLevel()}:Fuel={math.floor(ShieldGenerator.GetFuelPercent() + 0.5)}`
 	elseif command.verb == "DeliverFuel" then
 		return deliverFuelItem(job)
 	elseif command.verb == "DrainShield" then
@@ -1215,6 +1223,7 @@ local function submit(raw: any, actor: Player?, onFinished: Finished?): (boolean
 			deliveredCount = RescueSystem.GetDeliveredCount(),
 			maxCoalPieces = CONFIG.MAX_COAL_PIECES,
 			maxFuelUnits = CONFIG.MAX_FUEL_UNITS,
+			maxFuelPercent = GameConfig.GENERATOR.MAX_FUEL_PERCENT,
 			maxRepairSeconds = CONFIG.MAX_REPAIR_SECONDS,
 		})
 		if not reason and not RunState.IsActive() then

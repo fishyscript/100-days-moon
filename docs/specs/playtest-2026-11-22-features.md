@@ -322,6 +322,9 @@ AWAY", and sets a 25 s marker. It is reusable with a 30 s recharge per player
 - **Fuel fills the bar and never levels up.** At level 5 the generator takes fuel while the bar is
   below 100 % and caps it at 100 % (overflow is lost, as a level-up's overflow is today). With a full
   bar it refuses the piece, which stays where it was dropped, so nothing is wasted.
+  - *As built (full review, 2026-11-22):* a piece goes in only if it fits whole, so there is no
+    overflow at all. Without that, a piece refused at a full bar was eaten for 0.75 fuel after the
+    next drain tick. It waits in the intake until there's room.
 - **Sappers drain level 5 too**, through the same raw-to-percent rule (one Sapper, 3 fuel/s, costs
   0.2 % of the bar per second, as at level 4). That closes the exploration-content open item.
 - **Level-5 health regeneration only while powered.** A dead generator shouldn't heal itself.

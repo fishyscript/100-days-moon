@@ -152,7 +152,9 @@ function SapperRulesTests.Run(): { casesTested: number }
 			level,
 			fuelPercent,
 			rawUnits,
-			generator.LEVELS[level].fuelRequirement,
+			if level == maxLevel
+				then generator.MAX_LEVEL_SHIELD_RAW_CAPACITY
+				else generator.LEVELS[level].fuelRequirement,
 			firstActive,
 			maxLevel,
 			0,
@@ -180,9 +182,15 @@ function SapperRulesTests.Run(): { casesTested: number }
 			expect(drained(level, 50, rawUnits) == 50, `level {level}: an invalid drain changes nothing`)
 		end
 	end
-	expect(maxLevel == 5 and generator.LEVELS[maxLevel].fuelRequirement == 0, "level 5 has no fuel requirement")
-	expect(drained(maxLevel, 50, drainPerSecond) == 50, "level 5: a latched Sapper drains nothing")
+	-- Level 5 burns fuel from its tank (playtest 2026-11-22, part 4), so a Sapper drains it too.
+	expect(maxLevel == 5 and generator.MAX_LEVEL_SHIELD_RAW_CAPACITY == 1500, "level 5 has a 1500-fuel tank")
+	expect(near(50 - drained(maxLevel, 50, drainPerSecond), 0.2), "level 5: one Sapper second costs 0.2 percent")
 	expect(drained(maxLevel, 0, drainPerSecond) == 0, "level 5: zero fuel stays zero")
+	expect(
+		ShieldFuelRules.ResolveRawDrain(maxLevel + 1, 50, drainPerSecond, 1500, firstActive, maxLevel, 0, maxPercent)
+			== 50,
+		"a level above the maximum drains nothing"
+	)
 	expect(
 		ShieldFuelRules.ResolveRawDrain(0, 50, drainPerSecond, 20, firstActive, maxLevel, 0, maxPercent) == 50,
 		"no drain before the generator's first active level"

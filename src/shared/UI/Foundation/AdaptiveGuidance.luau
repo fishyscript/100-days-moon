@@ -1414,8 +1414,8 @@ local function AdaptiveGuidance(props: any)
 				-- Generator and day goals both come down to feeding the generator: fuel in hand or
 				-- in the bracelet goes to it, otherwise ore to gather. Astronaut locations are
 				-- never revealed (docs/DESIGN.md, Astronaut rescues), so a rescue goal has no mark.
-				-- A generator at its top level takes no fuel (only a restart), so late day goals have
-				-- nothing to point at either.
+				-- A generator takes no fuel only at its top level with a full bar, so late day goals
+				-- have nothing to point at then.
 				local goal = GoalLadderRules.GetGoal(goalId)
 				local generator = GameConfig.GENERATOR
 				local marker = getGeneratorMarker()
@@ -1424,7 +1424,8 @@ local function AdaptiveGuidance(props: any)
 						numberAttribute(marker, TUTORIAL.DAY_ONE_LESSONS.GENERATOR_LEVEL_ATTRIBUTE_NAME),
 						numberAttribute(marker, GOAL_LADDER.GENERATOR_FUEL_ATTRIBUTE_NAME),
 						generator.FIRST_ACTIVE_LEVEL,
-						#generator.LEVELS
+						#generator.LEVELS,
+						generator.MAX_FUEL_PERCENT
 					)
 				if goal ~= nil and goal.kind ~= "Rescues" and takesFuel then
 					if

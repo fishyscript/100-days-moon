@@ -449,6 +449,108 @@ do
  end
  print('Generator health PASS: '..checks..' actual DamageShield and RepairGenerator assertions')
 end
+-- Level 5 burns fuel (docs/specs/playtest-2026-11-22-features.md, part 4): the real fuel requirement,
+-- acceptance, AddFuel and drain-loop step.
+do
+ local ShieldFuelRules=(function() ${fuelRules} end)()
+ local GeneratorHealthRules=(function() ${healthRules} end)()
+ ${generatorConstants}
+ local LEVEL_CONFIGS=${generatorLevels}
+ local HEALTH=${generatorHealth}
+ local HEALTH_ATTRIBUTES=HEALTH.ATTRIBUTES
+ local STARTING_LEVEL,MAX_LEVEL,MIN_FUEL_PERCENT,DRAIN_INTERVAL_SECONDS=0,#LEVEL_CONFIGS,0,1
+ local currentLevel,fuelPercent,rechargePercent=5,50,0
+ local generatorHealth,lastShieldDamageAt=0,-math.huge
+ local enemyFuelDrainPerSecond=0
+ local criticalEndsAtClock,criticalEndsAtServerTime=nil,0
+ local hasAcceptedFuel=true
+ local drainPhase=true
+ local publications,levelChanges,checks=0,0,0
+ local ShieldGenerator={}
+ local levelChanged={Fire=function()levelChanges+=1 end}
+ local criticalChanged={Fire=function()end}
+ local TutorialProgressSystem={RecordSharedAction=function()end}
+ local OnboardingAnalyticsSystem={RecordSharedMilestone=function()end}
+ local RunOpeningRules={CanAcceptFuel=function()return true end,ShouldDrainGeneratorFuel=function()return drainPhase end}
+ local RunState={IsActive=function()return active end,IsCinematicActive=function()return false end,EndRun=function()error('the run ended')end}
+ local GameConfig={RUN_OPENING={ATTRIBUTES={PHASE='RunOpeningPhase'}}}
+ local Workspace={GetAttribute=function()return 'NormalRun' end,SetAttribute=function()end}
+ local function hasFuelBlockingEnemy()return false end
+ local function isWorldLevelReady()return true end
+ local function publishRevealWaitHint()end
+ local function applyReplicatedState()publications+=1 end
+ local function publishHealth()end
+ local function isFinite(value)return value==value and value>-math.huge and value<math.huge end
+ local function expect(condition: boolean,message: string): ()
+  checks+=1
+  assert(condition,'Level-5 fuel: '..message)
+ end
+ local function near(actual: number,expected: number): boolean return math.abs(actual-expected)<0.000001 end
+ ${extract('local function getLevelConfig(', '\nlocal function getPresentationLevel(')}
+ ${extract('local function getMaxHealth(', '\nlocal function publishHealth(')}
+ ${extract('local function canAcceptFuelAmount(', '\nlocal function rememberEffect(')}
+ ${extract('local function getShieldRawCapacity(', '\nfunction ShieldGenerator.AddFuel(')}
+ ${extract('function ShieldGenerator.AddFuel(', '\n-- An alien hit on the generator.')}
+ ${extract('local function runDrainTick(', '\nfunction ShieldGenerator.Start(')}
+ openingPhase='NormalRun'
+ active=true
+ generatorHealth=getMaxHealth()
+ expect(getFuelRequirement(5)==MAX_LEVEL_SHIELD_RAW_CAPACITY,'level 5 fills a tank of MAX_LEVEL_SHIELD_RAW_CAPACITY')
+ expect(getFuelRequirement(4)==LEVEL_CONFIGS[4].fuelRequirement,'level 4 keeps its upgrade requirement')
+ -- The passive drain: 0.05 percent a second of the level-5 bar.
+ local rate=LEVEL_CONFIGS[5].drainPercentPerSecond
+ expect(rate>0,'level 5 has a drain rate')
+ runDrainTick()
+ expect(near(fuelPercent,50-rate) and currentLevel==5,'level 5 drains its passive rate')
+ -- A latched Sapper drains level 5 too: 3 fuel a second is 0.2 percent of 1500.
+ fuelPercent,enemyFuelDrainPerSecond=50,3
+ runDrainTick()
+ expect(near(fuelPercent,50-rate-3/MAX_LEVEL_SHIELD_RAW_CAPACITY*100),'a latched Sapper drains level 5')
+ enemyFuelDrainPerSecond=0
+ -- The opening phases never drain.
+ fuelPercent,drainPhase=50,false
+ runDrainTick()
+ expect(fuelPercent==50,'no drain outside the normal run')
+ drainPhase=true
+ -- Fuel fills the bar and never levels up.
+ local before=levelChanges
+ fuelPercent=10
+ expect(ShieldGenerator.AddFuel(56.25) and near(fuelPercent,13.75) and currentLevel==5,'a Coal Chunk adds 3.75 percent at level 5')
+ fuelPercent=99
+ expect(not ShieldGenerator.AddFuel(750) and fuelPercent==99,'a piece that would overflow level 5 waits')
+ expect(ShieldGenerator.AddFuel(15) and near(fuelPercent,100) and currentLevel==5,'a piece that fits fills level 5 exactly')
+ expect(levelChanges==before,'filling level 5 never fires a level change')
+ expect(not ShieldGenerator.AddFuel(10) and near(fuelPercent,100),'a full level-5 bar refuses fuel')
+ -- A piece waiting at a full bar isn't eaten after one drain tick frees a sliver (full review).
+ fuelPercent=100
+ runDrainTick()
+ expect(fuelPercent<100 and not canAcceptFuelAmount(56.25),'a drain tick does not let a Coal Chunk in for the sliver')
+ expect(canAcceptFuelAmount(0.5),'a sliver-sized piece still fits')
+ -- Running dry: power goes off and a 50-fuel restart pays back the fuel paid, at level 5.
+ fuelPercent=rate/2
+ runDrainTick()
+ expect(fuelPercent==0 and not isPowered() and ShieldFuelRules.IsRestartRequired(currentLevel,fuelPercent,FIRST_ACTIVE_LEVEL),'level 5 runs dry and needs a restart')
+ runDrainTick()
+ expect(fuelPercent==0,'an empty bar stays empty')
+ expect(ShieldGenerator.AddFuel(49) and fuelPercent==0 and rechargePercent==98,'a partial restart stays off')
+ expect(ShieldGenerator.AddFuel(1) and near(fuelPercent,RESTART_FUEL_REQUIREMENT/MAX_LEVEL_SHIELD_RAW_CAPACITY*100) and currentLevel==5 and rechargePercent==0,'a 50-fuel restart at level 5 credits the fuel paid')
+ expect(levelChanges==before,'a level-5 restart is not a level change')
+ -- Health regenerates at level 5 only while powered.
+ local max=getMaxHealth()
+ generatorHealth,lastShieldDamageAt,fuelPercent=max-50,now-HEALTH.REGEN_DELAY_SECONDS-1,0
+ runDrainTick()
+ expect(generatorHealth==max-50,'an unpowered level-5 generator does not heal')
+ fuelPercent=50
+ runDrainTick()
+ expect(near(generatorHealth,max-50+HEALTH.REGEN_PER_SECOND),'a powered level-5 generator heals after the quiet spell')
+ -- Level 4 is unchanged: it drains, and a full bar levels up into level 5 at the level-up share.
+ currentLevel,fuelPercent=4,50
+ runDrainTick()
+ expect(near(fuelPercent,50-LEVEL_CONFIGS[4].drainPercentPerSecond),'level 4 drains as before')
+ fuelPercent=99
+ expect(ShieldGenerator.AddFuel(15) and currentLevel==5 and fuelPercent==LEVEL_UP_FUEL_PERCENT and levelChanges==before+1,'a full level-4 bar levels up to level 5 at half fuel')
+ print('Level-5 fuel PASS: '..checks..' actual drain, fill, refusal, restart and regeneration assertions')
+end
 `;
 fs.mkdirSync('tmp/discord-bugfixes',{recursive:true});
 const file='tmp/discord-bugfixes/fuel-tests.luau';fs.writeFileSync(file,code);

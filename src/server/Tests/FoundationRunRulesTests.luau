@@ -221,21 +221,27 @@ function FoundationRunRulesTests.Run(): TestReport
 			amount,
 			if level < generator.FIRST_ACTIVE_LEVEL
 				then generator.ONBOARDING_FUEL_REQUIREMENT
+				elseif level == #generator.LEVELS then generator.MAX_LEVEL_SHIELD_RAW_CAPACITY
 				else generator.LEVELS[level].fuelRequirement,
 			generator.MAX_FUEL_PERCENT,
-			generator.LEVEL_UP_FUEL_PERCENT
+			generator.LEVEL_UP_FUEL_PERCENT,
+			#generator.LEVELS
 		)
 		expect(nextLevel == expectedLevel, `shield fuel level drifted from {level}`)
 		expect(nextFuelPercent == expectedFuelPercent, `shield fuel percent drifted from {fuelPercent}`)
 		expect(leveledUp == expectedLeveledUp, `shield level-up flag drifted from {level}`)
 		shieldFuelCasesTested += 1
 	end
-	expectFuelAddition(0, generator.INITIAL_FUEL_PERCENT, 10, 0, 20, false)
+	-- Half the 20-fuel opening requirement (was a stale 20 from an older 50-fuel requirement).
+	expectFuelAddition(0, generator.INITIAL_FUEL_PERCENT, 10, 0, 50, false)
 	expectFuelAddition(0, 80, 20, 1, generator.LEVEL_UP_FUEL_PERCENT, true)
 	expectFuelAddition(0, generator.INITIAL_FUEL_PERCENT, 50, 1, generator.LEVEL_UP_FUEL_PERCENT, true)
 	expectFuelAddition(1, generator.LEVEL_UP_FUEL_PERCENT, 50, 2, generator.LEVEL_UP_FUEL_PERCENT, true)
 	expectFuelAddition(2, generator.LEVEL_UP_FUEL_PERCENT, 150, 3, generator.LEVEL_UP_FUEL_PERCENT, true)
 	expectFuelAddition(4, generator.LEVEL_UP_FUEL_PERCENT, 750, 5, generator.LEVEL_UP_FUEL_PERCENT, true)
+	-- Level 5 fills its tank and stays level 5 (playtest 2026-11-22, part 4).
+	expectFuelAddition(5, generator.LEVEL_UP_FUEL_PERCENT, 750, 5, generator.MAX_FUEL_PERCENT, false)
+	expectFuelAddition(5, 0, 150, 5, 10, false)
 	for _, case in
 		{
 			{ level = 0, fuelPercent = 20, expected = false },

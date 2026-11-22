@@ -119,12 +119,42 @@ Each recipe applies the style above. "Add" lists the content references to attac
 2. **Raid at the shield edge.** No extra references. Aliens of all three types pressing
    against the glowing dome from outside at dusk-red light, two astronauts inside bracing
    by the generator, seen from a low angle just inside the dome wall.
+   **Result** (`thumb-raid-shield-edge-v1`,
+   `mcp-artifact:a31eb395-a09e-4236-bd90-f1f10a772125:0`): **the best store-thumbnail
+   candidate so far**, because it reads as real gameplay.
+   - Works: the Brute's red fist cracks the intact hex dome; the Scythe and a Lancer stand
+     behind it; the MK5 matches; both astronauts have the right face mask and eyes.
+   - Off: it's a side view, not "inside looking out". Red light covers only the right
+     half. One astronaut swings a pickaxe and the other flails, so neither braces. The
+     dome cap and alien heads reach into the top third, leaving the sky above for a title.
+     The bottom fifth is clear.
 3. **Rescue.** Optionally add `shuttle-selene12` for a wreck in the background. An
    astronaut carrying a limp astronaut over a shoulder in a long low-gravity leap across a
    crater, the shield dome glowing ahead, alien red eyes in the dark behind.
+   **Result** (`thumb-rescue-leap-v1`,
+   `mcp-artifact:edd0a527-1d3d-42f0-9594-25206ab2ed42:0`, no shuttle reference because its
+   hull lettering and scale dummies could leak in): **the best ad layout**.
+   - Works: the top third is empty starry sky; the bottom is crater; there's a
+     low-gravity dust trail; the camp inside the dome is lovely (MK5, a machine, a crate).
+   - Off: an extra astronaut leaps beside the carrier. The aliens are shown full-body
+     rather than as eyes in the dark, which reads better at phone size. There's little
+     red light.
 4. **Upgrade.** Add `generator-mk1`. The small MK1 and the towering MK5 side by side, an
    astronaut feeding a glowing ore chunk into the MK5, cyan rings spinning, a sense of
    progress.
+   **Result** (`thumb-upgrade-mk1-mk5-v1`,
+   `mcp-artifact:2ae11799-d92f-4fa1-b611-5add4c89b2bb:0`): clean and readable.
+   - Works: the MK1 matches its reference closely; the astronaut has the helmet lamp, the
+     mask and eyes, and a coal chunk glowing orange at the cracks; cyan sparks burst at
+     the MK5 hatch.
+   - Off: the dome and MK5 fill the top third. The feet and machine bases reach into the
+     bottom fifth.
+   - In the game a single generator is upgraded in place, so the two never stand together.
+     Use this one as an ad, not as a store thumbnail.
+
+   The four full prompts are in `generation_list` (free) under these request ids.
+   Recipes 2 to 4 wrote the astronaut's face mask, helmet lamp and alien features into the
+   prompt, which fixed recipe 1's default-face problem every time.
 5. **Icon** (`type: "icon_gfx"`). No extra references. A close-up of the astronaut's
    bubble helmet, a Brute's red glow reflected in the visor, cracked hex shield behind.
    Readable at 150x150.
@@ -142,16 +172,28 @@ Expected cost per call. Update after every job.
 | 2026-11-22 | Web UI Thumbnails, Nano Banana Pro | 1 | ~2,000 (Generate button quote, not spent) | - |
 | 2026-11-22 | Setup: 10 uploads, `style_create` | - | 0 (free tools) | Done |
 | 2026-11-22 | MCP `generation_image` / `thumbnail`, recipe 1 + `alien-brute`, style v1 | 1 | **1,715** (balance 35,433 → 33,718) | Usable draft. Strong on aliens, MK5 and dome; astronaut face and framing off (see recipe 1 notes) |
+| 2026-11-22 | MCP `generation_image` / `thumbnail` ×3 in parallel: recipes 2, 3, 4 (+ `generator-mk1` on 4), style v1 | 3 | **6,445** for the three, about 2,148 each (balance 33,718 → 27,273) | All usable. Raid is the best store thumbnail and rescue the best ad layout (see recipe notes). Went over the 5,500 cap the human approved |
 
-**What an MCP thumbnail costs: 1,715 credits** (one job,
-`thumb-dome-collapse-brute-v1`, job `119ab7b0-dbe6-422c-8436-10008cb30874`). The job
-result reports no amount, only `billing: {commitDeferred: true, freeThumbnailUsed: false}`,
-and the site has no per-job ledger (Settings > Usage History counts generations, not
-credits). The figure is the balance drop: the web UI showed 35,433 before the job (the
-session that set this sheet up) and Settings showed 33,718 after. Usage History showed
-this as the only generation that day. "Deferred" may mean the charge settles later, so
-re-check the balance at the next job (verify). `generation_image` has no model parameter;
-the server chose the model. The job took about 44 seconds. The image came back at
+**What an MCP thumbnail costs: not a fixed price. Plan on about 2,200.** The first
+job cost 1,715. Three run in parallel then cost 6,445 together. Over the four, the
+average is 2,040 (35,433 → 27,273). Usage History showed 4 generations that day, so
+nothing else was charged. The price may depend on the prompt, the references or the
+model the server picks; unknown (verify).
+
+- **Where the numbers come from:** results report no amount, only
+  `billing: {commitDeferred: true, freeThumbnailUsed: false}`, and the site has no per-job
+  ledger (Settings > Usage History counts generations, not credits). Every figure is a
+  balance drop. The first job's "before" balance (35,433) came from the web UI in the
+  session that set this sheet up; the rest came from Settings.
+- **The first charge did settle.** The balance still read 33,718 eight minutes after the
+  first job.
+- **Parallel jobs hide the price of each one.** To measure a single job, run it alone and
+  read the balance before and after.
+- **Caps need headroom.** The batch went 945 over its 5,500 cap because the estimate came
+  from one job. Size the next cap at about 2,200 per thumbnail plus margin.
+
+`generation_image` has no model parameter; the server chose the model. Jobs took 20 to 44
+seconds. The image came back at
 **1376x768**, not 1920x1080, so it needs an upscale before it goes on Roblox (for example
 `asset_prepare` image `resize` to 1920x1080 with `fit: "cover"`, which is free).
 

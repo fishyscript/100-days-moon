@@ -142,6 +142,21 @@ local SignalBeaconConfig = {
 		CLEAR_BEAM_ON_VISIT = true,
 	},
 
+	-- A finished beacon's air zone (docs/specs/beacon-oxygen-zone.md, approved 2026-11-22): the
+	-- server refills oxygen inside it for the rest of the run (Oxygen.SetAirZone), with the
+	-- generator on or off. Same circle as the hold ring the crew defended; never adds to the dome.
+	AIR_ZONE = {
+		RADIUS_STUDS = 30,
+		HEIGHT_TOLERANCE_STUDS = 20,
+		-- Empty to full at any tank size; the dome's rate (OXYGEN.REFILL_SECONDS).
+		REFILL_SECONDS = 3,
+		-- The column's origin above the mast base when the model has no BeamOrigin attachment (the
+		-- installed mast's is 16.9 studs up).
+		FALLBACK_BEAM_HEIGHT_STUDS = 16.9,
+		-- Oxygen's zone id is this plus the site id.
+		ZONE_ID_PREFIX = "Beacon:",
+	},
+
 	-- One supply pod per success, at the next recorded day change, through LootCacheSystem
 	-- (CacheCatalog.DEFINITIONS.SupplyPod) on the supply cache model.
 	POD = {
@@ -184,8 +199,10 @@ local SignalBeaconConfig = {
 		-- Arg: HOLD.SECONDS.
 		SWITCHED_ON = "BEACON ON: STAY NEAR IT FOR %d SECONDS",
 		-- Arg: this player's share of REWARD.COINS.
-		SIGNAL_SENT = "SIGNAL SENT: A SITE IS MARKED. SUPPLY POD AT NEXT DAY. +%d COINS",
-		NO_SITE = "SIGNAL SENT: NO SITE LEFT TO MARK. SUPPLY POD AT NEXT DAY. +%d COINS",
+		-- The pod announces itself when it lands (POD_LANDED), so these name the air instead
+		-- (docs/specs/beacon-oxygen-zone.md).
+		SIGNAL_SENT = "SIGNAL SENT: AIR ON HERE. A SITE IS MARKED. +%d COINS",
+		NO_SITE = "SIGNAL SENT: AIR ON HERE. +%d COINS",
 		-- Arg: HOLD.COOLDOWN_SECONDS.
 		LOST = "BEACON LOST: TRY AGAIN IN %d SECONDS",
 		POD_LANDED = "SUPPLY POD LANDED AT CAMP",
@@ -199,6 +216,8 @@ local SignalBeaconConfig = {
 		MAST_PREFIX = "Mast_",
 		MARK_PREFIX = "Mark_",
 		POD_PREFIX = "Pod_",
+		-- A finished beacon's air zone, for the client's column and ring.
+		AIR_PREFIX = "Air_",
 		-- On each mast Model.
 		STATE_ATTRIBUTE = "BeaconState",
 		PROGRESS_ATTRIBUTE = "BeaconProgress",
@@ -216,6 +235,12 @@ local SignalBeaconConfig = {
 		LAND_AT_ATTRIBUTE = "LandAt",
 		-- A pod's flat unit direction (toward the generator), for the landing effect's facing.
 		FACING_ATTRIBUTE = "Facing",
+		-- On air Folders, beside Position (the zone centre on the ground) and SiteId.
+		BEAM_ORIGIN_ATTRIBUTE = "BeamOrigin",
+		RADIUS_ATTRIBUTE = "Radius",
+		-- Server time the zone opened: a client seeing it within PRESENTATION.AIR_COLUMN's delay
+		-- waits for the success burst to peak before showing the column.
+		OPENED_AT_ATTRIBUTE = "OpenedAt",
 		-- A pod's Folder is removed this long after it lands.
 		POD_CLEANUP_SECONDS = 4,
 		-- On the state folder, for Studio checks.
@@ -225,6 +250,7 @@ local SignalBeaconConfig = {
 		PENDING_PODS_ATTRIBUTE = "PendingPods",
 		MAST_COUNT_ATTRIBUTE = "MastCount",
 		LAST_REASON_ATTRIBUTE = "LastReason",
+		AIR_ZONES_ATTRIBUTE = "AirZones",
 	},
 
 	-- The mast model contract (docs/assets/signal-beacon.md). An installed template always wins;
@@ -493,6 +519,19 @@ local SignalBeaconConfig = {
 		RING_DISC_TRANSPARENCY = 0.8,
 		RING_THICKNESS_STUDS = 0.15,
 		RING_LIFT_STUDS = 0.12,
+		-- A finished beacon's air ring: the same ring for the rest of the run, fainter, so it reads as
+		-- the air's edge rather than a hold in progress.
+		AIR_RING_DECAL_TRANSPARENCY = 0.6,
+		AIR_RING_DISC_TRANSPARENCY = 0.9,
+		-- The light column rising from a finished beacon's tip (VFX.AIR_COLUMN). It appears this long
+		-- into BeaconComplete when the success is seen live, at once otherwise.
+		AIR_COLUMN = {
+			APPEAR_DELAY_SECONDS = 1,
+			-- Fallback column without the template: a thin semi-transparent Neon cylinder.
+			FALLBACK_HEIGHT_STUDS = 150,
+			FALLBACK_WIDTH_STUDS = 1.5,
+			FALLBACK_TRANSPARENCY = 0.6,
+		},
 		-- Client-only parent for the ring, site beams and fallback effects.
 		CLIENT_FOLDER_NAME = "SignalBeaconFX",
 		-- The mast's health bar (WorldHealthBar) while Active; during the cooldown the same bar
@@ -526,6 +565,8 @@ local SignalBeaconConfig = {
 			FAIL = "BeaconFail",
 			POD_LANDING = "SupplyPodLanding",
 			SITE_BEAM = "SiteBeam",
+			-- Persistent, like SiteBeam: kept until its air Folder goes.
+			AIR_COLUMN = "BeaconAirColumn",
 		},
 		-- The pod landing template's attribute: seconds from the play to its impact (0.6 on the
 		-- installed SupplyPodLanding). It starts at the landing time minus this, like RaidLanding

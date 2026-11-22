@@ -21,6 +21,7 @@ local OXYGEN_TIER_ATTRIBUTE_NAME = UpgradeCatalog.GetOxygenTierAttributeName()
 local STORAGE_ITEM_ATTRIBUTE_NAME = `HotbarSlot{GameConfig.LOADOUT.STORAGE_SLOT}ItemType`
 local GENERAL_AUDIO_CONFIG = GameConfig.AUDIO.GENERAL
 local OXYGEN_CUES = AmbienceConfig.OXYGEN
+local AIR_ZONE_ATTRIBUTE_NAME = GameConfig.OXYGEN.AIR_ZONE_ATTRIBUTE_NAME
 
 local localPlayer = Players.LocalPlayer
 
@@ -209,6 +210,13 @@ local function setOxygenCritical(critical: boolean, playNow: boolean): ()
 	end
 end
 
+-- Where the server refills oxygen: the dome or a finished beacon's air zone
+-- (docs/specs/beacon-oxygen-zone.md).
+local function isInRefillAir(): boolean
+	return localPlayer:GetAttribute("IsInsideShield") == true
+		or localPlayer:GetAttribute(AIR_ZONE_ATTRIBUTE_NAME) == true
+end
+
 -- Edge-triggered suit cues. Join, respawn, run changes and capacity changes only set a
 -- baseline, so nothing plays on hydration.
 local function updateOxygenCues(): ()
@@ -244,17 +252,14 @@ local function updateOxygenCues(): ()
 			local now = os.clock()
 			if
 				oxygenFalling
-				and localPlayer:GetAttribute("IsInsideShield") == true
+				and isInRefillAir()
 				and value - previousValue <= maximum * OXYGEN_CUES.REFILL_MAX_STEP_RATIO
 				and previousValue / maximum <= OXYGEN_CUES.REFILL_MAX_START_RATIO
 				and now - lastRefillCueAt >= OXYGEN_CUES.REFILL_MIN_INTERVAL_SECONDS
 			then
 				lastRefillCueAt = now
 				task.delay(OXYGEN_CUES.REFILL_DELAY_SECONDS, function(): ()
-					if
-						localPlayer:GetAttribute("IsInsideShield") == true
-						and localPlayer:GetAttribute("IsAlive") == true
-					then
+					if isInRefillAir() and localPlayer:GetAttribute("IsAlive") == true then
 						SoundCues.play(OXYGEN_CUES.REFILL_CUE)
 					end
 				end)

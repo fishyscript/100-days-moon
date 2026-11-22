@@ -10,6 +10,8 @@
 --    ring and health bar show while it charges, the bar counts the cooldown back up, and the
 --    switch-on, hit, loss and success cues and effects play on state and health changes;
 --  * each Mark_ Folder is a revealed site: a SiteBeam stays up over it until the server removes it;
+--  * each Air_ Folder is a finished beacon's air zone: a column rising from the mast's tip and a
+--    faint ring at the air's edge, kept until the run resets (docs/specs/beacon-oxygen-zone.md);
 --  * each Pod_ Folder is an incoming supply pod: its landing effect and sound.
 -- Server notices arrive as player attributes on their own notice key.
 
@@ -24,6 +26,7 @@ local SoundCueConfig = require(ReplicatedStorage.Shared.Config.SoundCueConfig)
 local SignalBeaconRules = require(ReplicatedStorage.Shared.Modules.SignalBeaconRules)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local VFXEmit = require(ReplicatedStorage.Shared.Modules.VFXEmit)
+local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local HUDNotificationSources = require(ReplicatedStorage.Shared.UI.HUDNotificationSources)
 local WorldHealthBar = require(script.Parent.Parent.UI.WorldHealthBar)
 
@@ -56,6 +59,14 @@ type MastView = {
 	connections: { RBXScriptConnection },
 }
 
+-- A finished beacon's air zone: its column (once shown) and ring.
+type AirView = {
+	column: Instance?,
+	ring: BasePart?,
+	pending: thread?,
+	removed: boolean,
+}
+
 local CONFIG = GameConfig.BEACON
 local STATE = CONFIG.STATE
 local MODEL = CONFIG.MODEL
@@ -65,6 +76,7 @@ local NOTICE = CONFIG.NOTICE
 local PRESENTATION = CONFIG.PRESENTATION
 local CUES = PRESENTATION.CUES
 local VFX = PRESENTATION.VFX
+local AIR_COLUMN = PRESENTATION.AIR_COLUMN
 local METEOR_RING_TEXTURE = GameConfig.METEOR.PRESENTATION.RING_TEXTURE
 
 local SignalBeaconController = { Priority = 62 }
@@ -73,6 +85,7 @@ local started = false
 local localPlayer = Players.LocalPlayer
 local views: { [Model]: MastView } = {}
 local beams: { [Instance]: Instance } = {}
+local airs: { [Instance]: AirView } = {}
 local clientFolder: Folder? = nil
 local templates: { [string]: Instance | false } = {}
 local warned: { [string]: boolean } = {}
@@ -237,39 +250,51 @@ end
 
 -- Charging presentation ------------------------------------------------------------------------
 
-local function makeRing(view: MastView): ()
-	local root = view.root
-	if view.ring ~= nil or root == nil then
-		return
-	end
-	local diameter = HOLD.RING_RADIUS_STUDS * 2
-	local ground = root.Position
+-- A flat ring on the ground: the meteor ring texture tinted cyan, or a Neon disc without it. The
+-- hold ring while a beacon charges, and (fainter) a finished beacon's air ring.
+local function buildRing(
+	name: string,
+	ground: Vector3,
+	radius: number,
+	decalTransparency: number,
+	discTransparency: number
+): Part
+	local diameter = radius * 2
 	local thickness = PRESENTATION.RING_THICKNESS_STUDS
 	local ring: Part
 	if METEOR_RING_TEXTURE ~= "" then
-		ring = makeEffectPart("BeaconRing", Enum.PartType.Block, PRESENTATION.RING_COLOR, 1)
+		ring = makeEffectPart(name, Enum.PartType.Block, PRESENTATION.RING_COLOR, 1)
 		ring.Size = Vector3.new(diameter, thickness, diameter)
 		ring.CFrame = CFrame.new(ground + Vector3.yAxis * (PRESENTATION.RING_LIFT_STUDS + thickness / 2))
 		local decal = Instance.new("Decal")
 		decal.Face = Enum.NormalId.Top
 		decal.Texture = METEOR_RING_TEXTURE
 		decal.Color3 = PRESENTATION.RING_COLOR
-		decal.Transparency = PRESENTATION.RING_DECAL_TRANSPARENCY
+		decal.Transparency = decalTransparency
 		decal.Parent = ring
 	else
 		-- A Cylinder's axis is its X axis: stand it on end as a flat disc.
-		ring = makeEffectPart(
-			"BeaconRing",
-			Enum.PartType.Cylinder,
-			PRESENTATION.RING_COLOR,
-			PRESENTATION.RING_DISC_TRANSPARENCY
-		)
+		ring = makeEffectPart(name, Enum.PartType.Cylinder, PRESENTATION.RING_COLOR, discTransparency)
 		ring.Size = Vector3.new(thickness, diameter, diameter)
 		ring.CFrame = CFrame.new(ground + Vector3.yAxis * (PRESENTATION.RING_LIFT_STUDS + thickness / 2))
 			* CFrame.Angles(0, 0, math.rad(90))
 	end
 	ring.Parent = getClientFolder()
-	view.ring = ring
+	return ring
+end
+
+local function makeRing(view: MastView): ()
+	local root = view.root
+	if view.ring ~= nil or root == nil then
+		return
+	end
+	view.ring = buildRing(
+		"BeaconRing",
+		root.Position,
+		HOLD.RING_RADIUS_STUDS,
+		PRESENTATION.RING_DECAL_TRANSPARENCY,
+		PRESENTATION.RING_DISC_TRANSPARENCY
+	)
 end
 
 local function startLoop(view: MastView): ()
@@ -701,6 +726,124 @@ local function removeBeam(folder: Instance): ()
 	end
 end
 
+-- Air zones -------------------------------------------------------------------------------------
+
+-- A finished beacon's column (docs/specs/beacon-oxygen-zone.md): the BeaconAirColumn template with
+-- its Base on the mast's BeamOrigin, kept until the air Folder goes. Its emitters go quiet in
+-- Performance Mode; its Beams stay.
+local function buildAirColumn(origin: Vector3): Instance
+	local template = getTemplate(VFX.AIR_COLUMN)
+	if template ~= nil and template:IsA("Model") then
+		local clone = template:Clone()
+		for _, descendant in clone:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				descendant.Anchored = true
+				descendant.CanCollide = false
+				descendant.CanQuery = false
+				descendant.CanTouch = false
+				descendant.CastShadow = false
+			elseif descendant:IsA("ParticleEmitter") then
+				GraphicsQuality.SuppressInPerformanceMode(descendant)
+			end
+		end
+		local base = clone:FindFirstChild("Base", true)
+		if base ~= nil and base:IsA("Attachment") then
+			clone:TranslateBy(origin - base.WorldPosition)
+		else
+			clone:PivotTo(CFrame.new(origin))
+		end
+		clone.Parent = getClientFolder()
+		return clone
+	end
+	if template ~= nil then
+		warnOnce("AirColumnModel", `{VFX.AIR_COLUMN} must be a Model; using a code fallback`)
+	end
+	local height = AIR_COLUMN.FALLBACK_HEIGHT_STUDS
+	local width = AIR_COLUMN.FALLBACK_WIDTH_STUDS
+	local column = makeEffectPart(
+		"BeaconAirColumn",
+		Enum.PartType.Cylinder,
+		PRESENTATION.BEAM_COLOR,
+		AIR_COLUMN.FALLBACK_TRANSPARENCY
+	)
+	column.Size = Vector3.new(height, width, width)
+	column.CFrame = CFrame.new(origin + Vector3.yAxis * (height / 2)) * CFrame.Angles(0, 0, math.rad(90))
+	column.Parent = getClientFolder()
+	return column
+end
+
+local function showAirColumn(view: AirView, origin: Vector3): ()
+	view.pending = nil
+	if view.column == nil and not view.removed then
+		view.column = buildAirColumn(origin)
+	end
+end
+
+local function addAir(folder: Instance): ()
+	if airs[folder] ~= nil then
+		return
+	end
+	local position = folder:GetAttribute(STATE.POSITION_ATTRIBUTE)
+	local origin = folder:GetAttribute(STATE.BEAM_ORIGIN_ATTRIBUTE)
+	local radius = folder:GetAttribute(STATE.RADIUS_ATTRIBUTE)
+	if
+		not isFiniteVector(position)
+		or not isFiniteVector(origin)
+		or not isFinite(radius)
+		or (radius :: number) <= 0
+	then
+		warnOnce("AirFolder", `{folder.Name} lacks a finite Position, BeamOrigin or Radius`)
+		return
+	end
+	local view: AirView = { column = nil, ring = nil, pending = nil, removed = false }
+	airs[folder] = view
+	view.ring = buildRing(
+		"BeaconAirRing",
+		position :: Vector3,
+		radius :: number,
+		PRESENTATION.AIR_RING_DECAL_TRANSPARENCY,
+		PRESENTATION.AIR_RING_DISC_TRANSPARENCY
+	)
+	-- Seen just as it opened: wait for BeaconComplete's burst to peak. A late join or a reconnect
+	-- shows it at once.
+	local openedAt = folder:GetAttribute(STATE.OPENED_AT_ATTRIBUTE)
+	local delay = if isFinite(openedAt)
+		then math.min(
+			(openedAt :: number) + AIR_COLUMN.APPEAR_DELAY_SECONDS - Workspace:GetServerTimeNow(),
+			AIR_COLUMN.APPEAR_DELAY_SECONDS
+		)
+		else 0
+	if delay > 0 then
+		view.pending = task.delay(delay, showAirColumn, view, origin :: Vector3)
+	else
+		showAirColumn(view, origin :: Vector3)
+	end
+end
+
+local function removeAir(folder: Instance): ()
+	local view = airs[folder]
+	if view == nil then
+		return
+	end
+	airs[folder] = nil
+	view.removed = true
+	local pending = view.pending
+	view.pending = nil
+	if pending ~= nil and coroutine.status(pending) == "suspended" then
+		task.cancel(pending)
+	end
+	local column = view.column
+	view.column = nil
+	if column then
+		column:Destroy()
+	end
+	local ring = view.ring
+	view.ring = nil
+	if ring then
+		ring:Destroy()
+	end
+end
+
 -- Supply pods -----------------------------------------------------------------------------------
 
 local function playPodStreak(ground: Vector3, seconds: number): ()
@@ -768,6 +911,8 @@ local function onChildAdded(child: Instance): ()
 			addBeam(child)
 		elseif string.sub(child.Name, 1, #STATE.POD_PREFIX) == STATE.POD_PREFIX then
 			addPod(child)
+		elseif string.sub(child.Name, 1, #STATE.AIR_PREFIX) == STATE.AIR_PREFIX then
+			addAir(child)
 		end
 	end
 end
@@ -777,6 +922,7 @@ local function onChildRemoved(child: Instance): ()
 		unbindMast(child)
 	else
 		removeBeam(child)
+		removeAir(child)
 	end
 end
 

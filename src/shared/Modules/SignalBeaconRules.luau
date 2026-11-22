@@ -5,6 +5,7 @@
 -- (SignalBeaconRulesTests). Config: Shared.Config.SignalBeaconConfig.
 
 local SignalBeaconConfig = require(script.Parent.Parent.Config.SignalBeaconConfig)
+local AirZoneRules = require(script.Parent.AirZoneRules)
 
 export type State = "Dormant" | "Active" | "Cooldown" | "Done"
 export type Outcome = "Running" | "Success" | "LeftRing" | "MastDestroyed"
@@ -13,6 +14,7 @@ export type Outcome = "Running" | "Success" | "LeftRing" | "MastDestroyed"
 export type Event = "Activate" | "Success" | "LeftRing" | "MastDestroyed" | "CooldownOver" | "Interrupted" | "Reset"
 export type Config = typeof(SignalBeaconConfig)
 export type ModelConfig = typeof(SignalBeaconConfig.MODEL)
+export type AirZoneConfig = typeof(SignalBeaconConfig.AIR_ZONE)
 export type PlaceholderConfig = typeof(SignalBeaconConfig.PLACEHOLDER)
 -- What config validation needs to know about an attacker's enemy definition.
 export type EnemyInfo = { attackMode: string, isLatcher: boolean, strikeReach: number, leashRadius: number }
@@ -175,6 +177,17 @@ function SignalBeaconRules.IsInsideRing(
 	local dx = position.X - mastPosition.X
 	local dz = position.Z - mastPosition.Z
 	return dx * dx + dz * dz <= radius * radius and math.abs(position.Y - mastPosition.Y) <= heightTolerance
+end
+
+-- A finished beacon's air zone around its grounded base (docs/specs/beacon-oxygen-zone.md), for
+-- Oxygen.SetAirZone.
+function SignalBeaconRules.BuildAirZone(mastPosition: Vector3, config: AirZoneConfig): AirZoneRules.Zone
+	return {
+		center = mastPosition,
+		radius = config.RADIUS_STUDS,
+		heightTolerance = config.HEIGHT_TOLERANCE_STUDS,
+		refillSeconds = config.REFILL_SECONDS,
+	}
 end
 
 -- Damage from one strike; never below zero, never from a bad number.
@@ -601,6 +614,23 @@ function SignalBeaconRules.ValidateConfig(
 		"REWARD.COINS must be a whole number of at least 0"
 	)
 	check(type(config.REWARD.CLEAR_BEAM_ON_VISIT) == "boolean", "REWARD.CLEAR_BEAM_ON_VISIT must be a boolean")
+	local air = config.AIR_ZONE
+	local airProblem = AirZoneRules.ValidateZone(SignalBeaconRules.BuildAirZone(Vector3.new(0, 0, 0), air))
+	check(airProblem == nil, `AIR_ZONE: {airProblem}`)
+	-- The air covers the circle the crew defended, so the success effect's ring and the air agree.
+	check(
+		isFinite(air.RADIUS_STUDS) and air.RADIUS_STUDS >= hold.RING_RADIUS_STUDS,
+		"AIR_ZONE.RADIUS_STUDS must be at least HOLD.RING_RADIUS_STUDS"
+	)
+	check(
+		isFinite(air.HEIGHT_TOLERANCE_STUDS) and air.HEIGHT_TOLERANCE_STUDS >= hold.RING_HEIGHT_TOLERANCE_STUDS,
+		"AIR_ZONE.HEIGHT_TOLERANCE_STUDS must be at least HOLD.RING_HEIGHT_TOLERANCE_STUDS"
+	)
+	check(
+		isFinite(air.FALLBACK_BEAM_HEIGHT_STUDS) and air.FALLBACK_BEAM_HEIGHT_STUDS >= 0,
+		"AIR_ZONE.FALLBACK_BEAM_HEIGHT_STUDS must be at least 0"
+	)
+	check(type(air.ZONE_ID_PREFIX) == "string" and air.ZONE_ID_PREFIX ~= "", "AIR_ZONE.ZONE_ID_PREFIX is missing")
 	local pod = config.POD
 	check(cacheDefinitions[pod.CACHE_ID] ~= nil, `POD.CACHE_ID {pod.CACHE_ID} is not a CacheCatalog definition`)
 	check(#pod.RADII_STUDS >= 1 and isPositive(pod.ANGLE_STEPS), "POD needs radii and angle steps")

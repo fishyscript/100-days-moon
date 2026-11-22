@@ -373,6 +373,68 @@ session's Studio run (session log, 2026-11-18).
   day-25 raid (`SappersArrive`) Sapper ran to the generator and latched (latched count 1).
 - **No errors** from any beacon code in the console.
 
+## Air zone and column (2026-11-22)
+
+From the approved [beacon-oxygen-zone spec](../specs/beacon-oxygen-zone.md) (human, chat,
+2026-11-22: "when you activate a beacon that area becomes a space to regain oxygen and the cool vfx
+that it shoots up stays like that forever"; "Approve as written").
+
+- **The zone:** at a success, `succeed()` calls `openAirZone(mast)`. It registers
+  `Oxygen.SetAirZone("Beacon:<siteId>", zone)` with `SignalBeaconRules.BuildAirZone(mast.position,
+  AIR_ZONE)`: a flat circle of 30 studs around the mast base, 20 studs of height tolerance, empty to
+  full in 3 s. It works with the generator on or off and never adds to the dome
+  ([Oxygen](Oxygen.md#air-zones-2026-11-22)). Once per site per run.
+- **Published:** an `Air_<siteId>` Folder under `Workspace.Runtime.SignalBeacons` with `Position`
+  (the zone centre on the ground), `BeamOrigin` (the mast's `BeamOrigin` attachment in world space,
+  or the base plus `AIR_ZONE.FALLBACK_BEAM_HEIGHT_STUDS`), `Radius`, `SiteId` and `OpenedAt` (server
+  time). Folders don't stream, so every client draws the column even before the mast streams in. The
+  state folder's `AirZones` attribute counts them.
+- **A respawned Done mast** keeps its zone and folder: both belong to the site, not the model.
+- **Run reset:** `resetRun()` removes each zone from Oxygen and destroys the folders. Oxygen also
+  clears every zone on any run state change.
+- **Client** ([SignalBeaconController](../../src/client/Controllers/SignalBeaconController.luau)):
+  each `Air_` Folder gets a faint ring (the hold ring's code, `buildRing`, at
+  `AIR_RING_DECAL_TRANSPARENCY` 0.6 or `AIR_RING_DISC_TRANSPARENCY` 0.9) and the `BeaconAirColumn`
+  template with its `Base` on `BeamOrigin`. Its parts are made anchored with no collision, query,
+  touch or shadow, and its emitters are passed to `GraphicsQuality.SuppressInPerformanceMode`. The
+  column appears `AIR_COLUMN.APPEAR_DELAY_SECONDS` (1) after `OpenedAt`, at the success burst's peak,
+  or at once for a late join. Both go when the folder goes. Without the template it draws a thin
+  semi-transparent Neon cylinder and warns once.
+- **The template** (`ReplicatedStorage.Shared.Assets.VFX.BeaconAirColumn`, built by
+  [build_beacon_fx.luau](../../assets/vfx/SignalBeacon/build_beacon_fx.luau)): two Beams from the tip
+  to 150 studs up (`Core`, an untextured 1.1-stud glowing line, hot at the tip; `Rise`, a 12-stud
+  soft glow scrolling up) and one `Streaks` emitter at 8 a second (about 11 alive). No light (the
+  mast's `BeaconLight` is already on at Done) and no billboard, so `SiteBeam` stays the far-off "go
+  here" marker. A stretched streak texture on the core left most of the beam clear in Studio, so the
+  core has none.
+- **Notices:** `TEXT.SIGNAL_SENT` is now "SIGNAL SENT: AIR ON HERE. A SITE IS MARKED. +%d COINS" and
+  `NO_SITE` "SIGNAL SENT: AIR ON HERE. +%d COINS". The supply pod's own landing notice announces it.
+- **Mobile cost:** at most three columns a run (one per lander): 6 Beams, about 33 particles, 3 ring
+  parts, no per-frame Lua.
+- **Tests:** `SignalBeaconRulesTests` (353) gained the approved numbers, `BuildAirZone`, seven
+  `AIR_ZONE` rejections and "every point of the hold ring has air"; the new `AirZoneRulesTests` (36)
+  cover the rules themselves.
+- **Studio check (2026-11-22)**, game place 114300851838412, Play, fast mode, Samsung Galaxy A06
+  emulation (705 x 339), driven from the server with the debug hook (this session's Studio run):
+  - `StartBeacon` + `CompleteBeacon`: one `Air_CrashedCargoLander_01` folder at the mast base,
+    `BeamOrigin` 16.9 studs up, `Radius` 30, `AirZones=1`; the player 8 studs away had
+    `IsInsideAirZone=true`, `IsInsideShield=false`.
+  - Oxygen set to 5 inside: 27.9 after 1.5 s, 45 (full) after 3.3 s. At 40 studs: flag false, drain
+    about 1/s. At 29.0 studs inside; at 30.8 outside. 18 studs above the base inside; 22 above
+    outside.
+  - Generator down (`DrainShield`, `GeneratorCritical=true`): oxygen set to 10 still rose to 21.4
+    inside the zone, then the solo player died (very likely the lander's guard, see Known issues;
+    not oxygen, which never reached 0).
+  - That ended the run, which cleared everything: `AirZones=0`, no `Air_` folders, the flag false.
+  - Client: `SignalBeaconFX` held `BeaconAirRing` and `BeaconAirColumn` (beside the marked site's
+    `SiteBeam`). On the phone screen the column reads as a thin cyan line rising from the tip with
+    streaks, from 24 and 55 studs; from about 120 studs in a night raid it is faint, about as faint
+    as a `SiteBeam` there.
+  - No errors or warnings from Oxygen, SignalBeaconSystem or SignalBeaconController.
+  - Not checked: the column appearing at the burst's peak (no capture that fast), a second client
+    joining late, Performance Mode removing the streaks, the refill sound by ear, the look at full
+    speed by the human, and a real phone's frame rate.
+
 ## Known issues
 
 - **(verify) Still not checked:**

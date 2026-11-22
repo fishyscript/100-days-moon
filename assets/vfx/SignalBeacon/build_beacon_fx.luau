@@ -1,7 +1,7 @@
 --!strict
 -- Builds the Signal Beacon effect templates in ReplicatedStorage.Shared.Assets.VFX
--- (docs/assets/signal-beacon.md section 3): SiteBeam, BeaconActivate, BeaconComplete, BeaconFail
--- and SupplyPodLanding. Run through the Studio MCP `execute_luau` in the game dev place's Edit
+-- (docs/assets/signal-beacon.md section 3): SiteBeam, BeaconActivate, BeaconComplete, BeaconFail,
+-- SupplyPodLanding and BeaconAirColumn. Run through the Studio MCP `execute_luau` in the game dev place's Edit
 -- DataModel. Templates are instances in the place, not scripts, so Rojo doesn't sync them.
 --
 -- Textures are the raid-landing set already uploaded (docs/assets/test-raid-drop-landing.md).
@@ -523,5 +523,67 @@ do
 	effect.Parent = vfx
 end
 
+-- BeaconAirColumn: a finished beacon's light column (docs/specs/beacon-oxygen-zone.md), the looping
+-- cousin of BeaconComplete's upward streaks. Always on, so lean: two Beams with their own scrolls
+-- and one slow streak emitter (about 11 alive), no light or billboard. Thinner and dimmer than
+-- SiteBeam and starting at the mast's tip, so it doesn't read as a marked site. The client puts
+-- Base on the mast's BeamOrigin and suppresses the emitter in Performance Mode.
+do
+	local HEIGHT = 150
+	local model = newModel(
+		"BeaconAirColumn",
+		"A finished beacon's air column, kept up for the rest of the run: two Beams from the mast's tip (150 studs) with streaks scrolling up, and one slow upward streak emitter. Built by assets/vfx/SignalBeacon/build_beacon_fx.luau. Spec: docs/specs/beacon-oxygen-zone.md."
+	)
+	local r = root(model)
+	local base = attachment(r, "Base")
+	local top = attachment(r, "Top", Vector3.new(0, HEIGHT, 0))
+	-- Untextured: a stretched streak texture left most of a 150-stud beam clear (Studio, 2026-11-22),
+	-- so the core is a plain thin glowing line, hot at the tip.
+	local core = Instance.new("Beam")
+	core.Name = "Core"
+	core.Attachment0, core.Attachment1 = base, top
+	core.Texture = ""
+	core.Width0, core.Width1 = 1.1, 0.8
+	core.FaceCamera = true
+	core.LightEmission, core.LightInfluence, core.Brightness = 1, 0, 3
+	core.Color = colors(0, CYAN_HOT, 0.15, CYAN, 1, CYAN)
+	-- Eased in over the first 3% so it rises out of the tip light instead of starting on a hard edge.
+	core.Transparency = numbers(0, 0.6, 0.03, 0.2, 0.6, 0.5, 1, 1)
+	core.Segments = 12
+	core.Parent = r
+	local rise = Instance.new("Beam")
+	rise.Name = "Rise"
+	rise.Attachment0, rise.Attachment1 = base, top
+	rise.Texture = T.SkyGlow
+	rise.TextureMode = Enum.TextureMode.Wrap
+	rise.TextureLength = 30
+	-- A soft glow scrolling from Base toward Top (SiteBeam's Glow scrolls up the same way).
+	rise.TextureSpeed = 0.5
+	rise.Width0, rise.Width1 = 12, 7
+	rise.FaceCamera = true
+	rise.LightEmission, rise.LightInfluence, rise.Brightness = 1, 0, 8
+	rise.Color = colors(0, CYAN, 1, CYAN_DEEP)
+	rise.Transparency = numbers(0, 0.7, 0.05, 0.1, 0.6, 0.4, 1, 1)
+	rise.Segments = 12
+	rise.Parent = r
+	local streaks = emitter(base, "Streaks", {
+		Texture = T.LensStreak,
+		Rate = 8,
+		Enabled = true,
+		Lifetime = NumberRange.new(1.2, 1.6),
+		Speed = NumberRange.new(30, 45),
+		EmissionDirection = Enum.NormalId.Top,
+		SpreadAngle = Vector2.new(4, 4),
+		Orientation = Enum.ParticleOrientation.VelocityParallel,
+		Size = numbers(0, 2.4, 1, 0),
+		Transparency = numbers(0, 0.2, 0.7, 0.4, 1, 1),
+		Color = colors(0, CYAN_HOT, 1, CYAN),
+		LightEmission = 1,
+		Brightness = 6,
+	})
+	streaks:SetAttribute("PerformanceOptional", true)
+	model.Parent = vfx
+end
+
 ChangeHistoryService:SetWaypoint("Build Signal Beacon effects")
-return "built SiteBeam, BeaconActivate, BeaconComplete, BeaconFail, SupplyPodLanding"
+return "built SiteBeam, BeaconActivate, BeaconComplete, BeaconFail, SupplyPodLanding, BeaconAirColumn"

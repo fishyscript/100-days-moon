@@ -72,6 +72,34 @@ From the approved [generator-health-and-oxygen-bubble](../specs/generator-health
 
 Source: [Oxygen](../../src/server/Systems/Oxygen.luau).
 
+## Air zones (2026-11-22)
+
+From the approved [beacon-oxygen-zone spec](../specs/beacon-oxygen-zone.md). A finished Signal
+Beacon's ring refills oxygen for the rest of the run.
+
+- **Registry:** `Oxygen.SetAirZone(id, zone?)` adds, replaces or (with nil) removes a zone. A zone is
+  `AirZoneRules.Zone`: a flat circle (`center`, `radius`, `heightTolerance`) refilling a tank from
+  empty to full in `refillSeconds`. An invalid zone (`AirZoneRules.ValidateZone`: NaN, infinite or
+  non-positive values) is refused with a warning and returns false. Server only; there is no remote.
+- **Cleared** on every `RunState` change, so no zone outlives its run. SignalBeaconSystem also
+  removes its own at reset.
+- **Rate:** outside the opening's refuel branch, a player inside the dome or any zone refills at
+  `maximum / refillSeconds`. `AirZoneRules.ResolveRefillSeconds` takes the faster source, so the dome
+  and a zone never add up. The opening's fixed drain, vitals protection, cinematics and death gate
+  it as before.
+- **Attribute:** `IsInsideAirZone` (`GameConfig.OXYGEN.AIR_ZONE_ATTRIBUTE_NAME`), written beside
+  `IsInsideShield` each update. It resets to false on join, on `CharacterAdded` and when the zones
+  clear. `IsInsideShield` still means the dome only, so the visor, breathing, ambience, low gravity
+  and astronaut delivery are unchanged inside a zone.
+- **Client:** VitalsHUDController's refill cue (`oxygen_refill`) plays inside the dome or a zone
+  (`isInRefillAir`).
+- **Tests:** `AirZoneRulesTests` (36); the survival fixture runs the real `updatePlayer` inside a
+  zone (a zone with the generator off refills in 3 s; dome plus zone at one rate; the faster wins;
+  past the radius drains; the opening's drain wins; a removed zone clears the flag); the ambience
+  runner (85) plays the cue inside a zone and cancels it on leaving.
+
+Source: [Oxygen](../../src/server/Systems/Oxygen.luau), [AirZoneRules](../../src/shared/Modules/AirZoneRules.luau).
+
 ## Sprinting no longer drains faster; bigger tanks (2026-11-21)
 
 - **Asked** (Human, chat, 2026-11-21 (playtested on mobile)): "remove the thing where sprinting makes your oxygen go down quicker" and

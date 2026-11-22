@@ -134,7 +134,7 @@ expect(#AmbienceConfig.RAID_STATES == 4, "Raid grade states resolve from GameCon
 
 -- Vitals: the oxygen refill cue and the critical-oxygen notification.
 do
-  local attrs: any = { Oxygen = 45, MaxOxygen = 45, RunParticipant = true, IsAlive = true, IsInsideShield = false }
+  local attrs: any = { Oxygen = 45, MaxOxygen = 45, RunParticipant = true, IsAlive = true, IsInsideShield = false, IsInsideAirZone = false }
   local world: any = { RunState = "Active", RunOpeningPhase = "NormalRun", RaidCinematicActive = false }
   local env: any = {
     localPlayer = attributeHolder(attrs),
@@ -149,6 +149,7 @@ do
     SoundCues = SoundCues,
     HUDNotificationSources = HUDNotificationSources,
     OXYGEN_CUES = AmbienceConfig.OXYGEN,
+    AIR_ZONE_ATTRIBUTE_NAME = "IsInsideAirZone",
     task = fakeTask,
     os = fakeOs,
   }
@@ -200,6 +201,29 @@ do
   attrs.Oxygen = 45
   update()
   expect(count("oxygen_refill") == 2, "A respawn refill is a snapshot, not a refill cue")
+
+  -- A finished beacon's air zone refills like the dome, so the cue plays there too
+  -- (docs/specs/beacon-oxygen-zone.md).
+  attrs.IsInsideShield = false
+  advance(5)
+  attrs.Oxygen = 30
+  update()
+  attrs.IsInsideAirZone = true
+  attrs.Oxygen = 33.75
+  update()
+  advance(AmbienceConfig.OXYGEN.REFILL_DELAY_SECONDS)
+  expect(count("oxygen_refill") == 3, "A rise after a fall inside a beacon's air zone plays the refill cue")
+  advance(5)
+  attrs.Oxygen = 30
+  update()
+  attrs.Oxygen = 33.75
+  update()
+  attrs.IsInsideAirZone = false
+  advance(AmbienceConfig.OXYGEN.REFILL_DELAY_SECONDS)
+  expect(count("oxygen_refill") == 3, "Leaving the air zone before the delay cancels the refill cue")
+  attrs.Oxygen = 45
+  update()
+  attrs.IsInsideShield = true
 
   -- Oxygen Low at 35% of 45 (15.75): once per drain, re-armed above 40% (18).
   expect(count("oxygen-low") == 0, "No low notice above 35%")

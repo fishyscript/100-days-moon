@@ -917,6 +917,9 @@ local GameConfig = {
 		TUTORIAL_DRAIN_MULTIPLIER = 0.8,
 		-- Empty-to-full duration at every tank capacity.
 		REFILL_SECONDS = 3,
+		-- True while the player stands in an air zone (a finished Signal Beacon), which refills like
+		-- the dome. IsInsideShield stays the dome only (docs/specs/beacon-oxygen-zone.md).
+		AIR_ZONE_ATTRIBUTE_NAME = "IsInsideAirZone",
 		LOW_WARNING_RATIO = 0.25,
 		UPGRADE_HINT = {
 			TEXT_ATTRIBUTE_NAME = "OxygenUpgradeHintText",

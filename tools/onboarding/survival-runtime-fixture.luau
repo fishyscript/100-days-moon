@@ -114,7 +114,13 @@ local oxygen = {
 		return maximumOxygen
 	end,
 }
+-- Air zones (docs/specs/beacon-oxygen-zone.md): the real AirZoneRules over a registry the cases fill.
+local airZoneRules = loadSource(airZoneRulesSource)
+local airZones = {}
 local update = loadSource(extracted.oxygen .. "\nreturn updatePlayer", {
+	AirZoneRules = airZoneRules,
+	airZones = airZones,
+	AIR_ZONE_ATTRIBUTE_NAME = oxygenConfig.AIR_ZONE_ATTRIBUTE_NAME,
 	Workspace = workspace,
 	GameConfig = GameConfig,
 	REFUELING = opening.REFUELING,
@@ -216,6 +222,110 @@ local pioneerDrain = drainedWith(0.85)
 expect(defaultDrain > 0, "outside drain stopped")
 expect(math.abs(pioneerDrain - defaultDrain * 0.85) < 0.00001, "class oxygen modifier did not scale the drain")
 oxygenModifier = 1
+-- Air zones: a zone refills like the dome with the generator off, never adds to the dome, and the
+-- opening's fixed drain still wins.
+expect(pa.IsInsideAirZone == false, "outside every zone the air-zone flag is false")
+root.Position = { X = 5, Y = 0, Z = 5 }
+airZones["Beacon:test"] = {
+	center = { X = 0, Y = 0, Z = 0 },
+	radius = 30,
+	heightTolerance = 20,
+	refillSeconds = oxygenConfig.REFILL_SECONDS,
+}
+maximumOxygen = 45
+pa.Oxygen = 0
+inside = false
+now += 1.5
+update(p)
+expect(pa.IsInsideAirZone == true, "inside a zone the air-zone flag is true")
+expect(pa.IsInsideShield == false, "an air zone is not the dome")
+expect(math.abs(pa.Oxygen - 22.5) < 0.00001, "a zone with the generator off refills half a tank in 1.5 s")
+now += 1.5
+update(p)
+expect(pa.Oxygen == 45, "a zone refills a full tank in three seconds")
+inside = true
+pa.Oxygen = 0
+now += 1.5
+update(p)
+expect(math.abs(pa.Oxygen - 22.5) < 0.00001, "the dome and a zone together refill at one rate, not double")
+airZones["Beacon:test"].refillSeconds = 10
+pa.Oxygen = 0
+now += 1.5
+update(p)
+expect(math.abs(pa.Oxygen - 22.5) < 0.00001, "the faster of the dome and a slower zone wins")
+inside = false
+pa.Oxygen = 0
+now += 1
+update(p)
+expect(math.abs(pa.Oxygen - 4.5) < 0.00001, "a slower zone refills at its own rate")
+airZones["Beacon:test"].refillSeconds = oxygenConfig.REFILL_SECONDS
+root.Position = { X = 40, Y = 0, Z = 0 }
+pa.Oxygen = 30
+now += 1
+update(p)
+expect(pa.IsInsideAirZone == false, "past the radius the air-zone flag is false")
+expect(pa.Oxygen < 30, "past the radius the tank drains")
+root.Position = { X = 5, Y = 0, Z = 5 }
+phase = "RestoreGenerator"
+pa.Oxygen = 30
+now += 1
+update(p)
+expect(pa.Oxygen < 30, "the opening's fixed drain wins over a zone")
+phase = "NormalRun"
+now += 0.25
+update(p)
+expect(pa.IsInsideAirZone == true, "back in the zone after the opening case")
+airZones["Beacon:test"] = nil
+now += 0.25
+update(p)
+expect(pa.IsInsideAirZone == false, "a removed zone clears the flag where the zone was")
+root.Position = {}
+-- The registry: Oxygen.SetAirZone refuses a bad zone, replaces and removes; clearAirZones (every run
+-- state change) empties it and resets each player's flag.
+local warned = 0
+local registryEnv = {
+	AirZoneRules = loadSource(airZoneRulesSource, {
+		typeof = function(value)
+			return if type(value) == "table" and rawget(value, "isVector") then "Vector3" else host.typeof(value)
+		end,
+	}),
+	airZones = airZones,
+	AIR_ZONE_ATTRIBUTE_NAME = oxygenConfig.AIR_ZONE_ATTRIBUTE_NAME,
+	Players = {
+		GetPlayers = function()
+			return { p }
+		end,
+	},
+	Oxygen = {},
+	warn = function()
+		warned += 1
+	end,
+}
+local setAirZone = loadSource(extracted.airZoneSet .. "\nreturn Oxygen.SetAirZone", registryEnv)
+local clearAirZones = loadSource(extracted.airZoneClear .. "\nreturn clearAirZones", registryEnv)
+local function zoneAt(refillSeconds)
+	return {
+		center = { X = 0, Y = 0, Z = 0, isVector = true },
+		radius = 30,
+		heightTolerance = 20,
+		refillSeconds = refillSeconds,
+	}
+end
+expect(setAirZone("Beacon:a", zoneAt(3)) == true and airZones["Beacon:a"] ~= nil, "a valid zone is registered")
+expect(table.isfrozen(airZones["Beacon:a"]), "a registered zone is a frozen copy")
+expect(setAirZone("Beacon:b", zoneAt(0 / 0)) == false and airZones["Beacon:b"] == nil, "a NaN refill time is refused")
+expect(warned == 1, "a refused zone warns")
+expect(
+	setAirZone("Beacon:a", zoneAt(5)) == true and airZones["Beacon:a"].refillSeconds == 5,
+	"a zone is replaced by id"
+)
+expect(setAirZone("Beacon:a", nil) == true and airZones["Beacon:a"] == nil, "nil removes a zone")
+setAirZone("Beacon:a", zoneAt(3))
+setAirZone("Beacon:c", zoneAt(3))
+pa.IsInsideAirZone = true
+clearAirZones()
+expect(next(airZones) == nil, "a run state change clears every zone")
+expect(pa.IsInsideAirZone == false, "a run state change resets the flag")
 local hits = 0
 local damage = loadSource(extracted.projectile .. "\nreturn damageHitPlayer", {
 	RunState = run,

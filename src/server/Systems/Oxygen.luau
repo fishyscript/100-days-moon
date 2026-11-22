@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local AirZoneRules = require(ReplicatedStorage.Shared.Modules.AirZoneRules)
 local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
@@ -21,7 +22,11 @@ local activeSignal = Instance.new("BindableEvent")
 local capacityUpgraded = Instance.new("BindableEvent")
 local OXYGEN_TIER_ATTRIBUTE_NAME = UpgradeCatalog.GetOxygenTierAttributeName()
 local REFUELING = GameConfig.RUN_OPENING.REFUELING
+local AIR_ZONE_ATTRIBUTE_NAME = GameConfig.OXYGEN.AIR_ZONE_ATTRIBUTE_NAME
 local lastUpdateAtByPlayer: { [Player]: number } = {}
+-- Air zones by owner id (a finished Signal Beacon is "Beacon:<siteId>"). Cleared on every run
+-- state change, so none outlives its run.
+local airZones: { [string]: AirZoneRules.Zone } = {}
 
 local function isFiniteNumber(value: any): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
@@ -146,14 +151,40 @@ function Oxygen.OnCapacityUpgraded(callback: (Player) -> ()): RBXScriptConnectio
 	return capacityUpgraded.Event:Connect(callback)
 end
 
+local function clearAirZones()
+	table.clear(airZones)
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute(AIR_ZONE_ATTRIBUTE_NAME, false)
+	end
+end
+
+-- Adds or replaces the air zone `id`, or removes it when `zone` is nil. Inside one, a living
+-- player refills over time like in the dome (docs/specs/beacon-oxygen-zone.md). False for an
+-- invalid zone, which is refused with a warning. Server only: no client can reach it.
+function Oxygen.SetAirZone(id: string, zone: AirZoneRules.Zone?): boolean
+	if zone == nil then
+		airZones[id] = nil
+		return true
+	end
+	local problem = AirZoneRules.ValidateZone(zone)
+	if problem ~= nil then
+		warn(`[Oxygen] Refused air zone {id}: {problem}`)
+		return false
+	end
+	airZones[id] = table.freeze(table.clone(zone))
+	return true
+end
+
 local function initializePlayer(player: Player)
 	player:SetAttribute("Oxygen", GameConfig.OXYGEN.STARTING)
 	player:SetAttribute(OXYGEN_TIER_ATTRIBUTE_NAME, 0)
 	player:SetAttribute("MaxOxygen", GameConfig.OXYGEN.MAX)
 	player:SetAttribute("IsInsideShield", false)
+	player:SetAttribute(AIR_ZONE_ATTRIBUTE_NAME, false)
 	player.CharacterAdded:Connect(function()
 		player:SetAttribute("Oxygen", GameConfig.OXYGEN.STARTING)
 		player:SetAttribute("IsInsideShield", false)
+		player:SetAttribute(AIR_ZONE_ATTRIBUTE_NAME, false)
 	end)
 end
 
@@ -183,6 +214,8 @@ local function updatePlayer(player: Player)
 
 	local isInsideShield = ShieldGenerator.IsPositionInsideActiveShield(root.Position)
 	player:SetAttribute("IsInsideShield", isInsideShield)
+	local zoneRefillSeconds = AirZoneRules.GetRefillSeconds(airZones, root.Position)
+	player:SetAttribute(AIR_ZONE_ATTRIBUTE_NAME, zoneRefillSeconds ~= nil)
 
 	local current = player:GetAttribute("Oxygen")
 	local oxygen = if type(current) == "number" then current else GameConfig.OXYGEN.STARTING
@@ -213,8 +246,13 @@ local function updatePlayer(player: Player)
 		end
 		-- The run's class (the Pioneer breathes 15% easier); 1 for every other class.
 		drainMultiplier *= ClassState.GetModifier(player, "oxygenDrainMultiplier")
-		rate = if isInsideShield
-			then maximum / GameConfig.OXYGEN.REFILL_SECONDS
+		-- The dome and air zones never add up: the faster source wins.
+		local refillSeconds = AirZoneRules.ResolveRefillSeconds(
+			if isInsideShield then GameConfig.OXYGEN.REFILL_SECONDS else nil,
+			zoneRefillSeconds
+		)
+		rate = if refillSeconds ~= nil
+			then maximum / refillSeconds
 			else -GameConfig.OXYGEN.DRAIN_PER_SECOND * drainMultiplier
 	end
 	local nextOxygen = math.clamp(oxygen + rate * interval, 0, maximum)
@@ -237,6 +275,7 @@ function Oxygen.Init()
 	end
 
 	RunState.OnStateChanged(function(state)
+		clearAirZones()
 		if state == "Active" then
 			activeSignal:Fire()
 		end

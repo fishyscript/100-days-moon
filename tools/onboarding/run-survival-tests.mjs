@@ -19,13 +19,15 @@ for(const [name,path,fname] of [
  ['death','src/server/Systems/PlayerLifeSystem.luau','handleDeath'],
  ['classHealth','src/server/Systems/ClassSystem.luau','trackHealth'],
  ['oxygen','src/server/Systems/Oxygen.luau','updatePlayer'],
+ ['airZoneSet','src/server/Systems/Oxygen.luau','Oxygen.SetAirZone'],
+ ['airZoneClear','src/server/Systems/Oxygen.luau','clearAirZones'],
  ['protection','src/server/Systems/RunState.luau','RunState.CanPlayerTakeDamage'],
  ['melee','src/server/Systems/EnemySystem.luau','canHitPlayer'],
  ['projectile','src/server/Systems/EnemyProjectileSystem.luau','damageHitPlayer'],
  ['suffocation','src/server/Systems/PlayerLifeSystem.luau','PlayerLifeSystem.ApplyOxygenDamage'],
  ['day','src/server/Systems/DayCycle.luau','DayCycle.CompleteOpening'],
  ['cadence','src/server/Modules/RaidCadenceRules.luau','RaidCadenceRules.RecordDayAdvance']])out+=`extracted.${name}=[====[${name==='death' ? `local CrewConfig=${crewConfig[1]}\n` : ''}${fn(path,fname)}]====]\n`;
-out+=`local openingConfigSource=[====[return ${block('RUN_OPENING')}]====]\nlocal oxygenConfigSource=[====[return ${block('OXYGEN')}]====]\nlocal rulesSource=[====[${read('src/shared/Modules/RunOpeningRules.luau')}]====]\nlocal raidScheduleSource=[====[${read('src/shared/Modules/RaidScheduleRules.luau')}]====]\n`;
+out+=`local openingConfigSource=[====[return ${block('RUN_OPENING')}]====]\nlocal oxygenConfigSource=[====[return ${block('OXYGEN')}]====]\nlocal rulesSource=[====[${read('src/shared/Modules/RunOpeningRules.luau')}]====]\nlocal raidScheduleSource=[====[${read('src/shared/Modules/RaidScheduleRules.luau')}]====]\nlocal airZoneRulesSource=[====[${read('src/shared/Modules/AirZoneRules.luau')}]====]\n`;
 out+=read('tools/onboarding/survival-runtime-fixture.luau');
 fs.writeFileSync('tmp/onboarding-overhaul-20261009/survival-runtime-bundle.luau',out);
 const r=spawnSync('tmp/class-integration/luau-cli/luau.exe',['tmp/onboarding-overhaul-20261009/survival-runtime-bundle.luau'],{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);process.exit(r.status??1);

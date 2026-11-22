@@ -6858,3 +6858,41 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   - The keyboard key hints on the left still show after day 10 (they aren't guidance; ask if they
     should go too).
 - **Status:** committed, not pushed. The game place needs republishing.
+
+### Beacon air zone: a finished beacon refills oxygen, and its column stays up (2026-11-22, Claude, side session)
+
+- **Asked** (human, via the main session): "when you activate a beacon that area becomes a space to
+  regain oxygen and the cool vfx that it shoots up stays like that forever". Spec first:
+  [beacon-oxygen-zone](specs/beacon-oxygen-zone.md), approved "as written" (3 s to full like the
+  dome, works with the generator down, 30 studs, never adds to the dome, the column at the beacon
+  with site-mark beams unchanged, the shorter success notice).
+- **Done:**
+  - Oxygen has an air-zone registry (`Oxygen.SetAirZone`), cleared on every run state change, and a
+    new player attribute `IsInsideAirZone`. Inside the dome or a zone, a tank refills at the faster
+    source's rate; `IsInsideShield` still means the dome only
+    ([Oxygen](systems/Oxygen.md#air-zones-2026-11-22)). Pure rules in the new `AirZoneRules`.
+  - SignalBeaconSystem opens a zone at each success (after the rewards) and publishes an `Air_`
+    Folder; `resetRun` removes both. The success notice now reads "SIGNAL SENT: AIR ON HERE. ..."
+    ([SignalBeaconSystem](systems/SignalBeaconSystem.md#air-zone-and-column-2026-11-22)).
+  - The client draws a faint ring at the air's edge and the new `BeaconAirColumn` effect (two Beams
+    and one slow streak emitter, suppressed in Performance Mode) from the mast's tip, appearing at
+    the success burst's peak. The refill sound plays inside a zone too.
+  - `BeaconAirColumn` is built in the game place by
+    [build_beacon_fx.luau](../assets/vfx/SignalBeacon/build_beacon_fx.luau). Its first values were
+    too faint in a Play, so the core became an untextured line and the glow wider.
+- **Checks:** all 62 rules suites (new AirZoneRulesTests 36; SignalBeaconRulesTests 354); the
+  survival fixture (61: the real `updatePlayer` in a zone, plus `SetAirZone` and the clear); ambience
+  85; HUD vitals 1016; luau-lsp clean on the changed files. Studio (game place, fast mode, Galaxy
+  A06 emulation): zone opened, 5 → 45 oxygen in 3.3 s, drain at 40 studs, edges at 29/30.8 studs and
+  18/22 studs up, refill with the generator in Critical, everything cleared when the run ended;
+  the column and ring drawn on the client; no errors from the changed code.
+- **Review:** full (default model): nothing serious. Fixed: the zone opens after the rewards, the
+  height tolerance is validated against the ring, a stronger "removed zone" fixture case and new
+  registry cases, the index line. The fixes had no second review (small and test-backed).
+- **Not verified:** the look at full speed by eye (the human should look), the column appearing at
+  the burst's peak, a late-joining second client, Performance Mode, the refill sound by ear, a real
+  phone's frame rate.
+- **Studio:** `BeaconAirColumn` exists only in the open game place until it is saved (Ctrl+S);
+  rerun the build script if it is lost. The solo test player died to what looked like the lander's
+  guard (an existing known issue), not oxygen.
+- **Status:** committed, not pushed. The game place needs saving and republishing.

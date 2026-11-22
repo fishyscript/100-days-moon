@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local AirZoneRules = require(ReplicatedStorage.Shared.Modules.AirZoneRules)
 local CacheLootRules = require(ReplicatedStorage.Shared.Modules.CacheLootRules)
 local Rules = require(ReplicatedStorage.Shared.Modules.SignalBeaconRules)
 local EnemyObjectiveRules = require(script.Parent.Parent.Modules.EnemyObjectiveRules)
@@ -142,6 +143,61 @@ function SignalBeaconRulesTests.Run(): { casesTested: number }
 	rejects(function(t: any)
 		t.config.PROMPT.MAX_DISTANCE_STUDS = 40
 	end, "a prompt reaching outside the ring")
+
+	-- The air zone (docs/specs/beacon-oxygen-zone.md): approved numbers, its validation, and the
+	-- circle covering the hold ring.
+	local AIR = CONFIG.AIR_ZONE
+	expect(AIR.RADIUS_STUDS == 30 and AIR.REFILL_SECONDS == 3, "the approved air zone: 30 studs, full in 3 s")
+	expect(AIR.REFILL_SECONDS == GameConfig.OXYGEN.REFILL_SECONDS, "the air zone refills at the dome's rate")
+	expect(AIR.HEIGHT_TOLERANCE_STUDS == HOLD.RING_HEIGHT_TOLERANCE_STUDS, "the air zone's height matches the ring")
+	rejects(function(t: any)
+		t.config.AIR_ZONE.RADIUS_STUDS = 0
+	end, "a zero air radius")
+	rejects(function(t: any)
+		t.config.AIR_ZONE.RADIUS_STUDS = HOLD.RING_RADIUS_STUDS - 1
+	end, "an air zone smaller than the hold ring")
+	rejects(function(t: any)
+		t.config.AIR_ZONE.REFILL_SECONDS = 0
+	end, "a zero air refill time")
+	rejects(function(t: any)
+		t.config.AIR_ZONE.REFILL_SECONDS = 0 / 0
+	end, "a NaN air refill time")
+	rejects(function(t: any)
+		t.config.AIR_ZONE.HEIGHT_TOLERANCE_STUDS = -1
+	end, "a negative air height tolerance")
+	rejects(function(t: any)
+		t.config.AIR_ZONE.HEIGHT_TOLERANCE_STUDS = HOLD.RING_HEIGHT_TOLERANCE_STUDS - 1
+	end, "an air zone lower than the hold ring")
+	rejects(function(t: any)
+		t.config.AIR_ZONE.FALLBACK_BEAM_HEIGHT_STUDS = math.huge
+	end, "an infinite fallback column height")
+	rejects(function(t: any)
+		t.config.AIR_ZONE.ZONE_ID_PREFIX = ""
+	end, "an empty air zone id prefix")
+	local mastBase = Vector3.new(200, 12, -80)
+	local airZone = Rules.BuildAirZone(mastBase, AIR)
+	expect(AirZoneRules.ValidateZone(airZone) == nil, "the built air zone is valid")
+	expect(
+		airZone.center == mastBase
+			and airZone.radius == AIR.RADIUS_STUDS
+			and airZone.heightTolerance == AIR.HEIGHT_TOLERANCE_STUDS
+			and airZone.refillSeconds == AIR.REFILL_SECONDS,
+		"the air zone is centred on the mast base with the config's numbers"
+	)
+	for _, point in
+		{
+			Vector3.new(200 + HOLD.RING_RADIUS_STUDS, 12, -80),
+			Vector3.new(200, 12 + HOLD.RING_HEIGHT_TOLERANCE_STUDS, -80 - HOLD.RING_RADIUS_STUDS),
+			Vector3.new(218, 12 - HOLD.RING_HEIGHT_TOLERANCE_STUDS, -56),
+		}
+	do
+		expect(
+			Rules.IsInsideRing(mastBase, point, HOLD.RING_RADIUS_STUDS, HOLD.RING_HEIGHT_TOLERANCE_STUDS)
+				and AirZoneRules.IsInside(airZone, point),
+			"every point of the hold ring has air"
+		)
+	end
+	expect(not AirZoneRules.IsInside(airZone, Vector3.new(231, 12, -80)), "past the radius has no air")
 
 	-- The state machine: every sequence a mast can go through.
 	local function run(events: { string }): Rules.State

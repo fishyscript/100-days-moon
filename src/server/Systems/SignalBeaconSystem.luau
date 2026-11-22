@@ -9,6 +9,8 @@
 -- Aliens and a Sapper attack the mast through EnemySystem's objective targets. Success pays the
 -- party, marks the nearest unvisited site with a beam and queues a supply pod for the next day
 -- change. Leaving the ring past the grace or losing the mast puts it on a 60 s cooldown.
+-- A finished mast's ring becomes an air zone for the rest of the run: Oxygen refills players inside
+-- it, and its column stays up (docs/specs/beacon-oxygen-zone.md).
 --
 -- No remote: the server-owned prompt as on supply caches, and replicated state under
 -- Workspace.Runtime.SignalBeacons that SignalBeaconController reads. Rules:
@@ -29,6 +31,7 @@ local DayCycle = require(script.Parent.DayCycle)
 local EnemySystem = require(script.Parent.EnemySystem)
 local LootCacheSystem = require(script.Parent.LootCacheSystem)
 local MapGenerationSystem = require(script.Parent.MapGenerationSystem)
+local Oxygen = require(script.Parent.Oxygen)
 local POIEncounterSystem = require(script.Parent.POIEncounterSystem)
 local RaidDirector = require(script.Parent.RaidDirector)
 local RunCurrencySystem = require(script.Parent.RunCurrencySystem)
@@ -71,6 +74,7 @@ local PROMPT = CONFIG.PROMPT
 local MAST = CONFIG.MAST
 local ATTACKERS = CONFIG.ATTACKERS
 local REWARD = CONFIG.REWARD
+local AIR_ZONE = CONFIG.AIR_ZONE
 local POD = CONFIG.POD
 local STATE = CONFIG.STATE
 local TEXT = CONFIG.TEXT
@@ -91,6 +95,8 @@ local stateFolder: Folder? = nil
 local sites: { Site } = {}
 local masts: { Mast } = {}
 local marks: { [string]: Folder } = {}
+-- Finished beacons' air zones by site id: the published Air_ Folder (the zone itself is Oxygen's).
+local airFolders: { [string]: Folder } = {}
 local lastTriggerAt: { [Player]: number } = {}
 -- Bumped whenever the run state changes, so delayed work from an old run does nothing.
 local runEpoch = 0
@@ -305,6 +311,11 @@ local function publishStatus(): ()
 	setStatus(STATE.COMPLETED_ATTRIBUTE, completedCount)
 	setStatus(STATE.PENDING_PODS_ATTRIBUTE, pendingPods)
 	setStatus(STATE.MAST_COUNT_ATTRIBUTE, count)
+	local airCount = 0
+	for _ in airFolders do
+		airCount += 1
+	end
+	setStatus(STATE.AIR_ZONES_ATTRIBUTE, airCount)
 end
 
 local function endObjective(mast: Mast): ()
@@ -598,6 +609,35 @@ local function markNearestSite(mast: Mast): string?
 	return nil
 end
 
+-- The finished mast's air zone: Oxygen refills inside it for the rest of the run, and the Air_
+-- Folder (not streamed) tells every client where to draw the column and ring, even before the
+-- mast streams in. Once per site per run.
+local function openAirZone(mast: Mast): ()
+	local folder = stateFolder
+	local siteId = mast.site.id
+	if folder == nil or airFolders[siteId] then
+		return
+	end
+	local zone = SignalBeaconRules.BuildAirZone(mast.position, AIR_ZONE)
+	if not Oxygen.SetAirZone(`{AIR_ZONE.ZONE_ID_PREFIX}{siteId}`, zone) then
+		return
+	end
+	local model = mast.model
+	local origin = if model ~= nil then model:FindFirstChild(MODEL.BEAM_ORIGIN_NAME, true) else nil
+	local beamOrigin = if origin ~= nil and origin:IsA("Attachment")
+		then origin.WorldPosition
+		else mast.position + Vector3.yAxis * AIR_ZONE.FALLBACK_BEAM_HEIGHT_STUDS
+	local air = Instance.new("Folder")
+	air.Name = `{STATE.AIR_PREFIX}{siteId}`
+	air:SetAttribute(STATE.POSITION_ATTRIBUTE, mast.position)
+	air:SetAttribute(STATE.BEAM_ORIGIN_ATTRIBUTE, beamOrigin)
+	air:SetAttribute(STATE.RADIUS_ATTRIBUTE, AIR_ZONE.RADIUS_STUDS)
+	air:SetAttribute(STATE.SITE_ID_ATTRIBUTE, siteId)
+	air:SetAttribute(STATE.OPENED_AT_ATTRIBUTE, Workspace:GetServerTimeNow())
+	air.Parent = folder
+	airFolders[siteId] = air
+end
+
 local function succeed(mast: Mast): string?
 	applyEvent(mast, "Success")
 	mast.hold.progressSeconds = HOLD.SECONDS
@@ -614,6 +654,8 @@ local function succeed(mast: Mast): string?
 	local marked = markNearestSite(mast)
 	pendingPods += 1
 	completedCount += 1
+	-- After the rewards, so nothing here can cost the crew a reward the Done state already locked in.
+	openAirZone(mast)
 	local text = if marked ~= nil then TEXT.SIGNAL_SENT else TEXT.NO_SITE
 	for player, share in shares do
 		sendNotice(player, string.format(text, share), "Good")
@@ -870,6 +912,12 @@ local function resetRun(): ()
 		mark:Destroy()
 	end
 	table.clear(marks)
+	-- Oxygen also clears every zone on a run state change; this keeps the two in step regardless.
+	for siteId, air in airFolders do
+		Oxygen.SetAirZone(`{AIR_ZONE.ZONE_ID_PREFIX}{siteId}`, nil)
+		air:Destroy()
+	end
+	table.clear(airFolders)
 	table.clear(lastTriggerAt)
 	pendingPods = 0
 	completedCount = 0

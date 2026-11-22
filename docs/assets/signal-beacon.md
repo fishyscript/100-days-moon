@@ -82,6 +82,7 @@ Mobile first: modest particle counts, as in the other templates.
 | `BeaconComplete` | `BeamOrigin` | Success: a bright flash, an upward burst and a ring spreading out about 30 studs, at most 3 s |
 | `BeaconFail` | `BeamOrigin` | Power-down: falling amber sparks and a puff of smoke, at most 2 s |
 | `SupplyPodLanding` | A point at camp | A short streak from the sky and a dust impact, at most 3 s. A smaller cousin of `RaidLanding` |
+| `BeaconAirColumn` | `BeamOrigin` of a finished mast | Added 2026-11-22 ([beacon-oxygen-zone spec](../specs/beacon-oxygen-zone.md)): a light column with streaks scrolling up, kept for the rest of the run. Always on, so lean: two Beams (150 studs) and one slow streak emitter, no light or billboard. Thinner than `SiteBeam` and starting at the tip, so it doesn't read as a marked site |
 
 The supply pod itself reuses the [supply cache](supply-cache.md) model, so no new pod
 model is needed. The 30-stud hold ring on the ground is code-built; if the meteor ring

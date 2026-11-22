@@ -156,6 +156,11 @@ Files are in `tmp/forge/` (gitignored); the full prompts are in `generation_list
   - Off: the astronaut is mid-size rather than close. The rock and boots sit in the
     bottom fifth. The ore came out as a blue crystal, but crystal pickups aren't fuel
     (DESIGN.md), so a variant could make it coal.
+  - **Store-ready copy:** `tmp/forge/thumb-ad-day99-v1-1920x1080.png`, 1920x1080, a
+    2.09 MB PNG, under Roblox's 3 MB limit for Home thumbnails. It's
+    `mcp-artifact:d536e1c8-9ac1-4381-a42f-59fd6ebd06e3:0`, made with free `asset_prepare`
+    (image `resize`, `fit: "cover"`, about 3 seconds). "Cover" trimmed a sliver from
+    each side and lost nothing important. It isn't uploaded to Roblox yet.
 - **A. `thumb-ad-behind-you-v1`** (`mcp-artifact:54ba174c-03ac-4b32-a20e-e8fd23c9ab43:0`),
   1,969 credits. **The best ad hook.**
   - Works: an extreme close-up of the helmet with worried eyes and a sweat drop, the

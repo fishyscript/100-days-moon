@@ -33,20 +33,64 @@ vectorMeta.__index = function(a, key)
 	end
 end
 local frame = {}
-function frame.new(x, y, z)
-	local position = if type(x) == "table" then x else vector.new(x or 0, y or 0, z or 0)
-	return {
+local frameMeta = {}
+local IDENTITY = { 1, 0, 0, 0, 1, 0, 0, 0, 1 }
+-- A frame with a row-major rotation r. frame.new frames keep the identity, so their
+-- point transforms are the plain translations older cases were written against.
+local function makeFrame(position, r)
+	local function rotate(point)
+		return vector.new(
+			r[1] * point.X + r[2] * point.Y + r[3] * point.Z,
+			r[4] * point.X + r[5] * point.Y + r[6] * point.Z,
+			r[7] * point.X + r[8] * point.Y + r[9] * point.Z
+		)
+	end
+	return setmetatable({
 		Position = position,
-		RightVector = vector.new(1, 0, 0),
-		UpVector = vector.new(0, 1, 0),
-		LookVector = vector.new(0, 0, -1),
+		RightVector = vector.new(r[1], r[4], r[7]),
+		UpVector = vector.new(r[2], r[5], r[8]),
+		LookVector = vector.new(-r[3], -r[6], -r[9]),
+		_rotation = r,
 		PointToObjectSpace = function(_, point)
-			return point - position
+			local d = point - position
+			return vector.new(
+				r[1] * d.X + r[4] * d.Y + r[7] * d.Z,
+				r[2] * d.X + r[5] * d.Y + r[8] * d.Z,
+				r[3] * d.X + r[6] * d.Y + r[9] * d.Z
+			)
 		end,
 		PointToWorldSpace = function(_, point)
-			return point + position
+			return rotate(point) + position
 		end,
-	}
+	}, frameMeta)
+end
+frameMeta.__mul = function(a, b)
+	local ra, rb = a._rotation or IDENTITY, b._rotation or IDENTITY
+	local r = table.create(9, 0)
+	for row = 0, 2 do
+		for column = 1, 3 do
+			r[row * 3 + column] = ra[row * 3 + 1] * rb[column]
+				+ ra[row * 3 + 2] * rb[3 + column]
+				+ ra[row * 3 + 3] * rb[6 + column]
+		end
+	end
+	local pb = b.Position
+	local rotated = vector.new(
+		ra[1] * pb.X + ra[2] * pb.Y + ra[3] * pb.Z,
+		ra[4] * pb.X + ra[5] * pb.Y + ra[6] * pb.Z,
+		ra[7] * pb.X + ra[8] * pb.Y + ra[9] * pb.Z
+	)
+	return makeFrame(rotated + a.Position, r)
+end
+function frame.new(x, y, z)
+	local position = if type(x) == "table" then x else vector.new(x or 0, y or 0, z or 0)
+	return makeFrame(position, IDENTITY)
+end
+-- Rotation about Y only (the grinder's turn); the X and Z angles must be 0.
+function frame.Angles(rx, ry, rz)
+	assert(rx == 0 and rz == 0, "the test frame only rotates about Y")
+	local c, s = math.cos(ry), math.sin(ry)
+	return makeFrame(vector.new(0, 0, 0), { c, 0, s, 0, 1, 0, -s, 0, c })
 end
 local environment = { Vector3 = vector, CFrame = frame }
 local function load(name, extra)
@@ -200,12 +244,15 @@ for _, capacity in { 5, 10, 15 } do
 			IsWorldItemLocked = function(item)
 				return item.locked
 			end,
-			SetLastInteractor = function() end,
+			SetLastInteractor = function(item, who)
+				item.lastInteractor = who
+			end,
 			DestroyItem = function(item)
 				item.Parent = nil
 				consumed += 1
 			end,
 		},
+		Players = players,
 		grinder = { Parent = nil },
 		stopGrinderSound = function() end,
 	}
@@ -231,6 +278,8 @@ for _, capacity in { 5, 10, 15 } do
 	expect(#processQueue == 0, "power loss retained queue")
 	for _, item in loose do
 		expect(not item.locked and not item.Anchored, "power loss stranded locked/anchored ore")
+		-- Kept, so the scan takes it again for the same player when power returns.
+		expect(item.lastInteractor == player, "power loss cleared the queued ore's contributor")
 	end
 	active = true
 	for _, item in loose do
@@ -246,6 +295,193 @@ for _, capacity in { 5, 10, 15 } do
 	expect(#items == 0, "successfully dropped items remained in bracelet")
 end
 print(`PASS {count} grinder transaction, queue and material conservation assertions`)
+
+-- The loose-ore capture zone (playtest 2026-11-22, part 1): ore anywhere around the machine goes
+-- in, through the real tryClaimItem, onItemReleased and scan; carried or ownerless ore does not.
+do
+	local zoneChecks = 0
+	local function expectZone(condition, message)
+		zoneChecks += 1
+		assert(condition, message)
+	end
+	local player = { UserId = 7 }
+	local inZone, contributor = true, player
+	local credited, queue, claimed = 0, {}, {}
+	local zoneEnvironment = {
+		GameConfig = { RUN_OPENING = { CONSTRUCTION = { MACHINES_READY_ATTRIBUTE = "OpeningMachinesReady" } } },
+		Workspace = {
+			GetAttribute = function()
+				return true
+			end,
+		},
+		ShieldGenerator = {
+			IsActive = function()
+				return true
+			end,
+		},
+		claimedItems = claimed,
+		processQueue = queue,
+		getItemDefinition = function(item)
+			return item.itemType, if item.itemType == "RationBar" then nil else { materialId = "Coal", yieldCount = 1 }
+		end,
+		overlapsVisualCapture = function()
+			error("the zone claim must not depend on the tray box")
+		end,
+		overlapsCaptureZone = function()
+			return inZone
+		end,
+		resolveContributor = function(_, preferred)
+			return preferred or contributor
+		end,
+		moveItemIntoGrinder = function(item)
+			item.Anchored = true
+			return true
+		end,
+		applyProcessingCollisionGroup = function()
+			return {}
+		end,
+		restoreProcessingState = function() end,
+		startNextProcess = function() end,
+		CONFIG = { CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME = "Contributor" },
+		CraftingSystem = {
+			AddMaterial = function(_, _, amount)
+				credited += amount
+				return true
+			end,
+		},
+		TutorialProgressSystem = { RecordAction = function() end },
+		WorldItemSystem = {
+			-- The real lock refuses anything that isn't lying loose in the world.
+			TryLockWorldItem = function(item)
+				if item.locked or item.state ~= "World" then
+					return false
+				end
+				item.locked = true
+				return true
+			end,
+			UnlockWorldItem = function(item)
+				item.locked = false
+			end,
+			IsWorldItemLocked = function(item)
+				return item.locked
+			end,
+			SetLastInteractor = function() end,
+			DestroyItem = function(item)
+				item.Parent = nil
+			end,
+		},
+		grinder = { Parent = nil },
+		stopGrinderSound = function() end,
+	}
+	local function ore(state)
+		local attributes = {}
+		return {
+			itemType = "CoalFragment",
+			state = state or "World",
+			locked = false,
+			Anchored = false,
+			Parent = {},
+			SetAttribute = function(_, key, value)
+				attributes[key] = value
+			end,
+			attributes = attributes,
+		}
+	end
+	local claim = load("Claim", zoneEnvironment)
+
+	local onRoof = ore()
+	expectZone(claim.claim(onRoof, nil, false), "a loose piece on the grinder's roof was not claimed")
+	expectZone(onRoof.locked and onRoof.Anchored, "a roof claim did not lock and seat the piece")
+	expectZone(onRoof.attributes.Contributor == 7, "a roof claim lost its contributor")
+	expectZone(claim.claim(onRoof, nil, false) and #queue == 1, "a second touch queued the piece twice")
+
+	inZone = false
+	local outside = ore()
+	expectZone(not claim.claim(outside, nil, false) and not outside.locked, "a piece outside the zone was claimed")
+	inZone = true
+
+	local carried = ore("Dragged")
+	expectZone(not claim.claim(carried, nil, false), "a piece in someone's hands was claimed")
+	expectZone(not carried.locked and not carried.Anchored, "a carried piece was locked or seated")
+
+	contributor = nil
+	local spilled = ore()
+	expectZone(not claim.claim(spilled, nil, false) and not spilled.locked, "a piece with no contributor was claimed")
+	contributor = player
+
+	local food = ore()
+	food.itemType = "RationBar"
+	expectZone(not claim.claim(food, nil, false) and not food.locked, "a non-grindable item was claimed")
+
+	for _, process in table.clone(queue) do
+		zoneEnvironment.activeProcess = process
+		claim.finish(process)
+		claim.finish(process)
+	end
+	expectZone(credited == 1, "a zone claim credited zero or several times")
+
+	-- Letting go anywhere in the zone claims; a cancelled release or a piece outside doesn't.
+	local releasedClaims = {}
+	local releaseEnvironment = {
+		DragReason = { None = 0, Cancelled = 3 },
+		overlapsCaptureZone = function()
+			return inZone
+		end,
+		overlapsVisualCapture = function()
+			return false
+		end,
+		tryClaimItem = function(item, who, confirmed)
+			table.insert(releasedClaims, { item = item, player = who, confirmed = confirmed })
+			return true
+		end,
+	}
+	local onReleased = load("Release", releaseEnvironment)
+	local released = ore()
+	onReleased(player, released, vector.zero, 0)
+	expectZone(
+		#releasedClaims == 1 and releasedClaims[1].player == player and releasedClaims[1].confirmed == true,
+		"letting go beside the grinder (outside the tray) did not claim for the carrier"
+	)
+	onReleased(player, ore(), vector.zero, 3)
+	inZone = false
+	onReleased(player, ore(), vector.zero, 0)
+	expectZone(#releasedClaims == 1, "a cancelled release or one outside the zone claimed")
+	inZone = true
+
+	-- The scan queries the capture zone, not the tray box.
+	local zoneFrame, zoneSize = frame.new(1, 2, 3), vector.new(15, 10, 11)
+	local queried, scanned = nil, {}
+	local piece = ore()
+	local scanEnvironment = {
+		scanSeenItems = {},
+		captureZoneCFrame = zoneFrame,
+		captureZoneSize = zoneSize,
+		visualHitbox = { CFrame = frame.new(), Size = vector.new(4, 2, 2) },
+		worldItemOverlapParams = {},
+		Workspace = {
+			GetPartBoundsInBox = function(_, cf, size)
+				queried = { cf = cf, size = size }
+				return { piece, piece }
+			end,
+		},
+		WorldItemSystem = {
+			ResolveItemHandle = function(part)
+				return part
+			end,
+		},
+		tryClaimItem = function(item, who, confirmed)
+			table.insert(scanned, { item = item, player = who, confirmed = confirmed })
+			return true
+		end,
+	}
+	load("Scan", scanEnvironment)()
+	expectZone(queried ~= nil and queried.cf == zoneFrame and queried.size == zoneSize, "the scan did not use the zone")
+	expectZone(
+		#scanned == 1 and scanned[1].player == nil and scanned[1].confirmed == true,
+		"the scan claimed a piece twice or re-queried the zone it already searched"
+	)
+	print(`PASS {zoneChecks} grinder capture zone claim assertions`)
+end
 
 -- Fuel dropped from the bracelet while facing the generator goes straight in; anything else drops normally.
 do

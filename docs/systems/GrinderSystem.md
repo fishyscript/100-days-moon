@@ -72,3 +72,45 @@ you first picked it up."
   40 ms, because the client didn't start it. Locked-screen Studio can't make a real
   mouse grab. **(verify)** By hand with 2 clients: carry coal through a spill and past
   each other into the grinder.
+
+## Capture zone: ore near the grinder goes in (2026-11-22)
+
+Asked (human, playtest 2026-11-22): "make it so that all ores that are near the grinder go into it
+automatically, since the stuff is coming out of the bracelet and landing on top of the grinder and
+not getting detected." Spec: [playtest-2026-11-22-features](../specs/playtest-2026-11-22-features.md)
+part 1, approved as written.
+
+- **Cause.** A claim needed overlap with the tray box (`VisualHitbox`, about 4.0 × 2.2 × 1.85 over
+  the tray floor). A bracelet drop is aimed into the tray only when its line crosses the tray's
+  front face (`WorldItemSystem.ResolveDropPosition`); from the sides, the back or a diagonal it was
+  set on the roller housing's roof. Studio (2026-11-22, live map): drops from 3 and 5 studs on the
+  left, right, back and front-left diagonal all landed at y 37.3, above the 37.1 roof, outside
+  the tray.
+- **Zone.** At Init, after the tray is measured, `GrinderIntakeRules.ResolveCaptureZone` grows the
+  grinder's rest bounding box by `CRAFTING.GRINDER.CAPTURE_ZONE` (`MARGIN_STUDS` 3 on each
+  horizontal side, `HEIGHT_ABOVE_STUDS` 4, `DEPTH_BELOW_STUDS` 1). It is fixed; the shake and
+  power-loss pivots return the model to the same rest pose. Init warns if the PrimaryPart is
+  tilted. Read-only getter: `GrinderSystem.GetCaptureZone()`.
+- **Paths.** The 0.1 s scan queries the zone (and passes the overlap as confirmed); a touch on the
+  machine and a release anywhere in the zone claim through the same `tryClaimItem`. The tray's
+  front-face drag assist is unchanged and still the only path that takes a piece out of a hand.
+- **Unchanged rules.** Grindable items only, power on, machines built, a living contributor, and
+  the exclusive world-item lock (which refuses anything carried, stored or reserved). One credit
+  per piece in `finishProcess`.
+- **Power loss** now keeps each released piece's contributor (was cleared), so the scan takes it
+  again for the same player when power returns; a departed player clears it (full review,
+  2026-11-22).
+- **Layout (Studio, 2026-11-22, level 1):** the zone's bounds and the fuel intake's are 12.4 studs
+  apart; the zone's corner reaches toward the fabricator, which holds no ore.
+- **Checks:** `run-grinder-tests.mjs` (17 zone geometry, 14 zone claim cases: roof, outside,
+  carried, no contributor, non-grindable, one credit, release, scan; power loss keeps the
+  contributor). Studio: a mined Coal Chunk moved onto the roof was claimed in 0.11 s, snapped
+  into the tray, ground in 2 s and credited +2 Coal once; all 15 resolved bracelet drop spots
+  around the grinder fell inside the zone.
+- **Review:** full (default model), nothing blocking. Fixed: power loss kept the contributor, the
+  scan's double query, the tilt warning. The fixes had no second review (small, test-backed).
+- **(verify):** the fuel intake grows with each level's generator model; its overlap with the zone
+  at level 5 wasn't measured. Overlap couldn't pay twice (the lock), but would make the owner of an
+  overlapping piece depend on which scan runs first. Also whether any opening rock sits within
+  3 studs of the grinder (then its coal would grind without being carried), and a real bracelet
+  drop on a phone.

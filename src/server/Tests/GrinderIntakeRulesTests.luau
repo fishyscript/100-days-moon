@@ -144,6 +144,65 @@ function Tests.Run()
 	expect(wide ~= nil and math.abs(wide.X - 10) < 1e-6, "a wider generator footprint misses the intake face")
 	expect(facing(Vector3.new(8, 0, 0), west, 0 / 0) == nil, "a NaN reach fed the generator")
 	print("PASS 7 generator facing assertions")
+
+	-- The loose-ore capture zone around the whole grinder (playtest 2026-11-22, part 1).
+	local zoneChecksBefore = checks
+	local resolveZone = Intake.ResolveCaptureZone
+	expect(resolveZone ~= nil, "ResolveCaptureZone is missing")
+	if resolveZone then
+		-- The measured grinder bounding box (Edit place, 2026-11-22), turned like the model.
+		local bounds = CFrame.new(-10.5, 5.01, 28) * CFrame.Angles(0, math.rad(27.5), 0)
+		local boundsSize = Vector3.new(9, 5.12, 5.6)
+		local zoneCFrame, zoneSize = resolveZone(bounds, boundsSize, 3, 4, 1)
+		expect(zoneCFrame ~= nil and zoneSize ~= nil, "a valid bounding box gave no zone")
+		if zoneCFrame and zoneSize then
+			expect((zoneSize - Vector3.new(15, 10.12, 11.6)).Magnitude < 1e-5, "zone size is not the grown box")
+			local top = bounds:PointToWorldSpace(Vector3.new(0, boundsSize.Y / 2, 0))
+			local bottom = bounds:PointToWorldSpace(Vector3.new(0, -boundsSize.Y / 2, 0))
+			expect(
+				math.abs(zoneCFrame:PointToObjectSpace(top).Y - (zoneSize.Y / 2 - 4)) < 1e-4,
+				"the zone does not reach 4 studs over the roof"
+			)
+			expect(
+				math.abs(zoneCFrame:PointToObjectSpace(bottom).Y - (-zoneSize.Y / 2 + 1)) < 1e-4,
+				"the zone does not reach 1 stud under the base"
+			)
+			local rotationError = (zoneCFrame.LookVector - bounds.LookVector).Magnitude
+			expect(rotationError < 1e-5, "the zone does not turn with the grinder")
+			-- A piece resting on the roof, one against a side, and one 4 studs past the margin.
+			local onRoof = bounds:PointToWorldSpace(Vector3.new(1, boundsSize.Y / 2 + 0.5, 0.5))
+			local againstSide = bounds:PointToWorldSpace(Vector3.new(boundsSize.X / 2 + 1, -2, 0))
+			local behind = bounds:PointToWorldSpace(Vector3.new(0, 0, boundsSize.Z / 2 + 2.5))
+			local farAway = bounds:PointToWorldSpace(Vector3.new(boundsSize.X / 2 + 7, -2, 0))
+			expect(Intake.IsInside(onRoof, zoneCFrame, zoneSize), "a piece on the roof is outside the zone")
+			expect(Intake.IsInside(againstSide, zoneCFrame, zoneSize), "a piece against a side is outside the zone")
+			expect(Intake.IsInside(behind, zoneCFrame, zoneSize), "a piece behind the grinder is outside the zone")
+			expect(not Intake.IsInside(farAway, zoneCFrame, zoneSize), "a piece 7 studs out is inside the zone")
+		end
+		local noMargin, noMarginSize = resolveZone(bounds, boundsSize, 0, 0, 0)
+		expect(
+			noMargin ~= nil
+				and noMarginSize ~= nil
+				and (noMarginSize - boundsSize).Magnitude < 1e-6
+				and (noMargin.Position - bounds.Position).Magnitude < 1e-6,
+			"a zero margin is not the bounding box itself"
+		)
+		local nan = 0 / 0
+		for label, args in
+			{
+				["NaN margin"] = { bounds, boundsSize, nan, 4, 1 },
+				["negative height"] = { bounds, boundsSize, 3, -1, 1 },
+				["infinite depth"] = { bounds, boundsSize, 3, 4, math.huge },
+				["zero-size box"] = { bounds, Vector3.new(9, 0, 5.6), 3, 4, 1 },
+				["NaN box"] = { bounds, Vector3.new(nan, 5, 5), 3, 4, 1 },
+				["NaN position"] = { CFrame.new(nan, 0, 0), boundsSize, 3, 4, 1 },
+			} :: { [string]: { any } }
+		do
+			local zone, zoneSizeResult = resolveZone(args[1], args[2], args[3], args[4], args[5])
+			expect(zone == nil and zoneSizeResult == nil, `{label} gave a zone`)
+		end
+	end
+	print(`PASS {checks - zoneChecksBefore} grinder capture zone assertions`)
 	return { casesTested = checks }
 end
 return table.freeze(Tests)

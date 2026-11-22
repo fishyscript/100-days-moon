@@ -3405,6 +3405,16 @@ local GameConfig = {
 			TRAY_WALL_HEIGHT_STUDS = 0.75,
 			SOUND_NAME = "grinderLoop",
 			CONTRIBUTOR_USER_ID_ATTRIBUTE_NAME = "GrinderContributorUserId",
+			-- Loose ore anywhere in this box around the whole grinder goes in, not only ore in the
+			-- tray (human, 2026-11-22: bracelet drops "landing on top of the grinder and not getting
+			-- detected"). The grinder's rest bounding box, grown by MARGIN_STUDS on every horizontal
+			-- side (a Coal Chunk is 2 studs long), HEIGHT_ABOVE_STUDS over the roof and
+			-- DEPTH_BELOW_STUDS under the base. Ore in someone's hands is never taken.
+			CAPTURE_ZONE = {
+				MARGIN_STUDS = 3,
+				HEIGHT_ABOVE_STUDS = 4,
+				DEPTH_BELOW_STUDS = 1,
+			},
 			INTAKE_SCAN_INTERVAL_SECONDS = 0.1,
 			PROCESS_SECONDS = 2,
 			SHAKE_AMPLITUDE_STUDS = 0.075,

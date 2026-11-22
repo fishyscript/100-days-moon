@@ -50,4 +50,38 @@ function GrinderIntakeRules.IntersectFrontSegment(
 	return intakeCFrame:PointToWorldSpace(point)
 end
 
+-- The loose-ore capture zone around the whole grinder (docs/specs/playtest-2026-11-22-features.md,
+-- part 1): its bounding box grown by `margin` on every horizontal side, raised `above` over the
+-- top and lowered `below` under the base, in the box's own frame. Nil for any invalid input.
+function GrinderIntakeRules.ResolveCaptureZone(
+	boundsCFrame: CFrame,
+	boundsSize: Vector3,
+	margin: number,
+	above: number,
+	below: number
+): (CFrame?, Vector3?)
+	local position = boundsCFrame.Position
+	if
+		not finite(position.X)
+		or not finite(position.Y)
+		or not finite(position.Z)
+		or not finite(boundsSize.X)
+		or not finite(boundsSize.Y)
+		or not finite(boundsSize.Z)
+		or boundsSize.X <= 0
+		or boundsSize.Y <= 0
+		or boundsSize.Z <= 0
+		or not finite(margin)
+		or not finite(above)
+		or not finite(below)
+		or margin < 0
+		or above < 0
+		or below < 0
+	then
+		return nil, nil
+	end
+	local size = Vector3.new(boundsSize.X + margin * 2, boundsSize.Y + above + below, boundsSize.Z + margin * 2)
+	return boundsCFrame * CFrame.new(0, (above - below) * 0.5, 0), size
+end
+
 return table.freeze(GrinderIntakeRules)

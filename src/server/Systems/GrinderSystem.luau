@@ -43,6 +43,7 @@ type ProcessState = {
 }
 
 local CONFIG = GameConfig.CRAFTING.GRINDER
+local CAPTURE_ZONE = CONFIG.CAPTURE_ZONE
 local GRINDABLE_ITEMS: { [string]: GrindableDefinition } = CONFIG.ITEMS :: any
 local RESOURCE_ORDER: { string } = GameConfig.MINING.RESOURCE_ORDER :: any
 local RESOURCE_DEFINITIONS: { [string]: ResourceDefinition } = GameConfig.MINING.RESOURCES :: any
@@ -58,6 +59,9 @@ local GrinderSystem = {
 
 local grinder: Model
 local visualHitbox: BasePart
+-- The loose-ore capture zone around the whole grinder, fixed at Init from its rest pose.
+local captureZoneCFrame: CFrame
+local captureZoneSize: Vector3
 local collisionContainer: Instance
 local collisionParts: { BasePart } = {}
 local restPivot: CFrame
@@ -99,6 +103,11 @@ local function validateConfig()
 		or CONFIG.TRAY_WALL_HEIGHT_STUDS <= 0
 	then
 		error("[GrinderSystem] Grinder configuration is invalid", 2)
+	end
+	for _, value in { CAPTURE_ZONE.MARGIN_STUDS, CAPTURE_ZONE.HEIGHT_ABOVE_STUDS, CAPTURE_ZONE.DEPTH_BELOW_STUDS } do
+		if type(value) ~= "number" or value ~= value or value < 0 or value == math.huge then
+			error("[GrinderSystem] Grinder capture zone sizes must be finite and non-negative", 2)
+		end
 	end
 	if
 		type(YIELD_BY_FORM.Fragment) ~= "number"
@@ -277,6 +286,25 @@ local function resolveAuthoredInstances()
 		collisionPart.CanTouch = true
 	end
 
+	-- After the tray is measured, while the model is at rest: the processing shake never moves it.
+	local boundsCFrame, boundsSize = grinder:GetBoundingBox()
+	local zoneCFrame, zoneSize = GrinderIntakeRules.ResolveCaptureZone(
+		boundsCFrame,
+		boundsSize,
+		CAPTURE_ZONE.MARGIN_STUDS,
+		CAPTURE_ZONE.HEIGHT_ABOVE_STUDS,
+		CAPTURE_ZONE.DEPTH_BELOW_STUDS
+	)
+	if zoneCFrame == nil or zoneSize == nil then
+		error("[GrinderSystem] Could not resolve the grinder capture zone from its bounding box", 2)
+	end
+	captureZoneCFrame = zoneCFrame
+	captureZoneSize = zoneSize
+	if zoneCFrame.UpVector.Y < 0.99 then
+		-- GetBoundingBox follows the PrimaryPart; a tilted one would turn the roof allowance sideways.
+		warn("[GrinderSystem] The grinder's PrimaryPart is tilted; its capture zone is tilted with it")
+	end
+
 	worldItemOverlapParams.FilterDescendantsInstances = { WorldItemSystem.GetWorldItemsContainer() }
 end
 
@@ -292,6 +320,16 @@ local function overlapsVisualCapture(item: BasePart): boolean
 	end
 	visualOverlapParams.FilterDescendantsInstances = { item }
 	return #Workspace:GetPartBoundsInBox(visualHitbox.CFrame, visualHitbox.Size, visualOverlapParams) > 0
+end
+
+-- Loose ore anywhere around the machine, the roof included, not only in the tray.
+local function overlapsCaptureZone(item: BasePart): boolean
+	local root = WorldItemSystem.GetItemRoot(item)
+	if root == nil or not root:IsDescendantOf(Workspace) then
+		return false
+	end
+	visualOverlapParams.FilterDescendantsInstances = { item }
+	return #Workspace:GetPartBoundsInBox(captureZoneCFrame, captureZoneSize, visualOverlapParams) > 0
 end
 
 local function resolveContributor(item: BasePart, preferredPlayer: Player?): Player?
@@ -378,7 +416,12 @@ local function releaseProcess(process: ProcessState)
 	claimedItems[process.item] = nil
 	restoreProcessingState(process)
 	if process.item.Parent ~= nil then
-		WorldItemSystem.SetLastInteractor(process.item, nil)
+		-- Kept, so the scan takes it again for the same player when power returns (resolveContributor
+		-- re-checks they are alive; the lock still allows one credit). A departed player clears it.
+		WorldItemSystem.SetLastInteractor(
+			process.item,
+			if process.player.Parent == Players then process.player else nil
+		)
 		if WorldItemSystem.IsWorldItemLocked(process.item) then
 			WorldItemSystem.UnlockWorldItem(process.item)
 		end
@@ -418,7 +461,9 @@ local function tryClaimItem(item: BasePart, preferredPlayer: Player?, contactCon
 	if itemType == nil or definition == nil then
 		return false
 	end
-	if not contactConfirmed and not overlapsVisualCapture(item) then
+	-- The zone holds the tray. Only loose items get past the lock below: one in a player's
+	-- hands is in the Dragged state, which TryLockWorldItem refuses.
+	if not contactConfirmed and not overlapsCaptureZone(item) then
 		return false
 	end
 	local player = resolveContributor(item, preferredPlayer)
@@ -544,8 +589,8 @@ local function onItemReleased(player: Player, item: BasePart, _position: Vector3
 	if reason ~= DragReason.None then
 		return
 	end
-	local contactConfirmed = overlapsVisualCapture(item)
-	if contactConfirmed then
+	-- Let go of anywhere around the grinder, not only over the tray.
+	if overlapsCaptureZone(item) then
 		tryClaimItem(item, player, true)
 	end
 end
@@ -597,11 +642,12 @@ end
 
 local function scanTouchingWorldItems()
 	table.clear(scanSeenItems)
-	for _, touchingPart in Workspace:GetPartBoundsInBox(visualHitbox.CFrame, visualHitbox.Size, worldItemOverlapParams) do
+	for _, touchingPart in Workspace:GetPartBoundsInBox(captureZoneCFrame, captureZoneSize, worldItemOverlapParams) do
 		local item = WorldItemSystem.ResolveItemHandle(touchingPart)
 		if item and not scanSeenItems[item] then
 			scanSeenItems[item] = true
-			tryClaimItem(item, nil, false)
+			-- The query above is the zone itself, so the overlap is already confirmed.
+			tryClaimItem(item, nil, true)
 		end
 	end
 end
@@ -612,6 +658,11 @@ function GrinderSystem.GetCaptureCFrame(): (CFrame?, Vector3?)
 		return visualHitbox.CFrame, visualHitbox.Size
 	end
 	return nil, nil
+end
+
+-- Read-only loose-ore capture zone (CAPTURE_ZONE), for the debug hook and tests.
+function GrinderSystem.GetCaptureZone(): (CFrame?, Vector3?)
+	return captureZoneCFrame, captureZoneSize
 end
 
 function GrinderSystem.Init()
@@ -633,7 +684,7 @@ end
 function GrinderSystem.Start()
 	while true do
 		task.wait(CONFIG.INTAKE_SCAN_INTERVAL_SECONDS)
-		-- One bounded box query catches physical throws and bracelet drops in the canonical intake.
+		-- One bounded box query catches throws and bracelet drops anywhere in the capture zone.
 		scanTouchingWorldItems()
 	end
 end

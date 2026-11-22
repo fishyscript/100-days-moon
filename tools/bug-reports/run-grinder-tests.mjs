@@ -26,6 +26,8 @@ bundle += `sources.SackRestore = [====[${restore}]====]\n`;
 bundle += `sources.Claim = [====[${extract('local function tryClaimItem', 'local function runProcess')}\nreturn { claim=tryClaimItem, finish=finishProcess }]====]\n`;
 bundle += `sources.PowerLoss = [====[${extract('local function releaseProcess', 'local function tryClaimItem')}\nreturn stopForPowerLoss]====]\n`;
 bundle += `sources.DragCapture = [====[${extract('local function onDragPositionChanged', 'local function onGrinderTouched')}\nreturn onDragPositionChanged]====]\n`;
+bundle += `sources.Release = [====[${extract('local function onItemReleased', 'local function onDragPositionChanged')}\nreturn onItemReleased]====]\n`;
+bundle += `sources.Scan = [====[${extract('local function scanTouchingWorldItems', '-- Read-only capture box.')}\nreturn scanTouchingWorldItems]====]\n`;
 const world = fs.readFileSync('src/server/Systems/WorldItemSystem.luau', 'utf8');
 const resolver = world.slice(world.indexOf('function WorldItemSystem.ResolveDropPosition'), world.indexOf('local function setServerNetworkOwner'));
 bundle += `sources.DropResolver = [====[${resolver}\nreturn WorldItemSystem.ResolveDropPosition]====]\n`;

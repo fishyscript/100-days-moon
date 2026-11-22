@@ -21,6 +21,7 @@ type Controller = {
 	GetRevealDelay: ((HUDConfig.Group) -> number)?,
 	IsGroupVisible: (HUDConfig.Group) -> boolean,
 	IsGroupEligible: ((HUDConfig.Group) -> boolean)?,
+	GetStage: (() -> HUDConfig.Stage)?,
 	RegisterPiece: (HUDConfig.Group, GuiObject) -> () -> (),
 	Changed: RBXScriptSignal,
 }
@@ -322,6 +323,13 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		end
 		if localPlayer:GetAttribute(CONFIG.REDUCED_MOTION_ATTRIBUTE) == true then
 			attentionConsumed = true
+			stopPulse()
+			return
+		end
+		-- The buttons show through the opening (for Settings' Tutorial row), but the Guide's one-time
+		-- pulse still waits for the full HUD, as before, so the opening stays quiet.
+		local getStage = controller.GetStage
+		if getStage ~= nil and getStage() ~= HUDConfig.STAGES.FULL then
 			stopPulse()
 			return
 		end

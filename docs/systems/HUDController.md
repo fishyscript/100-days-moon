@@ -1283,10 +1283,15 @@ From the approved [generator-health-and-oxygen-bubble](../specs/generator-health
 - `bindToggle` now takes the row and a get/set pair, so the settings toggles and this row share the
   press motion.
 - Closing Settings cancels an open confirm.
-- **Gap:** the HUD hides its Settings button during the opening (pickaxe, bracelet, First Contact).
-  So in a run the row is only reachable after First Contact, when the reward is already settled. A
-  new player who wants to skip the opening's guidance has to use the lobby row (verify whether
-  Settings should open during the opening).
+- **The buttons show during the opening** (human, chat, 2026-11-21: "Yes, allow it"). Before, the
+  HUD hid its Settings button during the opening (pickaxe, bracelet, First Contact). Now the
+  `buttons` group (Guide and Settings) is in the Opening and RestorePower stages too
+  (`HUDConfig` `stageGroups`); cutscenes still hide the whole HUD.
+  - The Guide's one-time attention pulse still waits for the Full stage (`HUDPanels`
+    `refreshAvailability`).
+  - The buttons now pop in when they register in the opening, not in the staged full-HUD reveal.
+  - Studio (Galaxy A06): during Grab a Pickaxe the "?" and gear sit at the top right, clear of the
+    pill. Settings opened and showed "Lose 50 StarDust?", and YES skipped (pill and arrow gone).
 - Studio (desktop and Galaxy A06): the row fits under Camera Shake; the confirm, YES and On all
   behaved as specified. `panels-tests` covers the confirm, double tap, time-out, cancel, resend and
   hints override (560 checks).

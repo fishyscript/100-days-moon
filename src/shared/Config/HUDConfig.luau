@@ -43,9 +43,19 @@ local groupNames: { [string]: Group } = {
 	ButtonsH = "buttons",
 	Line = "lines",
 }
+-- The Guide and Settings buttons show through the playable opening too, so a new player can skip the
+-- tutorial from Settings there (human, 2026-11-21: "Yes, allow it"; docs/specs/skip-tutorial.md).
+-- Cutscenes still hide the whole HUD.
 local stageGroups: { [Stage]: { [Group]: boolean } } = {
-	Opening = table.freeze({ hotbar = true, notifications = true, drop = true, itemName = true }),
-	RestorePower = table.freeze({ hotbar = true, notifications = true, drop = true, itemName = true, vitals = true }),
+	Opening = table.freeze({ hotbar = true, notifications = true, drop = true, itemName = true, buttons = true }),
+	RestorePower = table.freeze({
+		hotbar = true,
+		notifications = true,
+		drop = true,
+		itemName = true,
+		vitals = true,
+		buttons = true,
+	}),
 	Full = table.freeze({
 		hotbar = true,
 		notifications = true,

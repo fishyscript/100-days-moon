@@ -291,11 +291,30 @@ local unregisterButtons = controller.RegisterPiece("buttons", buttons)
 controller.RegisterPiece("crewmates", crew)
 local unregisterHints = controller.RegisterPiece("hints", hints)
 expect(
-	not bars.Visible and not day.Visible and not buttons.Visible and not hints.Visible,
-	"Opening must gate operational pieces"
+	not bars.Visible and not day.Visible and buttons.Visible and not hints.Visible,
+	"Opening gates operational pieces; the panel buttons show (Settings' Tutorial row, 2026-11-21)"
 )
+-- They arrive with the opening, outside the staged full-HUD reveal.
+for index, panelButton in panelButtons do
+	local visual = panelButton:FindFirstChild(Config.MOTION.PROXY_NAME)
+	local scale = visual:FindFirstChild(Config.MOTION.SCALE_NAME)
+	local inputScale = panelButton:FindFirstChild(Config.MOTION.SCALE_NAME)
+	expect(
+		scale.Scale == 0
+			and (inputScale == nil or inputScale.Scale == 1)
+			and panelButton.Active
+			and panelButton.Interactable,
+		"Button pop scales only inert art, preserving the original full-size hit target"
+	)
+	local tween = latestTween(scale, "Scale")
+	expect(
+		tween.info.DelayTime == (index - 1) * 0.05 and tween.info.Time == 0.25,
+		"Panel buttons use .25 pop and .05 stagger"
+	)
+end
+advance(Config.MOTION.BUTTON_IN.DURATION + 0.05 * #panelButtons)
 workspace:SetAttribute(Config.ATTRIBUTES.PHASE, GameConfig.RUN_OPENING.PHASES.RESTORE_GENERATOR)
-expect(bars.Visible and not buttons.Visible, "Restore Power reveals only eligible vitals")
+expect(bars.Visible and buttons.Visible, "Restore Power reveals vitals and keeps the buttons")
 for index, row in vitalRows do
 	local visual = row:FindFirstChild(Config.MOTION.PROXY_NAME)
 	expect(visual ~= nil, "List-controlled vital requires its runtime visual proxy")
@@ -336,21 +355,12 @@ for index, line in lines do
 end
 expect(day.Position.Y.Offset == -12, "Day reveal starts above its resting position")
 expect(latestTween(day, "Position").info.DelayTime == Config.MOTION.REVEAL.DAY, "Day follows the line reveal")
-for index, panelButton in panelButtons do
-	local visual = panelButton:FindFirstChild(Config.MOTION.PROXY_NAME)
-	local scale = visual:FindFirstChild(Config.MOTION.SCALE_NAME)
-	local inputScale = panelButton:FindFirstChild(Config.MOTION.SCALE_NAME)
+for _, panelButton in panelButtons do
 	expect(
-		scale.Scale == 0
-			and (inputScale == nil or inputScale.Scale == 1)
-			and panelButton.Active
-			and panelButton.Interactable,
-		"Button pop scales only inert art, preserving the original full-size hit target"
-	)
-	local tween = latestTween(scale, "Scale")
-	expect(
-		tween.info.DelayTime == Config.MOTION.REVEAL.BUTTONS + (index - 1) * 0.05 and tween.info.Time == 0.25,
-		"Panel buttons use .25 pop and .05 stagger"
+		panelButton:FindFirstChild(Config.MOTION.PROXY_NAME) == nil
+			and panelButton.ImageTransparency == 0.25
+			and panelButton.Active,
+		"Buttons already on screen don't pop again at the full reveal"
 	)
 end
 for index, visual in crewVisuals do

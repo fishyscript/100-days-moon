@@ -8,6 +8,8 @@ Status: **approved** (human, chat, 2026-11-21).
 
 ## What the player sees
 
+- The HUD's Guide and Settings buttons show through the playable opening too (human, 2026-11-21:
+  "Yes, allow it"), so the row is reachable from the first minute of a run.
 - A **Tutorial** row with On / Off buttons:
   - in the in-run Settings panel (`SettingsF`, after Camera Shake);
   - in the lobby Settings panel (`LobbySettingsUI`, after Sound Effects).

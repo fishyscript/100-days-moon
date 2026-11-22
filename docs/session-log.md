@@ -6797,10 +6797,11 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   - the lobby save loop is guarded.
   A quick review (Sonnet) checked those fixes and found the same marker gap on the offline First
   Contact message path (fixed).
+- **Follow-up** (human: "Yes, allow it"): the Guide and Settings buttons now show through the
+  playable opening (`HUDConfig` stage groups), so the Tutorial row can skip there. The Guide pulse
+  still waits for the full HUD. Tests: panels 568, motion 100. Studio (Galaxy A06): Settings
+  opened during Grab a Pickaxe and the skip worked. A quick review (Sonnet).
 - **Open:**
-  - The in-run Settings button is hidden during the opening, so in a run the row only appears after
-    First Contact. A new player who wants to skip the opening's hints must use the lobby (verify
-    whether Settings should open during the opening).
   - Not verified in Studio: a later run after a skip (the mock store keeps nothing), so whether hints
     flash before the profile loads is unchecked.
   - The artist may want to restyle the copied row.

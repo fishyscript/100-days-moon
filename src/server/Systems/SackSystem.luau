@@ -10,7 +10,9 @@ local GameTypes = require(ReplicatedStorage.Shared.Modules.GameTypes)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local BraceletOnboardingSystem = require(script.Parent.BraceletOnboardingSystem)
 local LoadoutSystem = require(script.Parent.LoadoutSystem)
+local OpeningCoalSystem = require(script.Parent.OpeningCoalSystem)
 local RunState = require(script.Parent.RunState)
 local ShieldGenerator = require(script.Parent.ShieldGenerator)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
@@ -91,8 +93,14 @@ local SackSystem = {
 	Priority = 35,
 }
 
+-- Crew coal in a bracelet (docs/specs/bracelet-crew-coal.md) isn't fuel until every crewmate has
+-- a bracelet, the same as crew coal on the ground (WorldItemSystem.GetFuelValue).
+local function isReservedCoal(item: StoredItem): boolean
+	return item.kind == "WorldItem" and item.openingCoalDropId ~= nil and BraceletOnboardingSystem.HasUnfundedDemand()
+end
+
 local function getStoredFuelValue(item: StoredItem?): number
-	if item == nil then
+	if item == nil or isReservedCoal(item) then
 		return 0
 	end
 
@@ -382,14 +390,24 @@ local function restoreStoredItem(
 	local succeeded, result = xpcall(function(): BasePart?
 		if item.kind == "WorldItem" then
 			local sourcePlayer = if context == "Spill" then nil else player
-			-- A fed item is taken at once, so it never counts against the world-item cap.
-			return WorldItemSystem.SpawnStoredItem(
-				item.itemType,
-				position,
-				context ~= "Drop",
-				sourcePlayer,
-				context == "Feed"
-			)
+			local function spawn(): BasePart?
+				-- A fed item is taken at once, so it never counts against the world-item cap. Crew coal
+				-- never does: every other crew coal spawn bypasses it, and a full world must not trap
+				-- coal a crewmate needs in a bracelet.
+				return WorldItemSystem.SpawnStoredItem(
+					item.itemType,
+					position,
+					context ~= "Drop" or item.openingCoalDropId ~= nil,
+					sourcePlayer,
+					context == "Feed"
+				)
+			end
+			-- Held crew coal comes back as the same piece, so the coal ledger never respawns it.
+			local dropId = item.openingCoalDropId
+			if dropId ~= nil and OpeningCoalSystem.IsHeldDrop(dropId) then
+				return OpeningCoalSystem.RestoreHeldDrop(dropId, spawn)
+			end
+			return spawn()
 		end
 		local restorer = restorers[item.kind]
 		return if restorer ~= nil then restorer(item, position, context, player) else nil
@@ -407,6 +425,10 @@ end
 local function feedGenerator(player: Player, item: StoredItem): (boolean, StoredItem?)
 	local itemType: string, fuelValue: number?
 	if item.kind == "WorldItem" then
+		if item.openingCoalDropId ~= nil and BraceletOnboardingSystem.HasUnfundedDemand() then
+			-- Crew coal never feeds the generator while a crewmate still needs it; it drops normally.
+			return false, nil
+		end
 		itemType, fuelValue = item.itemType, WorldItemSystem.GetStoredFuelValue(item.itemType)
 	elseif item.kind == "EnemyCorpse" then
 		-- The enemy type, as the corpse's ItemType at the intake (its credit multiplier).
@@ -542,20 +564,8 @@ function SackSystem.RegisterRestorer(kind: string, restorer: StoredItemRestorer)
 	return true
 end
 
-function SackSystem.SpillContents(player: Player, position: Vector3)
-	local sack = playerSacks[player]
-	if sack == nil then
-		return
-	end
-
-	local contents = sack.items
+local function spillItems(player: Player, contents: { StoredItem }, position: Vector3)
 	local itemCount = #contents
-	if itemCount == 0 then
-		return
-	end
-	sack.items = {}
-	syncAttributes(player, sack)
-
 	for index, item in contents do
 		local angle = ((index - 1) / itemCount) * FULL_CIRCLE_RADIANS
 		local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * GameConfig.WORLD_ITEMS.SPILL_RADIUS
@@ -570,18 +580,43 @@ function SackSystem.SpillContents(player: Player, position: Vector3)
 	end
 end
 
+function SackSystem.SpillContents(player: Player, position: Vector3)
+	local sack = playerSacks[player]
+	if sack == nil then
+		return
+	end
+
+	local contents = sack.items
+	if #contents == 0 then
+		return
+	end
+	sack.items = {}
+	syncAttributes(player, sack)
+	spillItems(player, contents, position)
+end
+
 function SackSystem.TakeRejoinSnapshot(player: Player): RejoinSnapshot?
 	local sack = playerSacks[player]
 	if sack == nil then
 		return nil
 	end
 
+	-- Crew coal a crewmate still needs spills where the player left instead of waiting out the
+	-- rejoin grace in a disconnected bracelet (docs/specs/bracelet-crew-coal.md).
+	local kept: { StoredItem } = {}
+	local released: { StoredItem } = {}
+	for _, item in sack.items do
+		table.insert(if isReservedCoal(item) then released else kept, item)
+	end
 	local snapshot: RejoinSnapshot = {
-		items = cloneStoredItems(sack.items),
+		items = cloneStoredItems(kept),
 		capacity = sack.capacity,
 	}
 	sack.items = {}
 	syncAttributes(player, sack)
+	if #released > 0 then
+		spillItems(player, released, getSpillPosition(player))
+	end
 	return snapshot
 end
 
@@ -660,6 +695,12 @@ function SackSystem.Init()
 	end)
 
 	Players.PlayerAdded:Connect(setupPlayer)
+	-- Crew coal turns into fuel once every crewmate has a bracelet.
+	workspace:GetAttributeChangedSignal(GameConfig.BRACELET_ONBOARDING.UNFUNDED_COUNT_ATTRIBUTE_NAME):Connect(function()
+		for player, sack in playerSacks do
+			syncAttributes(player, sack)
+		end
+	end)
 	-- A pass check that finishes late, or a pass bought mid-session, resizes the sack.
 	PassOwnership.OnChanged(function(userId: number)
 		local player = Players:GetPlayerByUserId(userId)

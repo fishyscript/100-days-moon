@@ -41,5 +41,7 @@ The [system](../../src/server/Systems/BraceletOnboardingSystem.luau) requires va
   bracelet, because the coal ledger would respawn a stored piece. The client still shows "[F] Store"
   over it and the refusal is the generic "Can't Do That Right Now", so the bracelet looks broken until
   the friend crafts theirs.
-- Not fixed yet: a bug-only fix (clear message, no Store hint) or letting bracelets carry crew coal
-  (a rule change) waits on the human. See [bracelet-crew-coal](../specs/bracelet-crew-coal.md).
+- **Fixed the same day (option B, the human's choice):** bracelets carry crew coal. It stays crew coal
+  in and out of the bracelet, recovery never respawns it while stored, and it isn't fuel until every
+  bracelet is paid for. See [bracelet-crew-coal](../specs/bracelet-crew-coal.md) and
+  [OpeningCoalSystem](OpeningCoalSystem.md#crew-coal-in-a-bracelet-2026-11-22).

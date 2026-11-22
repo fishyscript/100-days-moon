@@ -1282,20 +1282,9 @@ function InteractionController._getUpgradeRequirementText(item: BasePart?): stri
 	return nil
 end
 
-function InteractionController._getStoreActionText(item: BasePart?): TouchActionPresentation.Presentation
-	local unfundedCount = Workspace:GetAttribute(GameConfig.BRACELET_ONBOARDING.UNFUNDED_COUNT_ATTRIBUTE_NAME)
-	if
-		item ~= nil
-		and item:GetAttribute(GameConfig.BRACELET_ONBOARDING.REQUIRED_COAL_ATTRIBUTE_NAME) == true
-		and type(unfundedCount) == "number"
-		and unfundedCount > 0
-	then
-		return TouchActionPresentation.Resolve(
-			HUDConfig.TOUCH_BUTTONS.LABELS.STORE,
-			false,
-			GameConfig.WORLD_ITEMS.ACTION_LABELS.CARRY_TO_GRINDER
-		)
-	end
+-- Crew coal stores like any ore (docs/specs/bracelet-crew-coal.md); until 2026-11-22 this button
+-- read "CARRY TO GRINDER" while a crewmate still needed a bracelet.
+function InteractionController._getStoreActionText(_item: BasePart?): TouchActionPresentation.Presentation
 	local count = localPlayer:GetAttribute("SackCount")
 	local capacity = localPlayer:GetAttribute("SackCapacity")
 	if type(count) == "number" and type(capacity) == "number" and capacity > 0 and count >= capacity then

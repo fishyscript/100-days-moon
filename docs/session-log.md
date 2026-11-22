@@ -7035,3 +7035,34 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   2. Capture a full-body astronaut and a wide camp-and-dome shot in Studio with the HUD
      hidden, then upload them and `style_revise`.
 - **Status:** committed, not pushed.
+
+### Bracelets carry crew coal (2026-11-22, Claude, side session)
+
+- **Asked:** the human chose option B of [bracelet-crew-coal](specs/bracelet-crew-coal.md) ("B: carry
+  crew coal"): in a party, the first bracelet couldn't store opening coal until every crewmate had a
+  bracelet.
+- **Done:** a `Held` status in the coal ledger; crew coal is storable and keeps its drop id in the
+  bracelet; every way out of a bracelet restores it as the same crew coal; it isn't generator fuel
+  until every bracelet is paid for ([OpeningCoalSystem](systems/OpeningCoalSystem.md#crew-coal-in-a-bracelet-2026-11-22),
+  [SackSystem](systems/SackSystem.md#crew-coal-2026-11-22),
+  [WorldItemSystem](systems/WorldItemSystem.md#crew-coal-is-storable-2026-11-22)). No GrinderSystem,
+  ShieldGenerator, StudioDebugHook or GameConfig change (the parallel features session owns those).
+- **Checks:** OpeningCoalRulesTests 34; item protection fixture 65 (real OpeningCoalSystem,
+  WorldItemSystem snapshot and storage, SackSystem restore, spill, rejoin, feed and fuel code);
+  bracelet interaction 23/67/111 (touch Store over crew coal); all 63 rules suites; every runner that
+  loads a changed file, and `verify.mjs`, pass; luau-lsp shows no new errors.
+- **Review:** full (default model): no route to duplicate, lose or burn crew coal. Fixed: the touch
+  Store button still said "CARRY TO GRINDER"; crew coal drops now bypass the world-item cap; a
+  disconnecting player's crew coal spills at once instead of waiting out the 300 s rejoin grace;
+  fixture gaps. Quick (Sonnet) on those fixes: no issues, one assertion tightened.
+- **Open:** AdaptiveGuidance's `coalDrops` ignores coal in bracelets, and
+  `WORLD_ITEMS.ACTION_LABELS.CARRY_TO_GRINDER` is unused; both are in files the parallel session is
+  editing, so they were left (spec "Open").
+- **Studio** (game place, fast mode, solo, once the parallel session's config landed): a mined crew
+  coal piece (`Resource-G-669efa87/Small/2`) stored through the real `SackRequest` (reason 0), no live
+  copy while stored across recovery intervals, and after `DropLast` exactly one piece with the same
+  identity, `OpeningRequiredCoal` and the player as its dropper. No errors from the changed systems.
+- **Not verified:** a two-player run, the only way to hold a bracelet while a crewmate still lacks
+  one (unpaid demand: no generator feed, no respawn). That path is covered by the fixture (verify in
+  a two-player test).
+- **Status:** committed, not pushed. The game place needs republishing.

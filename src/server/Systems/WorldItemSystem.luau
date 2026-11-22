@@ -2132,10 +2132,9 @@ end
 
 function WorldItemSystem.IsStorableItem(item: BasePart): boolean
 	local record = recordsByPart[item]
-	if
-		item:GetAttribute("OpeningRequiredFuel") == true
-		or (item:GetAttribute("OpeningRequiredCoal") == true and BraceletOnboardingSystem.HasUnfundedDemand())
-	then
+	-- Crew coal is storable: OpeningCoalSystem holds it while it is in a bracelet
+	-- (docs/specs/bracelet-crew-coal.md).
+	if item:GetAttribute("OpeningRequiredFuel") == true then
 		return false
 	end
 	return record ~= nil and record.storable and (record.state == "World" or record.state == "Dragged")
@@ -2164,6 +2163,18 @@ end
 
 local function snapshotStoredItem(record: WorldItemRecord): StoredItem?
 	local storedItem = record.storedItem
+	if storedItem ~= nil and storedItem.kind == "WorldItem" then
+		local dropId = record.part:GetAttribute("OpeningCoalDropId")
+		if record.part:GetAttribute("OpeningRequiredCoal") ~= true or type(dropId) ~= "string" or dropId == "" then
+			return storedItem
+		end
+		-- Crew coal carries its identity into the bracelet, so it comes back as the same piece.
+		return {
+			kind = "WorldItem",
+			itemType = storedItem.itemType,
+			openingCoalDropId = dropId,
+		}
+	end
 	if storedItem == nil or storedItem.kind ~= "EnemyCorpse" then
 		return storedItem
 	end

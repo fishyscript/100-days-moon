@@ -66,6 +66,9 @@ export type LoadoutItemType = PickaxeLoadoutItemType | StorageLoadoutItemType | 
 export type StoredWorldItem = {
 	kind: "WorldItem",
 	itemType: StorableItemType,
+	-- Crew coal keeps its OpeningCoalSystem identity while in a bracelet
+	-- (docs/specs/bracelet-crew-coal.md).
+	openingCoalDropId: string?,
 }
 
 export type StoredAstronaut = {

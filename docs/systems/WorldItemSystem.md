@@ -276,3 +276,12 @@ generator.
   1.72 x 0.76 x 1.09; `ItemModelFactoryTests` passed; the server started with no validation error.
   A pickup spawned through the running `WorldItemSystem` was not caught (no debug command dropped
   ore in that session) (verify in the next playtest: break a metal node and compare).
+
+## Crew coal is storable (2026-11-22)
+
+`IsStorableItem` no longer refuses `OpeningRequiredCoal` while bracelet demand is unfunded (required
+corpses, `OpeningRequiredFuel`, still can't be stored). `snapshotStoredItem` gives crew coal a copy
+of its stored entry with `openingCoalDropId`, leaving the record's shared entry alone. `GetFuelValue`
+still refuses crew coal on the ground while demand is unfunded. See
+[OpeningCoalSystem](OpeningCoalSystem.md#crew-coal-in-a-bracelet-2026-11-22) and
+[bracelet-crew-coal](../specs/bracelet-crew-coal.md).

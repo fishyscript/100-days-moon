@@ -78,7 +78,7 @@ env.VisualSystem={SetMobileActionVisible=function(button,value)button.Visible=va
 env.setButtonText=function(button,text)button.Text=text end
 env.InteractionController.IsEquippedLoadoutItemDroppable=function()return false end
 actions.mobile()
-expect(storeButton.Visible and storeButton.Text=='Blocked' and storeButton.state=='Blocked' and not storeButton.ready,'reserved coal still offers touch STORE')
+expect(storeButton.Visible and storeButton.Text=='Store' and storeButton.ready,'crew coal must offer touch STORE (docs/specs/bracelet-crew-coal.md)')
 for _,demand in {0,-1,'unknown'} do
  worldAttributes.OpeningBraceletUnfundedCount=demand
  actions.mobile()
@@ -188,10 +188,11 @@ expect(storeButton.Text=='Store' and storeButton.ready,'unreplicated capacity fa
 attributes.SackCapacity=5;attributes.SackCount=nil;actions.mobile()
 expect(storeButton.Text=='Store' and storeButton.ready,'unreplicated count fabricated a storage refusal')
 coal.attributes.OpeningRequiredCoal=true
+local reservationCount=#notices
 actions.mobile()
-expect(notices[#notices].text=='Carry to Grinder' and storeButton.Text=='Blocked','reserved-coal reason was lost when bracelet count was unknown')
-local reservationCount=#notices;actions.mobile()
-expect(#notices==reservationCount,'reserved-coal reason repeated')
+expect(storeButton.Text=='Store' and storeButton.ready,'crew coal refused touch storage when the bracelet count was unknown')
+actions.mobile()
+expect(#notices==reservationCount,'crew coal published a storage notice')
 env.dragUsesTouch=false;actions.mobile()
 expect(not storeButton.Visible and #notices==reservationCount,'desktop carry published a touch storage reason')
 env.dragUsesTouch=true

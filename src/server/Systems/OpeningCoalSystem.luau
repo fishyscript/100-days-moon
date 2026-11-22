@@ -18,6 +18,8 @@ type Drop = {
 }
 
 local CONFIG = GameConfig.WORLD_ITEMS.OPENING_COAL_RECOVERY
+-- WorldItemSystem marks a piece taken into a bracelet with this State before destroying it.
+local STORED_STATE = "Stored"
 local rulesState = Rules.NewState()
 local drops: { [string]: Drop } = {}
 local OpeningCoalSystem = { Priority = 66 }
@@ -26,17 +28,18 @@ local terrainOnlyParams = RaycastParams.new()
 terrainOnlyParams.FilterType = Enum.RaycastFilterType.Include
 terrainOnlyParams.FilterDescendantsInstances = { Workspace.Terrain }
 
-local function bindDrop(identity: string, drop: Drop, item: BasePart): boolean
-	local generation = Rules.Bind(rulesState, identity)
-	if generation == nil then
-		return false
-	end
+local function bindDrop(identity: string, drop: Drop, item: BasePart, generation: number)
 	drop.item = item
 	item:SetAttribute("SourceOreNodeId", drop.nodeId)
 	item:SetAttribute("OpeningCoalDropId", identity)
 	item:SetAttribute("OpeningRequiredCoal", true)
 	drop.connection = item.Destroying:Connect(function()
-		if Rules.Retire(rulesState, identity, generation, item:GetAttribute("OpeningCoalProcessed") == true) then
+		-- A piece stored in a bracelet is held, not lost, so recovery leaves it alone
+		-- (docs/specs/bracelet-crew-coal.md); SackSystem brings it back through RestoreHeldDrop.
+		local changed = if item:GetAttribute("State") == STORED_STATE
+			then Rules.Hold(rulesState, identity, generation)
+			else Rules.Retire(rulesState, identity, generation, item:GetAttribute("OpeningCoalProcessed") == true)
+		if changed then
 			drop.item = nil
 			if drop.connection then
 				drop.connection:Disconnect()
@@ -44,7 +47,6 @@ local function bindDrop(identity: string, drop: Drop, item: BasePart): boolean
 			end
 		end
 	end)
-	return true
 end
 
 function OpeningCoalSystem.SpawnDrop(
@@ -62,10 +64,58 @@ function OpeningCoalSystem.SpawnDrop(
 	local drop: Drop = { nodeId = nodeId, itemType = itemType, origin = position, item = nil, connection = nil }
 	drops[identity] = drop
 	local item = WorldItemSystem.SpawnRequiredOpeningItem(itemType, position)
-	if item then
-		bindDrop(identity, drop, item)
+	local generation = if item then Rules.Bind(rulesState, identity) else nil
+	if item and generation then
+		bindDrop(identity, drop, item, generation)
 		WorldItemSystem.SetLastInteractor(item, player)
 	end
+	return item
+end
+
+-- WorldItemSystem destroys a piece it stores; with deferred signals the Destroying handler may not
+-- have run yet when the same frame brings it back out. Hold it now so the ledger is never behind.
+local function settleStored(identity: string, drop: Drop)
+	local item = drop.item
+	local entry = rulesState[identity]
+	if
+		item ~= nil
+		and entry ~= nil
+		and item:GetAttribute("State") == STORED_STATE
+		and Rules.Hold(rulesState, identity, entry.generation)
+	then
+		drop.item = nil
+		if drop.connection then
+			drop.connection:Disconnect()
+			drop.connection = nil
+		end
+	end
+end
+
+function OpeningCoalSystem.IsHeldDrop(identity: string): boolean
+	local drop = drops[identity]
+	if drop == nil then
+		return false
+	end
+	settleStored(identity, drop)
+	return Rules.IsHeld(rulesState, identity)
+end
+
+-- Brings a piece held in a bracelet back as the same crew coal. `spawn` creates the physical
+-- piece and must not yield; nil (spawn failed, or the identity isn't held) leaves it held.
+function OpeningCoalSystem.RestoreHeldDrop(identity: string, spawn: () -> BasePart?): BasePart?
+	local drop: Drop? = drops[identity]
+	if drop == nil or not OpeningCoalSystem.IsHeldDrop(identity) then
+		return nil
+	end
+	local item = spawn()
+	if item == nil then
+		return nil
+	end
+	local generation = assert(
+		Rules.Release(rulesState, identity),
+		"[OpeningCoalSystem] Held coal changed during a non-yielding restore"
+	)
+	bindDrop(identity, drop, item, generation)
 	return item
 end
 
@@ -118,7 +168,9 @@ function OpeningCoalSystem.RecoverRequiredDrops()
 	for identity, drop in drops do
 		local entry = rulesState[identity]
 		local item = drop.item
-		if entry.status == "Processed" then
+		-- A piece just stored in a bracelet isn't lost.
+		settleStored(identity, drop)
+		if entry.status == "Processed" or entry.status == "Held" then
 			continue
 		end
 		if item and isLost(item) then
@@ -138,8 +190,9 @@ function OpeningCoalSystem.RecoverRequiredDrops()
 					drop.itemType,
 					ground.Position + Vector3.yAxis * GameConfig.MINING.DROP_HEIGHT
 				)
-				if restored then
-					bindDrop(identity, drop, restored)
+				local generation = if restored then Rules.Bind(rulesState, identity) else nil
+				if restored and generation then
+					bindDrop(identity, drop, restored, generation)
 				end
 			end
 		end

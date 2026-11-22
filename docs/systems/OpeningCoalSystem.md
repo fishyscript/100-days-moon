@@ -7,7 +7,7 @@ Recover required opening resource drops while the crew still has unfunded first-
 ## Code
 
 - [OpeningCoalSystem](../../src/server/Systems/OpeningCoalSystem.luau): priority 66; `SpawnDrop` registers `nodeId/stage/index`, spawns through WorldItemSystem, and binds destruction tracking. A configured loop audits required drops only during active runs with unfunded bracelet demand.
-- [OpeningCoalRules](../../src/shared/Modules/OpeningCoalRules.luau): generation-checked `Missing`, `Present`, and `Processed` state transitions prevent late destruction callbacks from retiring a replacement.
+- [OpeningCoalRules](../../src/shared/Modules/OpeningCoalRules.luau): generation-checked `Missing`, `Present`, `Held` (in a bracelet, since 2026-11-22) and `Processed` state transitions prevent late destruction callbacks from retiring a replacement.
 - [BraceletOnboardingSystem](BraceletOnboardingSystem.md) supplies demand; [WorldItemSystem](../../src/server/Systems/WorldItemSystem.luau) supplies required-item spawn/root/lock/destroy APIs; [RunState](RunState.md) supplies the active-run gate.
 
 ## Remotes and data
@@ -34,3 +34,28 @@ report. `groundRay`, which excludes world items and characters, is still used to
 respawns. Details are in [GrinderSystem](GrinderSystem.md#carried-coal-no-longer-snaps-back-2026-11-08).
 The item-protection tests pass. **(verify)** Coal left under the grinder hood with the
 generator off stays put.
+
+## Crew coal in a bracelet (2026-11-22)
+
+- **Why:** a bracelet couldn't hold crew coal while any crewmate still lacked a bracelet, so in a
+  party the first bracelet "didn't work" on day 1 (human playtest; spec
+  [bracelet-crew-coal](../specs/bracelet-crew-coal.md), option B approved by the human).
+- **Ledger:** [OpeningCoalRules](../../src/shared/Modules/OpeningCoalRules.luau) adds `Held`. `Hold`
+  (Present of the bound generation → Held) and `Release` (Held → Present, next generation). Recovery
+  binds only `Missing` entries, so a held piece is never respawned.
+- **Store:** WorldItemSystem marks a piece taken into a bracelet `State = "Stored"` before destroying
+  it. The piece's Destroying handler holds it instead of retiring it. `settleStored` does the same
+  on demand (from `IsHeldDrop` and the recovery loop), so a deferred Destroying signal can't leave the
+  ledger behind; a late handler is a no-op through the generation guard.
+- **Restore:** `RestoreHeldDrop(identity, spawn)` runs SackSystem's normal spawn, then releases the
+  entry and binds the new piece (same `OpeningCoalDropId`, `OpeningRequiredCoal`). A failed spawn
+  leaves it held and the bracelet keeps the entry.
+- **Tests:** OpeningCoalRulesTests (34); [run-item-protection-tests.mjs](../../tools/onboarding/run-item-protection-tests.mjs)
+  (54) runs the real system, the WorldItemSystem snapshot and the SackSystem restore, feed and fuel
+  code: store → no respawn, failed drop stays held, drop keeps the identity and stays unburnable, a
+  lost dropped piece is recovered once, a death spill restores it, a deferred Destroying signal, and
+  the funded case. After the full review it runs the real `takeRecordForStorage`, invokes the late
+  Destroying handler directly, and covers `SpillContents`, `TakeRejoinSnapshot` (disconnect spill),
+  `ReleaseRejoinSnapshot` and the drop's cap bypass (65 checks).
+- **Studio** (solo): a mined crew coal piece stored through the real `SackRequest`, no live copy while
+  stored, one piece with the same identity after `DropLast`. Unpaid demand needs two players (verify).

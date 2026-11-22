@@ -41,3 +41,25 @@ Per-player tables publish capacity/count/top-item/fuel/raw-Iron attributes. Cust
 - Checked: `tools/onboarding/run-day-one-lessons-tests.mjs`; in Studio both attributes publish as 0
   before the bracelet. A bracelet plus ration in Studio was not set up (no debug command gives the
   bracelet) (verify on the next playtest: the card should start at 0/2).
+
+## Crew coal (2026-11-22)
+
+- Stored crew coal keeps its drop id (`openingCoalDropId` on the `StoredWorldItem`,
+  [GameTypes](../../src/shared/Modules/GameTypes.luau)). `restoreStoredItem` brings a held one back
+  through `OpeningCoalSystem.RestoreHeldDrop`, so drops, generator feeds, death spills, leaving,
+  rejoin releases and queued spill retries all return the same crew coal
+  ([OpeningCoalSystem](OpeningCoalSystem.md#crew-coal-in-a-bracelet-2026-11-22)). A rejoin snapshot
+  copies the field.
+- While any crewmate lacks a bracelet, crew coal in a bracelet is not fuel: `getStoredFuelValue`
+  returns 0 (`SackFuelCount`, `SackTopIsFuel`), and `feedGenerator` returns early so a drop at the
+  generator sets it down instead. The check sits inside `feedGenerator`'s WorldItem branch and reads
+  `BraceletOnboardingSystem` only for crew coal, because the grinder fixture lifts `DropLast` and
+  `feedGenerator` out with fixed environments. All sacks resync when
+  `OpeningBraceletUnfundedCount` changes.
+- A crew coal drop bypasses the world-item cap (a full world can't trap it), and `TakeRejoinSnapshot`
+  spills crew coal a crewmate still needs where the player disconnected (shared `spillItems` with
+  `SpillContents`); the rest stays in the snapshot. Once every bracelet is paid for, crew coal waits
+  in the snapshot like anything else.
+- The touch Store button stores crew coal too (`InteractionController._getStoreActionText`, which
+  read "CARRY TO GRINDER" before).
+- Spec: [bracelet-crew-coal](../specs/bracelet-crew-coal.md).

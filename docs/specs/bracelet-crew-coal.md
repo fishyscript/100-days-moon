@@ -1,6 +1,6 @@
 # Bracelet on day 1: storing crew coal
 
-Status: **waiting for the human's choice** (2026-11-22, Claude, playtest bug side session).
+Status: **B approved** (human, 2026-11-22: "B: carry crew coal"). Built the same day; see Build below.
 
 ## The report
 
@@ -78,3 +78,35 @@ grinder drop); **A** if the reserve should stay strict. Either way, fix the misl
 3. Generator: crew coal from a bracelet doesn't fuel the generator while any crewmate lacks a
    bracelet (B).
 4. Touch (Galaxy A06 emulation): the Store button follows the same rule.
+
+## Build (B, 2026-11-22)
+
+- **Ledger** ([OpeningCoalRules](../../src/shared/Modules/OpeningCoalRules.luau)): a new `Held`
+  status. `Hold` moves a Present piece to Held when it goes into a bracelet; `Release` moves it back
+  to Present with a new generation when it comes out. Recovery only respawns `Missing` pieces, so a
+  held piece is never duplicated.
+- **Store** ([WorldItemSystem](../../src/server/Systems/WorldItemSystem.luau)): `IsStorableItem` no
+  longer refuses crew coal. The stored entry copies the piece's `OpeningCoalDropId` into
+  `openingCoalDropId` ([GameTypes](../../src/shared/Modules/GameTypes.luau) `StoredWorldItem`).
+  [OpeningCoalSystem](../../src/server/Systems/OpeningCoalSystem.luau) sees the piece destroyed with
+  `State = "Stored"` and holds it instead of marking it missing.
+- **Every way out** goes through `SackSystem.restoreStoredItem` (drop, generator feed, death spill,
+  leaving, rejoin release, queued spill retries). For an entry with a held drop id it spawns the coal
+  as before and `OpeningCoalSystem.RestoreHeldDrop` binds it to the same identity
+  (`OpeningRequiredCoal`, `OpeningCoalDropId`, a new generation). A rejoin snapshot keeps the id.
+- **Generator:** while any crewmate lacks a bracelet, crew coal in a bracelet has no fuel value:
+  `feedGenerator` drops it normally instead of feeding it, and `SackFuelCount`/`SackTopIsFuel`
+  read it as not fuel. The sack attributes resync when `OpeningBraceletUnfundedCount` changes. Once
+  every bracelet is paid for it is ordinary coal, as on the ground.
+- The grinder needs nothing new: a dropped piece is ordinary crew coal again.
+- **After the full review:** the touch Store button no longer reads "CARRY TO GRINDER" over crew coal
+  (`InteractionController._getStoreActionText`); a crew coal drop bypasses the world-item cap like
+  every other crew coal spawn, so a full world can't trap it in a bracelet; and a player who
+  disconnects while a crewmate still needs a bracelet spills their crew coal where they left instead
+  of keeping it in the 300 s rejoin snapshot (other items still wait for the rejoin).
+- **Open (verify):** AdaptiveGuidance's `coalDrops` counts only coal on the ground, so a crewmate's
+  guidance doesn't see coal in someone else's bracelet and may say to mine more.
+  `WORLD_ITEMS.ACTION_LABELS.CARRY_TO_GRINDER` in GameConfig is now unused. Both files belong to the
+  parallel features session today, so they were left alone.
+- No saved data, no new remotes or config keys.
+

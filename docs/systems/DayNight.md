@@ -99,3 +99,12 @@ client every 0.35–0.5 s. Session log 2026-11-19.
   rescue during a raid dusk, and Life Support Critical at night.
 - **The limiter and backward-blend fixes** made after the Studio run are covered offline only;
   the Studio client ran the earlier version.
+
+## Dev panel time override (2026-11-22)
+
+From the [dev-panel spec](../specs/dev-panel.md) ([DevPanel](DevPanel.md)).
+- A number in the client-only Lighting attribute `DevClockOverride` (0-24) replaces the evaluated
+  clock: `step` applies it with a darkness from `DevPanelMath.DarknessForClock` (day 06:00-18:00,
+  1.5 h blends, `DevPanelConfig.TIME_OF_DAY`), and a change relights at once. Clearing it returns to
+  the run's clock through the usual clock limiter. Only the dev panel writes it.
+- Checked in Studio: 13:30 gave Brightness 1.2, 01:00 gave 0.6, and clearing it returned to 9:15.

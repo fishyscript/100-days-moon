@@ -67,3 +67,17 @@ Additional direct config reads are `OXYGEN.MAX`, `OXYGEN.LOW_WARNING_RATIO`, `HU
 - `LavaTubeCameraController` keeps that camera in front of the Lava Tube's `Collision` parts while its
   subject is inside. See [LavaTubeSystem](LavaTubeSystem.md#how-it-works). Not checked in Studio
   (needs two clients).
+
+## Dev panel camera owners (2026-11-22)
+
+From the [dev-panel spec](../specs/dev-panel.md) ([DevPanel](DevPanel.md)).
+- **Yieldable owners.** `AcquireYieldableCinematicCamera(owner, onPreempted)` (the dev free camera)
+  and `AcquireYieldableExternalCamera(owner, onPreempted)` (the dev third-person view) take a token
+  like any owner, but `AcquireCinematicCamera` and `AcquireExternalCamera` from any other owner first
+  release it (the cinematic one restores its snapshot) and then run `onPreempted` deferred. So a
+  cutscene or the fabricator never waits on a dev camera. `IsCameraFree()` is true when no owner holds
+  the camera; the free camera polls it to come back after a cutscene.
+- **Dev cursor claim.** `SetDevPanelOpen(open)` frees the first-person cursor while the dev panel is
+  open, as a third claim beside HUD panels and results.
+- Checked in Studio: the free camera 49 studs up gave way to raid 2's landing cinematic (camera at 10
+  studs during it) and came back at 49 studs; with the panel open the cursor was `Default`.

@@ -6896,3 +6896,62 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   rerun the build script if it is lost. The solo test player died to what looked like the lander's
   guard (an existing known issue), not oxygen.
 - **Status:** committed, not pushed. The game place needs saving and republishing.
+
+### Dev panel for the trailer maker (2026-11-22, Claude, main session)
+
+- **Asked** (chat, 2026-11-22): "make a dev panel? The guy who is making a trailer for the game
+  wants one since it would help him make the video easier. Include anything that would make it
+  useful. Give it to only skardev21 for testing in the published game." Spec first:
+  [dev-panel](specs/dev-panel.md), approved "as written" (crew rule, end screen at 0 rewards, no
+  phone free camera, F8/F7/F6).
+- **Done** ([DevPanel](systems/DevPanel.md)):
+  - **Access:** a server-only allowlist (skardev21 = UserId 9868189322, looked up in Studio) sets
+    `DevPanelAllowed`; Studio gives everyone the panel unless `DevPanelLiveRulesInStudio` is set.
+    Every request is checked again: allowlist, rate limit, hostile-value validation, active run, and
+    the crew rule over everyone connected plus the run's roster.
+  - **Dev runs:** the first game-changing command marks the run; settlement shows the recap with 0
+    StarDust and "DEV RUN - NOT SAVED" and saves nothing; Index, quests, tape coins, First Contact,
+    tutorial steps and analytics skip too.
+  - **Run tab** through the Studio debug hook's commands via the new `SubmitCommand` (acting on the
+    sender); its helper gates on six systems moved to `DevAccess.CanUseDebugHelpers()` (fast mode or a
+    dev run), with fast-mode timings unchanged ([StudioDebugHook](systems/StudioDebugHook.md#dev-panel-2026-11-22)).
+    Hold day timer is new in DayCycle.
+  - **Aliens and Player tabs:** spawn (frozen option), freeze, unfreeze, clear; god mode, heal,
+    teleports, items, materials.
+  - **Camera tab (both places):** Hide UI, normal/third person/free camera with smoothing and FOV,
+    hide own character, marks with glides and orbits, time of day, depth of field.
+    CameraModeController gained yieldable camera owners and a dev cursor claim; DayNightController a
+    local clock override.
+- **Checks:**
+  - Offline: all rules suites (new DevPanelRulesTests 151; hook runtime 636 with live dev-run cases),
+    survival fixture 62 (god mode), every runner that loads a changed file (ambience, camera,
+    crafting, fuel, repair, bracelet, HUD vitals/hints/notifications, onboarding); luau-lsp clean on
+    the changed files except errors that were already there.
+  - Studio (game place, fast mode off, the Studio player is skardev21): every Run, Aliens and Player
+    command through the remote (Skip opening in 18 s at live timings, Jump to day 12, frozen Brutes,
+    Burrower ambush, meteor shower, generator break and repair, site and point teleports), bad
+    requests and the rate limit refused, dev run marked; Hide UI on and off restored the exact gui
+    set; the free camera gave way to raid 2's cinematic and came back; the time override; the panel
+    over the intro; Galaxy A06 layout and DEV button.
+- **Review:** full (server, default model): no way for an unlisted player in; fixed the crew rule
+  (roster), god mode freezing the dome visuals, the day hold released before the hook accepted, live
+  debug attributes, roof grounding and velocity, freezing Burrowers, tutorial and rejoin writes, log
+  flooding. Quick (Sonnet, client): fixed late-loading parts for Hide my character, its reset, the
+  clock override easing back, the free camera's resume retry, queued mouse look, FOV on start and
+  label cleanup. The Studio checks above ran after the server fixes; the client fixes had a smoke test.
+- **Not verified:**
+  - Clicking panel buttons: Studio's simulated mouse reached no GUI (the game's Settings button
+    didn't open either), so marks, glides, orbits, third person, depth of field and button presses
+    were exercised only through keys, the remote and review. Click through them once (verify).
+  - The lobby panel (its Studio was closed), a real phone, a dev run's end screen, a live server.
+  - With the panel open, holding the right mouse button in the free camera moves the cursor instead
+    of looking (the game frees the cursor for the panel); close the panel to look around.
+- **Notes:**
+  - `execute_luau` that requires a ByteNet module loads a second ByteNet copy, which logs "attempt to
+    index nil with 'reader'" for other namespaces' packets. Test artifact only; the game's client
+    logged nothing in normal use.
+  - Other sessions' files in this checkout were left out of the commits (`docs/Start.md`,
+    `docs/assets/stranded-excavator-05.md`, `src/server/Tests/CraftingWorldChecks.luau`,
+    `tools/model-install/out/`, and the existing `WorldItemReleaseRulesTests.luau` change).
+- **Status:** committed, not pushed. Both places need republishing; until then skardev21 has nothing
+  live. Take a DataStore snapshot before publishing (settlement and analytics changed).

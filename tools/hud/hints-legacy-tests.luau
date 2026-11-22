@@ -23,6 +23,8 @@ do
 	local cursorUnlocked, publishedCursorUnlocked = false, false
 	local panelOpen, resultsOpen = false, false
 	local hudPanelOpen = false
+	-- The dev panel's cursor claim (docs/specs/dev-panel.md), in the copied API region.
+	local devPanelOpen = false
 	local appliedFirstPerson, externalCameraActive = true, false
 	local activeCinematicCamera: any = nil
 	local customCursorVisible, savedMouseIconEnabled = false, true

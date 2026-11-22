@@ -20,6 +20,8 @@ local AmbienceConfig = require(ReplicatedStorage.Shared.Config.AmbienceConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local WorldLightingConfig = require(ReplicatedStorage.Shared.Config.WorldLightingConfig)
 local DayNightRules = require(ReplicatedStorage.Shared.Modules.DayNightRules)
+local DevPanelConfig = require(ReplicatedStorage.Shared.Config.DevPanelConfig)
+local DevPanelMath = require(ReplicatedStorage.Shared.Modules.DevPanelMath)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 
 local CONFIG = WorldLightingConfig.DAY_NIGHT
@@ -201,8 +203,29 @@ local function restoreBase(): ()
 	forgetApplied()
 end
 
+-- The dev panel's local time-of-day override (docs/specs/dev-panel.md), or nil.
+local function clockOverride(): number?
+	local value = Lighting:GetAttribute(DevPanelConfig.ATTRIBUTES.CLOCK_OVERRIDE)
+	if type(value) == "number" and value == value and math.abs(value) < math.huge then
+		return value % 24
+	end
+	return nil
+end
+
 -- One evaluation; returns how long to wait before the next.
 local function step(): number
+	local override = clockOverride()
+	if override ~= nil then
+		-- The real clock resumes from here when the override ends; LimitClock eases it back.
+		local times = DevPanelConfig.TIME_OF_DAY
+		applyLighting(
+			override,
+			DevPanelMath.DarknessForClock(override, times.DAWN_HOUR, times.DUSK_HOUR, times.BLEND_HOURS)
+		)
+		-- Kept current so the clock and darkness limits ease back when the override ends.
+		lastStepAt = os.clock()
+		return CONFIG.STEP_SECONDS
+	end
 	local nextMode: Mode = desiredMode()
 	local previousMode: Mode = mode
 	mode = nextMode
@@ -292,6 +315,18 @@ function DayNightController.Start(): ()
 		return
 	end
 	started = true
+	-- Dragging the dev panel's time slider relights at once instead of on the next step.
+	Lighting:GetAttributeChangedSignal(DevPanelConfig.ATTRIBUTES.CLOCK_OVERRIDE):Connect(function(): ()
+		local override = clockOverride()
+		if override ~= nil then
+			local times = DevPanelConfig.TIME_OF_DAY
+			applyLighting(
+				override,
+				DevPanelMath.DarknessForClock(override, times.DAWN_HOUR, times.DUSK_HOUR, times.BLEND_HOURS)
+			)
+			lastStepAt = os.clock()
+		end
+	end)
 	task.spawn(function(): ()
 		while true do
 			local ok, result = pcall(step)

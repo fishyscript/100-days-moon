@@ -52,6 +52,8 @@ local cursorUnlocked = false
 local panelOpen = false
 local resultsOpen = false
 local hudPanelOpen = false
+-- The dev panel's own claim on a free cursor (docs/specs/dev-panel.md).
+local devPanelOpen = false
 local publishedCursorUnlocked = false
 local modeRevision = 0
 local characterBindRevision = 0
@@ -125,6 +127,15 @@ type CinematicCameraState = {
 }
 
 local activeCinematicCamera: CinematicCameraState? = nil
+-- A dev panel camera (docs/specs/dev-panel.md): it holds a token like any owner, but steps aside
+-- the moment anything else asks for the camera, so a cutscene never waits on it.
+type YieldableCamera = {
+	token: number,
+	owner: string,
+	cinematic: boolean,
+	onPreempted: () -> (),
+}
+local yieldableCamera: YieldableCamera? = nil
 
 local function validateFirstPersonBodyConfig()
 	if
@@ -1068,7 +1079,7 @@ end
 function CameraModeController.SetHudPanelOpen(open: boolean): ()
 	-- Panel ownership temporarily frees the cursor without changing the player's toggle preference.
 	panelOpen = open
-	hudPanelOpen = panelOpen or resultsOpen
+	hudPanelOpen = panelOpen or resultsOpen or devPanelOpen
 	updateButton()
 end
 
@@ -1079,7 +1090,17 @@ function CameraModeController.SetResultsOpen(open: boolean): ()
 		return
 	end
 	resultsOpen = open
-	hudPanelOpen = panelOpen or resultsOpen
+	hudPanelOpen = panelOpen or resultsOpen or devPanelOpen
+	updateButton()
+end
+
+-- The dev panel frees the cursor while it is open, like a HUD panel, with its own claim.
+function CameraModeController.SetDevPanelOpen(open: boolean): ()
+	if devPanelOpen == open then
+		return
+	end
+	devPanelOpen = open
+	hudPanelOpen = panelOpen or resultsOpen or devPanelOpen
 	updateButton()
 end
 
@@ -1136,10 +1157,25 @@ local function cancelActiveFocusMoment(owner: string?)
 	releaseExternalCameraToken(state.token)
 end
 
+local function preemptYieldableCamera(requester: string)
+	local yielding = yieldableCamera
+	if yielding == nil or yielding.owner == requester then
+		return
+	end
+	yieldableCamera = nil
+	if yielding.cinematic then
+		CameraModeController.ReleaseCinematicCamera(yielding.token, true)
+	else
+		CameraModeController.ReleaseExternalCamera(yielding.token)
+	end
+	task.spawn(yielding.onPreempted)
+end
+
 function CameraModeController.AcquireExternalCamera(owner: string): number
 	if owner == "" then
 		error("[CameraModeController] External camera owner cannot be empty", 2)
 	end
+	preemptYieldableCamera(owner)
 	if activeFocusMoment ~= nil then
 		cancelActiveFocusMoment(nil)
 	end
@@ -1151,6 +1187,10 @@ function CameraModeController.AcquireExternalCamera(owner: string): number
 end
 
 function CameraModeController.ReleaseExternalCamera(token: number)
+	local yielding = yieldableCamera
+	if yielding ~= nil and yielding.token == token then
+		yieldableCamera = nil
+	end
 	local state = activeFocusMoment
 	if state ~= nil and state.token == token then
 		cancelActiveFocusMoment(state.owner)
@@ -1163,6 +1203,7 @@ function CameraModeController.AcquireCinematicCamera(owner: string): number?
 	if owner == "" then
 		error("[CameraModeController] Cinematic camera owner cannot be empty", 2)
 	end
+	preemptYieldableCamera(owner)
 	if activeCinematicCamera ~= nil then
 		return nil
 	end
@@ -1218,6 +1259,10 @@ function CameraModeController.ReleaseCinematicCamera(
 		return false
 	end
 	activeCinematicCamera = nil
+	local yielding = yieldableCamera
+	if yielding ~= nil and yielding.token == token then
+		yieldableCamera = nil
+	end
 
 	local camera = Workspace.CurrentCamera
 	if restoreSnapshot ~= false and camera ~= nil and camera == state.camera then
@@ -1238,6 +1283,31 @@ end
 
 function CameraModeController.IsCinematicCameraActive(): boolean
 	return activeCinematicCamera ~= nil
+end
+
+-- The dev panel's free camera: a cinematic token that any other camera request takes back.
+-- `onPreempted` runs (deferred) after the camera was restored for the new owner.
+function CameraModeController.AcquireYieldableCinematicCamera(owner: string, onPreempted: () -> ()): number?
+	local token = CameraModeController.AcquireCinematicCamera(owner)
+	if token ~= nil then
+		yieldableCamera = { token = token, owner = owner, cinematic = true, onPreempted = onPreempted }
+	end
+	return token
+end
+
+-- The dev panel's third-person view: an external token any other camera request takes back.
+function CameraModeController.AcquireYieldableExternalCamera(owner: string, onPreempted: () -> ()): number?
+	if activeCinematicCamera ~= nil or externalCameraActive then
+		return nil
+	end
+	local token = CameraModeController.AcquireExternalCamera(owner)
+	yieldableCamera = { token = token, owner = owner, cinematic = false, onPreempted = onPreempted }
+	return token
+end
+
+-- True when no camera owner holds the camera.
+function CameraModeController.IsCameraFree(): boolean
+	return activeCinematicCamera == nil and not externalCameraActive
 end
 
 function CameraModeController.CancelFocusMoment(owner: string?)

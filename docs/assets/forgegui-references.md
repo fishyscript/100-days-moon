@@ -207,6 +207,20 @@ from the Charts comparison above. Generated one at a time; files in `tmp/forge/`
   - Fix as a variant: attach `alien-scythe` as a content reference and say the blade
     *is* its forearm.
 
+**Store-ready copies of D, E and F** (2026-11-22). Made with free `asset_prepare` resize
+(1920x1080, `fit: "cover"`), all under 3 MB, files in `tmp/forge/`. None is uploaded to
+Roblox yet.
+
+| Source | File | Artifact | Size |
+|---|---|---|---|
+| D | `thumb-ad-unaware-miner-v1-1920x1080.png` | `mcp-artifact:2fe7e25e-9cf3-4af4-888a-5df46a251427:0` | 1.81 MB |
+| E | `thumb-ad-giant-brute-v1-1920x1080.png` | `mcp-artifact:5290e8ca-f13a-490b-8ae2-28d12e63ea9e:0` | 1.98 MB |
+| F | `thumb-ad-title-lineup-v1-1920x1080.png` | `mcp-artifact:42743078-ff6a-4f0a-a03c-1da0987afd6c:0` | 2.17 MB |
+
+F's title runs nearest the edge and was checked after the crop: it's intact. With C's
+copy, that makes four candidates for Home thumbnail personalization, which takes 2 to 5
+active.
+
 ## Prompt recipes
 
 Each recipe applies the style above. "Add" lists the content references to attach on top.

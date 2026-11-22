@@ -10,6 +10,7 @@ local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 
 local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
+local SKIP = TUTORIAL.SKIP
 local Packets = FoundationNetwork.Packets
 
 local TutorialStatusSystem = {
@@ -19,6 +20,9 @@ local TutorialStatusSystem = {
 local revisions: { [Player]: number } = {}
 local lastCommandAt: { [Player]: number } = {}
 local lastSyncAt: { [Player]: number } = {}
+local lastSkipAt: { [Player]: number } = {}
+-- The skip whose "TutorialSkipped" save is still being confirmed, per player.
+local skipSaving: { [Player]: boolean } = {}
 local initialized = false
 
 local function nextRevision(player: Player): number
@@ -65,6 +69,11 @@ local function publish(player: Player)
 	local data = PlayerDataService.GetProfileData(player)
 	local tutorial = if data then data.Tutorial else nil
 	local mask = if tutorial then tutorial.CompletedMask else 0
+	player:SetAttribute(SKIP.SKIPPED_ATTRIBUTE_NAME, if tutorial then tutorial.Status == "Skipped" else nil)
+	player:SetAttribute(
+		SKIP.REWARD_ELIGIBLE_ATTRIBUTE_NAME,
+		if tutorial then tutorial.RewardState == "Eligible" and not tutorial.FirstContactComplete else nil
+	)
 	Packets.TutorialSnapshot.sendTo({
 		revision = nextRevision(player),
 		completionEvent = 0,
@@ -87,6 +96,34 @@ local function publish(player: Player)
 	}, player)
 end
 
+-- The player skipped the tutorial from the lobby's Settings (docs/specs/skip-tutorial.md). It is
+-- their own choice and only gives up a reward, so a loaded profile is all the request needs.
+local function skipTutorial(player: Player)
+	if not PlayerDataService.IsReady(player) or not PlayerDataService.ApplyTutorialSkip(player) then
+		return
+	end
+	publish(player)
+	if skipSaving[player] then
+		return
+	end
+	skipSaving[player] = true
+	task.spawn(function()
+		local failureLogged = false
+		while player.Parent == Players and PlayerDataService.IsReady(player) do
+			local ok, confirmed = pcall(PlayerDataService.SaveAndConfirm, player, "TutorialSkipped")
+			if ok and confirmed then
+				break
+			end
+			if not failureLogged then
+				failureLogged = true
+				warn(`[TutorialStatusSystem] Retrying the tutorial skip save for {player.UserId}`)
+			end
+			task.wait(TUTORIAL.CRITICAL_SAVE_RETRY_SECONDS)
+		end
+		skipSaving[player] = nil
+	end)
+end
+
 function TutorialStatusSystem.Init()
 	if initialized then
 		return
@@ -104,6 +141,15 @@ function TutorialStatusSystem.Init()
 			end
 			lastSyncAt[player] = now
 			publish(player)
+			return
+		end
+		if request.action == FoundationNetwork.TutorialCommandAction.SkipTutorial then
+			local now = os.clock()
+			if now - (lastSkipAt[player] or -math.huge) < SKIP.COMMAND_COOLDOWN_SECONDS then
+				return
+			end
+			lastSkipAt[player] = now
+			skipTutorial(player)
 			return
 		end
 
@@ -134,6 +180,8 @@ function TutorialStatusSystem.Init()
 		revisions[player] = nil
 		lastCommandAt[player] = nil
 		lastSyncAt[player] = nil
+		lastSkipAt[player] = nil
+		skipSaving[player] = nil
 	end)
 	for _, player in Players:GetPlayers() do
 		player:SetAttribute("ReplayTrainingQueued", false)

@@ -11,6 +11,7 @@ local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
+local TutorialSkipClient = require(ReplicatedStorage.Shared.Modules.TutorialSkipClient)
 local CameraModeController = require(script.Parent.Parent.Parent.Controllers.CameraModeController)
 local HUDMotion = require(script.Parent.HUDMotion)
 local HUDMotionProxy = require(script.Parent.HUDMotionProxy)
@@ -267,6 +268,9 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		endDrag(false)
 		local previous = openPanel
 		openPanel = nextPanel
+		if previous ~= nil and previous == settings and nextPanel ~= previous then
+			TutorialSkipClient.CancelConfirm()
+		end
 		if announce and nextPanel ~= previous then
 			SoundCues.play(if nextPanel ~= nil then "ui_open" else "ui_close")
 		end
@@ -462,8 +466,9 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		table.insert(bindingConnections, knob:GetPropertyChangedSignal("AbsoluteSize"):Connect(renderSettings))
 	end
 
-	local function bindToggle(scroll: ScrollingFrame, rowName: string, name: PlayerSettingsClient.Name): ()
-		local holder = find(find(scroll, rowName), CONFIG.TOGGLE_BUTTONS_NAME)
+	-- An On / Off row: getEnabled says which button is lit, setEnabled takes a tap (true for On).
+	local function bindToggle(row: Instance?, getEnabled: () -> boolean, setEnabled: (enabled: boolean) -> ()): ()
+		local holder = find(row, CONFIG.TOGGLE_BUTTONS_NAME)
 		local on, off = find(holder, CONFIG.ON_NAME), find(holder, CONFIG.OFF_NAME)
 		if not (on and on:IsA("ImageButton") and off and off:IsA("ImageButton")) then
 			return
@@ -499,7 +504,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			if swapPending then
 				return
 			end
-			local enabled = PlayerSettingsClient.Get(name) == true
+			local enabled = getEnabled()
 			on.Image = if enabled then green.Value else onGrey.Value
 			off.Image = if enabled then offGrey.Value else red.Value
 		end
@@ -513,8 +518,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 				local revision = toggleRevision
 				local current = motion
 				swapPending = current ~= nil
-				PlayerSettingsClient.Set(name, enabled)
-				PlayerSettingsClient.Commit(name)
+				setEnabled(enabled)
 				SoundCues.play("ui_click", {
 					pitch = if enabled then FEEDBACK.TOGGLE_ON_PITCH else FEEDBACK.TOGGLE_OFF_PITCH,
 				})
@@ -550,6 +554,52 @@ function HUDPanels.Start(controller: Controller): () -> ()
 				choose(false)
 			end)
 		)
+	end
+
+	local function bindSettingToggle(scroll: ScrollingFrame, rowName: string, name: PlayerSettingsClient.Name): ()
+		bindToggle(find(scroll, rowName), function(): boolean
+			return PlayerSettingsClient.Get(name) == true
+		end, function(enabled: boolean): ()
+			PlayerSettingsClient.Set(name, enabled)
+			PlayerSettingsClient.Commit(name)
+		end)
+	end
+
+	-- The "Tutorial" row (docs/specs/skip-tutorial.md): a copy of the artist's hidden Template row.
+	-- Off asks first (the title warns, Off reads YES), then skips; after a skip it turns hints on
+	-- or off for this server.
+	local function bindTutorial(scroll: ScrollingFrame): ()
+		local template = scroll:FindFirstChild(NAMES.SETTINGS_TEMPLATE)
+		if not (template and template:IsA("GuiObject")) then
+			return
+		end
+		local row = template:Clone()
+		row.Name = CONFIG.TUTORIAL_ROW_NAME
+		row.LayoutOrder = CONFIG.TUTORIAL_ROW_LAYOUT_ORDER
+		row.Visible = true
+		owned[row] = true
+		row.Parent = scroll
+		local title = row:FindFirstChild(CONFIG.ROW_TITLE_NAME)
+		local holder = row:FindFirstChild(CONFIG.TOGGLE_BUTTONS_NAME)
+		local off = if holder then holder:FindFirstChild(CONFIG.OFF_NAME) else nil
+		local offText = if off then off:FindFirstChild(CONFIG.BUTTON_TEXT_NAME) else nil
+		local authoredOffText = if offText and offText:IsA("TextLabel") then offText.Text else ""
+		local function renderText(): ()
+			local view = TutorialSkipClient.GetRow()
+			if title and title:IsA("TextLabel") then
+				title.Text = view.title
+			end
+			if offText and offText:IsA("TextLabel") then
+				offText.Text = view.offText or authoredOffText
+			end
+		end
+		table.insert(toggleRenders, renderText)
+		bindToggle(row, function(): boolean
+			return TutorialSkipClient.GetRow().enabled
+		end, function(enabled: boolean): ()
+			TutorialSkipClient.Press(enabled)
+		end)
+		renderText()
 	end
 
 	local function bindGuide(panel: Panel): ()
@@ -820,8 +870,9 @@ function HUDPanels.Start(controller: Controller): () -> ()
 				end
 				bindSlider(scroll, CONFIG.MUSIC_ROW_NAME, SETTINGS.KEYS.MUSIC)
 				bindSlider(scroll, CONFIG.SOUNDS_ROW_NAME, SETTINGS.KEYS.SOUNDS)
-				bindToggle(scroll, CONFIG.PERFORMANCE_ROW_NAME, SETTINGS.KEYS.PERFORMANCE)
-				bindToggle(scroll, CONFIG.CAMERA_SHAKE_ROW_NAME, SETTINGS.KEYS.CAMERA_SHAKE)
+				bindSettingToggle(scroll, CONFIG.PERFORMANCE_ROW_NAME, SETTINGS.KEYS.PERFORMANCE)
+				bindSettingToggle(scroll, CONFIG.CAMERA_SHAKE_ROW_NAME, SETTINGS.KEYS.CAMERA_SHAKE)
+				bindTutorial(scroll)
 			end
 		end
 		local holder = find(root, CONFIG.BUTTONS_NAME)
@@ -984,6 +1035,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		end)
 	)
 	table.insert(connections, PlayerSettingsClient.Changed:Connect(renderSettings))
+	table.insert(connections, TutorialSkipClient.Changed:Connect(renderSettings))
 	table.insert(
 		connections,
 		localPlayer:GetAttributeChangedSignal(CONFIG.REDUCED_MOTION_ATTRIBUTE):Connect(refreshAvailability)

@@ -16,6 +16,7 @@ local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
+local TutorialSkipClient = require(ReplicatedStorage.Shared.Modules.TutorialSkipClient)
 local FoundationApp = require(script.Parent.FoundationApp)
 local RaidCutsceneOverlay = require(script.Parent.RaidCutsceneOverlay)
 local RaidCutsceneStore = require(script.Parent.RaidCutsceneStore)
@@ -135,6 +136,8 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		error("[FoundationUIClient] A Foundation UI root is already mounted", 2)
 	end
 	mounted = true
+	-- Sets GuidanceEnabled from a saved skip before any guidance renders (docs/specs/skip-tutorial.md).
+	TutorialSkipClient.Start(placeKind)
 
 	local existing = playerGui:FindFirstChild(GameConfig.FOUNDATION.HUD.SCREEN_GUI_NAME)
 	if existing ~= nil then

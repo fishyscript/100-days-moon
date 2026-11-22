@@ -11,6 +11,8 @@ const sources = Object.fromEntries(Object.entries({
   HUDConfig: 'src/shared/Config/HUDConfig.luau',
   UIFeedbackConfig: 'src/shared/Config/UIFeedbackConfig.luau',
   PlayerSettingsClient: 'src/shared/Modules/PlayerSettingsClient.luau',
+  TutorialSkipClient: 'src/shared/Modules/TutorialSkipClient.luau',
+  TutorialSkipRules: 'src/shared/Modules/TutorialSkipRules.luau',
   FoundationConfig: 'src/shared/Config/FoundationConfig.luau',
   RunOpeningPresentationRules: 'src/shared/Modules/RunOpeningPresentationRules.luau',
 }).map(([name, file]) => [name, fs.readFileSync(file, 'utf8')]));

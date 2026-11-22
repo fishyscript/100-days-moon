@@ -1273,3 +1273,20 @@ From the approved [generator-health-and-oxygen-bubble](../specs/generator-health
   banner still showed its subtitle.
 - Not done from the plan: nothing; the intro captions are in [RunIntro](RunIntro.md), and the unused
   `EMERGENCY_TRANSMISSION` lines are gone from FoundationConfig.
+
+## Settings: Tutorial row (2026-11-21)
+
+- `HUDPanels` copies the hidden `Template` row in `SettingsF` as `TutorialH` (after Camera Shake)
+  and binds it to `TutorialSkipClient` ([skip-tutorial](../specs/skip-tutorial.md)).
+  - Off asks first, then skips (see [TutorialProgressSystem](TutorialProgressSystem.md#skip-tutorial-2026-11-21)).
+  - After a skip, On / Off turns hints on or off for this server only.
+- `bindToggle` now takes the row and a get/set pair, so the settings toggles and this row share the
+  press motion.
+- Closing Settings cancels an open confirm.
+- **Gap:** the HUD hides its Settings button during the opening (pickaxe, bracelet, First Contact).
+  So in a run the row is only reachable after First Contact, when the reward is already settled. A
+  new player who wants to skip the opening's guidance has to use the lobby row (verify whether
+  Settings should open during the opening).
+- Studio (desktop and Galaxy A06): the row fits under Camera Shake; the confirm, YES and On all
+  behaved as specified. `panels-tests` covers the confirm, double tap, time-out, cancel, resend and
+  hints override (560 checks).

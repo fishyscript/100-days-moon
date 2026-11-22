@@ -80,3 +80,17 @@ All in lobby Play, with simulated clicks and drags:
 - `LobbySettingsConfig.PANEL_SIZE_SCALE` (1.3) grows the artist's `SettingsF` when
   LobbySettingsView binds ([LobbyPanelScale](../../src/lobby/client/UI/LobbyPanelScale.luau)).
   Studio: 0.228 x 0.462 to 0.296 x 0.600 of the screen.
+
+## Tutorial row (2026-11-21)
+
+- `LobbySettingsView` copies the artist's hidden `Template` row as `TutorialH` (LayoutOrder 3,
+  under Sound Effects) and binds it to `TutorialSkipClient` ([skip-tutorial](../specs/skip-tutorial.md)).
+  - Off asks first: the title becomes "Lose 50 StarDust?" (or "Skip the Tutorial?" once the
+    reward was paid) and Off reads YES.
+  - A second tap within 4 s skips.
+  - Once skipped, it reads "Tutorial Skipped" and On does nothing, since a lobby choice can't follow
+    the player into the run.
+- Closing the panel cancels an open confirm. Destroy removes the copied row.
+- The artist may want to restyle the row; it reuses their template as is.
+- Studio (Galaxy A06, 705 × 339): the row fits. The first warning, "Skip and Lose 50 StarDust?",
+  shrank to about 10 px with the "?" clipped, so it was shortened.

@@ -694,6 +694,32 @@ function PlayerDataService.ApplyFirstContactCompletion(player: Player): (boolean
 	return changed, rewardGranted
 end
 
+-- Marks the tutorial Skipped (docs/specs/skip-tutorial.md). The caller confirms the save with the
+-- "TutorialSkipped" marker.
+function PlayerDataService.ApplyTutorialSkip(player: Player): boolean
+	local data = PlayerDataService.GetProfileData(player)
+	if data == nil or data.Tutorial.Status == "Skipped" then
+		return false
+	end
+	-- First Contact already earned the reward but it isn't paid yet (the game server pays on its
+	-- next sync). A Skipped record forfeits anything unpaid, so pay it first.
+	if data.Tutorial.FirstContactComplete and not ProfileMutationRules.HasGrant(data, TUTORIAL.REWARD_GRANT_ID) then
+		local _, rewardGranted = applyFirstContactToData(data)
+		if rewardGranted then
+			CoinFlowAnalytics.Tag(
+				player,
+				AnalyticsConfig.ECONOMY.TRANSACTION_TYPES.Gameplay,
+				AnalyticsConfig.ECONOMY.SKUS.TutorialReward
+			)
+		end
+	end
+	if not ProfileMutationRules.ApplyTutorialSkip(data, TUTORIAL.REWARD_GRANT_ID) then
+		return false
+	end
+	PlayerDataService.PublishSnapshot(player)
+	return true
+end
+
 function PlayerDataService.ApplySettlementReceipt(player: Player, receipt: SettlementReceipt): boolean
 	if not validReceipt(receipt) then
 		return false
@@ -747,6 +773,14 @@ local function savedDataHasMarker(lastSavedData: any, marker: SaveMarker?): bool
 	if marker == "TutorialSkipped" then
 		return type(lastSavedData.Tutorial) == "table"
 			and lastSavedData.Tutorial.Status == "Skipped"
+			and TutorialRules.IsTerminalRewardState(lastSavedData.Tutorial.RewardState)
+	end
+	-- First Contact finished after a skip: the saved copy must carry the milestone too, not just the
+	-- Skipped status an earlier save already had (docs/specs/skip-tutorial.md).
+	if marker == "TutorialSkippedFirstContact" then
+		return type(lastSavedData.Tutorial) == "table"
+			and lastSavedData.Tutorial.Status == "Skipped"
+			and lastSavedData.Tutorial.FirstContactComplete == true
 			and TutorialRules.IsTerminalRewardState(lastSavedData.Tutorial.RewardState)
 	end
 	if marker == "TutorialCompleted" then
@@ -958,7 +992,11 @@ local function confirmFirstContactMessage(player: Player, profile: any)
 	task.spawn(function()
 		while player.Parent == Players and profiles[player] == profile and profile:IsActive() do
 			local data = profile.Data :: PlayerProfileData
-			local marker = if data.Tutorial.Status == "Skipped" then "TutorialSkipped" else "TutorialCompleted"
+			-- A skip's own earlier save would satisfy "TutorialSkipped" without the milestone.
+			local marker = if data.Tutorial.Status ~= "Skipped"
+				then "TutorialCompleted"
+				elseif data.Tutorial.FirstContactComplete then "TutorialSkippedFirstContact"
+				else "TutorialSkipped"
 			if PlayerDataService.SaveAndConfirm(player, marker) then
 				break
 			end

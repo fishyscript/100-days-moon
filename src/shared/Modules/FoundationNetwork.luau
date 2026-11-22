@@ -43,6 +43,8 @@ local TutorialCommandAction = table.freeze({
 	Continue = 6,
 	-- The client finished the Day 1 lessons; the server checks its own state before saving.
 	CompleteDayOneLessons = 7,
+	-- The player chose to skip the tutorial from Settings (docs/specs/skip-tutorial.md).
+	SkipTutorial = 8,
 })
 
 local TutorialEntryMode = table.freeze({

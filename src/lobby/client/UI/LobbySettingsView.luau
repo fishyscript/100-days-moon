@@ -13,6 +13,7 @@ local LobbySettingsConfig = require(ReplicatedStorage.Shared.Config.LobbySetting
 local UIFeedbackConfig = require(ReplicatedStorage.Shared.Config.UIFeedbackConfig)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
+local TutorialSkipClient = require(ReplicatedStorage.Shared.Modules.TutorialSkipClient)
 local LobbyPanelScale = require(script.Parent.LobbyPanelScale)
 
 local NAMES = HUDConfig.PANELS
@@ -325,25 +326,98 @@ function LobbySettingsView.new(gui: ScreenGui, callbacks: Callbacks, reducedMoti
 		renderKnob(false)
 	end)
 
+	local function pop(button: ImageButton)
+		local scale = button:FindFirstChild(MOTION.PRESS_SCALE_NAME)
+		if scale ~= nil and scale:IsA("UIScale") and not reducedMotion() then
+			local popScale: UIScale = scale
+			local grow = tween(popScale, MOTION.TOGGLE_POP_SECONDS, QUAD, OUT, { Scale = MOTION.TOGGLE_POP_SCALE })
+			if grow ~= nil then
+				grow.Completed:Once(function(state: Enum.PlaybackState)
+					if state == Enum.PlaybackState.Completed then
+						tween(popScale, MOTION.TOGGLE_POP_SECONDS, BACK, OUT, { Scale = 1 })
+					end
+				end)
+			end
+		end
+	end
+
 	local function choose(enabled: boolean, button: ImageButton)
 		if not open then
 			return
 		end
 		callbacks.onSounds(enabled)
 		renderToggle()
-		local scale = button:FindFirstChild(MOTION.PRESS_SCALE_NAME)
-		if scale ~= nil and scale:IsA("UIScale") and not reducedMotion() then
-			local pop: UIScale = scale
-			local grow = tween(pop, MOTION.TOGGLE_POP_SECONDS, QUAD, OUT, { Scale = MOTION.TOGGLE_POP_SCALE })
-			if grow ~= nil then
-				grow.Completed:Once(function(state: Enum.PlaybackState)
-					if state == Enum.PlaybackState.Completed then
-						tween(pop, MOTION.TOGGLE_POP_SECONDS, BACK, OUT, { Scale = 1 })
+		pop(button)
+	end
+
+	-- The "Tutorial" row (docs/specs/skip-tutorial.md): a copy of the hidden Template row, after
+	-- Sound Effects. Off asks first (the title warns, Off reads YES), then skips; once skipped it
+	-- reads "Tutorial Skipped" and On stays dark, since a lobby choice can't follow into the run.
+	local tutorialRow: GuiObject? = nil
+	local renderTutorial = function() end
+	local template = scroll:FindFirstChild(HUDConfig.NAMES.SETTINGS_TEMPLATE)
+	if template ~= nil and template:IsA("GuiObject") then
+		local row = template:Clone()
+		row.Name = NAMES.TUTORIAL_ROW_NAME
+		row.LayoutOrder = NAMES.TUTORIAL_ROW_LAYOUT_ORDER
+		row.Visible = true
+		row.Parent = scroll
+		tutorialRow = row
+		local title = child(row, NAMES.ROW_TITLE_NAME)
+		local buttons = child(row, NAMES.TOGGLE_BUTTONS_NAME)
+		local tutorialOn = child(buttons, NAMES.ON_NAME)
+		local tutorialOff = child(buttons, NAMES.OFF_NAME)
+		if
+			title ~= nil
+			and title:IsA("TextLabel")
+			and tutorialOn ~= nil
+			and tutorialOn:IsA("ImageButton")
+			and tutorialOff ~= nil
+			and tutorialOff:IsA("ImageButton")
+		then
+			local titleLabel: TextLabel = title
+			local onTap: ImageButton = tutorialOn
+			local offTap: ImageButton = tutorialOff
+			local tGreen, tOnGrey =
+				stringValue(onTap, NAMES.GREEN_IMAGE_NAME), stringValue(onTap, NAMES.GREY_IMAGE_NAME)
+			local tRed, tOffGrey = stringValue(offTap, NAMES.RED_IMAGE_NAME), stringValue(offTap, NAMES.GREY_IMAGE_NAME)
+			local offText = child(offTap, NAMES.BUTTON_TEXT_NAME)
+			local offLabel: TextLabel? = if offText ~= nil and offText:IsA("TextLabel") then offText else nil
+			local authoredOffText = if offLabel ~= nil then offLabel.Text else ""
+			if tGreen ~= nil and tOnGrey ~= nil and tRed ~= nil and tOffGrey ~= nil then
+				local litOn, darkOn, litOff, darkOff = tGreen, tOnGrey, tRed, tOffGrey
+				renderTutorial = function()
+					local state = TutorialSkipClient.GetRow()
+					onTap.Image = if state.enabled then litOn.Value else darkOn.Value
+					offTap.Image = if state.enabled then darkOff.Value else litOff.Value
+					titleLabel.Text = state.title
+					if offLabel ~= nil then
+						offLabel.Text = state.offText or authoredOffText
 					end
+				end
+				pressable(onTap)
+				pressable(offTap)
+				local function press(on: boolean, button: ImageButton)
+					if not open then
+						return
+					end
+					if TutorialSkipClient.Press(on) ~= "None" then
+						SoundCues.play("ui_click")
+					end
+					pop(button)
+				end
+				connect(onTap.Activated, function()
+					press(true, onTap)
 				end)
+				connect(offTap.Activated, function()
+					press(false, offTap)
+				end)
+				connect(TutorialSkipClient.Changed, renderTutorial)
+				renderTutorial()
 			end
 		end
 	end
+
 	connect(onButton.Activated, function()
 		choose(true, onButton)
 	end)
@@ -367,6 +441,7 @@ function LobbySettingsView.new(gui: ScreenGui, callbacks: Callbacks, reducedMoti
 			renderKnob(false)
 		end
 		renderToggle()
+		renderTutorial()
 	end
 
 	function view.IsOpen(_self: View): boolean
@@ -395,6 +470,7 @@ function LobbySettingsView.new(gui: ScreenGui, callbacks: Callbacks, reducedMoti
 		end
 		open = false
 		endDrag(true)
+		TutorialSkipClient.CancelConfirm()
 		closeToken += 1
 		local token = closeToken
 		local shrink = if openScale ~= nil
@@ -413,6 +489,9 @@ function LobbySettingsView.new(gui: ScreenGui, callbacks: Callbacks, reducedMoti
 
 	function view.Destroy(_self: View)
 		endDrag(true)
+		if tutorialRow ~= nil then
+			tutorialRow:Destroy()
+		end
 		track.Active = trackActive
 		for _, running in tweens do
 			running:Cancel()

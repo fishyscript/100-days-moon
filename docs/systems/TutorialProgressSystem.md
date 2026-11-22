@@ -32,3 +32,30 @@ Accepted server APIs in [TutorialProgressSystem](../../src/server/Systems/Tutori
 
 - (verify) Current behavior differs from older linear training documents: [source](../../src/server/Systems/TutorialProgressSystem.luau) retains three presentation bits but uses V3 lifetime observations/first-contact completion, with replay retired. Validate older QA expectations before interpreting failures.
 - (verify) Save retry, reconnect/reward deduplication, and completion-to-UI timing need published persistence and client checks. This pass records code paths only.
+
+## Skip tutorial (2026-11-21)
+
+- **Asked** (human, chat, 2026-11-21): "add a skip tutorial button somewhere the player can press to
+  not get guided". Spec: [skip-tutorial](../specs/skip-tutorial.md). The human chose the one-way Skipped status, which gives up the 50
+  StarDust First Contact reward unless it was already paid.
+- **Command:** `TutorialCommandAction.SkipTutorial` (8). `skipTutorial` needs only a loaded profile
+  and a record that isn't already Skipped. It has its own cooldown, `TUTORIAL.SKIP.COMMAND_COOLDOWN_SECONDS`.
+  It calls `PlayerDataService.ApplyTutorialSkip` (Status Skipped, reward Granted only if paid, else
+  Forfeited) and confirms with the `"TutorialSkipped"` critical save.
+- **Save-marker fixes:**
+  - A skip clears a pending `"TutorialCompleted"` marker first; that marker can never confirm
+    against a Skipped record.
+  - `requireCriticalSave` returns without touching state when a newer marker replaced its own
+    mid-save.
+  - `CompleteFirstContact` now confirms a Skipped record with `"TutorialSkipped"`. Before, it used
+    `"TutorialCompleted"`, which would have retried forever; nothing set Skipped until now.
+- **Attributes:** `publish` sets `TutorialSkipped` and `TutorialRewardEligible` from the saved
+  record. `status` reads Unavailable during a critical save, so the client uses these instead
+  (`TutorialSkipClient`).
+- **Analytics:** a skip records the onboarding exit `"Skipped"` once the save confirms, unless a
+  completion exit was already pending.
+- **Studio** (game place, 2026-11-21, mock profile store; nothing persists):
+  - Settings → Tutorial Off → "Skip the Tutorial?" / YES → Skipped, status 3, `GuidanceEnabled`
+    false. On brought the hints back.
+  - A skip during the opening hid "Grab a Pickaxe" and its arrow.
+  - First Contact then completed with the save confirmed (status 3, not stuck) and no StarDust.

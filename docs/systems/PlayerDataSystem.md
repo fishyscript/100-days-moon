@@ -183,3 +183,13 @@ Sources: [service](../../src/server-shared/Data/PlayerDataService.luau),
 
 - (verify) Production session locking, failed saves, schema migration, and durable message replay require published-server verification. The [Studio mock branch](../../src/server-shared/Data/PlayerDataService.luau) cannot establish production persistence.
 - [ProfileMutationRules](../../src/server-shared/Data/ProfileMutationRules.luau) bounds settlement/recap acknowledgement history by the configured ledger cap; deduplication is not an unbounded lifetime run ledger. Confirm retention expectations before changing delivery behavior.
+
+## Tutorial skip (2026-11-21)
+
+- `PlayerDataService.ApplyTutorialSkip(player)` → `ProfileMutationRules.ApplyTutorialSkip(data,
+  REWARD_GRANT_ID)`. It sets `Tutorial.Status = "Skipped"` and `RewardState` Granted when the grant
+  marker exists, otherwise Forfeited, then republishes. It is idempotent.
+- No schema change: an existing field and value, already handled by load normalization and the
+  `"TutorialSkipped"` save marker ([skip-tutorial](../specs/skip-tutorial.md)).
+- `FoundationDataTests` covers skips from NotStarted, Active and Completed; a paid reward is kept;
+  lesson masks are untouched; First Contact after a skip pays nothing.

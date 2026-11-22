@@ -6760,3 +6760,49 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
 - **Not verified:** quiet mode in Studio (the dev profile has the lessons done; the offline stack and
   hook tests cover it), and the five-caption intro by eye.
 - **Status:** committed, not pushed.
+
+### Skip tutorial (2026-11-21, Claude, main session)
+
+- **Asked:** "Skip tutorial button" (the plan's item 3). Asked to choose, the human picked "Skipped
+  status, as planned" over a reversible saved setting, and the label "Tutorial".
+- **Done:** a Tutorial On/Off row in both Settings panels, copied from the artist's hidden Template
+  row ([skip-tutorial](specs/skip-tutorial.md)).
+  - Off asks first: "Lose 50 StarDust?" (or "Skip the Tutorial?" once paid), and Off reads YES.
+    A second tap within 4 s skips.
+  - The skip is a new command, `SkipTutorial` (8), on both servers. It saves `Status = "Skipped"`
+    and forfeits an unpaid reward, but pays one First Contact already earned.
+  - The client hides guidance through `GuidanceEnabled` (`TutorialSkipClient`). In a run, On/Off
+    turns hints back on or off for that server only; the lobby row reads "Tutorial Skipped".
+  - Also fixed: First Contact after a skip used to save under a marker that could never confirm
+    (an endless retry).
+  - Notes: [TutorialProgressSystem](systems/TutorialProgressSystem.md#skip-tutorial-2026-11-21),
+    [LobbyTutorialStatusSystem](systems/LobbyTutorialStatusSystem.md#skip-tutorial-2026-11-21),
+    [LobbySettings](systems/LobbySettings.md#tutorial-row-2026-11-21),
+    [HUDController](systems/HUDController.md#settings-tutorial-row-2026-11-21),
+    [PlayerDataSystem](systems/PlayerDataSystem.md#tutorial-skip-2026-11-21).
+- **Checks:**
+  - Offline: all 61 rules suites (new TutorialSkipRulesTests), every HUD and onboarding runner
+    (panels 566), the profile tests (new skip cases), onboarding verify; luau-lsp clean on the
+    changed files.
+  - Studio (mock profile store, nothing persists): game place on desktop and Galaxy A06 — the
+    confirm, YES, On, a skip mid-opening (the pickaxe pill and arrow hid), and First Contact after a
+    skip (save confirmed, no StarDust). Lobby on the Galaxy A06: Off → YES → "Tutorial Skipped".
+- **Review:** full (default model), with no blocking bugs. Its fixes:
+  - the opening's oxygen easing now stays for a skipped player until First Contact;
+  - onboarding exit analytics are counted once;
+  - a skip the server never marks gives up after three sends;
+  - Off waits until the saved record is known;
+  - First Contact after a skip has its own save marker;
+  - an earned-but-unpaid reward is paid before a skip;
+  - the lobby save loop is guarded.
+  A quick review (Sonnet) checked those fixes and found the same marker gap on the offline First
+  Contact message path (fixed).
+- **Open:**
+  - The in-run Settings button is hidden during the opening, so in a run the row only appears after
+    First Contact. A new player who wants to skip the opening's hints must use the lobby (verify
+    whether Settings should open during the opening).
+  - Not verified in Studio: a later run after a skip (the mock store keeps nothing), so whether hints
+    flash before the profile loads is unchecked.
+  - The artist may want to restyle the copied row.
+  - Take a DataStore snapshot before publishing.
+- **Status:** committed, not pushed. Both places need republishing.

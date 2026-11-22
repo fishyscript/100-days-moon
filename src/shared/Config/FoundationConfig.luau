@@ -56,6 +56,35 @@ local FoundationConfig = {
 		COMPLETION_REWARD_STAR_DUST = 50,
 		COMMAND_COOLDOWN_SECONDS = 0.35,
 		CRITICAL_SAVE_RETRY_SECONDS = 2,
+		-- The Settings "Tutorial" row (docs/specs/skip-tutorial.md; human, 2026-11-21: "add a skip
+		-- tutorial button somewhere the player can press to not get guided").
+		SKIP = {
+			-- Its own cooldown, apart from the other tutorial commands, so a Day 1 lessons message
+			-- sent a moment earlier can't swallow the skip.
+			COMMAND_COOLDOWN_SECONDS = 1,
+			-- The second tap on Off (it reads YES) must land in this window to skip.
+			CONFIRM_SECONDS = 4,
+			-- A second tap sooner than this is a double tap, not a decision; it is ignored.
+			CONFIRM_MIN_SECONDS = 0.35,
+			-- Resend the skip when the server hasn't marked it after this long, up to MAX_SENDS.
+			RESEND_SECONDS = 3,
+			MAX_SENDS = 3,
+			-- Set by both servers from the saved record (replicated), so the client can tell a skip
+			-- even while a critical save holds the snapshot status at Unavailable.
+			SKIPPED_ATTRIBUTE_NAME = "TutorialSkipped",
+			REWARD_ELIGIBLE_ATTRIBUTE_NAME = "TutorialRewardEligible",
+			COPY = {
+				TITLE = "Tutorial",
+				-- %d: COMPLETION_REWARD_STAR_DUST.
+				-- Short enough to stay readable on a phone row (Galaxy A06, 2026-11-21); the longer
+				-- "Skip and Lose 50 StarDust?" shrank to about 10 px.
+				CONFIRM_LOSE_REWARD = "Lose %d StarDust?",
+				CONFIRM = "Skip the Tutorial?",
+				YES = "YES",
+				-- The lobby can't turn hints back on for a run, so it just says so.
+				SKIPPED_LOBBY = "Tutorial Skipped",
+			},
+		},
 		PANEL_WIDTH_PIXELS = 320,
 		COMPACT_VIEWPORT_WIDTH_PIXELS = 720,
 		COMPACT_LANDSCAPE_MAX_WIDTH_PIXELS = 900,

@@ -94,6 +94,19 @@ function ProfileMutationRules.GrantStarDustOnce(data: any, grantId: string, amou
 	return true
 end
 
+-- The player skipped the tutorial (docs/specs/skip-tutorial.md). The reward stays Granted only when
+-- it was paid; otherwise it is Forfeited, the same rule ApplyTutorialFirstContact and load
+-- normalization apply to a Skipped record. Returns whether anything changed.
+function ProfileMutationRules.ApplyTutorialSkip(data: any, rewardGrantId: string): boolean
+	local tutorial = data.Tutorial
+	if tutorial.Status == "Skipped" then
+		return false
+	end
+	tutorial.Status = "Skipped"
+	tutorial.RewardState = if ProfileMutationRules.HasGrant(data, rewardGrantId) then "Granted" else "Forfeited"
+	return true
+end
+
 function ProfileMutationRules.ApplyTutorialFirstContact(
 	data: any,
 	tutorialVersion: number,

@@ -250,6 +250,51 @@ function FoundationDataTests.Run(): TestReport
 	expect(skipped.Tutorial.RewardState == "Forfeited", "skipped First Contact changed reward forfeiture")
 	expect(skipped.Currencies.StarDust == 0, "skipped First Contact paid a reward")
 
+	-- The Settings skip (docs/specs/skip-tutorial.md): Skipped for good, the reward kept only if paid.
+	for _, status in { "NotStarted", "Active" } do
+		local fresh = ProfileTemplate.Create()
+		fresh.Tutorial.Status = status
+		local maskBefore, observedBefore = fresh.Tutorial.CompletedMask, fresh.Tutorial.ObservedMask
+		expect(ProfileMutationRules.ApplyTutorialSkip(fresh, tutorial.REWARD_GRANT_ID), `{status} skip changed nothing`)
+		expect(fresh.Tutorial.Status == "Skipped", `{status} skip did not mark Skipped`)
+		expect(fresh.Tutorial.RewardState == "Forfeited", `{status} skip kept an unpaid reward`)
+		expect(
+			fresh.Tutorial.CompletedMask == maskBefore and fresh.Tutorial.ObservedMask == observedBefore,
+			`{status} skip touched lesson progress`
+		)
+		expect(fresh.Currencies.StarDust == 0, `{status} skip paid StarDust`)
+		expect(not ProfileMutationRules.ApplyTutorialSkip(fresh, tutorial.REWARD_GRANT_ID), `{status} skip repeated`)
+		local afterSkipChanged, afterSkipReward = ProfileMutationRules.ApplyTutorialFirstContact(
+			fresh,
+			tutorial.VERSION,
+			tutorial.ALL_COMPLETED_MASK,
+			tutorial.FIRST_CONTACT_OBSERVATION_BIT,
+			tutorial.REWARD_GRANT_ID,
+			tutorial.COMPLETION_REWARD_STAR_DUST
+		)
+		expect(afterSkipChanged and not afterSkipReward, `First Contact after a {status} skip paid a reward`)
+		expect(fresh.Tutorial.Status == "Skipped" and fresh.Currencies.StarDust == 0, "a skip stays skipped")
+	end
+	local completed = ProfileTemplate.Create()
+	ProfileMutationRules.ApplyTutorialFirstContact(
+		completed,
+		tutorial.VERSION,
+		tutorial.ALL_COMPLETED_MASK,
+		tutorial.FIRST_CONTACT_OBSERVATION_BIT,
+		tutorial.REWARD_GRANT_ID,
+		tutorial.COMPLETION_REWARD_STAR_DUST
+	)
+	local paidBalance = completed.Currencies.StarDust
+	expect(
+		ProfileMutationRules.ApplyTutorialSkip(completed, tutorial.REWARD_GRANT_ID),
+		"completed skip changed nothing"
+	)
+	expect(
+		completed.Tutorial.Status == "Skipped" and completed.Tutorial.RewardState == "Granted",
+		"a skip after the reward was paid must keep it Granted"
+	)
+	expect(completed.Currencies.StarDust == paidBalance, "a skip changed a paid balance")
+
 	local firstContactReceipt = PlayerDataService.CreateFirstContactCompletionReceipt("run-opening-1")
 	expect(firstContactReceipt ~= nil, "valid First Contact receipt was rejected")
 	expect(
@@ -271,7 +316,7 @@ function FoundationDataTests.Run(): TestReport
 		ledgerBoundaryCasesTested = 4,
 		receiptCasesTested = 3,
 		recapCasesTested = limit + 15,
-		tutorialCompletionCasesTested = 4,
+		tutorialCompletionCasesTested = 7,
 	})
 	print(
 		`[FoundationDataTests] Passed {report.settlementsTested} settlements, {report.ledgerBoundaryCasesTested} ledger boundaries, {report.grantCasesTested} grants, {report.receiptCasesTested} receipt cases, {report.recapCasesTested} recap cases, and {report.tutorialCompletionCasesTested} tutorial-completion cases`

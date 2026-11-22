@@ -110,6 +110,12 @@ everyone and would still happen; only the guidance text goes.
 This writes saved data (an existing field and value, no schema change). **Decision needed:** approve,
 and confirm losing the 50 StarDust reward on skip is right.
 
+**Approved and built** (human, chat, 2026-11-21: "Skip tutorial button", then "Skipped status, as
+planned" over a reversible saved setting, label "Tutorial"). See
+[skip-tutorial](skip-tutorial.md). Built differently: the confirm is in the row itself (the title
+warns, Off reads YES), not a dialog; one Tutorial row serves as the skip and, afterwards, the
+per-server hints toggle; in the lobby it reads "Tutorial Skipped" once skipped.
+
 ## 4. Mobile action buttons
 
 **Found and fixed first:** the "just white text" was mostly a load-order bug. Buttons styled before

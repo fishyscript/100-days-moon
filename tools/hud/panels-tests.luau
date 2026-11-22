@@ -90,6 +90,12 @@ local environment: any = setmetatable({
 	Color3 = Color3,
 	TweenInfo = TweenInfo,
 	task = task,
+	-- The Tutorial row's confirm window reads os.clock (TutorialSkipClient).
+	os = setmetatable({
+		clock = function(): number
+			return clockNow
+		end,
+	}, { __index = os }),
 	script = moduleToken("script"),
 	game = {
 		GetService = function(_self: any, name: string): any
@@ -131,10 +137,25 @@ local SoundCues: any = {
 	end,
 	preload = function(): () end,
 }
+-- The Tutorial row's skip command (docs/specs/skip-tutorial.md); ByteNet has no offline engine.
+local skipSends = 0
+local FoundationNetwork: any = {
+	TutorialCommandAction = { SkipTutorial = 8 },
+	Packets = {
+		TutorialCommand = {
+			send = function(request: any): ()
+				if request.action == 8 then
+					skipSends += 1
+				end
+			end,
+		},
+	},
+}
 local modules: any = {
 	GameConfig = GameConfig,
 	CameraModeController = CameraModeController,
 	SoundCues = SoundCues,
+	FoundationNetwork = FoundationNetwork,
 	HUDHotbar = { Start = function(_controller: any): () end },
 	HUDVitals = { Start = function(_controller: any): () end },
 	HUDDay = { Start = function(_controller: any): () end },
@@ -161,6 +182,9 @@ end
 GameConfig.FOUNDATION = environment.require("FoundationConfig")
 local HUDConfig = environment.require("HUDConfig")
 local Settings = environment.require("PlayerSettingsClient")
+local TutorialSkipClient = environment.require("TutorialSkipClient")
+-- FoundationUIClient starts it in production.
+TutorialSkipClient.Start("Game")
 local HUDPanels = environment.require("HUDPanels")
 local CONFIG = HUDConfig.PANELS
 local ATTRIBUTES = HUDConfig.ATTRIBUTES
@@ -243,7 +267,19 @@ local function makeRoot(): any
 		child(off, "StringValue", "RedV").Value = name .. "-red"
 		child(off, "StringValue", "GreyV").Value = name .. "-off-grey"
 	end
-	child(scrollOf(settings), "Frame", "Template").Visible = false
+	-- The artist's hidden sample row; the Tutorial row is a copy of it.
+	local template = child(scrollOf(settings), "Frame", "Template")
+	template.Visible = false
+	child(template, "TextLabel", "T").Text = "Template"
+	local templateButtons = child(template, "Frame", "Buttons")
+	local templateOn = child(templateButtons, "ImageButton", "OnB")
+	local templateOff = child(templateButtons, "ImageButton", "OffB")
+	child(templateOn, "TextLabel", "T").Text = "ON"
+	child(templateOff, "TextLabel", "T").Text = "OFF"
+	child(templateOn, "StringValue", "GreenV").Value = "tutorial-green"
+	child(templateOn, "StringValue", "GreyV").Value = "tutorial-on-grey"
+	child(templateOff, "StringValue", "RedV").Value = "tutorial-red"
+	child(templateOff, "StringValue", "GreyV").Value = "tutorial-off-grey"
 	return main
 end
 local root: any = nil
@@ -630,6 +666,87 @@ for _, entry in { { "PerformanceH", "PerformanceMode", false }, { "CameraShakeH"
 	expectArt(false)
 	Settings.Set(entry[2], true)
 	expectArt(true)
+end
+
+-- The Tutorial row (docs/specs/skip-tutorial.md): a copy of the hidden Template after Camera Shake.
+do
+	local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
+	local SKIP = TUTORIAL.SKIP
+	local row = settingsScroll:FindFirstChild(CONFIG.TUTORIAL_ROW_NAME)
+	expect(
+		row ~= nil and row.Visible and row.LayoutOrder == CONFIG.TUTORIAL_ROW_LAYOUT_ORDER,
+		"Tutorial row copies the template"
+	)
+	expect(not settingsScroll:FindFirstChild("Template").Visible, "the template stays hidden")
+	local title = row:FindFirstChild("T")
+	local rowButtons = row:FindFirstChild("Buttons")
+	local on, off = rowButtons:FindFirstChild("OnB"), rowButtons:FindFirstChild("OffB")
+	local offText = off:FindFirstChild("T")
+	local function lit(enabled: boolean): boolean
+		return on.Image == (if enabled then "tutorial-green" else "tutorial-on-grey")
+			and off.Image == (if enabled then "tutorial-off-grey" else "tutorial-red")
+	end
+	expect(title.Text == SKIP.COPY.TITLE and offText.Text == "OFF" and lit(true), "plain Tutorial row, On lit")
+	press(off)
+	expect(title.Text == SKIP.COPY.TITLE and skipSends == 0, "Off does nothing before the saved record is known")
+	advance(SKIP.CONFIRM_SECONDS + 0.1)
+	localPlayer:SetAttribute(SKIP.SKIPPED_ATTRIBUTE_NAME, false)
+	localPlayer:SetAttribute(SKIP.REWARD_ELIGIBLE_ATTRIBUTE_NAME, true)
+	press(off)
+	expect(
+		title.Text == string.format(SKIP.COPY.CONFIRM_LOSE_REWARD, TUTORIAL.COMPLETION_REWARD_STAR_DUST)
+			and offText.Text == SKIP.COPY.YES
+			and skipSends == 0,
+		"Off asks first, naming the reward"
+	)
+	press(off)
+	expect(skipSends == 0, "a double tap doesn't skip")
+	advance(SKIP.CONFIRM_SECONDS + 0.1)
+	expect(title.Text == SKIP.COPY.TITLE and offText.Text == "OFF" and skipSends == 0, "the confirm times out")
+	press(off)
+	press(on)
+	expect(title.Text == SKIP.COPY.TITLE and skipSends == 0, "On cancels the confirm")
+	press(off)
+	advance(SKIP.CONFIRM_MIN_SECONDS + 0.05)
+	press(off)
+	expect(skipSends == 1, "YES sends the skip")
+	expect(localPlayer:GetAttribute(TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME) == false, "a skip hides guidance")
+	advance(1)
+	expect(lit(false) and title.Text == SKIP.COPY.TITLE and offText.Text == "OFF", "Off lit after a skip")
+	for _ = 2, SKIP.MAX_SENDS do
+		advance(SKIP.RESEND_SECONDS)
+	end
+	expect(skipSends == SKIP.MAX_SENDS, "an unmarked skip is sent again, up to MAX_SENDS")
+	advance(SKIP.RESEND_SECONDS)
+	advance(1)
+	expect(
+		skipSends == SKIP.MAX_SENDS
+			and lit(true)
+			and localPlayer:GetAttribute(TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME) == true,
+		"a skip the server never marks gives up and shows the saved state again"
+	)
+	press(off)
+	advance(SKIP.CONFIRM_MIN_SECONDS + 0.05)
+	press(off)
+	expect(skipSends == SKIP.MAX_SENDS + 1, "the skip can be tried again")
+	localPlayer:SetAttribute(SKIP.SKIPPED_ATTRIBUTE_NAME, true)
+	advance(SKIP.RESEND_SECONDS * SKIP.MAX_SENDS)
+	expect(skipSends == SKIP.MAX_SENDS + 1, "no resend once the server marks the skip")
+	press(on)
+	expect(
+		localPlayer:GetAttribute(TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME) == true,
+		"On brings hints back after a skip"
+	)
+	advance(1)
+	expect(lit(true), "On lit with hints back")
+	press(off)
+	advance(1)
+	expect(
+		localPlayer:GetAttribute(TUTORIAL.CLIENT_GUIDANCE_ENABLED_ATTRIBUTE_NAME) == false
+			and skipSends == SKIP.MAX_SENDS + 1
+			and lit(false),
+		"Off hides them again without asking"
+	)
 end
 
 local oldButtons = first:FindFirstChild("ButtonsH")

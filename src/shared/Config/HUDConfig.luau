@@ -524,6 +524,12 @@ return table.freeze({
 		SOUNDS_ROW_NAME = "SoundsH",
 		PERFORMANCE_ROW_NAME = "PerformanceH",
 		CAMERA_SHAKE_ROW_NAME = "CameraShakeH",
+		-- The "Tutorial" row (docs/specs/skip-tutorial.md) is a copy of the artist's hidden Template
+		-- row, placed after the authored rows in both places' Settings panels.
+		TUTORIAL_ROW_NAME = "TutorialH",
+		TUTORIAL_ROW_LAYOUT_ORDER = 3,
+		ROW_TITLE_NAME = "T",
+		BUTTON_TEXT_NAME = "T",
 		TRACK_NAME = "Line",
 		KNOB_NAME = "NavigatorB",
 		TOGGLE_BUTTONS_NAME = "Buttons",

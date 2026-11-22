@@ -26,6 +26,7 @@ type TutorialRecord = {
 
 local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL
 local LESSONS = TUTORIAL.DAY_ONE_LESSONS
+local SKIP = TUTORIAL.SKIP
 local Packets = FoundationNetwork.Packets
 local TutorialStatus = FoundationNetwork.TutorialStatus
 local TutorialCommandAction = FoundationNetwork.TutorialCommandAction
@@ -44,13 +45,15 @@ local replayMasks: { [Player]: number } = {}
 local clientReady: { [Player]: boolean } = {}
 local lastCommandAt: { [Player]: number } = {}
 local lastSyncAt: { [Player]: number } = {}
+local lastSkipAt: { [Player]: number } = {}
 local reconcilingReward: { [Player]: boolean } = {}
 local criticalSaveMarker: { [Player]: string } = {}
 local criticalSaveVerified: { [Player]: boolean } = {}
 local criticalSaveFailureLogged: { [Player]: boolean } = {}
 local progressSaveMarker: { [Player]: string } = {}
 local pendingRewardEconomyEvent: { [Player]: boolean } = {}
-local pendingOnboardingExitReason: { [Player]: "Completed" } = {}
+type ExitReason = "Completed" | "Skipped"
+local pendingOnboardingExitReason: { [Player]: ExitReason } = {}
 local pendingCompletionPresentation: { [Player]: boolean } = {}
 local completionBonusGranted: { [Player]: boolean } = {}
 local completionEvents: { [Player]: number } = {}
@@ -201,6 +204,12 @@ local function publish(player: Player)
 		TUTORIAL.CLIENT_FIRST_CONTACT_COMPLETE_ATTRIBUTE_NAME,
 		tutorial ~= nil and tutorial.FirstContactComplete
 	)
+	-- From the saved record, not `status`, which reads Unavailable while a critical save runs.
+	player:SetAttribute(SKIP.SKIPPED_ATTRIBUTE_NAME, if tutorial then tutorial.Status == "Skipped" else nil)
+	player:SetAttribute(
+		SKIP.REWARD_ELIGIBLE_ATTRIBUTE_NAME,
+		if tutorial then tutorial.RewardState == "Eligible" and not tutorial.FirstContactComplete else nil
+	)
 	Packets.TutorialSnapshot.sendTo({
 		revision = nextRevision(player),
 		completionEvent = completionEvents[player] or 0,
@@ -240,6 +249,10 @@ local function requireCriticalSave(player: Player, marker: string)
 	task.defer(function()
 		while player.Parent == Players and PlayerDataService.IsReady(player) and criticalSaveMarker[player] == marker do
 			if PlayerDataService.SaveAndConfirm(player, marker) then
+				if criticalSaveMarker[player] ~= marker then
+					-- A skip replaced this save while it ran; the skip's save owns the state now.
+					return
+				end
 				criticalSaveMarker[player] = nil
 				criticalSaveVerified[player] = true
 				criticalSaveFailureLogged[player] = nil
@@ -252,7 +265,7 @@ local function requireCriticalSave(player: Player, marker: string)
 					pendingRewardEconomyEvent[player] = nil
 				end
 
-				local onboardingExitReason = pendingOnboardingExitReason[player]
+				local onboardingExitReason: ExitReason? = pendingOnboardingExitReason[player]
 				if onboardingExitReason ~= nil then
 					pendingOnboardingExitReason[player] = nil
 					OnboardingAnalyticsSystem.RecordExit(player, onboardingExitReason)
@@ -472,6 +485,36 @@ local function completeDayOneLessons(player: Player): boolean
 	return true
 end
 
+-- The player skipped the tutorial from Settings (docs/specs/skip-tutorial.md). It is their own
+-- choice and only gives up a reward, so a loaded profile is all the request needs.
+local function skipTutorial(player: Player): boolean
+	if not PlayerDataService.IsReady(player) then
+		return false
+	end
+	local tutorial = getTutorial(player)
+	if tutorial == nil or tutorial.Status == "Skipped" then
+		return false
+	end
+	-- A pending "TutorialCompleted" save can never confirm against a Skipped record, so the
+	-- "TutorialSkipped" save below takes its place (and its pending presentation and analytics).
+	criticalSaveMarker[player] = nil
+	criticalSaveVerified[player] = nil
+	-- Only a player still in onboarding leaves it by skipping; a finished one has nothing to exit.
+	local exitReasonBefore: ExitReason? = pendingOnboardingExitReason[player]
+	if exitReasonBefore == nil and (tutorial.Status == "NotStarted" or tutorial.Status == "Active") then
+		pendingOnboardingExitReason[player] = "Skipped"
+	end
+	if not PlayerDataService.ApplyTutorialSkip(player) then
+		if exitReasonBefore == nil then
+			pendingOnboardingExitReason[player] = nil
+		end
+		return false
+	end
+	requireCriticalSave(player, "TutorialSkipped")
+	publish(player)
+	return true
+end
+
 function TutorialProgressSystem.CompleteFirstContact(player: Player): boolean
 	if player.Parent ~= Players or not PlayerDataService.IsReady(player) then
 		return false
@@ -483,12 +526,19 @@ function TutorialProgressSystem.CompleteFirstContact(player: Player): boolean
 
 	criticalSaveVerified[player] = nil
 	pendingCompletionPresentation[player] = true
-	pendingOnboardingExitReason[player] = "Completed"
+	-- A skipped player already left onboarding (as "Skipped"); finishing First Contact isn't a completion.
+	local skipped = tutorial.Status == "Skipped"
+	local exitReasonBefore: ExitReason? = pendingOnboardingExitReason[player]
+	if not skipped then
+		pendingOnboardingExitReason[player] = "Completed"
+	end
 	completionBonusGranted[player] = false
 	local changed, rewardGranted = PlayerDataService.ApplyFirstContactCompletion(player)
 	if not changed then
 		pendingCompletionPresentation[player] = nil
-		pendingOnboardingExitReason[player] = nil
+		if exitReasonBefore == nil then
+			pendingOnboardingExitReason[player] = nil
+		end
 		return false
 	end
 	completionBonusGranted[player] = rewardGranted
@@ -497,7 +547,14 @@ function TutorialProgressSystem.CompleteFirstContact(player: Player): boolean
 	end
 	markStepPresentation(player, "ClearFirstRaid", 4, nil)
 	OnboardingAnalyticsSystem.RecordMissionCompleted(player, TUTORIAL.OBJECTIVES[3].id)
-	requireCriticalSave(player, "TutorialCompleted")
+	-- A skipped record keeps its status, and "TutorialCompleted" would never confirm against it. Its
+	-- own marker also waits for the milestone, which a skip save still in flight may not include.
+	if skipped then
+		criticalSaveMarker[player] = nil
+		requireCriticalSave(player, "TutorialSkippedFirstContact")
+	else
+		requireCriticalSave(player, "TutorialCompleted")
+	end
 	publish(player)
 	return true
 end
@@ -600,9 +657,16 @@ function TutorialProgressSystem.GetActiveStep(player: Player): number
 	return getActiveStep(player)
 end
 
+-- Gameplay easing for a player's first run (Oxygen's TUTORIAL_DRAIN_MULTIPLIER). A skip removes the
+-- guidance only, so a skipped player keeps the easing until First Contact, like everyone else
+-- (docs/specs/skip-tutorial.md).
 function TutorialProgressSystem.IsTutorialActive(player: Player): boolean
 	local tutorial = getTutorial(player)
-	return replayMasks[player] ~= nil or (tutorial ~= nil and tutorial.Status == "Active")
+	return replayMasks[player] ~= nil
+		or (
+			tutorial ~= nil
+			and (tutorial.Status == "Active" or (tutorial.Status == "Skipped" and not tutorial.FirstContactComplete))
+		)
 end
 
 function TutorialProgressSystem.GetPlayerState(player: Player): {
@@ -727,6 +791,15 @@ function TutorialProgressSystem.Init()
 			publish(player)
 			return
 		end
+		if request.action == TutorialCommandAction.SkipTutorial then
+			local now = os.clock()
+			if now - (lastSkipAt[player] or -math.huge) < SKIP.COMMAND_COOLDOWN_SECONDS then
+				return
+			end
+			lastSkipAt[player] = now
+			skipTutorial(player)
+			return
+		end
 		local now = os.clock()
 		if now - (lastCommandAt[player] or -math.huge) < TUTORIAL.COMMAND_COOLDOWN_SECONDS then
 			return
@@ -773,6 +846,7 @@ function TutorialProgressSystem.Init()
 		clientReady[player] = nil
 		lastCommandAt[player] = nil
 		lastSyncAt[player] = nil
+		lastSkipAt[player] = nil
 		reconcilingReward[player] = nil
 		criticalSaveMarker[player] = nil
 		criticalSaveVerified[player] = nil

@@ -21,3 +21,14 @@ The [system](../../src/lobby/server/Systems/TutorialStatusSystem.luau) reads `FO
 ## Known issues
 
 - (verify) Rolling-deploy compatibility with older lobby clients needs a published-client check. Reserved tutorial commands in [FoundationNetwork](../../src/shared/Modules/FoundationNetwork.luau) must not be interpreted as permission to enable retired replay/skip flows.
+
+## Skip tutorial (2026-11-21)
+
+- Handles `TutorialCommandAction.SkipTutorial` (8) from the lobby Settings row ([skip-tutorial](../specs/skip-tutorial.md)):
+  - a skip-only cooldown;
+  - a loaded profile;
+  - `PlayerDataService.ApplyTutorialSkip`;
+  - then one retry loop per player confirming `"TutorialSkipped"` (`CRITICAL_SAVE_RETRY_SECONDS`).
+- `publish` also sets `TutorialSkipped` and `TutorialRewardEligible` from the saved record.
+- Studio (lobby place, Galaxy A06 size, 2026-11-21): Off → "Lose 50 StarDust?" → YES → status 3
+  and the row reads "Tutorial Skipped". The console was clean.

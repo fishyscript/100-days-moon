@@ -357,3 +357,19 @@ each effect copy appearing): two `HitNestCore` hits each played `NestCoreHit` at
   the hide delay came after this check and were checked offline only.
 - The damage stages' glow fading is the stages themselves (stage 2's crystal is textured, stage 3's
   heart a dim Neon).
+
+## Spawn check (2026-11-22)
+
+- **Asked** (human, via the main session): "ensure the alien nest is actually spawning".
+- **It spawns.** `ExplorationPhase2Config.SITES_ENABLED` is true. World generation places
+  `Workspace.GameMap.Generated.POIs.AlienNest_01` at run start (attributes `RequiredGeneratorLevel=4`,
+  `AssetName=AlienNest_Mound`, mound and 25 collision parts), with its guards buried.
+- **It wakes only at generator level 4, with a player in range** (by design): `NestStatus` read
+  `active=false(Day=1/2)` on day 1, `active=false(Level=1/4)` at level 1, `active=false(NoPlayerInRange)`
+  at level 5 away from it, and `active=true core=300/300 rifle=Spawned living=1/4` once the player stood
+  25 studs from it (NestCore, a Lancer guard and two Sword guards present).
+- **Below level 4 the player can't reach it:** this run's Nest stood 435 studs from camp, outside the
+  revealed area, and [MapRevealSystem](MapRevealSystem.md) pulled a teleported player straight back.
+  `GoToSite:AlienNest` then reports `AtSite:...:25studs` although the player never arrived; raise the
+  generator to level 4 first (`AddFuel`). A player who never reached level 4, or never went to the
+  outer band, sees no Nest.

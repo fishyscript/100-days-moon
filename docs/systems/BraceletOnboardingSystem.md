@@ -29,3 +29,17 @@ The [system](../../src/server/Systems/BraceletOnboardingSystem.luau) requires va
 
 - (verify) Teammate craft/pickup, disappearing paid output, repeated pickup failure, and final departure while outputs exist need integrated testing. Caller callbacks must honor the [system's](../../src/server/Systems/BraceletOnboardingSystem.luau) explicit nonyielding transaction contract.
 - The [ledger](../../src/server/Systems/BraceletOnboardingSystem.luau) is run-local and freezes only once. It is not a cross-server durable inventory/receipt store.
+
+## Crew coal can't go in a bracelet on day 1 in a party (found 2026-11-22)
+
+- **Report** (human, playtest 2026-11-22): "the bracelet doesn't work when you craft it on day 1 before
+  the first raid. It works a bit later though."
+- Solo the bracelet works on day 1 (Studio: crafted through the real fabricator packets and
+  `CraftAndUse:0`, capacity 5, a corpse stored with reason 0).
+- With two or more players, `WorldItemSystem.IsStorableItem` refuses opening coal
+  (`OpeningRequiredCoal`) while `HasUnfundedDemand()` is true, i.e. until every crewmate has a
+  bracelet, because the coal ledger would respawn a stored piece. The client still shows "[F] Store"
+  over it and the refusal is the generic "Can't Do That Right Now", so the bracelet looks broken until
+  the friend crafts theirs.
+- Not fixed yet: a bug-only fix (clear message, no Store hint) or letting bracelets carry crew coal
+  (a rule change) waits on the human. See [bracelet-crew-coal](../specs/bracelet-crew-coal.md).

@@ -6955,3 +6955,46 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
     `tools/model-install/out/`, and the existing `WorldItemReleaseRulesTests.luau` change).
 - **Status:** committed, not pushed. Both places need republishing; until then skardev21 has nothing
   live. Take a DataStore snapshot before publishing (settlement and analytics changed).
+
+### Playtest bugs: walk in place, cursor hint, Lancer clip, Nest, bracelet (2026-11-22, Claude, side session)
+
+- **Asked** (main session, the human's playtest words): fix five bugs, one commit each: the bracelet
+  "doesn't work when you craft it on day 1 before the first raid"; other players "walking in place";
+  "rifle alien animations are not working"; "ensure the alien nest is actually spawning"; add middle
+  mouse to the cursor hint.
+- **Done:**
+  - **Walk in place** (`a6c2f6a`): PlayerAnimationController edited Animate's AnimationIds at spawn
+    and on every sprint toggle; a track whose Animation changes ID mid-play can't be stopped for
+    anyone else, so the server and other clients kept the run/sprint clip. Proved with Studio probes
+    and a real walk (sprint clip left at weight 0.55 on the server while standing). Now it swaps
+    Animation instances (one per clip ID per set) and the idle repair stops every Animate track
+    ([PlayerAnimationController](systems/PlayerAnimationController.md#other-players-walking-in-place-fixed-2026-11-22)).
+  - **Cursor hint** (`d221997`): `[V/MMB] Unlock Cursor`, keys from
+    `HUDConfig.HINTS.CURSOR_TOGGLE_KEYS_FORMAT` ([HUDController](systems/HUDController.md)).
+  - **Lancer** (`fe90fac`): its `toolHold` clip keyed Root and legs at Weight 1 (the resample tool
+    wrote every joint), hiding walk and idle under an Action-priority loop. The resample keeps each
+    clip's keyed joints now and `toolHold` is regenerated; **the upload is the human's step**
+    ([aliens](assets/aliens.md#lancer-toolhold-keyed-the-whole-body-found-2026-11-22)).
+  - **Nest:** no bug. It is placed at run start and wakes at generator level 4 with a player in range
+    (Studio: core 300/300, Lancer and Sword guards). Below level 4 it is outside the revealed area
+    ([NestSystem](systems/NestSystem.md#spawn-check-2026-11-22)).
+  - **Bracelet:** solo works on day 1. In a party, opening coal can't be stored until every crewmate
+    has a bracelet (the coal reserve), while the client still shows "[F] Store". The fix changes the
+    reserve or not, so it is a spec waiting on the human:
+    [bracelet-crew-coal](specs/bracelet-crew-coal.md).
+- **Checks:** hint tests 322; luau-lsp on the controller shows only its six existing errors; Studio
+  (game place, fast mode, solo): sprint toggles and spawn left the server's player tracks equal to
+  the owner's, the hint row at 16 px, the Lancer's track priorities, the Nest's activation, and the
+  bracelet store path. Studio's HTTP queue was stalled the whole session (every asset fetch
+  `Timedout`), so no clip loaded: animation checks read replicated track state, not motion.
+- **Review:** quick (Sonnet) over the animation, hint and resample diffs: fixed the unbounded retired
+  Animation set; the hint and clip tool had no issues. Docs had none.
+- **Not verified:** two real clients watching each other (walk in place, and whether a remote
+  landing loops: script-set `Looped` may not replicate); the Lancer in motion after the upload;
+  anything visual until Studio restarts.
+- **Next steps:**
+  1. Human: run `python -B tools/model-install/upload_fbx_open_cloud.py --animations --only Lancer/toolHold`,
+     then put the new ID in `GameConfig` `RifleAlien.toolHoldAnimationId` and the aliens.md table.
+  2. Human: choose A or B in [bracelet-crew-coal](specs/bracelet-crew-coal.md), then build it.
+  3. Restart Studio before visual checks (HTTP stall), then a two-player test for the walk fix.
+- **Status:** three commits, not pushed. The game place needs republishing.

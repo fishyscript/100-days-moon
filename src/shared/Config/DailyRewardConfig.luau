@@ -101,7 +101,12 @@ return table.freeze({
 		NEXT_CLAIM_FORMAT = "Next Claim In: %s",
 		READY = "Ready to claim!",
 		CLAIM = "CLAIM DAILY REWARD!",
-		CLAIMED = "CLAIMED: COME BACK TOMORROW",
+		-- The next claim comes at the UTC reset (DailyRewardRules.GetNextResetAt), which can be
+		-- minutes away, so the button names the wait instead of "come back tomorrow" (QA hotfix 9).
+		CLAIMED = "CLAIMED",
+		CLAIMED_NEXT_FORMAT = "CLAIMED: NEXT IN %s",
+		SHORT_HOURS = "%dh %02dm",
+		SHORT_MINUTES = "%dm",
 		LOADING = "LOADING...",
 		SAVING = "SAVING...",
 		CLASS_UNLOCKED = "Pioneer unlocked! Equip it from the class menu.",

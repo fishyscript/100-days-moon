@@ -128,6 +128,9 @@ local function updateTimer()
 	if currentView == nil then
 		return
 	end
+	if current ~= nil and current.claimedToday then
+		currentView:SetClaimedWait(DailyRewardRules.FormatShortWait(current.nextResetAt - Workspace:GetServerTimeNow()))
+	end
 	if headerMessage ~= nil and os.clock() < headerUntil then
 		currentView:SetTimer(headerMessage)
 		return

@@ -43,6 +43,8 @@ export type View = {
 	IsOpen: (self: View) -> boolean,
 	Render: (self: View, cards: { DailyRewardRules.CardView }, claim: ClaimState) -> (),
 	SetTimer: (self: View, text: string) -> (),
+	-- The claimed button's wait ("55m"), or nil before the timer has run.
+	SetClaimedWait: (self: View, wait: string?) -> (),
 	PopClaimed: (self: View, day: number) -> (),
 	Destroy: (self: View) -> (),
 }
@@ -316,11 +318,27 @@ function DailyRewardsView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotio
 
 	local lastCards: { DailyRewardRules.CardView } = {}
 	local lastClaim: ClaimState = "Loading"
+	local claimedWait: string? = nil
+
+	local function claimLabel(claimState: ClaimState): string
+		if claimState == "Ready" then
+			return COPY.CLAIM
+		elseif claimState == "Claimed" then
+			return if claimedWait ~= nil then string.format(COPY.CLAIMED_NEXT_FORMAT, claimedWait) else COPY.CLAIMED
+		elseif claimState == "Busy" then
+			return COPY.SAVING
+		end
+		return COPY.LOADING
+	end
 
 	local view = {} :: View
 
 	function view.Render(_self: View, cardViews: { DailyRewardRules.CardView }, claimState: ClaimState)
 		lastCards, lastClaim = cardViews, claimState
+		-- A wait from an earlier claim doesn't carry into the next one; the timer sets it again.
+		if claimState ~= "Claimed" then
+			claimedWait = nil
+		end
 		for index, card in cards do
 			local cardView = cardViews[index]
 			if cardView ~= nil then
@@ -333,7 +351,10 @@ function DailyRewardsView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotio
 						renderSlot(slot, slotView, cardView.state, spins)
 					end
 				end
-				setBadge(card, cardView.state == "Claimed")
+				-- While a claim saves, the new snapshot can mark today claimed before the result;
+				-- its badge waits for PopClaimed, so it doesn't show and then pop again (QA hotfix 9).
+				local badgeShown = card.badge ~= nil and (card.badge :: GuiObject).Visible
+				setBadge(card, cardView.state == "Claimed" and (claimState ~= "Busy" or badgeShown))
 			end
 		end
 		claimInteractable = claimState == "Ready"
@@ -341,11 +362,16 @@ function DailyRewardsView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotio
 		if readyImage ~= nil and notReadyImage ~= nil then
 			claimButton.Image = if claimState == "Ready" then readyImage.Value else notReadyImage.Value
 		end
-		(claimText :: TextLabel).Text = if claimState == "Ready"
-			then COPY.CLAIM
-			elseif claimState == "Claimed" then COPY.CLAIMED
-			elseif claimState == "Busy" then COPY.SAVING
-			else COPY.LOADING
+		(claimText :: TextLabel).Text = claimLabel(claimState)
+	end
+
+	function view.SetClaimedWait(_self: View, wait: string?)
+		claimedWait = wait
+		local label = claimText :: TextLabel
+		local text = claimLabel(lastClaim)
+		if label.Text ~= text then
+			label.Text = text
+		end
 	end
 
 	function view.SetTimer(_self: View, text: string)

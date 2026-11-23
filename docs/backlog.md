@@ -16,7 +16,7 @@ From the QA hotfix list in [decisions/hotfix-prompts.md](decisions/hotfix-prompt
 - [ ] 6. Missing collisions on the spaceship and broken ship parts.
 - [ ] 7. Mobile: bigger sprint button and a camera sensitivity setting.
 - [ ] 8. Shop UI starts small then becomes huge, and panels stack.
-- [ ] 9. Daily reward timer text mismatch.
+- [x] 9. Daily reward timer text mismatch.
 
 ## Next
 

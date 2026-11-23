@@ -90,6 +90,19 @@ function DailyRewardRules.GetNextResetAt(now: number): number
 	return UtcDay.GetNextResetAt(now)
 end
 
+-- The wait until the next claim, for the claimed button: "23h 12m", or "55m" under an hour
+-- (rounded up, so it never reads "0m" before the reset).
+function DailyRewardRules.FormatShortWait(seconds: number): string
+	local copy = DailyRewardConfig.COPY
+	local total = if seconds == seconds and math.abs(seconds) < math.huge
+		then math.max(0, math.ceil(seconds / 60))
+		else 0
+	if total >= 60 then
+		return string.format(copy.SHORT_HOURS, total // 60, total % 60)
+	end
+	return string.format(copy.SHORT_MINUTES, math.max(1, total))
+end
+
 function DailyRewardRules.HasClaimedToday(daily: DailyData, today: number): boolean
 	return daily.LastClaimDay >= today
 end

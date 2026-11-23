@@ -180,6 +180,20 @@ function Tests.Run(): { casesTested: number }
 	check(banned[2].slots[1].kind == "Coins" and banned[2].slots[1].name == "75 Coins", "restricted card shows coins")
 	check(banned[2].slots[1].icon == "CoinsHandful", "restricted card shows a coin icon")
 
+	-- The claimed button names the wait to the UTC reset (QA hotfix 9).
+	check(DailyRewardRules.FormatShortWait(55 * 60) == "55m", "under an hour reads minutes")
+	check(DailyRewardRules.FormatShortWait(54 * 60 + 1) == "55m", "minutes round up")
+	check(DailyRewardRules.FormatShortWait(23 * 3600 + 12 * 60) == "23h 12m", "hours and minutes")
+	check(DailyRewardRules.FormatShortWait(3600) == "1h 00m", "an hour exactly")
+	check(DailyRewardRules.FormatShortWait(0) == "1m" and DailyRewardRules.FormatShortWait(-5) == "1m", "never 0m")
+	check(DailyRewardRules.FormatShortWait(0 / 0) == "1m", "a NaN wait is safe")
+	check(DailyRewardRules.FormatShortWait(math.huge) == "1m", "an infinite wait is safe")
+	check(
+		string.format(DailyRewardConfig.COPY.CLAIMED_NEXT_FORMAT, "55m") == "CLAIMED: NEXT IN 55m",
+		"claimed copy names the wait"
+	)
+	check(not string.find(string.upper(DailyRewardConfig.COPY.CLAIMED), "TOMORROW"), "no 'tomorrow' copy")
+
 	return { casesTested = count }
 end
 

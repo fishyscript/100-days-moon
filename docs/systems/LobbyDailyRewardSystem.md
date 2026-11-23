@@ -149,3 +149,18 @@ week can be claimed in one Play.
 - `lobby.project.json` sets `DailyRewardsSC` to start disabled with `ResetOnSpawn` off.
   Rojo applies that on its next restart. Until then the controller disables the screen on
   bind and rebinds after a respawn.
+
+## Claimed text and badge (QA hotfix 9, 2026-11-23)
+
+- **Bug** ([hotfix-prompts](../decisions/hotfix-prompts.md) item 9, 3 testers): the button said
+  "CLAIMED: COME BACK TOMORROW" while the header showed a 55-minute timer, and the claimed check
+  glitched.
+- **Cause:** the reset is fixed UTC midnight (`DailyRewardRules.GetNextResetAt`), so the timer was
+  right and the copy wrong. The server's snapshot marks today claimed before the claim result, so
+  the badge showed during "SAVING..." and `PopClaimed` then shrank and re-popped it.
+- **Fix:** the button reads "CLAIMED: NEXT IN 55m" / "23h 12m" (`COPY.CLAIMED_NEXT_FORMAT`,
+  `DailyRewardRules.FormatShortWait`, set by the controller's timer through
+  `DailyRewardsView.SetClaimedWait`; plain "CLAIMED" until the timer runs). While the claim is
+  Busy, `Render` keeps a not-yet-shown badge hidden, so it appears once, through `PopClaimed`.
+- **Checks:** `DailyRewardRulesTests` (105), luau-lsp clean; quick review (stale wait and an
+  infinite wait, both fixed). **Not verified:** in a Studio Play claim (lobby).

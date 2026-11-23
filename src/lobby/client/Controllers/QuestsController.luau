@@ -18,6 +18,7 @@ local LobbyHUDController = require(script.Parent.LobbyHUDController)
 local QuestLink = require(script.Parent.Parent.Modules.QuestLink)
 local LobbyPanelScale = require(script.Parent.Parent.UI.LobbyPanelScale)
 local QuestsView = require(script.Parent.Parent.UI.QuestsView)
+local LobbyPanels = require(script.Parent.Parent.Modules.LobbyPanels)
 
 local UI = QuestConfig.UI
 local COPY = QuestConfig.COPY
@@ -138,11 +139,16 @@ function Controller.Close()
 	current:Close()
 end
 
+LobbyPanels.Register("Quests", function(): ()
+	Controller.Close()
+end)
+
 function Controller.Open()
 	local current = view
 	if current == nil or current:IsOpen() or isBlocked() then
 		return
 	end
+	LobbyPanels.Opening("Quests")
 	render()
 	current:Open()
 	SoundCues.play("ui_open")

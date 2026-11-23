@@ -15,7 +15,7 @@ From the QA hotfix list in [decisions/hotfix-prompts.md](decisions/hotfix-prompt
 - [ ] 5. Waypoint back to base.
 - [ ] 6. Missing collisions on the spaceship and broken ship parts.
 - [ ] 7. Mobile: bigger sprint button and a camera sensitivity setting.
-- [ ] 8. Shop UI starts small then becomes huge, and panels stack.
+- [x] 8. Shop UI starts small then becomes huge, and panels stack.
 - [x] 9. Daily reward timer text mismatch.
 
 ## Next

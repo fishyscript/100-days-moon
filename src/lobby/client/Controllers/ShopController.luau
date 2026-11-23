@@ -6,6 +6,7 @@
 -- this controller just opens Roblox's prompt and shows what the server says.
 
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +21,7 @@ local ShopNetwork = require(ReplicatedStorage.Shared.Modules.ShopNetwork)
 local ShopPresentation = require(ReplicatedStorage.Shared.Modules.ShopPresentation)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local ShopLink = require(script.Parent.Parent.Modules.ShopLink)
+local LobbyPanels = require(script.Parent.Parent.Modules.LobbyPanels)
 local ShopView = require(script.Parent.Parent.UI.ShopView)
 
 local UI = ShopUIConfig.UI
@@ -176,6 +178,20 @@ local function applyFit()
 		return
 	end
 	local size = gui.AbsoluteSize
+	-- A disabled ScreenGui can read 0x0, so the shop opened at a stale fit and then snapped
+	-- to the real one once enabled ("starts small, then huge", QA hotfix 8). The camera's
+	-- viewport stands in until the gui has a size.
+	if size.X <= 0 or size.Y <= 0 then
+		local camera = workspace.CurrentCamera
+		if camera ~= nil then
+			size = camera.ViewportSize
+			-- Match what the enabled gui will report, so the fit doesn't shift once it is enabled.
+			if gui:IsA("ScreenGui") and not gui.IgnoreGuiInset then
+				local topLeft, bottomRight = GuiService:GetGuiInset()
+				size -= topLeft + bottomRight
+			end
+		end
+	end
 	if size.X <= 0 or size.Y <= 0 then
 		return
 	end
@@ -288,6 +304,7 @@ local function openNow(tab: string)
 	end
 	applyFit()
 	render()
+	LobbyPanels.Opening("Shop")
 	current:Open(tab)
 	-- The view falls back to Featured when `tab` is hidden (Lucky while restricted).
 	if current:GetTab() == "Featured" and not featuredSeen then
@@ -333,6 +350,10 @@ end
 function Controller.IsOpen(): boolean
 	return isOpen()
 end
+
+LobbyPanels.Register("Shop", function(): ()
+	Controller.Close()
+end)
 
 local function setTab(tab: string)
 	local current = view

@@ -20,6 +20,7 @@ local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local IndexLayout = require(script.Parent.Parent.UI.IndexLayout)
 local LobbyIndexButton = require(script.Parent.Parent.UI.LobbyIndexButton)
+local LobbyPanels = require(script.Parent.Parent.Modules.LobbyPanels)
 
 type EntryState = {
 	stage: number,
@@ -615,6 +616,8 @@ local function open()
 	if current == nil or isOpen or isBlocked() then
 		return
 	end
+	-- Before it counts as open, so its own close isn't among the others.
+	LobbyPanels.Opening("Index")
 	isOpen = true
 	localPlayer:SetAttribute(OPEN_ATTRIBUTE, true)
 	closeToken += 1
@@ -628,7 +631,8 @@ local function open()
 end
 
 -- Only the player's own close is heard; a lobby menu taking the screen closes it quietly.
-local function close(announce: boolean?)
+local close: (announce: boolean?) -> ()
+local function closeIndex(announce: boolean?)
 	local current = binding
 	if current == nil or not isOpen then
 		return
@@ -655,6 +659,10 @@ local function close(announce: boolean?)
 		end
 	end)
 end
+close = closeIndex
+LobbyPanels.Register("Index", function(): ()
+	close(false)
+end)
 
 -- Hides the Index button, and closes an open index, while a lobby menu is up.
 local function syncBlocking()

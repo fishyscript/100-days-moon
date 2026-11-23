@@ -150,6 +150,8 @@ return table.freeze({
 			"LobbyQueueSelectionActive",
 			"PendingRunRecapAcknowledgement",
 			"ActiveRunRejoinAvailable",
+			-- IndexConfig HUD_BUTTON.OPEN_ATTRIBUTE (QA hotfix 8).
+			"LobbyIndexOpen",
 		}),
 		BLOCKING_SCREEN_GUIS = table.freeze({ "ShopUI" }),
 		BLOCKING_PANEL_PATHS = table.freeze({ table.freeze({ "LobbyHUD", "QuestsF" }) }),

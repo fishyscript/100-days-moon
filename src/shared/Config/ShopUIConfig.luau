@@ -16,6 +16,9 @@ local UI = table.freeze({
 	-- Open: scale up from OPEN_FROM_SCALE of the fit with Back Out; close: quick shrink.
 	OPEN_SECONDS = 0.2,
 	OPEN_FROM_SCALE = 0.9,
+	-- A new fit while open (window resize) eases in over this long; smaller changes are ignored.
+	REFIT_SECONDS = 0.15,
+	FIT_EPSILON = 0.001,
 	CLOSE_SECONDS = 0.12,
 	DIM_TRANSPARENCY = 0.5,
 	PRESS_SECONDS = 0.08,

@@ -304,3 +304,25 @@ design").
   - the bracelet slot on a rejoin.
 - `ShopCodes` holds placeholder launch codes (`RELEASE`, `MOON`) until the
   human picks the real ones.
+
+## Shop size on open and one panel at a time (QA hotfix 8, 2026-11-23)
+
+- **Bugs** ([hotfix-prompts](../decisions/hotfix-prompts.md) item 8): the shop opened small and
+  then grew to cover the screen (4 testers); the Index didn't close other panels, so it overlapped
+  Daily Rewards and Quests (2 testers).
+- **Size cause:** `ShopController.applyFit` ran while the shop ScreenGui was still disabled, when it
+  can read 0×0, so it returned and the shop opened at a stale fit; the real fit then arrived and
+  `ShopView.SetFit` wrote `Scale` straight over the running open tween. **Fix:** with no gui size the
+  fit uses the camera viewport (minus the GUI inset when the gui doesn't ignore it), and `SetFit`
+  eases to a new fit while open (`ShopUIConfig.UI.REFIT_SECONDS`, `FIT_EPSILON`). The designed size
+  (94 % of the safe area, at most 1400 px) is unchanged.
+- **Panels:** new [LobbyPanels](../../src/lobby/client/Modules/LobbyPanels.luau) registry. Shop,
+  Index, Daily Rewards, Quests and Settings register their close and call `Opening(name)` as they
+  open, replacing the hand-wired pairwise closes; Daily's auto-open also waits while
+  `LobbyIndexOpen` is set (`DailyRewardConfig` `BLOCKING_ATTRIBUTES`). Quests now also closes the
+  shop, Index and Settings when it opens. The class menu isn't a registered panel (the shop already
+  waits for it).
+- **Checks:** IndexControllerTests (238, plus "opening the index closes the other panels"), shop,
+  quest and daily suites, class-shop controller and profile runners, luau-lsp clean. Quick review: no
+  certain bugs; the inset note was applied. **Not verified:** in a lobby Play session on PC, phone
+  and tablet.

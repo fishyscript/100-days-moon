@@ -17,10 +17,8 @@ local ShopUIConfig = require(ReplicatedStorage.Shared.Config.ShopUIConfig)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local LobbySettingsView = require(script.Parent.Parent.UI.LobbySettingsView)
-local DailyRewardsController = require(script.Parent.DailyRewardsController)
 local LobbyHUDController = require(script.Parent.LobbyHUDController)
-local QuestsController = require(script.Parent.QuestsController)
-local ShopController = require(script.Parent.ShopController)
+local LobbyPanels = require(script.Parent.Parent.Modules.LobbyPanels)
 
 type View = LobbySettingsView.View
 
@@ -74,15 +72,17 @@ function Controller.Close()
 	current:Close()
 end
 
+LobbyPanels.Register("Settings", function(): ()
+	Controller.Close()
+end)
+
 function Controller.Open()
 	local current = view
 	if current == nil or current:IsOpen() or isBlocked() then
 		return
 	end
 	-- One lobby panel at a time.
-	QuestsController.Close()
-	ShopController.Close()
-	DailyRewardsController.Close()
+	LobbyPanels.Opening("Settings")
 	current:Open()
 	SoundCues.play("ui_open")
 	ContextActionService:BindActionAtPriority(

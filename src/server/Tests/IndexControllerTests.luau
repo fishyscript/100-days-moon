@@ -349,6 +349,16 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 					return nil
 				end,
 			},
+			-- One lobby panel at a time (QA hotfix 8); opening the Index closes the others.
+			LobbyPanels = {
+				Register = function(name: string, _close: () -> ()): () -> ()
+					f.panelsRegistered = name
+					return function() end
+				end,
+				Opening = function(name: string): ()
+					f.panelsOpened = (f.panelsOpened or 0) + if name == "Index" then 1 else 0
+				end,
+			},
 		}
 		local env = setmetatable({
 			game = {
@@ -608,6 +618,10 @@ function Tests.RunRuntime(sources: { [string]: string }): { casesTested: number 
 
 		local openAttribute = IndexConfig.UI.HUD_BUTTON.OPEN_ATTRIBUTE
 		expect(f.player:GetAttribute(openAttribute) == true, "an open index marks the player for the lobby HUD")
+		expect(
+			(f.panelsOpened or 0) >= 1 and f.panelsRegistered == "Index",
+			"opening the index closes the other panels"
+		)
 		ui.close.Activated:Fire()
 		expect(count(f.cards(ui)) == 0, "closing destroys the cards and their models")
 		expect(f.player:GetAttribute(openAttribute) == false, "closing clears the open mark")

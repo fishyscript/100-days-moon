@@ -833,9 +833,12 @@ function ShopView.new(gui: ScreenGui, callbacks: Callbacks, reducedMotion: () ->
 	end
 
 	function view.SetFit(_self: View, scale: number)
+		local changed = math.abs(scale - fit) > UI.FIT_EPSILON
 		fit = scale
-		if open then
-			fitScale.Scale = scale
+		-- While open, ease to the new fit; a direct write fought the open tween, which then
+		-- finished on the old size (QA hotfix 8).
+		if open and changed then
+			feedback:Tween(fitScale, UI.REFIT_SECONDS, QUAD, OUT, { Scale = scale })
 		end
 	end
 

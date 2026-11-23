@@ -18,8 +18,7 @@ local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local DailyLink = require(script.Parent.Parent.Modules.DailyLink)
 local DailyRewardsView = require(script.Parent.Parent.UI.DailyRewardsView)
 local LobbyHUDController = require(script.Parent.LobbyHUDController)
-local QuestsController = require(script.Parent.QuestsController)
-local ShopController = require(script.Parent.ShopController)
+local LobbyPanels = require(script.Parent.Parent.Modules.LobbyPanels)
 
 local UI = DailyRewardConfig.UI
 local COPY = DailyRewardConfig.COPY
@@ -181,14 +180,17 @@ function Controller.Close()
 	current:Close()
 end
 
+LobbyPanels.Register("Daily", function(): ()
+	Controller.Close()
+end)
+
 function Controller.Open()
 	local current = view
 	if current == nil or current:IsOpen() then
 		return
 	end
 	-- One lobby panel at a time.
-	QuestsController.Close()
-	ShopController.Close()
+	LobbyPanels.Opening("Daily")
 	render()
 	current:Open()
 	SoundCues.play("ui_open")

@@ -7188,3 +7188,28 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
      save and start the goal line after the rescue lesson).
   3. Republish the game place.
 - **Status:** done, committed, not pushed.
+
+### QA HOTFIX list, items 1–9 (2026-11-23, Claude, main session)
+
+- **Asked:** the human's `/goal`: fix every item in the HOTFIX section of `docs/backlog.md`, each in
+  its own commit naming the bug, and tick it. The list came from
+  [decisions/hotfix-prompts.md](decisions/hotfix-prompts.md) (untracked; the human's file), added as
+  the backlog's HOTFIX section (`ead33c7`).
+- **Done (one commit each):** 1 Store Ore step `7709c71`; 9 daily reward text and claimed badge
+  `07fc84c`; 3 pickaxe thrown out of camp (and opening coal past the boundary) `5b570b7`; 4 pickaxe
+  window from the first claim `396f0e4`; 2 alien melee tracking, cancel refund, no back-off
+  `9268bb2`; 8 shop fit and the `LobbyPanels` one-panel-at-a-time registry `2974c69`; 7 Thumb sprint
+  button and saved Camera Sensitivity `3fc099a`; 6 IndustrialDebris colliders `8522cd7`; 5 return
+  waypoint and saved Base Marker toggle `1712685`. Details in each item's `docs/systems/` note.
+- **Checks:** all 65 rules suites, the onboarding, HUD, settings and profile runners; Studio (game
+  dev place) for 2, 3, 5, 6, 7 (sprint) as in each note. Reviews: quick for 2, 3, 4, 6, 8, 9; full for
+  7 and 5 (saved data and a packet field).
+- **Data/remote:** `ProfileSnapshot` gained `cameraSensitivity` and `returnWaypoint`, so **publish the
+  lobby and game places together**. Settings actions 7 and 8 are new.
+- **Not verified:** lobby Play for 8 and 9; a 3-client opening test for 4; the Settings panel rows by
+  touch on a phone (simulated clicks don't reach GUI); a before/after raid comparison for 2.
+- **Open:** the Crashed Cargo Lander's thin poles and nozzles have no colliders (asset pass, listed
+  in MapGenerationSystem.md); the drill chamber's Beam arch stays walk-through (one box would block the
+  walkway); no gamepad store binding (from item 1); the final Day 1 lesson waits for day 3 (from item 1,
+  needs a decision).
+- **Status:** done, committed, not pushed.

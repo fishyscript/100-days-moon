@@ -3,7 +3,13 @@
 local GameConfig = require(script.Parent.GameConfig)
 
 export type Stage = "Opening" | "RestorePower" | "Full"
-export type SettingName = "MusicVolume" | "SoundEffectsVolume" | "PerformanceMode" | "CameraShake" | "CameraSensitivity"
+export type SettingName =
+	"MusicVolume"
+	| "SoundEffectsVolume"
+	| "PerformanceMode"
+	| "CameraShake"
+	| "CameraSensitivity"
+	| "ReturnWaypoint"
 export type SettingValue = number | boolean
 export type Group =
 	"hotbar"
@@ -538,13 +544,19 @@ return table.freeze({
 		-- the Music slider row placed right after the Sound Effects row.
 		CAMERA_SENSITIVITY_ROW_NAME = "CameraSensitivityH",
 		CAMERA_SENSITIVITY_TITLE = "Camera Sensitivity",
+		-- Base Marker (QA hotfix 5): the artist's row if one is authored, otherwise a copy of the
+		-- Camera Shake toggle row placed after the Camera Sensitivity row.
+		RETURN_WAYPOINT_ROW_NAME = "ReturnWaypointH",
+		RETURN_WAYPOINT_TITLE = "Base Marker",
 		-- The "Tutorial" row (docs/specs/skip-tutorial.md) is a copy of the artist's hidden Template
 		-- row, placed after the authored rows in both places' Settings panels.
 		TUTORIAL_ROW_NAME = "TutorialH",
-		TUTORIAL_ROW_LAYOUT_ORDER = 4,
-		-- The copied Camera Sensitivity row (QA hotfix 7) sits after the authored rows (LayoutOrder 2
-		-- in both places' Settings panels) and before the Tutorial row, never tied with either.
+		TUTORIAL_ROW_LAYOUT_ORDER = 5,
+		-- The copied Camera Sensitivity row (QA hotfix 7) and Base Marker row (QA hotfix 5) sit after
+		-- the authored rows (LayoutOrder 2 in both places' Settings panels) and before the Tutorial
+		-- row, in this order, never tied with each other or either neighbour.
 		CAMERA_SENSITIVITY_ROW_LAYOUT_ORDER = 3,
+		RETURN_WAYPOINT_ROW_LAYOUT_ORDER = 4,
 		ROW_TITLE_NAME = "T",
 		BUTTON_TEXT_NAME = "T",
 		TRACK_NAME = "Line",
@@ -619,6 +631,8 @@ return table.freeze({
 			PERFORMANCE = "PerformanceMode" :: SettingName,
 			CAMERA_SHAKE = "CameraShake" :: SettingName,
 			CAMERA_SENSITIVITY = "CameraSensitivity" :: SettingName,
+			-- Also the player attribute ReturnWaypointController reads (ReturnWaypointConfig).
+			RETURN_WAYPOINT = "ReturnWaypoint" :: SettingName,
 		}),
 		DEFAULTS = table.freeze({
 			MusicVolume = GameConfig.FOUNDATION.SETTINGS.DEFAULTS.MusicVolume,
@@ -626,6 +640,7 @@ return table.freeze({
 			PerformanceMode = GameConfig.FOUNDATION.SETTINGS.DEFAULTS.PerformanceMode,
 			CameraShake = GameConfig.FOUNDATION.SETTINGS.DEFAULTS.CameraShake,
 			CameraSensitivity = GameConfig.FOUNDATION.SETTINGS.DEFAULTS.CameraSensitivity,
+			ReturnWaypoint = GameConfig.FOUNDATION.SETTINGS.DEFAULTS.ReturnWaypoint,
 		} :: { [SettingName]: SettingValue }),
 		MIN_VOLUME = GameConfig.FOUNDATION.SETTINGS.MIN_VOLUME,
 		MAX_VOLUME = GameConfig.FOUNDATION.SETTINGS.MAX_VOLUME,

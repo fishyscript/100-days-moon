@@ -25,6 +25,8 @@ local FoundationConfig = {
 			-- Touch camera turn speed as a multiple of Roblox's default (1 = the old feel). QA hotfix 7
 			-- (2026-11-23): mobile players found the default too fast, so new and existing saves start lower.
 			CameraSensitivity = 0.8,
+			-- The way-back-to-base marker (ReturnWaypointController); QA hotfix 5 asked for an Off switch.
+			ReturnWaypoint = true,
 		}),
 		MIN_VOLUME = 0,
 		MAX_VOLUME = 1,

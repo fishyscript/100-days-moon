@@ -12,7 +12,11 @@ function region(source, first, last) {
 }
 const hudConfig = read('src/shared/Config/HUDConfig.luau');
 const network = read('src/shared/Modules/FoundationNetwork.luau');
+// The Base Marker setting syncs from the attribute ReturnWaypointController reads; only its name is needed.
+const waypointAttribute = read('src/shared/Config/ReturnWaypointConfig.luau').match(/ENABLED_ATTRIBUTE_NAME = ("[^"]+")/);
+assert(waypointAttribute, 'Missing ReturnWaypointConfig.ENABLED_ATTRIBUTE_NAME');
 const sources = {
+  ReturnWaypointAttribute: `return ${waypointAttribute[1]}`,
   FoundationConfig: read('src/shared/Config/FoundationConfig.luau'),
   HUDConfig: 'local GameConfig = { FOUNDATION = require("FoundationConfig") }\nreturn {\n'
     + region(hudConfig, '\tSETTINGS = table.freeze({', '\tNAMES = table.freeze({') + '\n}',

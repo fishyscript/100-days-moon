@@ -18,6 +18,7 @@ export type Snapshot = {
 	performanceMode: boolean,
 	cameraShake: boolean,
 	cameraSensitivity: number,
+	returnWaypoint: boolean,
 }
 export type Binding = {
 	ApplySnapshot: (snapshot: Snapshot) -> (),
@@ -120,6 +121,7 @@ function PlayerSettingsClient.Start(player: Player): Binding
 		PerformanceMode = FoundationNetwork.SettingsAction.SetPerformanceMode,
 		CameraShake = FoundationNetwork.SettingsAction.SetCameraShake,
 		CameraSensitivity = FoundationNetwork.SettingsAction.SetCameraSensitivity,
+		ReturnWaypoint = FoundationNetwork.SettingsAction.SetReturnWaypoint,
 	}
 	local connections: { RBXScriptConnection } = {}
 	local pending: { Request } = {}
@@ -279,6 +281,8 @@ function PlayerSettingsClient.Start(player: Player): Binding
 					elseif
 						action == FoundationNetwork.SettingsAction.SetCameraSensitivity
 					then snapshot.cameraSensitivity == request.value
+					elseif action == FoundationNetwork.SettingsAction.SetReturnWaypoint then snapshot.returnWaypoint
+						== request.enabled
 					else snapshot.reducedHudMotion == request.enabled
 				if request.action == FoundationNetwork.SettingsAction.Sync or (snapshot.ready and matches) then
 					inFlight = nil

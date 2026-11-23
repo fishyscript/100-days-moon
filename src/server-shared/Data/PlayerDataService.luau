@@ -18,6 +18,7 @@ local RunSettlementRules = require(ReplicatedStorage.Shared.Modules.RunSettlemen
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
 local ProfileStore = require(ServerScriptService.ServerShared.Vendor.ProfileStore)
 local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local ReturnWaypointConfig = require(ReplicatedStorage.Shared.Config.ReturnWaypointConfig)
 local CoinFlowAnalytics = require(script.Parent.Parent.Analytics.CoinFlowAnalytics)
 local ProfileMutationRules = require(script.Parent.ProfileMutationRules)
 local ProfileTemplate = require(script.Parent.ProfileTemplate)
@@ -31,6 +32,7 @@ type SettingName =
 	| "PerformanceMode"
 	| "CameraShake"
 	| "CameraSensitivity"
+	| "ReturnWaypoint"
 export type SettingsSaveMarker = { settings: PlayerSettings }
 type SaveMarker = string | SettingsSaveMarker
 
@@ -49,6 +51,7 @@ export type ProfileSnapshot = {
 	performanceMode: boolean,
 	cameraShake: boolean,
 	cameraSensitivity: number,
+	returnWaypoint: boolean,
 }
 
 export type ClassSnapshot = ClassRules.ClassSnapshot
@@ -73,6 +76,7 @@ local SETTINGS_BY_ACTION: { [number]: SettingName } = {
 	[FoundationNetwork.SettingsAction.SetPerformanceMode] = "PerformanceMode",
 	[FoundationNetwork.SettingsAction.SetCameraShake] = "CameraShake",
 	[FoundationNetwork.SettingsAction.SetCameraSensitivity] = "CameraSensitivity",
+	[FoundationNetwork.SettingsAction.SetReturnWaypoint] = "ReturnWaypoint",
 }
 local PENDING_RECAP_CLEARED_SAVE_MARKER_PREFIX = "PendingRunRecapCleared:"
 local PENDING_RECAP_SAVE_MARKER_PREFIX = "PendingRunRecap:"
@@ -250,6 +254,7 @@ local function normalizeData(data: any): PlayerProfileData?
 	-- This also covers saves from before the flag, which Reconcile fills with false.
 	data.Settings.PerformanceModeChosen = data.Settings.PerformanceModeChosen == true or data.Settings.PerformanceMode
 	data.Settings.CameraShake = data.Settings.CameraShake ~= false
+	data.Settings.ReturnWaypoint = data.Settings.ReturnWaypoint ~= false
 	data.Settings.CameraSensitivity = if isFiniteNumber(data.Settings.CameraSensitivity)
 		then math.clamp(
 			data.Settings.CameraSensitivity,
@@ -375,6 +380,8 @@ local function setSafeAttributes(player: Player, data: PlayerProfileData?)
 	player:SetAttribute("PerformanceMode", settings.PerformanceMode)
 	player:SetAttribute("CameraShake", settings.CameraShake)
 	player:SetAttribute("CameraSensitivity", settings.CameraSensitivity)
+	-- The setting's name, which PlayerSettingsClient and ReturnWaypointController both read.
+	player:SetAttribute(ReturnWaypointConfig.ENABLED_ATTRIBUTE_NAME, settings.ReturnWaypoint)
 	player:SetAttribute(
 		GameConfig.CLASSES.ATTRIBUTES.EQUIPPED_CLASS_ID,
 		if data then ClassRules.GetEquippedClassId(data.Classes) else GameConfig.CLASSES.DEFAULT_CLASS_ID
@@ -408,6 +415,7 @@ function PlayerDataService.GetSnapshot(player: Player): ProfileSnapshot
 			performanceMode = SETTINGS.DEFAULTS.PerformanceMode,
 			cameraShake = SETTINGS.DEFAULTS.CameraShake,
 			cameraSensitivity = SETTINGS.DEFAULTS.CameraSensitivity,
+			returnWaypoint = SETTINGS.DEFAULTS.ReturnWaypoint,
 		}
 	end
 
@@ -427,6 +435,7 @@ function PlayerDataService.GetSnapshot(player: Player): ProfileSnapshot
 		performanceMode = data.Settings.PerformanceMode,
 		cameraShake = data.Settings.CameraShake,
 		cameraSensitivity = data.Settings.CameraSensitivity,
+		returnWaypoint = data.Settings.ReturnWaypoint,
 	}
 end
 
@@ -676,6 +685,8 @@ local function setSetting(player: Player, setting: SettingName, value: any): boo
 		data.Settings.CameraShake = value :: boolean
 	elseif setting == "CameraSensitivity" then
 		data.Settings.CameraSensitivity = value :: number
+	elseif setting == "ReturnWaypoint" then
+		data.Settings.ReturnWaypoint = value :: boolean
 	end
 	PlayerDataService.PublishSnapshot(player)
 	return true
@@ -797,6 +808,7 @@ local function savedDataHasMarker(lastSavedData: any, marker: SaveMarker?): bool
 			and savedSettings.PerformanceModeChosen == expected.PerformanceModeChosen
 			and savedSettings.CameraShake == expected.CameraShake
 			and savedSettings.CameraSensitivity == expected.CameraSensitivity
+			and savedSettings.ReturnWaypoint == expected.ReturnWaypoint
 	end
 	if string.sub(marker, 1, 6) == "Grant:" then
 		return type(lastSavedData.Unlocks) == "table" and lastSavedData.Unlocks[marker] == true

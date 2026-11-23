@@ -18,6 +18,8 @@ export type PlayerSettings = {
 	CameraShake: boolean,
 	-- Touch camera turn multiplier; added without a SchemaVersion bump (Reconcile fills it).
 	CameraSensitivity: number,
+	-- The way-back-to-base marker (QA hotfix 5); added without a SchemaVersion bump (Reconcile fills it).
+	ReturnWaypoint: boolean,
 }
 
 export type PendingRunRecap = {
@@ -79,6 +81,7 @@ local function createSettings(): PlayerSettings
 		PerformanceModeChosen = false,
 		CameraShake = defaults.CameraShake,
 		CameraSensitivity = defaults.CameraSensitivity,
+		ReturnWaypoint = defaults.ReturnWaypoint,
 	}
 end
 

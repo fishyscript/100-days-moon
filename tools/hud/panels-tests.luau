@@ -388,7 +388,12 @@ local commitConnection = Settings.Committed:Connect(function(name: string, value
 	table.insert(commits, { name = name, value = value })
 end)
 expect(Settings.Get("MusicVolume") == 1 and Settings.Get("SoundEffectsVolume") == 1, "Volume defaults")
-expect(Settings.Get("PerformanceMode") == false and Settings.Get("CameraShake") == true, "Toggle defaults")
+expect(
+	Settings.Get("PerformanceMode") == false
+		and Settings.Get("CameraShake") == true
+		and Settings.Get("ReturnWaypoint") == true,
+	"Toggle defaults"
+)
 Settings.Set("MusicVolume", 0.25)
 expect(#changes == 1 and #commits == 0 and changes[1].name == "MusicVolume", "Set is immediate without commit")
 Settings.Set("MusicVolume", 0.25)
@@ -643,7 +648,13 @@ local beforeClosed = Settings.Get("MusicVolume")
 musicTrack.InputBegan:Fire(input(Enum.UserInputType.MouseButton1, 290))
 near(Settings.Get("MusicVolume"), beforeClosed, "Hidden slider ignores input")
 press(settingsButton)
-for _, entry in { { "PerformanceH", "PerformanceMode", false }, { "CameraShakeH", "CameraShake", true } } do
+for _, entry in
+	{
+		{ "PerformanceH", "PerformanceMode", false },
+		{ "CameraShakeH", "CameraShake", true },
+		{ CONFIG.RETURN_WAYPOINT_ROW_NAME, "ReturnWaypoint", true },
+	}
+do
 	local rowButtons = settingsScroll:FindFirstChild(entry[1]):FindFirstChild("Buttons")
 	local on = rowButtons:FindFirstChild("OnB")
 	local off = rowButtons:FindFirstChild("OffB")
@@ -677,7 +688,12 @@ do
 	expect(row:FindFirstChild("T").Text == CONFIG.CAMERA_SENSITIVITY_TITLE, "Sensitivity row shows its title")
 	local authoredMax = -math.huge
 	for _, child in settingsScroll:GetChildren() do
-		if child ~= row and child.Name ~= CONFIG.TUTORIAL_ROW_NAME and child:IsA("GuiObject") then
+		if
+			child ~= row
+			and child.Name ~= CONFIG.TUTORIAL_ROW_NAME
+			and child.Name ~= CONFIG.RETURN_WAYPOINT_ROW_NAME
+			and child:IsA("GuiObject")
+		then
 			authoredMax = math.max(authoredMax, child.LayoutOrder)
 		end
 	end
@@ -711,6 +727,49 @@ do
 	Settings.Set("CameraSensitivity", 2)
 	near(knob.Position.X.Scale, 1, "Maximum sensitivity puts the knob at the right end")
 	Settings.Set("CameraSensitivity", 0.8)
+end
+
+-- Base Marker (QA hotfix 5): a copy of the Camera Shake toggle row, strictly between the Camera
+-- Sensitivity row and the Tutorial row.
+do
+	local row = settingsScroll:FindFirstChild(CONFIG.RETURN_WAYPOINT_ROW_NAME)
+	local cameraShake = settingsScroll:FindFirstChild("CameraShakeH")
+	local sensitivity = settingsScroll:FindFirstChild(CONFIG.CAMERA_SENSITIVITY_ROW_NAME)
+	expect(
+		row ~= nil and row ~= cameraShake and cameraShake ~= nil,
+		"Base Marker row is a copy of the Camera Shake row"
+	)
+	expect(row:FindFirstChild("T").Text == CONFIG.RETURN_WAYPOINT_TITLE, "Base Marker row shows its title")
+	expect(CONFIG.RETURN_WAYPOINT_TITLE == "Base Marker", "Base Marker title")
+	local authoredMax = -math.huge
+	for _, child in settingsScroll:GetChildren() do
+		if
+			child ~= row
+			and child ~= sensitivity
+			and child.Name ~= CONFIG.TUTORIAL_ROW_NAME
+			and child:IsA("GuiObject")
+		then
+			authoredMax = math.max(authoredMax, child.LayoutOrder)
+		end
+	end
+	expect(
+		row.LayoutOrder == CONFIG.RETURN_WAYPOINT_ROW_LAYOUT_ORDER
+			and row.LayoutOrder > authoredMax
+			and row.LayoutOrder > sensitivity.LayoutOrder
+			and row.LayoutOrder < CONFIG.TUTORIAL_ROW_LAYOUT_ORDER,
+		"Base Marker row sits after the authored and Sensitivity rows and strictly before the Tutorial row"
+	)
+	local commitsBefore = #commits
+	local off = row:FindFirstChild("Buttons"):FindFirstChild("OffB")
+	press(off)
+	expect(
+		Settings.Get("ReturnWaypoint") == false
+			and #commits == commitsBefore + 1
+			and commits[#commits].name == "ReturnWaypoint"
+			and commits[#commits].value == false,
+		"Base Marker Off commits the setting once"
+	)
+	Settings.Set("ReturnWaypoint", true)
 end
 
 -- The Tutorial row (docs/specs/skip-tutorial.md): a copy of the hidden Template after Camera Shake.

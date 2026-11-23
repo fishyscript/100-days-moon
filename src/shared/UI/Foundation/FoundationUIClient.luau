@@ -227,6 +227,7 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		performanceMode = PlayerSettingsClient.Get("PerformanceMode") :: boolean,
 		cameraShake = PlayerSettingsClient.Get("CameraShake") :: boolean,
 		cameraSensitivity = PlayerSettingsClient.Get("CameraSensitivity") :: number,
+		returnWaypoint = PlayerSettingsClient.Get("ReturnWaypoint") :: boolean,
 	}
 	local tutorial = {
 		revision = 0,

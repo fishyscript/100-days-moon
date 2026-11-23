@@ -604,6 +604,27 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		row.Parent = scroll
 	end
 
+	-- Base Marker (QA hotfix 5): the artist's row when one is authored, otherwise a copy of the
+	-- Camera Shake toggle row, retitled and ordered between Camera Sensitivity and Tutorial.
+	local function addReturnWaypointRow(scroll: ScrollingFrame): ()
+		if scroll:FindFirstChild(CONFIG.RETURN_WAYPOINT_ROW_NAME) then
+			return
+		end
+		local cameraShake = scroll:FindFirstChild(CONFIG.CAMERA_SHAKE_ROW_NAME)
+		if not (cameraShake and cameraShake:IsA("GuiObject")) then
+			return
+		end
+		local row = cameraShake:Clone()
+		row.Name = CONFIG.RETURN_WAYPOINT_ROW_NAME
+		row.LayoutOrder = CONFIG.RETURN_WAYPOINT_ROW_LAYOUT_ORDER
+		local title = row:FindFirstChild(CONFIG.ROW_TITLE_NAME)
+		if title and title:IsA("TextLabel") then
+			title.Text = CONFIG.RETURN_WAYPOINT_TITLE
+		end
+		owned[row] = true
+		row.Parent = scroll
+	end
+
 	-- The "Tutorial" row (docs/specs/skip-tutorial.md): a copy of the artist's hidden Template row.
 	-- Off asks first (the title warns, Off reads YES), then skips; after a skip it turns hints on
 	-- or off for this server.
@@ -907,13 +928,15 @@ function HUDPanels.Start(controller: Controller): () -> ()
 						row.Visible = false
 					end
 				end
-				-- Copy the Music row before binding changes it.
+				-- Copy the Music and Camera Shake rows before binding changes them.
 				addSensitivityRow(scroll)
+				addReturnWaypointRow(scroll)
 				bindSlider(scroll, CONFIG.MUSIC_ROW_NAME, SETTINGS.KEYS.MUSIC)
 				bindSlider(scroll, CONFIG.SOUNDS_ROW_NAME, SETTINGS.KEYS.SOUNDS)
 				bindSlider(scroll, CONFIG.CAMERA_SENSITIVITY_ROW_NAME, SETTINGS.KEYS.CAMERA_SENSITIVITY)
 				bindSettingToggle(scroll, CONFIG.PERFORMANCE_ROW_NAME, SETTINGS.KEYS.PERFORMANCE)
 				bindSettingToggle(scroll, CONFIG.CAMERA_SHAKE_ROW_NAME, SETTINGS.KEYS.CAMERA_SHAKE)
+				bindSettingToggle(scroll, CONFIG.RETURN_WAYPOINT_ROW_NAME, SETTINGS.KEYS.RETURN_WAYPOINT)
 				bindTutorial(scroll)
 			end
 		end

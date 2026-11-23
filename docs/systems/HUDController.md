@@ -1414,3 +1414,42 @@ matches Jump and doesn't overlap it. The settings row for Camera Sensitivity use
 `CAMERA_SENSITIVITY_ROW_LAYOUT_ORDER` 3 and the Tutorial row moved to 4, so neither ties with the
 authored rows (all 2). Full review: no data-safety issues; fixed the row-order tie and the test that
 couldn't catch it.
+
+## Base Marker toggle (QA hotfix 5, 2026-11-23)
+
+- **Asked** (QA, via the human's brief, 2026-11-23): a Settings switch to turn off the way-back-to-base
+  marker ([ReturnWaypointController](../../src/client/Controllers/ReturnWaypointController.luau)).
+  A saved On / Off setting `ReturnWaypoint`, default On, titled "Base Marker", built exactly like
+  Camera Shake.
+- **Data:** `PlayerSettings.ReturnWaypoint` (boolean), added without a `SchemaVersion` bump;
+  Reconcile fills older saves and `normalizeData` keeps anything but `false` On (`~= false`).
+  Sources: [ProfileTemplate](../../src/server-shared/Data/ProfileTemplate.luau),
+  [PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau).
+- **Config:** `FoundationConfig.SETTINGS.DEFAULTS.ReturnWaypoint = true`
+  ([FoundationConfig](../../src/shared/Config/FoundationConfig.luau));
+  `HUDConfig.SETTINGS.KEYS.RETURN_WAYPOINT`, `PANELS.RETURN_WAYPOINT_ROW_NAME` (`ReturnWaypointH`),
+  `RETURN_WAYPOINT_TITLE` and `RETURN_WAYPOINT_ROW_LAYOUT_ORDER` = 4; `TUTORIAL_ROW_LAYOUT_ORDER`
+  moved from 4 to 5, so Camera Sensitivity (3) < Base Marker (4) < Tutorial (5) and none ties with
+  the authored rows (all 2) ([HUDConfig](../../src/shared/Config/HUDConfig.luau)).
+- **Network:** `SettingsAction.SetReturnWaypoint = 8`; the server reads `enabled` and rejects a
+  non-boolean. `ProfileSnapshot` gained `returnWaypoint` (`bool`) at the end
+  ([FoundationNetwork](../../src/shared/Modules/FoundationNetwork.luau)).
+  - **The ByteNet struct changed again: publish the lobby and game places together.**
+- **Attribute:** the server publishes the setting on load and on every change as the player
+  attribute `ReturnWaypointConfig.ENABLED_ATTRIBUTE_NAME` ("ReturnWaypoint",
+  [ReturnWaypointConfig](../../src/shared/Config/ReturnWaypointConfig.luau)), which the controller
+  reads and which equals the setting name `PlayerSettingsClient` syncs. `profile-tests` and
+  `settings-client-tests` fail if the two names drift apart.
+- **UI:** [HUDPanels](../../src/client/UI/HUD/HUDPanels.luau) uses an authored `ReturnWaypointH` row
+  if the artist adds one; until then it copies the `CameraShakeH` toggle row before binding,
+  retitles it "Base Marker", sets `LayoutOrder` 4 and binds it with `bindSettingToggle`. Game place
+  only; the lobby Settings panel has no such row (the lobby Tutorial row now uses order 5, still
+  after its authored rows).
+  - **(verify)** in Studio on phone, tablet and desktop: the row sits between Camera Sensitivity and
+    Tutorial and turning it Off hides the marker outside the shield.
+  - **UI artist:** the row is a runtime copy; they may want to author it.
+- **Tests:** `settings` suite of `tools/class-shop/run-profile-tests.mjs` (default, normalization,
+  attribute and snapshot, toggle round trip, wrong types rejected, action 8; 552 checks),
+  `panels-tests` (row copied, title, order strictly between 3 and 5, Off commits; 607),
+  `settings-client-tests` (default, wrong-type fallback, action 8 round trip, attribute name; 92),
+  `FoundationDataTests` (new-profile default). Not playtested in Studio; no review run yet.

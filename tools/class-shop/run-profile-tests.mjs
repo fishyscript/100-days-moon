@@ -21,6 +21,7 @@ const files = {
   RunSettlementRules: 'src/shared/Modules/RunSettlementRules.luau',
   ProfileMutationRules: 'src/server-shared/Data/ProfileMutationRules.luau',
   AnalyticsConfig: 'src/shared/Config/AnalyticsConfig.luau',
+  ReturnWaypointConfig: 'src/shared/Config/ReturnWaypointConfig.luau',
   CoinFlowAnalytics: 'src/server-shared/Analytics/CoinFlowAnalytics.luau',
   ProfileTemplate: 'src/server-shared/Data/ProfileTemplate.luau',
   ShopConfig: 'src/shared/Config/ShopConfig.luau',

@@ -299,6 +299,7 @@ local loaded = {
 			SetPerformanceMode = 5,
 			SetCameraShake = 6,
 			SetCameraSensitivity = 7,
+			SetReturnWaypoint = 8,
 		},
 	},
 
@@ -718,6 +719,7 @@ if suite == "settings" then
 			PerformanceMode = "performanceMode",
 			CameraShake = "cameraShake",
 			CameraSensitivity = "cameraSensitivity",
+			ReturnWaypoint = "returnWaypoint",
 		}
 		for name, field in fields do
 			check(p:GetAttribute(name) == expected[name], "attribute " .. name)
@@ -783,11 +785,19 @@ if suite == "settings" then
 		removePlayer(p)
 	end
 	for _, value in { true, false, "false", 0, 1, {} } do
-		local p = newPlayer({ ReducedHudMotion = value, PerformanceMode = value, CameraShake = value })
+		local p = newPlayer({
+			ReducedHudMotion = value,
+			PerformanceMode = value,
+			CameraShake = value,
+			ReturnWaypoint = value,
+		})
 		local settings = data.GetProfileData(p).Settings
 		check(settings.ReducedHudMotion == (value == true), "reduced motion normalization")
 		check(settings.PerformanceMode == (value == true), "performance normalization")
 		check(settings.CameraShake == (value ~= false), "camera normalization")
+		check(settings.ReturnWaypoint == (value ~= false), "base marker normalization")
+		check(p:GetAttribute("ReturnWaypoint") == (value ~= false), "base marker attribute")
+		check(snapshot(p).returnWaypoint == (value ~= false), "base marker snapshot")
 		removePlayer(p)
 	end
 	loadDelay = 1
@@ -809,6 +819,7 @@ if suite == "settings" then
 		{ action = action.SetPerformanceMode, name = "PerformanceMode", value = true },
 		{ action = action.SetCameraShake, name = "CameraShake", value = false },
 		{ action = action.SetCameraSensitivity, name = "CameraSensitivity", value = 1.5 },
+		{ action = action.SetReturnWaypoint, name = "ReturnWaypoint", value = false },
 	}
 	for _, command in commands do
 		local p = newPlayer({})
@@ -925,7 +936,7 @@ if suite == "settings" then
 		send(p, { action = command.action })
 		advance(0.21)
 	end
-	for _, badAction in { 0 / 0, math.huge, -1, 0, 3.5, 8, 255, "3", {}, false } do
+	for _, badAction in { 0 / 0, math.huge, -1, 0, 3.5, 9, 255, "3", {}, false } do
 		send(p, { action = badAction, value = 0.5, enabled = true })
 		advance(0.21)
 	end
@@ -1157,7 +1168,8 @@ if suite == "settings" then
 			and action.SetSoundEffectsVolume == 4
 			and action.SetPerformanceMode == 5
 			and action.SetCameraShake == 6
-			and action.SetCameraSensitivity == 7,
+			and action.SetCameraSensitivity == 7
+			and action.SetReturnWaypoint == 8,
 		"settings action IDs drifted"
 	)
 	local requestSchema = packet("SettingsRequest").schema
@@ -1174,8 +1186,16 @@ if suite == "settings" then
 			and snapshotSchema.soundEffectsVolume == "float32"
 			and snapshotSchema.performanceMode == "bool"
 			and snapshotSchema.cameraShake == "bool"
-			and snapshotSchema.cameraSensitivity == "float32",
+			and snapshotSchema.cameraSensitivity == "float32"
+			and snapshotSchema.returnWaypoint == "bool",
 		"profile settings packet layout"
+	)
+	-- The server publishes the Base Marker setting under its own name, which is the attribute
+	-- ReturnWaypointController reads and PlayerSettingsClient syncs.
+	check(
+		loadModule("ReturnWaypointConfig").ENABLED_ATTRIBUTE_NAME == "ReturnWaypoint"
+			and defaults.ReturnWaypoint == true,
+		"base marker attribute name or default drifted"
 	)
 	print("Settings PASS", checks, "normalization, hostile requests, publication, debounce, and durable-save cases")
 	return

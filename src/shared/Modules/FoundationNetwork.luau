@@ -23,6 +23,7 @@ local SettingsAction = table.freeze({
 	SetPerformanceMode = 5,
 	SetCameraShake = 6,
 	SetCameraSensitivity = 7,
+	SetReturnWaypoint = 8,
 })
 
 local TutorialStatus = table.freeze({
@@ -119,6 +120,8 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				cameraShake = ByteNet.bool,
 				-- A struct change: publish the lobby and game places together.
 				cameraSensitivity = ByteNet.float32,
+				-- QA hotfix 5 (2026-11-23), also a struct change: publish the lobby and game places together.
+				returnWaypoint = ByteNet.bool,
 			}),
 		}),
 		SettingsRequest = ByteNet.definePacket({

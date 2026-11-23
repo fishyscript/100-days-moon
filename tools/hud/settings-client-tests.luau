@@ -192,6 +192,7 @@ local function snapshot(subject: any, revision: number): any
 		performanceMode = subject:GetAttribute("PerformanceMode") == true,
 		cameraShake = subject:GetAttribute("CameraShake") ~= false,
 		cameraSensitivity = wire(subject:GetAttribute("CameraSensitivity") or defaults.CameraSensitivity),
+		returnWaypoint = subject:GetAttribute("ReturnWaypoint") ~= false,
 	}
 end
 local commits = 0
@@ -270,6 +271,7 @@ local actionNames = {
 	[action.SetPerformanceMode] = "PerformanceMode",
 	[action.SetCameraShake] = "CameraShake",
 	[action.SetCameraSensitivity] = "CameraSensitivity",
+	[action.SetReturnWaypoint] = "ReturnWaypoint",
 }
 onSend = function(request: any): ()
 	task.delay(0.01, function(): ()
@@ -536,6 +538,64 @@ advance(responseTimeout * 2)
 expect(#sent == settledSensitivity, "Matching sensitivity snapshot ends retries")
 onSend = nil
 sensitivityBinding.Destroy()
+
+-- Base Marker (QA hotfix 5): an On / Off setting like Camera Shake, synced from the same player
+-- attribute ReturnWaypointController reads.
+local returnWaypointKey = environment.require("HUDConfig").SETTINGS.KEYS.RETURN_WAYPOINT
+expect(
+	returnWaypointKey == "ReturnWaypoint" and returnWaypointKey == environment.require("ReturnWaypointAttribute"),
+	"Base Marker setting name is the attribute ReturnWaypointController reads"
+)
+expect(action.SetReturnWaypoint == 8, "Base Marker uses action 8")
+local waypointPlayer = player({})
+local waypointBinding = Settings.Start(waypointPlayer)
+expect(Settings.Get("ReturnWaypoint") == true, "Missing Base Marker attribute uses the On default")
+waypointPlayer:SetAttribute("ReturnWaypoint", false)
+expect(Settings.Get("ReturnWaypoint") == false, "Base Marker attribute updates the store")
+-- Start from Off, so a bad value that was merely ignored (left Off) fails these checks.
+Settings.Set("ReturnWaypoint", false)
+expect(Settings.Get("ReturnWaypoint") == false, "Base Marker can be set Off locally")
+Settings.Set("ReturnWaypoint", 0 :: any)
+expect(Settings.Get("ReturnWaypoint") == true, "A non-boolean Base Marker value falls back to On")
+Settings.Set("ReturnWaypoint", false)
+Settings.Set("ReturnWaypoint", "false" :: any)
+expect(Settings.Get("ReturnWaypoint") == true, "A string Base Marker value falls back to On")
+waypointPlayer:SetAttribute("ReturnWaypoint", true)
+table.clear(sent)
+local waypointRevision = 40
+onSend = function(request: any): ()
+	task.delay(0.01, function(): ()
+		if request.action == action.SetReturnWaypoint then
+			waypointPlayer:SetAttribute("ReturnWaypoint", request.enabled)
+		end
+		waypointRevision += 1
+		waypointBinding.ApplySnapshot(snapshot(waypointPlayer, waypointRevision))
+	end)
+end
+Settings.Set("ReturnWaypoint", false)
+Settings.Commit("ReturnWaypoint")
+advance(cooldown * 4)
+expect(
+	#sent >= 1
+		and sent[1].request.action == action.SetReturnWaypoint
+		and sent[1].request.enabled == false
+		and sent[1].request.value == 0,
+	"Base Marker Off sends action 8 with enabled false"
+)
+-- The fake server above writes the attribute; the real validation is in the profile settings suite.
+expect(waypointPlayer:GetAttribute("ReturnWaypoint") == false, "The client settles on the (fake) server's Off reply")
+local settledWaypoint = #sent
+advance(responseTimeout * 2)
+expect(#sent == settledWaypoint, "Matching Base Marker snapshot ends retries")
+Settings.Set("ReturnWaypoint", true)
+Settings.Commit("ReturnWaypoint")
+advance(cooldown * 4)
+expect(
+	waypointPlayer:GetAttribute("ReturnWaypoint") == true and Settings.Get("ReturnWaypoint") == true,
+	"Base Marker On round trip"
+)
+onSend = nil
+waypointBinding.Destroy()
 
 -- Performance Mode follows the device until the player picks it.
 local chosenAttribute = environment.require("FoundationConfig").SETTINGS.PERFORMANCE_MODE_CHOSEN_ATTRIBUTE

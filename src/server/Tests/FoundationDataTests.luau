@@ -67,6 +67,10 @@ function FoundationDataTests.Run(): TestReport
 			and settingsDefaults.CameraSensitivity <= GameConfig.FOUNDATION.SETTINGS.MAX_CAMERA_SENSITIVITY,
 		"camera-sensitivity default is outside its range"
 	)
+	expect(
+		data.Settings.ReturnWaypoint == settingsDefaults.ReturnWaypoint and settingsDefaults.ReturnWaypoint == true,
+		"new base-marker default is not on"
+	)
 	expect(data.Classes.Owned.Astronaut == true, "new profiles do not own Astronaut")
 	expect(data.Classes.Equipped == "Astronaut", "new profiles do not equip Astronaut")
 	expect(data.Classes.Revision == 0, "new class state does not start at revision zero")

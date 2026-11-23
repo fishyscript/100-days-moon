@@ -76,7 +76,7 @@ function DecorAssetRegistry.BuildForFamilies(familyIds: { string }): Registry
 				template,
 				templateName,
 				familyId,
-				family.collisionClass,
+				DecorCatalog.GetTemplateCollisionClass(familyId),
 				family.primitivePartBudget
 			)
 			templatesByName[templateName] = template

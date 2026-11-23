@@ -1005,7 +1005,8 @@ local function createDecorTemplate(familyId: string, templateName: string): Mode
 	if family == nil then
 		error(`[PrimitiveWorldAssetFactory] Unknown decor family {familyId}`, 3)
 	end
-	local collisionClass: string = family.collisionClass
+	-- Templates stay visual-only when the family's placed copies get generated colliders.
+	local collisionClass = DecorCatalog.GetTemplateCollisionClass(familyId)
 	if familyId == "IndustrialDebris" then
 		return buildIndustrialDebris(templateName, familyId, collisionClass)
 	end

@@ -65,7 +65,6 @@ local WorldDecorationPublisher = {}
 
 local OWNED_ATTRIBUTE = "WorldDecorationOwned"
 local PUBLISHED_ATTRIBUTE = "WorldDecorationPublished"
-local TINY_PROP_MAX_AXIS_STUDS = 3
 local EPSILON = 1e-5
 
 local function isFinite(value: number): boolean
@@ -291,11 +290,78 @@ local function validateTemplate(
 	end
 end
 
-local function configureRuntimeClone(clone: Model, collisionClass: string): number
+local function getColliderLocalCFrame(spec: DecorCatalog.ColliderSpec, scale: number): CFrame
+	local rotation = spec.rotationDegrees or { 0, 0, 0 }
+	return CFrame.new(spec.position[1] * scale, spec.position[2] * scale, spec.position[3] * scale)
+		* CFrame.Angles(math.rad(rotation[1]), math.rad(rotation[2]), math.rad(rotation[3]))
+end
+
+-- Height of the box's highest corner above its PlacementRoot, along the copy's up axis.
+local function getColliderTopStuds(localCFrame: CFrame, size: Vector3): number
+	local top = -math.huge
+	for _, x in { -0.5, 0.5 } do
+		for _, y in { -0.5, 0.5 } do
+			for _, z in { -0.5, 0.5 } do
+				top = math.max(top, localCFrame:PointToWorldSpace(size * Vector3.new(x, y, z)).Y)
+			end
+		end
+	end
+	return top
+end
+
+-- Adds the configured invisible box to a placed copy of a visual-only template. Returns whether
+-- it was kept: tiny copies and boxes buried almost to the top stay walk-through.
+local function addGeneratedCollider(
+	clone: Model,
+	collision: Folder,
+	collisionClass: string,
+	spec: DecorCatalog.ColliderSpec,
+	scale: number,
+	sinkDepth: number
+): boolean
+	local classDefinition = (DecorCatalog.COLLISION_CLASSES :: any)[collisionClass]
+	if classDefinition == nil or classDefinition.usesSimpleCollider ~= true then
+		return false
+	end
+	local localCFrame = getColliderLocalCFrame(spec, scale)
+	local size = Vector3.new(spec.size[1], spec.size[2], spec.size[3]) * scale
+	if
+		getColliderTopStuds(localCFrame, size) - sinkDepth
+		< DecorCatalog.PLACEMENT.MINIMUM_COLLIDER_EXPOSED_HEIGHT_STUDS
+	then
+		return false
+	end
+	local collider = Instance.new("Part")
+	collider.Name = "GeneratedDecorCollider"
+	collider.Size = size
+	collider.CFrame = clone:GetPivot() * localCFrame
+	collider.Anchored = true
+	collider.Transparency = 1
+	collider.CanCollide = classDefinition.colliderCanCollide
+	collider.CanTouch = classDefinition.colliderCanTouch
+	collider.CanQuery = classDefinition.colliderCanQuery
+	collider.CastShadow = false
+	collider.Parent = collision
+	return true
+end
+
+-- Returns the copy's BasePart count and whether it collides. `templateCollisionClass` is what the
+-- template declares (DecorCatalog.GetTemplateCollisionClass): "None" means a visual-only template,
+-- which collides only through `generatedCollider` and is walk-through without one, whatever the
+-- family's collisionClass.
+local function configureRuntimeClone(
+	clone: Model,
+	collisionClass: string,
+	templateCollisionClass: string,
+	generatedCollider: DecorCatalog.ColliderSpec?,
+	appliedScale: number,
+	sinkDepth: number
+): (number, boolean)
 	local visuals = expectFolder(clone, "Visuals")
 	local collision = expectFolder(clone, "Collision")
 	local _, boundsSize = clone:GetBoundingBox()
-	local tiny = math.max(boundsSize.X, boundsSize.Y, boundsSize.Z) <= TINY_PROP_MAX_AXIS_STUDS
+	local tiny = math.max(boundsSize.X, boundsSize.Y, boundsSize.Z) <= DecorCatalog.PLACEMENT.TINY_PROP_MAX_AXIS_STUDS
+	local collides = false
 
 	for _, descendant in visuals:GetDescendants() do
 		if descendant:IsA("BasePart") then
@@ -309,11 +375,21 @@ local function configureRuntimeClone(clone: Model, collisionClass: string): numb
 		end
 	end
 
-	if collisionClass == "None" or tiny then
+	if templateCollisionClass == "None" then
+		-- Visual-only template (validated: empty Collision folder).
+		for _, descendant in collision:GetChildren() do
+			descendant:Destroy()
+		end
+		if generatedCollider ~= nil and not tiny then
+			collides =
+				addGeneratedCollider(clone, collision, collisionClass, generatedCollider, appliedScale, sinkDepth)
+		end
+	elseif collisionClass == "None" or tiny then
 		for _, descendant in collision:GetChildren() do
 			descendant:Destroy()
 		end
 	else
+		collides = true
 		local colliderCount = 0
 		for _, descendant in collision:GetDescendants() do
 			if descendant:IsA("BasePart") then
@@ -338,7 +414,7 @@ local function configureRuntimeClone(clone: Model, collisionClass: string): numb
 	if placementRoot ~= nil then
 		placementRoot:Destroy()
 	end
-	return countBaseParts(clone)
+	return countBaseParts(clone), collides
 end
 
 local function validateRequest(request: PublishRequest, budgets: BudgetConfig, maximumInstances: number)
@@ -500,11 +576,12 @@ function WorldDecorationPublisher.PublishLevel(request: PublishRequest): Publish
 				if template == nil then
 					error(`[WorldDecorationPublisher] Missing template {templateName} for cluster {cluster.id}`, 2)
 				end
+				local templateCollisionClass = DecorCatalog.GetTemplateCollisionClass(cluster.assetFamily)
 				validateTemplate(
 					template,
 					templateName,
 					cluster.assetFamily,
-					family.collisionClass,
+					templateCollisionClass,
 					family.primitivePartBudget
 				)
 
@@ -548,7 +625,14 @@ function WorldDecorationPublisher.PublishLevel(request: PublishRequest): Publish
 				clone.Name = `{cluster.id}_{string.format("%02d", placementIndex)}`
 				clone:ScaleTo(appliedScale)
 				clone:PivotTo(targetCFrame)
-				local clonePartCount = configureRuntimeClone(clone, cluster.collisionClass)
+				local clonePartCount, collides = configureRuntimeClone(
+					clone,
+					cluster.collisionClass,
+					templateCollisionClass,
+					DecorCatalog.GetGeneratedCollider(cluster.assetFamily, templateName),
+					appliedScale,
+					sinkDepth
+				)
 				clone:SetAttribute("DecorInstanceId", `{cluster.id}:{placementIndex}`)
 				clone:SetAttribute("DecorationClusterId", cluster.id)
 				clone:SetAttribute("DecorFamily", cluster.assetFamily)
@@ -556,7 +640,7 @@ function WorldDecorationPublisher.PublishLevel(request: PublishRequest): Publish
 				clone:SetAttribute("CaveId", cluster.caveId)
 				clone:SetAttribute("RequiredGeneratorLevel", cluster.revealLevel)
 				clone:SetAttribute("SectorId", cluster.sectorId)
-				clone:SetAttribute("CollisionClass", cluster.collisionClass)
+				clone:SetAttribute("CollisionClass", if collides then cluster.collisionClass else "None")
 				clone:SetAttribute("TemplateName", templateName)
 				clone:SetAttribute("RequestedScale", placement.scale)
 				clone:SetAttribute("AppliedScale", appliedScale)

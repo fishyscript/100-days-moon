@@ -12,6 +12,9 @@ export type DecorFamilyId =
 	| "Craterlets"
 	| "IndustrialDebris"
 export type CollisionClass = "None" | "Simplified" | "Cover"
+-- One invisible box in a decor template's frame (PlacementRoot at the origin, before the
+-- placement's scale). Rotation is CFrame.Angles(x, y, z) in degrees.
+export type ColliderSpec = { size: { number }, position: { number }, rotationDegrees: { number }? }
 export type RockAssemblyType =
 	"CraterEjecta"
 	| "CompactRidge"
@@ -491,7 +494,44 @@ local DecorCatalog = {
 				"World_IndustrialDebris_Beam",
 			},
 			habitats = { "IndustrialFootprint", "IndustrialExcavation", "DrillExcavation", "DrillSiteChamber" },
-			collisionClass = "None",
+			-- Players walked through these (QA, 2026-11-23). The persistent Studio templates
+			-- (ServerStorage.Assets.MapDecor.Debris) stay visual-only, CollisionClass "None";
+			-- WorldDecorationPublisher adds one box from `generatedColliders` to each placed copy, so
+			-- no template needs reinstalling. Each box matches the template's main piece
+			-- (PrimitiveWorldAssetFactory.buildIndustrialDebris). Not listed, so walk-through:
+			-- Tube and Cable render as 1.1-stud pucks (a Cylinder's diameter is its smaller Y/Z
+			-- size), and Beam is the support arch on the drill chamber's centre line, where one box
+			-- would close the walkway. Copies under PLACEMENT.TINY_PROP_MAX_AXIS_STUDS, or whose box
+			-- stands under PLACEMENT.MINIMUM_COLLIDER_EXPOSED_HEIGHT_STUDS out of the ground, get none.
+			collisionClass = "Simplified",
+			generatedColliders = {
+				World_IndustrialDebris_Panel = {
+					size = { 5, 0.6, 3.5 },
+					position = { 0, 0.35, 0 },
+					rotationDegrees = { 8, 21, -4 },
+				},
+				World_IndustrialDebris_Hull = {
+					size = { 7, 0.6, 4 },
+					position = { 0, 0.35, 0 },
+					rotationDegrees = { 8, 21, -4 },
+				},
+				World_IndustrialDebris_Crate = {
+					size = { 4.2, 3.4, 4.2 },
+					position = { 0, 1.7, 0 },
+					rotationDegrees = { 0, 17, 0 },
+				},
+				World_IndustrialDebris_Light = {
+					size = { 3.4, 1.6, 2 },
+					position = { 0, 0.8, 0 },
+					rotationDegrees = { 8, 31, 0 },
+				},
+				-- The track plate and its treads (top 0.775 studs).
+				World_IndustrialDebris_Track = {
+					size = { 3, 0.8, 7 },
+					position = { 0, 0.4, 0 },
+					rotationDegrees = { 0, 16, 0 },
+				},
+			} :: { [string]: ColliderSpec },
 			primitivePartBudget = 5,
 			maximumMapParts = 90,
 			cluster = {
@@ -571,6 +611,13 @@ local DecorCatalog = {
 		DEFAULT_NORMAL_ALIGNMENT_RATIO = 0.65,
 		MAXIMUM_NORMAL_TILT_DEGREES = 24,
 		TINY_SHADOW_DISABLE_DISTANCE_STUDS = 80,
+		-- A placed primitive decor copy whose bounding box is at most this long on every axis casts
+		-- no shadow and gets no collider: players walk through it.
+		TINY_PROP_MAX_AXIS_STUDS = 3,
+		-- A generated collider whose top stands less than this far out of the ground (after scale
+		-- and sink) is dropped: a foot sinks that far into regolith anyway, and a lower box would
+		-- only add a step.
+		MINIMUM_COLLIDER_EXPOSED_HEIGHT_STUDS = 0.5,
 		LEVEL_DENSITY_MULTIPLIER = {
 			[1] = 0.72,
 			[2] = 1,
@@ -659,6 +706,28 @@ function DecorCatalog.GetMaximumImportedRockFootprintRadiusStuds(familyId: strin
 		maximumRadius = math.max(maximumRadius, category.maximumPlacementFootprintRadiusStuds)
 	end
 	return maximumRadius
+end
+
+-- The collider WorldDecorationPublisher generates for one placed copy of this template, if any.
+function DecorCatalog.GetGeneratedCollider(familyId: string, templateName: string): ColliderSpec?
+	local family = (DecorCatalog.FAMILIES :: any)[familyId]
+	if type(family) ~= "table" or type(family.generatedColliders) ~= "table" then
+		return nil
+	end
+	return family.generatedColliders[templateName]
+end
+
+-- The CollisionClass a family's templates declare. A family with generated colliders keeps its
+-- templates visual-only ("None", empty Collision folder); its collisionClass is what placed copies do.
+function DecorCatalog.GetTemplateCollisionClass(familyId: string): string
+	local family = (DecorCatalog.FAMILIES :: any)[familyId]
+	if type(family) ~= "table" then
+		error(`[DecorCatalog] Unknown decor family {familyId}`, 2)
+	end
+	if type(family.generatedColliders) == "table" then
+		return "None"
+	end
+	return family.collisionClass
 end
 
 return table.freeze(DecorCatalog)

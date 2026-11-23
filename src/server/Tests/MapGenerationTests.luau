@@ -4295,7 +4295,7 @@ local function validateFailureCases(
 				clone,
 				decorTemplateName,
 				physicalFamilyId,
-				physicalFamily.collisionClass,
+				DECOR.GetTemplateCollisionClass(physicalFamilyId),
 				physicalFamily.primitivePartBudget
 			)
 		end, expectedText)
@@ -4322,6 +4322,86 @@ local function validateFailureCases(
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Parent = clone.PrimaryPart
 	end, "cannot contain behavior")
+
+	-- Placed IndustrialDebris copies collide through one generated box per configured template
+	-- (QA 2026-11-23: players walked through debris); the rest stay walk-through.
+	for _, templateName in physicalFamily.templateNames do
+		local installed = decorRegistry.templatesByName[templateName] :: Model
+		local partCount = -1 -- PlacementRoot is removed from placed copies.
+		for _, descendant in installed:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				partCount += 1
+			end
+		end
+		if DECOR.GetGeneratedCollider(physicalFamilyId, templateName) ~= nil then
+			partCount += 1
+		end
+		expect(
+			partCount <= physicalFamily.primitivePartBudget,
+			`{templateName} with its generated collider exceeds the {physicalFamily.primitivePartBudget}-part budget`
+		)
+	end
+	local collisionParent = Instance.new("Folder")
+	collisionParent.Name = "DecorCollisionProbe"
+	local placements = {}
+	for index in physicalFamily.templateNames do
+		table.insert(placements, {
+			placementMode = "Chamber" :: "Chamber",
+			x = index * 20,
+			y = 0,
+			z = 0,
+			normal = Vector3.yAxis,
+			yawRadians = 0,
+			scale = 1,
+			variantIndex = index,
+		})
+	end
+	WorldDecorationPublisher.PublishLevel({
+		parent = collisionParent,
+		revealLevel = 1,
+		manifestDigest = "DecorCollisionProbe",
+		clusters = {
+			{
+				id = "DecorCollisionProbe:IndustrialDebris",
+				assetFamily = physicalFamilyId,
+				caveId = "Cave_DecorCollisionProbe",
+				revealLevel = 1,
+				sectorId = "DecorCollisionProbe",
+				collisionClass = physicalFamily.collisionClass,
+				placements = placements,
+			},
+		},
+		templatesByName = decorRegistry.templatesByName,
+		sampler = nil :: any,
+	})
+	for _, copy in collisionParent:GetDescendants() do
+		if not copy:IsA("Model") then
+			continue
+		end
+		local templateName = copy:GetAttribute("TemplateName") :: string
+		local collision = copy:FindFirstChild("Collision") :: Folder
+		local colliders = collision:GetChildren()
+		if DECOR.GetGeneratedCollider(physicalFamilyId, templateName) ~= nil then
+			local collider = colliders[1]
+			expect(
+				#colliders == 1 and collider:IsA("BasePart"),
+				`{templateName} copy must carry exactly one generated collider`
+			)
+			local part = collider :: BasePart
+			expect(
+				part.CanCollide and part.CanQuery and not part.CanTouch and part.Transparency == 1,
+				`{templateName} generated collider must be an invisible, colliding, queryable box`
+			)
+			expect(
+				copy:GetAttribute("CollisionClass") == physicalFamily.collisionClass,
+				`{templateName} copy must report its collision class`
+			)
+		else
+			expect(#colliders == 0, `{templateName} copy must stay walk-through`)
+			expect(copy:GetAttribute("CollisionClass") == "None", `{templateName} copy must report no collision`)
+		end
+	end
+	collisionParent:Destroy()
 end
 
 local function runTests(options: RunOptions?, registry: POIRegistry, decorRegistry: DecorRegistry): TestReport

@@ -408,6 +408,48 @@ log 2026-11-20.
 - (verify) Not run in Studio: `MapGenerationTests` and `ExpeditionStudioChecks` with the flag on,
   the third-person camera inside the tube on a phone, walking in, two clients.
 
+## Debris and wreck collision (2026-11-23)
+
+QA (6 testers): players walk through the spaceship, broken ship parts and other parts.
+
+- **Cause in code:** `IndustrialDebris` (the only primitive decor family, placed only in the
+  Abandoned Drill Site's chamber, `MapGenerationConfig.SUBSURFACE.CONTENT`) had
+  `collisionClass = "None"`, so every placed copy was visual-only
+  ([DecorCatalog](../../src/shared/Config/DecorCatalog.luau)).
+- **Fix:** the family is now `"Simplified"` with `generatedColliders`: one invisible box per
+  template, matching its main piece in
+  [PrimitiveWorldAssetFactory](../../src/server/Modules/PrimitiveWorldAssetFactory.luau).
+  [WorldDecorationPublisher](../../src/server/Modules/WorldDecorationPublisher.luau) adds the box
+  (`GeneratedDecorCollider`, CanCollide and CanQuery, not CanTouch) to each placed copy, like
+  `ImportedRockPublisher`'s rock proxies. The persistent templates in
+  `ServerStorage.Assets.MapDecor.Debris` stay visual-only (`CollisionClass = "None"`, empty
+  `Collision`; `DecorCatalog.GetTemplateCollisionClass`), so no reinstall is needed. The publisher
+  picks its path from the template's class, not the family's: a visual-only template never reaches
+  the authored-collider check. The first version did, and failed Studio generation on the Beam
+  copy (`Cave_DrillExcavation:Cluster:IndustrialDebris_01 ... requires exactly one simple
+  collider`, coordinator, 2026-11-23); fixed the same day. The part budget with the generated box
+  is checked in `MapGenerationTests`, not at startup.
+- **Boxes (template frame, before scale):** Panel 5 x 0.6 x 3.5, Hull 7 x 0.6 x 4, Crate
+  4.2 x 3.4 x 4.2, Light 3.4 x 1.6 x 2, Track 3 x 0.8 x 7. Walk-through on purpose: Tube and Cable
+  (they render as 1.1-stud pucks: a Cylinder's diameter is its smaller Y/Z size) and Beam (the
+  support arch on the chamber's centre line; one box would close the walkway, and two post boxes
+  would exceed the 5-part template budget).
+- **Cutoffs** (`DecorCatalog.PLACEMENT`): `TINY_PROP_MAX_AXIS_STUDS = 3` (moved from the publisher)
+  and `MINIMUM_COLLIDER_EXPOSED_HEIGHT_STUDS = 0.5`. A placed copy's `CollisionClass` attribute
+  now says `None` when it got no box.
+- **Authored POIs** (Blender `markers.json`, installed in Studio; not changed): an offline check of
+  each GLB against its boxes found the hulls covered. Gaps at walking height on
+  `CrashedCargoLander`: the beacon pole at (24, -4) (1 x 1 x 4.2, no collider), the comms lattice
+  mast at (-24, 4) (13 tall, only the 0.8-stud `CommsMastBase`), the floodlight pole at (-8, 20)
+  (6.5 tall, only `FloodBase`), the fuel tank's end caps (about 1 stud past `FuelTank` at each end)
+  and both engine nozzles (about 1.5 studs aft of `EnginePodP`/`EnginePodS`). `RoverConvoyWreck` and
+  `CrashedProbe` showed only thin trim. Fixing these means `build.py`, re-export, upload and
+  reinstall ([poi-v4](../assets/poi-v4.md)). Coordinates are Blender (front -Y).
+- **Tests:** `MapGenerationTests` gained a publish probe (one copy per template; Studio only, not
+  run). Offline: `CrashedProbeTests`, `ExplorationSitesTests`, `POIExpansionTests` pass; manifest
+  sweep below. (verify) Walk the drill chamber in Studio and on a phone; why testers walk through
+  the cargo lander's covered hull is unconfirmed (collider/mesh alignment after install).
+
 ## Known issues
 
 - Settings step 9: client [POILODController](../../src/client/Controllers/POILODController.luau)
@@ -419,3 +461,10 @@ log 2026-11-20.
 
 - (verify) Current-source timings, seed recovery and mobile visual acceptance require fresh Studio/runtime evidence; this note records code inspection only. Older [QA results](../WorldGenerationQA.md) identify their own generation versions.
 - (verify) Exercise a content-publisher failure after playable startup and confirm joining players observe the intended playable-area fallback; the failure path exists in [Start](../../src/server/Systems/MapGenerationSystem.luau), but was not run for this note.
+- **Studio check (2026-11-23, game dev place):** world generation completed with no publisher error
+  (an earlier draft that made the template carry the collider crashed outer-world generation and was
+  fixed before commit); 4 of the drill chamber's 8 IndustrialDebris copies got a collider, the rest
+  being Beam, Tube, Cable or small pieces. A ray probe of `CrashedCargoLander_02` at 1, 3 and 5 studs
+  above the ground from 36 directions found no point where the visible hull sits more than 1.5 studs
+  in front of a collider (76 hits), so the run's ship hull is solid at walking height; only the thin
+  poles and nozzles listed above remain walk-through. Quick review: no certain bugs.

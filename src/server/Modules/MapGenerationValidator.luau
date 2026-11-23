@@ -1716,6 +1716,43 @@ local function validateDecorCatalogConfig()
 		elseif definition.terrainStamp ~= nil then
 			error(`[MapGenerationValidator] Physical decor family {familyId} cannot define a Terrain stamp`, 2)
 		end
+		if definition.generatedColliders ~= nil then
+			local generatedPath = `MAP_GENERATION.DECOR.FAMILIES.{familyId}.generatedColliders`
+			local generated = expectTable(definition.generatedColliders, generatedPath)
+			if
+				definition.primitivePartBudget == 0
+				or DECOR.COLLISION_CLASSES[definition.collisionClass].usesSimpleCollider ~= true
+			then
+				error(
+					`[MapGenerationValidator] Decor family {familyId} generates colliders without a simple-collider class`,
+					2
+				)
+			end
+			local familyTemplateSet: { [string]: boolean } = {}
+			for _, templateName in familyTemplateNames do
+				familyTemplateSet[templateName] = true
+			end
+			for templateName, spec in generated do
+				if type(templateName) ~= "string" or not familyTemplateSet[templateName] then
+					error(`[MapGenerationValidator] {generatedPath} names unknown template {tostring(templateName)}`, 2)
+				end
+				local specPath = `{generatedPath}.{templateName}`
+				local specTable = expectTable(spec, specPath)
+				local size = expectTable(specTable.size, `{specPath}.size`)
+				local position = expectTable(specTable.position, `{specPath}.position`)
+				local rotation = if specTable.rotationDegrees == nil
+					then { 0, 0, 0 }
+					else expectTable(specTable.rotationDegrees, `{specPath}.rotationDegrees`)
+				if #size ~= 3 or #position ~= 3 or #rotation ~= 3 then
+					error(`[MapGenerationValidator] {specPath} needs three numbers per vector`, 2)
+				end
+				for axis = 1, 3 do
+					expectPositive(size[axis], `{specPath}.size[{axis}]`)
+					expectFiniteNumber(position[axis], `{specPath}.position[{axis}]`)
+					expectFiniteNumber(rotation[axis], `{specPath}.rotationDegrees[{axis}]`)
+				end
+			end
+		end
 		local cluster = expectTable(definition.cluster, `MAP_GENERATION.DECOR.FAMILIES.{familyId}.cluster`)
 		expectNonnegative(
 			cluster.densityPerMillionSquareStuds,
@@ -1851,6 +1888,8 @@ local function validateDecorCatalogConfig()
 			"DEFAULT_MAXIMUM_SLOPE_DEGREES",
 			"MAXIMUM_NORMAL_TILT_DEGREES",
 			"TINY_SHADOW_DISABLE_DISTANCE_STUDS",
+			"TINY_PROP_MAX_AXIS_STUDS",
+			"MINIMUM_COLLIDER_EXPOSED_HEIGHT_STUDS",
 		}
 	do
 		expectPositive(decorPlacement[key], `MAP_GENERATION.DECOR.PLACEMENT.{key}`)

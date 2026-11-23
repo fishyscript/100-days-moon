@@ -302,7 +302,9 @@ Level 1 (Studio, 2026-11-18), every other site's at level 2 or later. They are o
 - Raids are the pressure that forces defense upgrades and progression.
 - First Contact requires at least one connected, living participant to have
   picked up their ground pickaxe. Once that is true, it begins when everyone
-  has claimed a pickaxe or the 30-second collection deadline has passed.
+  has claimed a pickaxe or 30 seconds have passed since the first pickup
+  (the window starts once and later pickups don't shorten it; QA hotfix 4,
+  2026-11-23).
   With no pickups, collection waits indefinitely. Starter pickaxes lie flat
   on the ground, and unclaimed tools remain available. The actual generator
   stays at level 0; approach, deployment and the landing shot use level-1 geometry. Opening

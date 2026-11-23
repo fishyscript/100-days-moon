@@ -613,7 +613,11 @@ abort.addPlayer(2)
 abort.start()
 abort.advance(1.1)
 abort.grant()
+-- The 30 s window runs from the first claim (QA hotfix 4), set on the next opening tick.
+-- (advance takes the scenario time, not a step.)
 abort.advance(31.1)
+expect(abort.opening.GetPhase() == "CollectPickaxes", "the window must run from the first claim, not the phase start")
+abort.advance(32.2)
 expect(
 	abort.grants() == 1
 		and abort.opening.GetPhase() == "FirstContact"
@@ -621,10 +625,10 @@ expect(
 	"deadline must leave an unclaimed physical pickaxe available"
 )
 abort.raidFinish("Aborted")
-abort.advance(34.2)
+abort.advance(35.3)
 expect(abort.raidStarts() == 2, "first abort did not retry")
 abort.raidFinish("Aborted")
-abort.advance(36)
+abort.advance(37.1)
 expect(
 	abort.opening.GetPhase() == "FirstContact" and abort.p:GetAttribute("OpeningOxygenSeeded") ~= true,
 	"abort fallback skipped protected generator construction"
@@ -757,12 +761,20 @@ unrelated:SetAttribute("OpeningPickaxeClaimed", true)
 waiting.advance(101)
 expect(waiting.raidStarts() == 0, "non-participant claim started the crew's raid")
 waiting.grant()
+-- The first pickup starts the teammates' 30 s window, however long the crew waited (QA hotfix 4).
 waiting.advance(101.6)
 expect(
-	waiting.opening.GetPhase() == "FirstContact" and waiting.raidStarts() == 1,
-	"first pickup after deadline did not start the raid"
+	waiting.opening.GetPhase() == "CollectPickaxes" and waiting.raidStarts() == 0,
+	"first pickup must leave teammates the full collection window"
 )
 expect(#waiting.aliveItems("OpeningStarterPickaxe") == 1, "first pickup removed another player's pickaxe")
-waiting.advance(110)
+waiting.advance(130.9)
+expect(waiting.raidStarts() == 0, "the window ended early")
+waiting.advance(132.2)
+expect(
+	waiting.opening.GetPhase() == "FirstContact" and waiting.raidStarts() == 1,
+	"the raid didn't start when the window ran out"
+)
+waiting.advance(140)
 expect(waiting.raidStarts() == 1, "first pickup scheduled the raid more than once")
-print("First pickup actual-source gate checks PASS", 7)
+print("First pickup actual-source gate checks PASS", 9)

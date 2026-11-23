@@ -70,3 +70,23 @@ guidance/screens still need an authorized dev-place Play session.
 - **Checks:** opening runtime and item-protection fixtures, rules tests; Studio (game dev place):
   in Collect Pickaxes a pickaxe moved to 60 studs was removed and a new one spawned 12 studs from
   the generator. Quick review: no issues.
+
+## Pickaxe collection window from the first pickup (QA hotfix 4, 2026-11-23)
+
+- **Bug** ([hotfix-prompts](../decisions/hotfix-prompts.md) item 4): when one player spam-clicked
+  pickaxes, the run started before teammates had grabbed theirs. Intended rule: once anyone picks up
+  a pickaxe, everyone else gets 30 seconds.
+- **Causes:** the 30 s clock started at the beginning of Collect Pickaxes, not at the first pickup;
+  and "missing" teammates were counted with `LoadoutSystem.CanAcquireStarterPickaxe`, which is false
+  while a player is in a cinematic, crafting or without a loadout, so they counted as armed and First
+  Contact began at once. One pickaxe per player and repeated remote calls were already handled
+  (`OpeningPickaxeClaimed` in `LoadoutSystem`).
+- **Fix:** Collect Pickaxes starts with no deadline; `RunOpeningRules.GetCollectionDeadline` sets it
+  once, at the first claim (`PICKAXES.COLLECTION_SECONDS`, or the Studio fast-mode value), and later
+  claims never move it. It is published without a revision bump (same phase; `StudioDebugHook`
+  treats a bump as a restart; no client shows the number). First Contact waits for
+  `unclaimedConnectedParticipants` (living original participants without the claimed attribute).
+  [DESIGN](../DESIGN.md) updated.
+- **Checks:** `RunOpeningRulesTests` (100), the opening runtime fixture (the window runs from the
+  claim; a first pickup after a long wait still gives 30 s), StudioDebugHook suites. Quick review:
+  the revision bump (fixed). **Not verified:** a 3-client Studio test.

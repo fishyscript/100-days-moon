@@ -51,6 +51,21 @@ function RunOpeningRules.ShouldShowDayAndStatus(phase: Phase): boolean
 	return phase == "RestoreGenerator" or phase == "NormalRun"
 end
 
+-- The pickaxe collection deadline: none until the first claim, then that claim's time plus
+-- the collection window, set once. Later claims never move it (QA hotfix 4: one player
+-- spam-grabbing must still leave teammates the full window).
+function RunOpeningRules.GetCollectionDeadline(
+	currentEndsAt: number?,
+	hasClaimedPickaxe: boolean,
+	now: number,
+	collectionSeconds: number
+): number?
+	if currentEndsAt ~= nil or not hasClaimedPickaxe then
+		return currentEndsAt
+	end
+	return now + collectionSeconds
+end
+
 function RunOpeningRules.ShouldBeginFirstContact(
 	now: number,
 	collectionEndsAt: number,

@@ -350,6 +350,23 @@ local function missingConnectedClaims(): number
 	return count
 end
 
+-- Living original participants still without a pickaxe. First Contact waits for these (or the
+-- deadline). Before 2026-11-23 it counted players able to grab one right now, so a teammate
+-- briefly in a cinematic or respawning counted as armed and the run started early (QA hotfix 4).
+local function unclaimedConnectedParticipants(): number
+	local count = 0
+	for _, player in Players:GetPlayers() do
+		if
+			RunState.IsOriginalParticipant(player)
+			and RunState.IsPlayerAliveInRun(player)
+			and player:GetAttribute(PICKAXES.CLAIMED_ATTRIBUTE_NAME) ~= true
+		then
+			count += 1
+		end
+	end
+	return count
+end
+
 local function hasConnectedPickaxeClaim(): boolean
 	for _, player in Players:GetPlayers() do
 		if
@@ -726,7 +743,8 @@ local function beginRunOpening()
 		local collectionSeconds = if isStudioFastMode()
 			then CONFIG.STUDIO_FAST_MODE.COLLECTION_SECONDS
 			else PICKAXES.COLLECTION_SECONDS
-		transitionTo(PHASES.COLLECT_PICKAXES, Workspace:GetServerTimeNow() + collectionSeconds)
+		-- No deadline until someone claims a pickaxe (RunOpeningRules.GetCollectionDeadline).
+		transitionTo(PHASES.COLLECT_PICKAXES, nil)
 		while token == lifecycleToken and RunState.IsActive() do
 			local phase = currentSnapshot.phase
 			for _, player in Players:GetPlayers() do
@@ -734,12 +752,22 @@ local function beginRunOpening()
 			end
 			if phase == PHASES.COLLECT_PICKAXES then
 				replenishPickaxes()
+				local now = Workspace:GetServerTimeNow()
+				local claimed = hasConnectedPickaxeClaim()
+				local deadline =
+					RunOpeningRules.GetCollectionDeadline(currentSnapshot.phaseEndsAt, claimed, now, collectionSeconds)
+				-- Same phase, so the revision stays (StudioDebugHook reads a bump as a restart);
+				-- no client shows this deadline.
+				if deadline ~= currentSnapshot.phaseEndsAt then
+					currentSnapshot.phaseEndsAt = deadline
+					publishSnapshot(currentSnapshot)
+				end
 				if
 					RunOpeningRules.ShouldBeginFirstContact(
-						Workspace:GetServerTimeNow(),
-						currentSnapshot.phaseEndsAt or 0,
-						missingConnectedClaims(),
-						hasConnectedPickaxeClaim()
+						now,
+						deadline or math.huge,
+						unclaimedConnectedParticipants(),
+						claimed
 					)
 				then
 					beginFirstContact()

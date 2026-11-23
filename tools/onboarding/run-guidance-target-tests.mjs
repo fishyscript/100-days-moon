@@ -68,6 +68,7 @@ end
 local camera={CFrame={Position=vec(0,0,0)},ViewportSize={X=800,Y=600}}
 function camera:WorldToViewportPoint(point) return point, point.X>=0 and point.Y>=0 and point.X<=800 and point.Y<=600 end
 Workspace.CurrentCamera=camera
+local GameConfig={MINING={GUIDANCE_POSITION_ATTRIBUTE_NAME="GuidancePosition"}}
 ${region("local function getWorldPosition(", "local function getRootPosition(")}
 ${region("local function getHighlightAdornee(", "local function findInteractButton(")}
 local cases=0

@@ -25,6 +25,9 @@ local GoalLadderRules = require(ReplicatedStorage.Shared.Modules.GoalLadderRules
 local ShieldFuelRules = require(ReplicatedStorage.Shared.Modules.ShieldFuelRules)
 local GuidanceTrailRules = require(ReplicatedStorage.Shared.Modules.GuidanceTrailRules)
 local TutorialRules = require(ReplicatedStorage.Shared.Modules.TutorialRules)
+local DropHintRules = require(ReplicatedStorage.Shared.Modules.DropHintRules)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local HUDConfig = require(ReplicatedStorage.Shared.Config.HUDConfig)
 local useDayOneLessons = require(script.Parent.DayOneLessons)
 local useGoalLadder = require(script.Parent.GoalLadder)
 local e = React.createElement
@@ -87,6 +90,12 @@ local function getWorldPosition(instance: Instance?): Vector3?
 	elseif instance:IsA("Attachment") then
 		return instance.WorldPosition
 	elseif instance:IsA("Model") then
+		-- A streamed-out ore node replicates without its parts, so its pivot reads wrong; it
+		-- keeps the position OreSpawner published.
+		local published = instance:GetAttribute(GameConfig.MINING.GUIDANCE_POSITION_ATTRIBUTE_NAME)
+		if typeof(published) == "Vector3" and instance.PrimaryPart == nil then
+			return published
+		end
 		return instance:GetPivot().Position
 	end
 	local part = instance:FindFirstChildWhichIsA("BasePart", true)
@@ -97,6 +106,11 @@ local function getRootPosition(): Vector3?
 	local character = localPlayer.Character
 	local root = if character ~= nil then character:FindFirstChild("HumanoidRootPart") else nil
 	return if root ~= nil and root:IsA("BasePart") then root.Position else nil
+end
+
+local function numberAttribute(instance: Instance, name: string): number
+	local value = instance:GetAttribute(name)
+	return if type(value) == "number" and value == value and math.abs(value) < math.huge then math.max(0, value) else 0
 end
 
 local function isLooseWorldItem(instance: Instance): boolean
@@ -167,14 +181,50 @@ local function findCarriedFuel(): Instance?
 	return target
 end
 
--- A loose grindable piece to pick up if one is near, else ore to mine for one.
+local function isOrePiece(item: Instance): boolean
+	local itemType = item:GetAttribute("ItemType")
+	return type(itemType) == "string" and GameConfig.CRAFTING.GRINDER.ITEMS[itemType] ~= nil
+end
+
+-- Ore a player can mine now: a real ore type (not an outcrop such as Buried Supplies) in an
+-- area the generator has opened (WorldBandReady), with something left in it. Before
+-- 2026-11-23 any OreNode counted, so the arrow went to locked ore and outcrops (QA).
+local function isMineableOre(node: Instance): boolean
+	local oreType = node:GetAttribute("OreType")
+	if
+		not node:IsA("Model")
+		or type(oreType) ~= "string"
+		or GameConfig.MINING.RESOURCES[oreType] == nil
+		or node:GetAttribute("WorldBandReady") ~= true
+		or numberAttribute(node, "Health") <= 0
+	then
+		return false
+	end
+	local remaining = node:GetAttribute("RemainingMaterialYield")
+	return remaining == nil or numberAttribute(node, "RemainingMaterialYield") > 0
+end
+
+-- A loose ore piece to pick up if one is near, else ore to mine for one.
 local function findOreToGather(): Instance?
-	local grinderItems = GameConfig.CRAFTING.GRINDER.ITEMS
 	local loose = findNearest(CollectionService:GetTagged("WorldItem"), function(item: Instance): boolean
-		local itemType = item:GetAttribute("ItemType")
-		return type(itemType) == "string" and grinderItems[itemType] ~= nil and isLooseWorldItem(item)
+		return isOrePiece(item) and isLooseWorldItem(item)
 	end, HINTS.CONTEXT_HELP_RADIUS_STUDS)
-	return if loose ~= nil then loose else findNearest(CollectionService:GetTagged("OreNode"))
+	return if loose ~= nil then loose else findNearest(CollectionService:GetTagged("OreNode"), isMineableOre)
+end
+
+-- The ore piece the local player is carrying, if any.
+local function findCarriedOre(): Instance?
+	for _, item in CollectionService:GetTagged("WorldItem") do
+		if
+			item:GetAttribute("State") == "Dragged"
+			and item:GetAttribute("DragOwnerUserId") == localPlayer.UserId
+			and item:IsDescendantOf(Workspace)
+			and isOrePiece(item)
+		then
+			return item
+		end
+	end
+	return nil
 end
 
 local function getGeneratorMarker(): Instance?
@@ -223,11 +273,6 @@ local function getCraftStation(name: string): Instance?
 	local gameMap = Workspace:FindFirstChild("GameMap")
 	local craftArea = if gameMap ~= nil then gameMap:FindFirstChild(GameConfig.CRAFTING.CRAFT_AREA_NAME) else nil
 	return if craftArea ~= nil then craftArea:FindFirstChild(name) else nil
-end
-
-local function numberAttribute(instance: Instance, name: string): number
-	local value = instance:GetAttribute(name)
-	return if type(value) == "number" and value == value and math.abs(value) < math.huge then math.max(0, value) else 0
 end
 
 local function looseItemsWithAttribute(attribute: string): { Instance }
@@ -1298,6 +1343,7 @@ local function AdaptiveGuidance(props: any)
 			local highlights: { Instance }? = nil
 			local braceletStep: string? = nil
 			local braceletCoal: number? = nil
+			local carryingOre = false
 			local config = GameConfig.BRACELET_ONBOARDING
 			local pickaxeClaimed = localPlayer:GetAttribute(GameConfig.RUN_OPENING.PICKAXES.CLAIMED_ATTRIBUTE_NAME)
 				== true
@@ -1389,8 +1435,13 @@ local function AdaptiveGuidance(props: any)
 				end
 			elseif props.phase == phases.NORMAL_RUN and lessonStep ~= nil then
 				if lessonStep == "StoreOre" then
-					openingTarget = findOreToGather()
-					targetKind = "Ore"
+					-- Carrying ore, the card says how to store it and nothing in the world needs
+					-- pointing at; otherwise the arrow leads to ore.
+					carryingOre = findCarriedOre() ~= nil
+					if not carryingOre then
+						openingTarget = findOreToGather()
+						targetKind = "Ore"
+					end
 				elseif lessonStep == "OxygenCapacity" then
 					openingTarget, targetKind = getCraftStation(GameConfig.CRAFTING.FABRICATOR_NAME), "Fabricator"
 				elseif lessonStep == "RescueAstronaut" then
@@ -1447,6 +1498,7 @@ local function AdaptiveGuidance(props: any)
 			setOpeningState({
 				braceletStep = braceletStep,
 				braceletCoal = braceletCoal,
+				carryingOre = carryingOre,
 				pickaxeClaimed = pickaxeClaimed,
 				oxygenUrgent = (props.phase == phases.NORMAL_RUN or props.phase == phases.RESTORE_GENERATOR)
 					and maxOxygen > 0
@@ -1536,13 +1588,28 @@ local function AdaptiveGuidance(props: any)
 	local isLessonCue = cue ~= nil and string.sub(cue.id, 1, 6) == "Lesson"
 	-- An infinite run's goal line reads "Survive Past Day" (HUDNotificationSources stays engine-free).
 	local infiniteRun = Workspace:GetAttribute(GameConfig.RUN.MODE_ATTRIBUTE) == GameConfig.RUN.MODES.INFINITE
+	-- Carrying ore on the store-ore card: how to store it, for keyboard or touch, and whether
+	-- the bracelet is out yet. Gamepad has no store button, so it keeps the plain card.
+	local storeHint: HUDNotificationSources.StoreHint? = nil
+	if isLessonCue and lessonStep == "StoreOre" and openingState.carryingOre == true then
+		local input =
+			DropHintRules.ResolveInput(UserInputService.PreferredInput.Name, UserInputService:GetLastInputType().Name)
+		local equipped = localPlayer:GetAttribute(HUDConfig.HINTS.ATTRIBUTES.EQUIPPED_ITEM)
+		local braceletOut = type(equipped) == "string" and UpgradeCatalog.IsStorageItem(equipped)
+		if input == "Keyboard" then
+			storeHint = if braceletOut then "PressKey" else "HoldKey"
+		elseif input == "Touch" then
+			storeHint = if braceletOut then "TapStore" else "HoldTouch"
+		end
+	end
 	local objective = HUDNotificationSources.Objective(
 		if cue ~= nil and cue.instruction ~= nil then cue.id else nil,
 		props.phase,
 		openingState.pickaxeClaimed == true,
 		openingState.braceletCoal or 0,
 		lessons.stored,
-		infiniteRun
+		infiniteRun,
+		storeHint
 	)
 	-- A finished lesson whose card a pause cleared (low oxygen, a raid) doesn't pop its card
 	-- again just before its payoff; a card a blocker kept (a menu) stays for its done mark.

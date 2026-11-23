@@ -124,3 +124,12 @@ with `ExplorationPhase2Config.SITES_ENABLED`; with it off nothing calls it.
 - There is still no offline test: OreSpawner's placement needs the real Workspace.
 
 Source: [OreSpawner](../../src/server/Systems/OreSpawner.luau).
+
+## Guidance position (2026-11-23)
+
+`setNodeAttributes` also sets `GuidancePosition` (`MINING.GUIDANCE_POSITION_ATTRIBUTE_NAME`), the
+gameplay collider's position, on every node and again on each stage swap. Under streaming a far
+node's Model replicates without parts and its pivot reads wrong on the client; tutorial guidance
+uses this instead. See
+[FoundationUIController](FoundationUIController.md#store-ore-stores-only-a-store-prompt-the-right-ore-2026-11-23).
+Source: [OreSpawner](../../src/server/Systems/OreSpawner.luau).

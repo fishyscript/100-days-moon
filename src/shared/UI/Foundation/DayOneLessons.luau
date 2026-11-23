@@ -29,7 +29,7 @@ local localPlayer = Players.LocalPlayer
 export type View = {
 	-- The current lesson's step for OpeningCueArbiter, or nil.
 	step: string?,
-	-- Items in the bracelet, for the store-ore card's count.
+	-- Successful stores while the store-ore lesson is up, for its card's count.
 	stored: number,
 	-- The cue id of the lesson just finished, so its card shows the done mark.
 	completedCueId: string?,
@@ -242,7 +242,7 @@ local function useDayOneLessons(
 			end
 			show({
 				step = DayOneLessonRules.GetCardStep(nextState, now),
-				stored = observation.storedCount,
+				stored = DayOneLessonRules.GetStoreCount(nextState),
 				completedCueId = completedCueId,
 				payoffPending = nextState.payoff ~= nil,
 				-- The raid lesson has no card, so other hints may show while it waits.

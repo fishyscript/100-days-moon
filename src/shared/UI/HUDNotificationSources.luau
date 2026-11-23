@@ -112,6 +112,23 @@ local coalSteps: { [string]: boolean } = {
 	OBJECTIVE_GRIND_COAL = true,
 }
 
+-- How to store the ore the player carries during the store-ore lesson: keyboard or touch, and
+-- whether the bracelet is already out (AdaptiveGuidance works it out).
+export type StoreHint = "HoldKey" | "PressKey" | "HoldTouch" | "TapStore"
+
+local function storeHintText(hint: StoreHint): string
+	local key = GameConfig.SACK.STORE_KEY_CODE.Name
+	local button = HUDConfig.TOUCH_BUTTONS.LABELS.STORE
+	if hint == "HoldKey" then
+		return string.format(COPY.OBJECTIVE_STORE_HOLD_KEY, key)
+	elseif hint == "PressKey" then
+		return string.format(COPY.OBJECTIVE_STORE_PRESS_KEY, key)
+	elseif hint == "HoldTouch" then
+		return string.format(COPY.OBJECTIVE_STORE_HOLD_TOUCH, button)
+	end
+	return string.format(COPY.OBJECTIVE_STORE_TAP, button)
+end
+
 local Sources = {}
 local touchActionReasons: { [string]: string } = {}
 
@@ -135,15 +152,18 @@ function Sources.TouchAction(source: string, reason: string?, touchEnabled: bool
 	return if text ~= nil then message(config.KEY_PREFIX .. source, text, "Problem", config.LIFETIME_SECONDS) else nil
 end
 
--- `stored` is the bracelet's item count, for the store-ore lesson's count; `infinite` is whether
--- this is an infinite run (the caller reads the run mode, so this module stays engine-free).
+-- `stored` is the stores counted by the store-ore lesson, for its card's count; `infinite` is
+-- whether this is an infinite run (the caller reads the run mode, so this module stays
+-- engine-free). `storeHint`, while the store-ore player carries ore, turns that card into how
+-- to store it; the step stays the same, so the card changes in place.
 function Sources.Objective(
 	cueId: string?,
 	phase: string?,
 	pickaxeClaimed: boolean,
 	coal: number,
 	stored: number?,
-	infinite: boolean?
+	infinite: boolean?,
+	storeHint: StoreHint?
 ): Message?
 	-- The goal line is quiet: an ordinary pill that never pops at the centre.
 	if cueId ~= nil and string.sub(cueId, 1, 4) == "Goal" then
@@ -181,7 +201,10 @@ function Sources.Objective(
 	elseif step == "OBJECTIVE_LESSON_STORE_ORE" then
 		local goal = GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS.STORE_ORE_COUNT
 		local count = if type(stored) == "number" and stored == stored then stored else 0
-		text = string.format(COPY.OBJECTIVE_COAL_PROGRESS, text, math.clamp(math.floor(count), 0, goal), goal)
+		count = math.clamp(math.floor(count), 0, goal)
+		text = if storeHint ~= nil
+			then string.format(COPY.STORE_HINT_PROGRESS, storeHintText(storeHint), count, goal)
+			else string.format(COPY.OBJECTIVE_COAL_PROGRESS, text, count, goal)
 	end
 	local value = message("objective", text, "Tip", nil)
 	value.step = step

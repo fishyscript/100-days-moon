@@ -1126,6 +1126,15 @@ return table.freeze({
 			-- Day 1 lessons (Part 2): the card is the action, the payoff after it is the why.
 			-- The game calls the dome the Shield everywhere else, so the copy does too.
 			OBJECTIVE_LESSON_STORE_ORE = "Store Ore",
+			-- The store-ore card while the player carries ore, so storing needs no guessing (QA
+			-- 2026-11-23: 7 of about 20 testers were confused here, one stuck). %s is the store key
+			-- (GameConfig.SACK.STORE_KEY_CODE) or the touch Store button's label
+			-- (TOUCH_BUTTONS.LABELS.STORE); STORE_HINT_PROGRESS adds the count.
+			OBJECTIVE_STORE_HOLD_KEY = "Hold out your bracelet and press %s to store",
+			OBJECTIVE_STORE_PRESS_KEY = "Press %s to store",
+			OBJECTIVE_STORE_HOLD_TOUCH = "Tap your bracelet, then tap %s",
+			OBJECTIVE_STORE_TAP = "Tap %s",
+			STORE_HINT_PROGRESS = "%s (%d/%d)",
 			OBJECTIVE_LESSON_FUEL = "Fuel the Generator",
 			OBJECTIVE_LESSON_LEAVE_SHIELD = "Step Outside",
 			OBJECTIVE_LESSON_RETURN_SHIELD = "Return to Shield",

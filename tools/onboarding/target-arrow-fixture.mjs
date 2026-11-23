@@ -453,6 +453,7 @@ check(#find('AdaptiveGuidanceTargetArrow')==1,'a stalled returning player gets t
 localPlayer:SetAttribute(GameConfig.FOUNDATION.TUTORIAL.CLIENT_FULL_GUIDANCE_ATTRIBUTE_NAME,nil);table.clear(delays)
 -- Context hints stay away while a lesson is busy (the gap after a payoff), then come back.
 local nearOre=instance('Model',Workspace,vec(20,30,10))
+nearOre.attributes={OreType='Iron',WorldBandReady=true,Health=75,RemainingMaterialYield=6}
 ores={nearOre};tagged={}
 localPlayer.attributes[GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME]=true
 lessonView={step=nil,stored=0,completedCueId=nil,busy=true}
@@ -500,9 +501,23 @@ check(activated.objective~=nil,'the goal line is tappable')
 activated.objective()
 check(goalReveals==1,'tapping the goal line asks for its marks')
 goalView={goalId='GeneratorLevel3',marks=true}
+-- Nearer decoys the arrow must skip (QA 2026-11-23): ore in a locked area, an outcrop (Buried
+-- Supplies), a mined-out rock, and a streamed-out node whose own pivot reads near but whose
+-- published position is far.
+local lockedOre=instance('Model',Workspace,vec(5,30,10))
+lockedOre.attributes={OreType='Bismuth',WorldBandReady=false,Health=75,RemainingMaterialYield=9}
+local outcrop=instance('Model',Workspace,vec(6,30,10))
+outcrop.attributes={OreType='Buried Supplies',WorldBandReady=true,Health=60}
+local spent=instance('Model',Workspace,vec(7,30,10))
+spent.attributes={OreType='Coal',WorldBandReady=true,Health=0,RemainingMaterialYield=0}
+local streamedOut=instance('Model',Workspace,vec(8,30,10))
+local farPosition=Vector3.new(900,30,10);rawset(farPosition,'__type','Vector3')
+streamedOut.attributes={OreType='Coal',WorldBandReady=true,Health=75,RemainingMaterialYield=3,[GameConfig.MINING.GUIDANCE_POSITION_ATTRIBUTE_NAME]=farPosition}
+ores={lockedOre,outcrop,spent,streamedOut,nearOre}
 refresh();render();renderStep.Fire()
 check(#find('AdaptiveGuidanceTargetArrow')==1,'an idle goal gets an arrow')
-for _,v in allInstances do if v.Name=='AdaptiveGuidanceTargetHighlight' and v.Parent==Workspace and not v.destroyed then check(v.Adornee==nearOre,'the goal points at ore to gather')end end
+for _,v in allInstances do if v.Name=='AdaptiveGuidanceTargetHighlight' and v.Parent==Workspace and not v.destroyed then check(v.Adornee==nearOre,'the goal points at mineable ore, not locked ore, outcrops, spent rock or a far streamed-out node')end end
+ores={nearOre}
 -- Level 5 burns fuel (playtest 2026-11-22): only a full level-5 bar takes nothing.
 generatorMarker.attributes={Level=#GameConfig.GENERATOR.LEVELS,FuelPercent=GameConfig.GENERATOR.MAX_FUEL_PERCENT}
 goalView={goalId='Day50',marks=true}

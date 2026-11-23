@@ -113,6 +113,26 @@ do
 end
 check(Sources.Objective("LessonStoreOre", PHASES.NORMAL_RUN, true, 0, 9), "objective", "Tip", "Store Ore 2/2", nil)
 check(Sources.Objective("LessonStoreOre", PHASES.NORMAL_RUN, true, 0, nil), "objective", "Tip", "Store Ore 0/2", nil)
+-- Carrying ore, the store-ore card says how to store it, on the same step (QA 2026-11-23).
+local storeHints = {
+	HoldKey = "Hold out your bracelet and press F to store (1/2)",
+	PressKey = "Press F to store (1/2)",
+	HoldTouch = "Tap your bracelet, then tap Store (1/2)",
+	TapStore = "Tap Store (1/2)",
+}
+for hint, text in storeHints do
+	local value = Sources.Objective("LessonStoreOre", PHASES.NORMAL_RUN, true, 0, 1, false, hint :: any)
+	check(value, "objective", "Tip", text, nil)
+	expect(
+		value ~= nil and value.step == "OBJECTIVE_LESSON_STORE_ORE",
+		`The {hint} store hint keeps the store-ore step`
+	)
+end
+expect(
+	(Sources.Objective("LessonFuelGenerator", PHASES.NORMAL_RUN, true, 0, 1, false, "HoldKey") :: any).text
+		== "Fuel the Generator",
+	"A store hint only changes the store-ore card"
+)
 expect(
 	Sources.IsObjectiveProgress("OBJECTIVE_EQUIP_BRACELET", "OBJECTIVE_LESSON_STORE_ORE"),
 	"The first lesson card marks the bracelet step done"

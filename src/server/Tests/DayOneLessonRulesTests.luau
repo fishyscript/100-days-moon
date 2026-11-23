@@ -197,6 +197,26 @@ function Tests.Run(): { casesTested: number }
 	deliveryBaseline, payoff = Rules.Step(deliveryBaseline, observation({ deliveries = 0 / 0 }), false, 0)
 	check(payoff == nil, "a NaN count is ignored")
 
+	-- Store ore counts successful stores, not what the bracelet holds (QA 2026-11-23).
+	local stores = Rules.Start(observation({ storedCount = 1 }), 0)
+	check(
+		Rules.GetLesson(stores) == "StoreOre" and Rules.GetStoreCount(stores) == 0,
+		"ore already stored doesn't count"
+	)
+	stores, payoff = Rules.Step(stores, observation({ storedCount = 2 }), false, 0)
+	check(payoff == nil and Rules.GetStoreCount(stores) == 1, "one store counts one")
+	stores, payoff = Rules.Step(stores, observation({ storedCount = 0 }), false, 0)
+	check(payoff == nil and Rules.GetStoreCount(stores) == 1, "dropping or feeding ore keeps the count")
+	stores, payoff = Rules.Step(stores, observation({ storedCount = 0 / 0 }), false, 0)
+	check(payoff == nil and Rules.GetStoreCount(stores) == 1, "a NaN ore count is ignored")
+	stores, payoff = Rules.Step(stores, observation({ storedCount = 1 }), false, 0)
+	check(payoff == "StoreOre" and Rules.GetStoreCount(stores) == 2, "the second store finishes the lesson")
+	local burst = Rules.Start(observation(), 0)
+	burst = Rules.Step(burst, observation({ storedCount = 5 }), true, 0)
+	check(Rules.GetStoreCount(burst) == LESSONS.STORE_ORE_COUNT, "the card's count stops at its goal")
+	burst = Rules.Step(burst, observation({ storedCount = 0 }), true, 0)
+	check(burst.payoff == "StoreOre", "a finished lesson stays finished after the ore leaves")
+
 	-- Every lesson's ids line up with the card and payoff copy.
 	check(#Rules.ORDER == 7, "seven lessons")
 	check(

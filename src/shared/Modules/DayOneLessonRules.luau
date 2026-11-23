@@ -31,6 +31,9 @@ export type PayoffId =
 	| "RaidWarning"
 
 export type Observation = {
+	-- Mined ore in the bracelet right now (SackOreCount). The store-ore lesson counts its rises,
+	-- so only a successful store moves it; dropping ore or feeding it to the generator doesn't
+	-- take progress back, and ore already stored when the lesson starts doesn't count.
 	storedCount: number,
 	-- Fuel deliveries to the generator seen so far, by anyone in the crew.
 	deliveries: number,
@@ -55,6 +58,10 @@ export type State = {
 	stage: number,
 	-- Deliveries at the last observation, so a new delivery shows as a rise.
 	lastDeliveries: number,
+	-- Stores into the bracelet counted while the store-ore lesson is up, and the ore count at
+	-- the last observation, so a store shows as a rise.
+	stores: number,
+	lastStored: number,
 	-- A finished lesson's payoff that waits for a moment with nothing pausing the lessons.
 	payoff: PayoffId?,
 	-- The current lesson starts counting after the previous payoff has been read.
@@ -83,7 +90,8 @@ local function finite(value: number, fallback: number): number
 	return value
 end
 
--- A lesson whose action already happened is skipped without a payoff.
+-- A lesson whose action already happened is skipped without a payoff. For store ore that is
+-- a bracelet already holding enough ore when the lessons start (a rejoin mid-run).
 local function alreadyDone(lesson: LessonId, observation: Observation): boolean
 	if lesson == "StoreOre" then
 		return finite(observation.storedCount, 0) >= LESSONS.STORE_ORE_COUNT
@@ -111,6 +119,8 @@ local function copy(state: State): State
 		index = state.index,
 		stage = state.stage,
 		lastDeliveries = state.lastDeliveries,
+		stores = state.stores,
+		lastStored = state.lastStored,
 		payoff = state.payoff,
 		resumeAt = state.resumeAt,
 	}
@@ -122,6 +132,8 @@ function DayOneLessonRules.Start(observation: Observation, now: number): State
 		index = 0,
 		stage = 0,
 		lastDeliveries = finite(observation.deliveries, 0),
+		stores = 0,
+		lastStored = math.max(0, finite(observation.storedCount, 0)),
 		payoff = nil,
 		resumeAt = now,
 	}
@@ -131,6 +143,11 @@ end
 
 function DayOneLessonRules.GetLesson(state: State): LessonId?
 	return ORDER[state.index]
+end
+
+-- Stores counted toward the store-ore card, capped at its goal.
+function DayOneLessonRules.GetStoreCount(state: State): number
+	return math.min(state.stores, LESSONS.STORE_ORE_COUNT)
 end
 
 function DayOneLessonRules.IsDone(state: State): boolean
@@ -169,10 +186,16 @@ function DayOneLessonRules.Step(
 ): (State, PayoffId?)
 	local nextState = copy(state)
 	local deliveries = finite(observation.deliveries, 0)
+	-- A bad reading keeps the last one, so a later good one isn't taken for a store.
+	local stored = math.max(0, finite(observation.storedCount, nextState.lastStored))
 	local lesson = ORDER[nextState.index]
+	if lesson == "StoreOre" and stored > nextState.lastStored then
+		nextState.stores += stored - nextState.lastStored
+	end
+	nextState.lastStored = stored
 	if lesson ~= nil and nextState.payoff == nil and now >= nextState.resumeAt then
 		if lesson == "StoreOre" then
-			if finite(observation.storedCount, 0) >= LESSONS.STORE_ORE_COUNT then
+			if nextState.stores >= LESSONS.STORE_ORE_COUNT then
 				nextState.payoff = "StoreOre"
 			end
 		elseif lesson == "FuelGenerator" then

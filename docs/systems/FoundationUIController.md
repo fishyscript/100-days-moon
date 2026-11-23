@@ -448,3 +448,54 @@ From the approved [astronaut-tutorial-and-raid-warning](../specs/astronaut-tutor
   adaptive guidance's "carrying fuel, go to the generator" check reads `SackFuelCount`, so a
   ration no longer points it at the generator. `SackCount` still drives the bracelet UI.
 - **Checked:** `tools/onboarding/run-day-one-lessons-tests.mjs` (a ration alone shows 0/2).
+
+## Store Ore: stores only, a store prompt, the right ore (2026-11-23)
+
+- **Asked** (human, chat, 2026-11-23): fix the "Store ore 0/2" step; 7 of about 20 QA testers were
+  confused there and one was stuck. Reports: nothing says to hold out the bracelet and press F, the
+  arrow points at treasure or iron, the objective changes right after picking up ore, the marker
+  only shows next to the ore, and the final step is bugged.
+- **Causes found** (Studio, game dev place, solo, fast mode; code read):
+  - The arrow took the nearest `OreNode` of any kind (`findOreToGather`). Under streaming
+    (`StreamingMinRadius` 64) far nodes replicate as Models without parts, and their pivot read about
+    42 studs away, nearer than the real ore (104–136 studs). So the arrow went to locked Bismuth or
+    Crimsonite and to Buried Supplies outcrops (the "treasure"), and only moved to the right rock once
+    the player stood next to it. Only 6 Coal and 1 Iron node were open on day 1.
+  - Picking up a piece made it `Dragged`, so it stopped counting as loose and the arrow jumped to
+    another rock (go mine) while the card still read "Store Ore n/2". Nothing said how to store.
+    Most likely what testers read as "the objective changes after pickup"; no code path changes
+    the step itself on pickup (read-only audit, 2026-11-23).
+  - The count was the bracelet's current ore level (`SackOreCount`), not stores: dropping or
+    feeding ore took progress back.
+- **Fix:**
+  - `DayOneLessonRules` counts rises in `SackOreCount` while the lesson is up (`stores`,
+    `lastStored`, `GetStoreCount`); a bad reading keeps the last one. A bracelet already holding
+    two ore when the lessons start still skips the lesson (a rejoin).
+  - While the player carries ore on this card, `AdaptiveGuidance` hides the world marks and the card
+    reads how to store it (`HUDNotificationSources.Objective`'s `storeHint`, copy
+    `OBJECTIVE_STORE_*` in `HUDConfig`): keyboard "Hold out your bracelet and press F to store
+    (n/2)", then "Press F to store (n/2)" with the bracelet out; touch "Tap your bracelet, then tap
+    Store (n/2)", then "Tap Store (n/2)". Same step, so the card changes in place without a pop.
+    Gamepad keeps the plain card: there is no gamepad store binding.
+  - The ore target (`isMineableOre`) takes only `MINING.RESOURCES` ore types with `WorldBandReady`,
+    health and yield left. `getWorldPosition` uses a model's `GuidancePosition` attribute when it
+    has no `PrimaryPart` (streamed out); [OreSpawner](OreSpawner.md) publishes it. The goal line's
+    ore target uses the same helper.
+- **Checks:** `DayOneLessonRulesTests` (store cases), all 64 default rules suites,
+  `run-notification-source-tests` (store-hint copy), `notification-foundation-tests`, every
+  `tools/onboarding` runner, `run-target-arrow-tests` with nearer decoys (locked ore, an outcrop,
+  spent rock, a streamed-out node); removing the `GuidancePosition` fallback fails that case.
+- **Studio** (game dev place, fast mode): every ore node had `GuidancePosition` (197/197); the
+  arrow, trail and highlight went to the open Iron node 74 studs away; a client-side carried probe
+  showed the keyboard and touch prompts (Galaxy A06 emulation, 705×339: one line, fits) and the
+  card went back to "Store Ore 0/2" when it was gone.
+- **Not verified:** a real drag and F press counting 1/2 then 2/2 in Play (mining by simulated
+  input didn't land headless; the count is rules-tested), a real phone, a phone with low memory
+  where the open ore is streamed out (the arrow then relies on `GuidancePosition`).
+- **Final step, found but not changed** (read-only audit, 2026-11-23; needs a decision): the last
+  lesson, RaidWarning, has no card and finishes only when the raid warning starts
+  (`RaidCyclesUntilNext == 0`, first on day 3, `DayOneLessons.observe`). Until then the screen shows
+  no card and the goal line waits (`lessons.finished`), and `CompleteDayOneLessons` isn't sent, so
+  a run that ends first repeats all seven lessons next run. The client also stops after three
+  sends (`COMPLETE_MAX_SENDS`) even if the server refused. The marks still wait for a 12 s stall
+  on this card (`HINTS.NO_PROGRESS_SECONDS`), unchanged.

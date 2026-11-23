@@ -7156,3 +7156,35 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   2. Open the class menu on a phone and check the emblems and the Index badge there.
   3. Decide the restricted-region Daily Rewards conversion (spec "Open").
 - **Status:** done, committed, not pushed.
+
+### Store Ore tutorial step: stores only, store prompt, right ore (2026-11-23, Claude, main session)
+
+- **Asked:** fix the tutorial's "Store ore 0/2" step (7 of about 20 QA testers confused, one
+  stuck): no store instruction, arrows on treasure or iron, the objective changing after pickup,
+  the marker only showing up close, and check the final step.
+- **Causes:** the arrow took the nearest `OreNode` of any kind, and streamed-out nodes report a
+  pivot about 42 studs away, so it went to locked ore and Buried Supplies outcrops until the player
+  stood at the real rock. On pickup the carried piece stopped being a target and the arrow jumped
+  to another rock with nothing saying to store. The count was the bracelet's ore level, not stores.
+- **Done:** stores-only count (`DayOneLessonRules`), a store prompt in the card while carrying ore
+  (keyboard and touch, bracelet out or not; `HUDConfig` `OBJECTIVE_STORE_*`), marks hidden while
+  carrying, the ore target limited to open real ore, and `OreSpawner` publishes `GuidancePosition`
+  for streamed-out nodes. Details:
+  [FoundationUIController](systems/FoundationUIController.md#store-ore-stores-only-a-store-prompt-the-right-ore-2026-11-23),
+  [OreSpawner](systems/OreSpawner.md#guidance-position-2026-11-23).
+- **Checks:** all 64 rules suites, HUD notification source and foundation runners, every onboarding
+  runner, target arrows with decoys (mutation-checked). Studio (game dev place, PC and Galaxy A06
+  emulation): arrow on the open Iron node, prompts as above, card back to "Store Ore 0/2" after.
+- **Review:** quick (Sonnet) on the diff; see the commit message for what it found.
+- **Not verified:** a real drag and F press in Play counting 1/2 and 2/2, a real phone, low-memory
+  streaming.
+- **Open (needs a decision):** the final lesson (RaidWarning) has no card and finishes on day 3 at
+  the earliest; until then no card or goal line shows and the lessons aren't saved, so an early
+  loss repeats them. Also a gamepad has no store binding; low oxygen still hides the lesson card;
+  the StoreOre payoff shows no text (by the 2026-11-21 "less text" decision).
+- **Next steps:**
+  1. Play the step on a real phone and PC: mine, carry, store twice.
+  2. Decide the final-step fix (a RaidWarning card, finish it at once with the raid day, or send the
+     save and start the goal line after the rescue lesson).
+  3. Republish the game place.
+- **Status:** done, committed, not pushed.

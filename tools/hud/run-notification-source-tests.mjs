@@ -48,6 +48,8 @@ GameConfig.BRACELET_ONBOARDING = { COAL_COST = ${number(gameConfig.slice(gameCon
 GameConfig.FOUNDATION = { TUTORIAL = { COMPLETION_REWARD_STAR_DUST = ${number(foundationConfig, 'COMPLETION_REWARD_STAR_DUST')}, DAY_ONE_LESSONS = { STORE_ORE_COUNT = ${number(foundationConfig, 'STORE_ORE_COUNT')}, SHOWN_PAYOFFS = ${luaTable(foundationConfig, 'SHOWN_PAYOFFS')} }, GOAL_LADDER = ${luaTable(foundationConfig, 'GOAL_LADDER')} } }
 GameConfig.RAIDS = GameConfig.RAIDS or {}
 GameConfig.LOADOUT = { PRESENTATION = { NAME_HOLD_SECONDS = 1.35 } }
+GameConfig.SACK = GameConfig.SACK or {}
+GameConfig.SACK.STORE_KEY_CODE = { Name = "${gameConfig.match(/\bSTORE_KEY_CODE = Enum\.KeyCode\.(\w+)/)?.[1] ?? 'MISSING'}" }
 ${settingsConfigFixture()}
 local Network = { ${enums} }
 `);

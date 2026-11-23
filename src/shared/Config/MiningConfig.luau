@@ -63,6 +63,9 @@ local MiningConfig = {
 		minExposedHeightRatio = 0.45,
 		contactToleranceStuds = 0.015,
 	},
+	-- Each ore node's position, set by OreSpawner. Under streaming a far node's Model replicates
+	-- without its parts, so its pivot reads wrong; tutorial guidance points at this instead.
+	GUIDANCE_POSITION_ATTRIBUTE_NAME = "GuidancePosition",
 	DROP_SCATTER_RADIUS = 3,
 	DROP_HEIGHT = 2,
 

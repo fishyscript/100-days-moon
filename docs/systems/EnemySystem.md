@@ -349,3 +349,26 @@ Sources: [EnemySystem](../../src/server/Systems/EnemySystem.luau),
 - Tests: EnemyCombatTests (Brute, Rifle) and BurrowerRulesTests updated. EnemyCombatTests needs the
   engine, so it runs in Studio only (verify: not run this session).
 - Retune with the fixed raid days ([plan](../specs/playtest-2026-11-21-plan.md#1-raids-on-fixed-days)).
+
+## Melee keeps pressing and hits moving players (QA hotfix 2, 2026-11-23)
+
+- **Bug** ([hotfix-prompts](../decisions/hotfix-prompts.md) item 2, 6+ testers): aliens stopped
+  attacking after a few hits, backed off or dealt no damage, and couldn't hit a moving player.
+- **Causes** (code read): the alien locked its facing at windup start and checked the hit against
+  the player's position at the strike, so a walking strafe (10 studs/s for the 0.5 s windup) left
+  the ±50° cone or the 5.25-stud reach; a player's hit cancelled the windup but the alien still paid
+  the full attack cooldown, so steady pickaxe hits meant it never landed one; and it stepped back to
+  the outer ring after every swing, which read as backing off.
+- **Fix** (`ENEMIES.MELEE_STRIKE`, `COORDINATION.REPOSITION_AFTER_PLAYER_STRIKE`,
+  `HIT_REACTION.REFUND_CANCELLED_ATTACK` in [GameConfig](../../src/shared/Config/GameConfig.luau)):
+  `trackWindupTarget` turns the committed facing toward the target at up to 200°/s during the
+  windup and steps after a target walking out of range (stopping when the windup ends); a sprint
+  (24 vs 12) still escapes. `canHitPlayer` measures range on the ground with a 6-stud height
+  allowance. A cancelled windup gives its cooldown back (next attack after `CONTROL_LOCK_SECONDS`).
+  Player strikes no longer reposition. Health, damage and raid frequency are unchanged; range,
+  windup and cone stay per enemy (`attackRange`, `attackWindupSeconds`, `attackConeDegrees`).
+- **Checks:** all 64 rules suites, survival and first-raid runners, luau-lsp clean. Studio (game dev
+  place, fast mode, a raid with 2 Sword Aliens, player placed beside them): 17 hits in 15 s standing,
+  16 hits in 15 s strafing side to side at 10 studs/s, no alien idle while within 8 studs. Quick
+  review: the windup chase wasn't stopped at the strike (fixed). **Not verified:** a real player
+  dodging by sprinting; a before/after comparison in the same raid.

@@ -9,7 +9,7 @@ From the QA hotfix list in [decisions/hotfix-prompts.md](decisions/hotfix-prompt
 (human, 2026-11-23). One commit per item.
 
 - [x] 1. Tutorial "Store ore" step confusing or blocking progress (`7709c71`).
-- [ ] 2. Aliens stop attacking, and their hits miss moving players.
+- [x] 2. Aliens stop attacking, and their hits miss moving players.
 - [x] 3. Throwing the pickaxe outside the spawn zone softlocks the game.
 - [x] 4. Spam-clicking pickaxes starts the game before others grab theirs.
 - [ ] 5. Waypoint back to base.

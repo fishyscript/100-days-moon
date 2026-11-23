@@ -1500,6 +1500,19 @@ local GameConfig = {
 		GROUND_RAY_DEPTH_STUDS = 256,
 		ATTACK_RANGE_PADDING_STUDS = 0.75,
 		ATTACK_LINE_OF_SIGHT_PADDING_STUDS = 0.5,
+		-- Melee swings at players (QA hotfix 2: aliens missed anyone moving). Range and windup
+		-- stay per enemy (attackRange, attackWindupSeconds, attackConeDegrees). During the windup
+		-- the alien keeps turning toward its target, capped at this rate, and steps after it when
+		-- it walks out of range; a sprint (SPRINT speed 24 vs a Sword Alien's 12) still escapes.
+		-- The strike measures range on the ground, allowing this much height difference (low
+		-- gravity hops).
+		MELEE_STRIKE = {
+			WINDUP_TURN_DEGREES_PER_SECOND = 200,
+			WINDUP_CHASE = true,
+			-- Longest step the windup tracking takes in one tick, so a hitch doesn't snap the turn.
+			MAX_TRACK_STEP_SECONDS = 0.1,
+			VERTICAL_TOLERANCE_STUDS = 6,
+		},
 		PROJECTILES = {
 			RUNTIME_FOLDER_NAME = "EnemyProjectiles",
 			COLLISION_GROUP_NAME = "EnemyProjectiles",
@@ -1527,6 +1540,10 @@ local GameConfig = {
 			RANGED_PREFERRED_DISTANCE_TOLERANCE_STUDS = 4,
 			SHIELD_ATTACK_START_SPACING_SECONDS = 0.18,
 			REPOSITION_SECONDS = 0.35,
+			-- Stepping back to the outer ring after every swing at a player read as aliens backing
+			-- off (QA hotfix 2); off, an alien keeps pressing its target. Generator and objective
+			-- attackers still reposition.
+			REPOSITION_AFTER_PLAYER_STRIKE = false,
 			REPOSITION_ANGLE_DEGREES = 35,
 			SHIELD_SLOT_COUNT = 8,
 			SHIELD_SLOT_SPACING_STUDS = 2.75,
@@ -1563,6 +1580,10 @@ local GameConfig = {
 			KNOCKBACK_FORCE_SECONDS = 0.2,
 			CONTROL_LOCK_SECONDS = 0.3,
 			FULL_REACTION_COOLDOWN_SECONDS = 0.8,
+			-- A hit that cancels a windup gives the swing's cooldown back (the alien may attack
+			-- again after CONTROL_LOCK_SECONDS). Before, it paid the full cooldown for a swing that
+			-- never landed, so steady pickaxe hits kept it from ever dealing damage (QA hotfix 2).
+			REFUND_CANCELLED_ATTACK = true,
 		},
 		HUD = {
 			FOCUS_HOLD_SECONDS = 3,

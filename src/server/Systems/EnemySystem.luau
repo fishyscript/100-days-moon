@@ -144,6 +144,9 @@ type EnemyRecord = {
 	attackRevision: number,
 	attackFacingLocked: boolean,
 	attackCommittedDirection: Vector3?,
+	-- Melee windup tracking (MELEE_STRIKE): when the windup ends and when it last turned.
+	windupEndsAt: number,
+	windupTrackedAt: number,
 	attackMarkerConnection: RBXScriptConnection?,
 	nextAttackAt: number,
 	attackCadenceOffsetSeconds: number,
@@ -218,6 +221,7 @@ local RANGED_WEAPON_CONFIG = GameConfig.RANGED_WEAPONS
 local COORDINATION = CONFIG.COORDINATION
 local GENERATOR_BREACH_FOCUS = CONFIG.GENERATOR_BREACH_FOCUS
 local HIT_REACTION = CONFIG.HIT_REACTION
+local MELEE_STRIKE = CONFIG.MELEE_STRIKE
 local LATCH = CONFIG.LATCH
 local STUCK_RECOVERY = CONFIG.STUCK_RECOVERY
 local PRESENTATION = CONFIG.PRESENTATION
@@ -1579,7 +1583,10 @@ local function applyKnockback(record: EnemyRecord, sourcePlayer: Player)
 	invalidatePath(record)
 	record.humanoid:Move(Vector3.zero, false)
 
-	record.nextAttackAt = math.max(record.nextAttackAt, now + HIT_REACTION.CONTROL_LOCK_SECONDS)
+	local cancelledAttack = record.attacking
+	record.nextAttackAt = if cancelledAttack and HIT_REACTION.REFUND_CANCELLED_ATTACK
+		then now + HIT_REACTION.CONTROL_LOCK_SECONDS
+		else math.max(record.nextAttackAt, now + HIT_REACTION.CONTROL_LOCK_SECONDS)
 	record.repositionUntil = now
 	if not record.knockbackControlActive then
 		if not record.attackFacingLocked then
@@ -1884,9 +1891,11 @@ local function canHitPlayer(record: EnemyRecord, player: Player): Humanoid?
 	if character == nil or targetRoot == nil or humanoid == nil or humanoid.Health <= 0 then
 		return nil
 	end
+	local offset = targetRoot.Position - record.root.Position
 	if
-		(targetRoot.Position - record.root.Position).Magnitude
-		> record.definition.attackRange + CONFIG.ATTACK_RANGE_PADDING_STUDS
+		Vector3.new(offset.X, 0, offset.Z).Magnitude
+			> record.definition.attackRange + CONFIG.ATTACK_RANGE_PADDING_STUDS
+		or math.abs(offset.Y) > MELEE_STRIKE.VERTICAL_TOLERANCE_STUDS
 	then
 		return nil
 	end
@@ -1982,6 +1991,53 @@ local function hasAttackSlot(record: EnemyRecord, player: Player?, attackGenerat
 	)
 end
 
+-- During a melee windup at a player, keep turning toward them (capped) and step after them when
+-- they walk out of range, so a strafing player can be hit; the strike still checks range and
+-- the cone (QA hotfix 2). Runs from the alive update while the attack is in its windup.
+local function trackWindupTarget(record: EnemyRecord)
+	local player = record.attackTargetPlayer
+	local now = os.clock()
+	if player == nil or record.attackingGenerator or record.definition.attackMode ~= "Melee" then
+		return
+	end
+	if now >= record.windupEndsAt then
+		-- Stop a windup chase once, so the alien doesn't keep walking through its strike.
+		if record.windupTrackedAt < record.windupEndsAt then
+			record.windupTrackedAt = record.windupEndsAt
+			record.humanoid:Move(Vector3.zero, false)
+		end
+		return
+	end
+	local targetRoot = getPlayerRoot(player)
+	local committed = record.attackCommittedDirection
+	local step = math.clamp(now - record.windupTrackedAt, 0, MELEE_STRIKE.MAX_TRACK_STEP_SECONDS)
+	record.windupTrackedAt = now
+	if targetRoot == nil or committed == nil then
+		return
+	end
+	local offset = targetRoot.Position - record.root.Position
+	local flat = Vector3.new(offset.X, 0, offset.Z)
+	local from = Vector3.new(committed.X, 0, committed.Z)
+	if flat.Magnitude <= ZERO_VECTOR_EPSILON or from.Magnitude <= ZERO_VECTOR_EPSILON then
+		return
+	end
+	local to = flat.Unit
+	from = from.Unit
+	local angle = math.acos(math.clamp(from:Dot(to), -1, 1))
+	local maxTurn = math.rad(MELEE_STRIKE.WINDUP_TURN_DEGREES_PER_SECOND) * step
+	local direction = to
+	if angle > maxTurn and angle > ZERO_VECTOR_EPSILON then
+		direction = CFrame.lookAt(Vector3.zero, from):Lerp(CFrame.lookAt(Vector3.zero, to), maxTurn / angle).LookVector
+	end
+	record.attackCommittedDirection = direction
+	faceDirection(record, direction)
+	if MELEE_STRIKE.WINDUP_CHASE and flat.Magnitude > record.definition.attackRange then
+		record.humanoid:Move(direction, false)
+	else
+		record.humanoid:Move(Vector3.zero, false)
+	end
+end
+
 local function finishAttack(record: EnemyRecord, revision: number, shouldReposition: boolean)
 	if recordsByModel[record.model] ~= record or record.dead or record.attackRevision ~= revision then
 		return
@@ -2070,6 +2126,8 @@ local function beginMeleeAttack(
 	local attackTrack = record.animations.attack
 	local strikeResolved = false
 	local earliestStrikeAt = startedAt + definition.attackWindupSeconds
+	record.windupEndsAt = earliestStrikeAt
+	record.windupTrackedAt = startedAt
 	task.delay(definition.attackWindupSeconds, function()
 		if
 			recordsByModel[record.model] == record
@@ -2133,8 +2191,12 @@ local function beginMeleeAttack(
 			return
 		end
 		setState(record, "Recovering")
+		local reposition = attackGenerator
+			or attackObjective == true
+			or player == nil
+			or COORDINATION.REPOSITION_AFTER_PLAYER_STRIKE
 		task.delay(definition.attackRecoverySeconds, function()
-			finishAttack(record, revision, true)
+			finishAttack(record, revision, reposition)
 		end)
 	end
 	if attackTrack then
@@ -2416,6 +2478,7 @@ local function updateAliveRecord(record: EnemyRecord)
 		return
 	end
 	if record.attacking then
+		trackWindupTarget(record)
 		updateLocomotion(record)
 		return
 	end
@@ -2960,6 +3023,8 @@ local function spawnEnemy(
 		attackRevision = 0,
 		attackFacingLocked = false,
 		attackCommittedDirection = nil,
+		windupEndsAt = 0,
+		windupTrackedAt = 0,
 		attackMarkerConnection = nil,
 		nextAttackAt = spawnedAt + behaviorPhase * COORDINATION.ATTACK_START_JITTER_MAX_SECONDS,
 		attackCadenceOffsetSeconds = attackCadenceOffsetSeconds,

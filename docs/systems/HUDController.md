@@ -1355,3 +1355,62 @@ From the approved [generator-health-and-oxygen-bubble](../specs/generator-health
 - Studio (2026-11-22): on day 9 guidance was on and the row read "Tutorial"; `EndDay` to day 10
   turned `GuidanceEnabled` false, "Mine Coal 0/3" left the screen, and Settings showed
   "Tutorial Done" with Off lit. `panels-tests` covers day 9, day 10 and both buttons (575 checks).
+
+## Camera sensitivity (QA hotfix 7, 2026-11-23)
+
+- **Asked** (QA, via the human's brief, 2026-11-23): "camera sensitivity is too high" on mobile. A
+  Camera Sensitivity slider in Settings, 0.2–2.0, saved per player, default 0.8 (1.0 = the old
+  feel), PC controls unchanged.
+- **Data:** `PlayerSettings.CameraSensitivity` (number), added without a `SchemaVersion` bump; Reconcile
+  fills older saves with the default, and `normalizeData` clamps to the range and turns NaN, infinity
+  or a non-number into 0.8. So existing players also start at 0.8 on touch.
+  Sources: [ProfileTemplate](../../src/server-shared/Data/ProfileTemplate.luau),
+  [PlayerDataService](../../src/server-shared/Data/PlayerDataService.luau).
+- **Config:** `FoundationConfig.SETTINGS.DEFAULTS.CameraSensitivity = 0.8`,
+  `MIN_CAMERA_SENSITIVITY = 0.2`, `MAX_CAMERA_SENSITIVITY = 2`, `CAMERA_INPUT_PATH`,
+  `CAMERA_INPUT_WAIT_SECONDS` ([FoundationConfig](../../src/shared/Config/FoundationConfig.luau));
+  `HUDConfig.SETTINGS.KEYS.CAMERA_SENSITIVITY`, `SETTINGS.RANGES` (each numeric setting's range),
+  `PANELS.CAMERA_SENSITIVITY_ROW_NAME` (`CameraSensitivityH`) and `CAMERA_SENSITIVITY_TITLE`
+  ([HUDConfig](../../src/shared/Config/HUDConfig.luau)).
+- **Network:** `SettingsAction.SetCameraSensitivity = 7`; the server checks the `value` is finite and
+  inside 0.2–2.0 and ignores anything else. `ProfileSnapshot` gained `cameraSensitivity`
+  (`float32`); the server also publishes the `CameraSensitivity` player attribute
+  ([FoundationNetwork](../../src/shared/Modules/FoundationNetwork.luau)).
+  - **The ByteNet struct changed: publish the lobby and game places together.**
+- **Client cache:** [PlayerSettingsClient](../../src/shared/Modules/PlayerSettingsClient.luau) clamps
+  each numeric setting to its own range (`PlayerSettingsClient.Range`), rounds the sent value to
+  float32 and confirms it against the snapshot, like the volumes.
+- **UI:** [HUDPanels](../../src/client/UI/HUD/HUDPanels.luau) uses an authored `CameraSensitivityH` row
+  if the artist adds one; until then it copies the Music row, retitles it "Camera Sensitivity", and
+  orders it after Sound Effects (`LayoutOrder` one past Sound Effects when that slot is free,
+  otherwise the same as Sound Effects). Sliders now map the track's 0..1 onto the setting's range,
+  so volumes are unchanged. Dragging previews the speed live; release saves it.
+  - **(verify)** in Studio on phone, tablet and desktop: the row sits under Sound Effects, and the
+    list still shows every row down to Tutorial (the canvas isn't resized for the extra row).
+  - **UI artist:** the row is a runtime copy; they may want to author it.
+- **Applying it:** [CameraSensitivityController](../../src/client/Controllers/CameraSensitivityController.luau)
+  requires `PlayerScripts.PlayerModule.CameraModule.CameraInput` (same client VM, so it gets the
+  table the default cameras use) and wraps `CameraInput.getRotation` to multiply the returned
+  `Vector2` by the setting only while the last input type is Touch (or, before any input,
+  `PreferredInput` is Touch). Mouse and gamepad turns are unscaled. Each piece of the path waits
+  `CAMERA_INPUT_WAIT_SECONDS`; if anything is missing or the table is read-only it warns once and
+  leaves the camera alone. Game place only; the lobby camera keeps Roblox's speed.
+  - **(verify)** in Studio that the current PlayerModule still calls `CameraInput.getRotation` through
+    the module table each frame (reasoned from the PlayerModule source, not checked in this Studio).
+- **Tests:** [camera-sensitivity-tests.mjs](../../tools/hud/camera-sensitivity-tests.mjs) (21 checks,
+  also run by `settings-camera-tests.mjs`), `panels-tests` (row, title, order, 0.2–2.0 mapping;
+  589 checks), `settings-client-tests` (range, default, NaN, float32 round trip; 81), and the
+  `settings` suite of `tools/class-shop/run-profile-tests.mjs` (normalization, hostile values,
+  endpoints, attribute and snapshot, action 7; 444). Not playtested in Studio.
+
+## Bigger mobile sprint button (QA hotfix 7, 2026-11-23)
+
+The touch Sprint button was a fixed 64 px (`HUD.CONTROLS.SECONDARY_DIAMETER`) to the left of Jump.
+It now uses a new `"Thumb"` placement ([MobileActionButton](../../src/client/UI/MobileActionButton.luau),
+[SprintController](../../src/client/Controllers/SprintController.luau)): same spot, sized to Roblox's
+jump button (`THUMB_JUMP_SIZE_RATIO` = 1, never below 64 px), with `ACTION_GAP` between them. The
+Drop button keeps `"Above"`. PC is unchanged. Seen in Studio on a Galaxy A06 (705×339): Sprint
+matches Jump and doesn't overlap it. The settings row for Camera Sensitivity uses
+`CAMERA_SENSITIVITY_ROW_LAYOUT_ORDER` 3 and the Tutorial row moved to 4, so neither ties with the
+authored rows (all 2). Full review: no data-safety issues; fixed the row-order tie and the test that
+couldn't catch it.

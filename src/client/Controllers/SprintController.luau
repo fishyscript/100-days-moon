@@ -102,7 +102,7 @@ function SprintController.Init(): ()
 	sprintButton =
 		VisualSystem.CreateMobileImageActionButton(gameHUD, "SprintButton", HUDConfig.TOUCH_BUTTONS.ICONS.Sprint)
 	VisualSystem.SetActionButtonLabel(sprintButton, HUDConfig.TOUCH_BUTTONS.LABELS.SPRINT)
-	VisualSystem.BindMobileActionToJump(sprintButton, "Above")
+	VisualSystem.BindMobileActionToJump(sprintButton, "Thumb")
 	sprintButton.Activated:Connect(function(): ()
 		requestSprint(not isSprinting())
 	end)

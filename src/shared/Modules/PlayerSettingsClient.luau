@@ -17,6 +17,7 @@ export type Snapshot = {
 	soundEffectsVolume: number,
 	performanceMode: boolean,
 	cameraShake: boolean,
+	cameraSensitivity: number,
 }
 export type Binding = {
 	ApplySnapshot: (snapshot: Snapshot) -> (),
@@ -61,6 +62,15 @@ function PlayerSettingsClient.Get(name: Name): Value
 	return values[name]
 end
 
+-- A numeric setting's allowed range (volumes 0..1, camera sensitivity its own).
+function PlayerSettingsClient.Range(name: Name): (number, number)
+	local range = SETTINGS.RANGES[name]
+	if range then
+		return range.min, range.max
+	end
+	return SETTINGS.MIN_VOLUME, SETTINGS.MAX_VOLUME
+end
+
 function PlayerSettingsClient.Set(name: Name, value: Value): ()
 	local default = SETTINGS.DEFAULTS[name]
 	if default == nil then
@@ -69,7 +79,8 @@ function PlayerSettingsClient.Set(name: Name, value: Value): ()
 	local normalized: Value = default
 	if type(default) == "number" then
 		if type(value) == "number" and value == value and math.abs(value) < math.huge then
-			normalized = math.clamp(value, SETTINGS.MIN_VOLUME, SETTINGS.MAX_VOLUME)
+			local minimum, maximum = PlayerSettingsClient.Range(name)
+			normalized = math.clamp(value, minimum, maximum)
 		end
 	elseif type(value) == "boolean" then
 		normalized = value
@@ -108,6 +119,7 @@ function PlayerSettingsClient.Start(player: Player): Binding
 		SoundEffectsVolume = FoundationNetwork.SettingsAction.SetSoundEffectsVolume,
 		PerformanceMode = FoundationNetwork.SettingsAction.SetPerformanceMode,
 		CameraShake = FoundationNetwork.SettingsAction.SetCameraShake,
+		CameraSensitivity = FoundationNetwork.SettingsAction.SetCameraSensitivity,
 	}
 	local connections: { RBXScriptConnection } = {}
 	local pending: { Request } = {}
@@ -200,6 +212,7 @@ function PlayerSettingsClient.Start(player: Player): Binding
 		if
 			action == FoundationNetwork.SettingsAction.SetMusicVolume
 			or action == FoundationNetwork.SettingsAction.SetSoundEffectsVolume
+			or action == FoundationNetwork.SettingsAction.SetCameraSensitivity
 		then
 			buffer.writef32(float32, 0, value)
 			value = buffer.readf32(float32, 0)
@@ -263,6 +276,9 @@ function PlayerSettingsClient.Start(player: Player): Binding
 						and player:GetAttribute(PERFORMANCE_CHOSEN) == true
 					elseif action == FoundationNetwork.SettingsAction.SetCameraShake then snapshot.cameraShake
 						== request.enabled
+					elseif
+						action == FoundationNetwork.SettingsAction.SetCameraSensitivity
+					then snapshot.cameraSensitivity == request.value
 					else snapshot.reducedHudMotion == request.enabled
 				if request.action == FoundationNetwork.SettingsAction.Sync or (snapshot.ready and matches) then
 					inFlight = nil

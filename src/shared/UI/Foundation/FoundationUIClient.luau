@@ -226,6 +226,7 @@ function FoundationUIClient.Mount(placeKind: PlaceKind, ownerScript: LuaSourceCo
 		soundEffectsVolume = PlayerSettingsClient.Get("SoundEffectsVolume") :: number,
 		performanceMode = PlayerSettingsClient.Get("PerformanceMode") :: boolean,
 		cameraShake = PlayerSettingsClient.Get("CameraShake") :: boolean,
+		cameraSensitivity = PlayerSettingsClient.Get("CameraSensitivity") :: number,
 	}
 	local tutorial = {
 		revision = 0,

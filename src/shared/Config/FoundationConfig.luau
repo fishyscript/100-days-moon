@@ -22,9 +22,18 @@ local FoundationConfig = {
 			SoundEffectsVolume = 1,
 			PerformanceMode = false,
 			CameraShake = true,
+			-- Touch camera turn speed as a multiple of Roblox's default (1 = the old feel). QA hotfix 7
+			-- (2026-11-23): mobile players found the default too fast, so new and existing saves start lower.
+			CameraSensitivity = 0.8,
 		}),
 		MIN_VOLUME = 0,
 		MAX_VOLUME = 1,
+		MIN_CAMERA_SENSITIVITY = 0.2,
+		MAX_CAMERA_SENSITIVITY = 2,
+		-- CameraSensitivityController finds Roblox's default camera input module at this path under
+		-- PlayerScripts, waiting up to CAMERA_INPUT_WAIT_SECONDS for each piece.
+		CAMERA_INPUT_PATH = table.freeze({ "PlayerModule", "CameraModule", "CameraInput" }),
+		CAMERA_INPUT_WAIT_SECONDS = 15,
 		-- Until a player sets Performance Mode, touch-first devices (phones, tablets)
 		-- default it on and the rest (PC, console) off. The server publishes the saved
 		-- choice flag as this player attribute.

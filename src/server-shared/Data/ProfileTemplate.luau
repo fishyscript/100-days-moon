@@ -16,6 +16,8 @@ export type PlayerSettings = {
 	-- False until the player flips the toggle; until then each device picks its own default.
 	PerformanceModeChosen: boolean,
 	CameraShake: boolean,
+	-- Touch camera turn multiplier; added without a SchemaVersion bump (Reconcile fills it).
+	CameraSensitivity: number,
 }
 
 export type PendingRunRecap = {
@@ -76,6 +78,7 @@ local function createSettings(): PlayerSettings
 		PerformanceMode = defaults.PerformanceMode,
 		PerformanceModeChosen = false,
 		CameraShake = defaults.CameraShake,
+		CameraSensitivity = defaults.CameraSensitivity,
 	}
 end
 

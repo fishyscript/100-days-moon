@@ -2653,6 +2653,10 @@ local GameConfig = {
 			PRIMARY_DIAMETER = 96,
 			SECONDARY_DIAMETER = 64,
 			ACTION_GAP = 18,
+			-- The "Thumb" placement (sprint): left of Roblox's jump button, sized to it (about 70 px
+			-- on a phone, 120 px on a tablet) times this ratio, never below SECONDARY_DIAMETER. QA
+			-- hotfix 7: the 64 px sprint button was too small to hit.
+			THUMB_JUMP_SIZE_RATIO = 1,
 			CURSOR_SIZE = Vector2.new(240, 64),
 		},
 		LUNAR_STYLE = {

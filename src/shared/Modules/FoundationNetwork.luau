@@ -22,6 +22,7 @@ local SettingsAction = table.freeze({
 	SetSoundEffectsVolume = 4,
 	SetPerformanceMode = 5,
 	SetCameraShake = 6,
+	SetCameraSensitivity = 7,
 })
 
 local TutorialStatus = table.freeze({
@@ -116,6 +117,8 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				soundEffectsVolume = ByteNet.float32,
 				performanceMode = ByteNet.bool,
 				cameraShake = ByteNet.bool,
+				-- A struct change: publish the lobby and game places together.
+				cameraSensitivity = ByteNet.float32,
 			}),
 		}),
 		SettingsRequest = ByteNet.definePacket({

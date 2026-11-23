@@ -26,7 +26,9 @@ type Controller = {
 	Changed: RBXScriptSignal,
 }
 type Panel = { frame: Frame, close: GuiButton, revision: number }
-type Slider = { name: PlayerSettingsClient.Name, track: ImageLabel, knob: ImageButton, y: UDim }
+-- min / max: the setting's range, which the track's 0..1 maps onto.
+type Slider =
+	{ name: PlayerSettingsClient.Name, track: ImageLabel, knob: ImageButton, y: UDim, min: number, max: number }
 type Drag = { slider: Slider, input: InputObject, offset: number, scrolling: boolean, detent: number }
 
 local CONFIG = HUDConfig.PANELS
@@ -368,9 +370,10 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			local value = PlayerSettingsClient.Get(slider.name)
 			if type(value) == "number" then
 				local knob = slider.knob
+				local fraction = math.clamp((value - slider.min) / (slider.max - slider.min), 0, 1)
 				local position = UDim2.new(
-					value,
-					(knob.AnchorPoint.X - value) * knob.AbsoluteSize.X,
+					fraction,
+					(knob.AnchorPoint.X - fraction) * knob.AbsoluteSize.X,
 					slider.y.Scale,
 					slider.y.Offset
 				)
@@ -400,9 +403,9 @@ function HUDPanels.Start(controller: Controller): () -> ()
 		local width = slider.knob.AbsoluteSize.X
 		local travel = slider.track.AbsoluteSize.X - width
 		if travel > 0 then
-			local value = (input.Position.X - slider.track.AbsolutePosition.X - width / 2 - active.offset) / travel
-			local clamped = math.clamp(value, SETTINGS.MIN_VOLUME, SETTINGS.MAX_VOLUME)
-			PlayerSettingsClient.Set(slider.name, clamped)
+			local fraction = (input.Position.X - slider.track.AbsolutePosition.X - width / 2 - active.offset) / travel
+			local clamped = math.clamp(fraction, 0, 1)
+			PlayerSettingsClient.Set(slider.name, slider.min + clamped * (slider.max - slider.min))
 			-- After Set, so the Sound Effects tick previews the new level.
 			local detent = math.floor(clamped / FEEDBACK.SLIDER_DETENT_STEP + 0.5)
 			if detent ~= active.detent then
@@ -419,7 +422,12 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			return
 		end
 		local originalPosition, originalActive = knob.Position, line.Active
-		local slider: Slider = { name = name, track = line, knob = knob, y = originalPosition.Y }
+		local minimum, maximum = PlayerSettingsClient.Range(name)
+		if not (maximum > minimum) then
+			return
+		end
+		local slider: Slider =
+			{ name = name, track = line, knob = knob, y = originalPosition.Y, min = minimum, max = maximum }
 		table.insert(sliders, slider)
 		line.Active = true
 		table.insert(restores, function(): ()
@@ -443,7 +451,7 @@ function HUDPanels.Start(controller: Controller): () -> ()
 				scrolling = scroll.ScrollingEnabled,
 				offset = if onKnob then input.Position.X - knob.AbsolutePosition.X - knob.AbsoluteSize.X / 2 else 0,
 				detent = if type(current) == "number"
-					then math.floor(current / FEEDBACK.SLIDER_DETENT_STEP + 0.5)
+					then math.floor((current - minimum) / (maximum - minimum) / FEEDBACK.SLIDER_DETENT_STEP + 0.5)
 					else -1,
 			}
 			PlayerSettingsClient.BeginPreview(name)
@@ -571,6 +579,29 @@ function HUDPanels.Start(controller: Controller): () -> ()
 			PlayerSettingsClient.Set(name, enabled)
 			PlayerSettingsClient.Commit(name)
 		end)
+	end
+
+	-- Camera Sensitivity (QA hotfix 7): the artist's row when one is authored, otherwise a copy of the
+	-- Music slider row, retitled and ordered right after the Sound Effects row.
+	local function addSensitivityRow(scroll: ScrollingFrame): ()
+		if scroll:FindFirstChild(CONFIG.CAMERA_SENSITIVITY_ROW_NAME) then
+			return
+		end
+		local music = scroll:FindFirstChild(CONFIG.MUSIC_ROW_NAME)
+		if not (music and music:IsA("GuiObject")) then
+			return
+		end
+		local row = music:Clone()
+		row.Name = CONFIG.CAMERA_SENSITIVITY_ROW_NAME
+		-- A fixed order after the authored rows and before the Tutorial row; a tie would leave the
+		-- list order to chance (review, 2026-11-23).
+		row.LayoutOrder = CONFIG.CAMERA_SENSITIVITY_ROW_LAYOUT_ORDER
+		local title = row:FindFirstChild(CONFIG.ROW_TITLE_NAME)
+		if title and title:IsA("TextLabel") then
+			title.Text = CONFIG.CAMERA_SENSITIVITY_TITLE
+		end
+		owned[row] = true
+		row.Parent = scroll
 	end
 
 	-- The "Tutorial" row (docs/specs/skip-tutorial.md): a copy of the artist's hidden Template row.
@@ -876,8 +907,11 @@ function HUDPanels.Start(controller: Controller): () -> ()
 						row.Visible = false
 					end
 				end
+				-- Copy the Music row before binding changes it.
+				addSensitivityRow(scroll)
 				bindSlider(scroll, CONFIG.MUSIC_ROW_NAME, SETTINGS.KEYS.MUSIC)
 				bindSlider(scroll, CONFIG.SOUNDS_ROW_NAME, SETTINGS.KEYS.SOUNDS)
+				bindSlider(scroll, CONFIG.CAMERA_SENSITIVITY_ROW_NAME, SETTINGS.KEYS.CAMERA_SENSITIVITY)
 				bindSettingToggle(scroll, CONFIG.PERFORMANCE_ROW_NAME, SETTINGS.KEYS.PERFORMANCE)
 				bindSettingToggle(scroll, CONFIG.CAMERA_SHAKE_ROW_NAME, SETTINGS.KEYS.CAMERA_SHAKE)
 				bindTutorial(scroll)

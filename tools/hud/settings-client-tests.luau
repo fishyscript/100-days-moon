@@ -191,6 +191,7 @@ local function snapshot(subject: any, revision: number): any
 		soundEffectsVolume = wire(subject:GetAttribute("SoundEffectsVolume") or defaults.SoundEffectsVolume),
 		performanceMode = subject:GetAttribute("PerformanceMode") == true,
 		cameraShake = subject:GetAttribute("CameraShake") ~= false,
+		cameraSensitivity = wire(subject:GetAttribute("CameraSensitivity") or defaults.CameraSensitivity),
 	}
 end
 local commits = 0
@@ -268,6 +269,7 @@ local actionNames = {
 	[action.SetSoundEffectsVolume] = "SoundEffectsVolume",
 	[action.SetPerformanceMode] = "PerformanceMode",
 	[action.SetCameraShake] = "CameraShake",
+	[action.SetCameraSensitivity] = "CameraSensitivity",
 }
 onSend = function(request: any): ()
 	task.delay(0.01, function(): ()
@@ -482,6 +484,58 @@ expect(
 	"Missing initial sync reply retries after configured timeout"
 )
 initialBinding.Destroy()
+
+-- Camera sensitivity (QA hotfix 7): its own range, default, NaN fallback and a float32 round trip.
+local foundationSettings = environment.require("FoundationConfig").SETTINGS
+local minSensitivity, maxSensitivity = Settings.Range("CameraSensitivity")
+expect(
+	minSensitivity == foundationSettings.MIN_CAMERA_SENSITIVITY
+		and maxSensitivity == foundationSettings.MAX_CAMERA_SENSITIVITY
+		and minSensitivity == 0.2
+		and maxSensitivity == 2,
+	"Camera sensitivity range is 0.2..2"
+)
+local minVolume, maxVolume = Settings.Range("MusicVolume")
+expect(minVolume == 0 and maxVolume == 1, "Volume range is unchanged")
+expect(action.SetCameraSensitivity == 7, "Camera sensitivity uses action 7")
+local sensitivityPlayer = player({})
+local sensitivityBinding = Settings.Start(sensitivityPlayer)
+expect(Settings.Get("CameraSensitivity") == 0.8, "Missing sensitivity attribute uses the 0.8 default")
+sensitivityPlayer:SetAttribute("CameraSensitivity", 1.5)
+expect(Settings.Get("CameraSensitivity") == 1.5, "Sensitivity attribute updates the store")
+Settings.Set("CameraSensitivity", 5)
+expect(Settings.Get("CameraSensitivity") == 2, "Sensitivity preview clamps high")
+Settings.Set("CameraSensitivity", 0.05)
+expect(Settings.Get("CameraSensitivity") == 0.2, "Sensitivity preview clamps low (not to the volume floor)")
+Settings.Set("CameraSensitivity", 0 / 0)
+expect(Settings.Get("CameraSensitivity") == 0.8, "NaN sensitivity preview uses the default")
+Settings.Set("CameraSensitivity", math.huge)
+expect(Settings.Get("CameraSensitivity") == 0.8, "Infinite sensitivity preview uses the default")
+table.clear(sent)
+local sensitivityRevision = 30
+onSend = function(request: any): ()
+	task.delay(0.01, function(): ()
+		if request.action == action.SetCameraSensitivity then
+			sensitivityPlayer:SetAttribute("CameraSensitivity", request.value)
+		end
+		sensitivityRevision += 1
+		sensitivityBinding.ApplySnapshot(snapshot(sensitivityPlayer, sensitivityRevision))
+	end)
+end
+Settings.BeginPreview("CameraSensitivity")
+Settings.Set("CameraSensitivity", 1.37)
+Settings.Commit("CameraSensitivity")
+advance(cooldown * 4)
+expect(
+	#sent >= 1 and sent[1].request.action == action.SetCameraSensitivity and sent[1].request.value == wire(1.37),
+	"Sensitivity commit sends action 7 with the float32 value"
+)
+expect(sensitivityPlayer:GetAttribute("CameraSensitivity") == wire(1.37), "Sensitivity round trip lands on the server")
+local settledSensitivity = #sent
+advance(responseTimeout * 2)
+expect(#sent == settledSensitivity, "Matching sensitivity snapshot ends retries")
+onSend = nil
+sensitivityBinding.Destroy()
 
 -- Performance Mode follows the device until the player picks it.
 local chosenAttribute = environment.require("FoundationConfig").SETTINGS.PERFORMANCE_MODE_CHOSEN_ATTRIBUTE

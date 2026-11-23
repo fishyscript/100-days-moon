@@ -668,6 +668,51 @@ for _, entry in { { "PerformanceH", "PerformanceMode", false }, { "CameraShakeH"
 	expectArt(true)
 end
 
+-- Camera Sensitivity (QA hotfix 7): a copy of the Music row after Sound Effects whose track's
+-- 0..1 maps onto 0.2..2.
+do
+	local row = settingsScroll:FindFirstChild(CONFIG.CAMERA_SENSITIVITY_ROW_NAME)
+	local music, sounds = settingsScroll:FindFirstChild("MusicH"), settingsScroll:FindFirstChild("SoundsH")
+	expect(row ~= nil and row ~= music and music ~= nil, "Sensitivity row is a copy of the Music row")
+	expect(row:FindFirstChild("T").Text == CONFIG.CAMERA_SENSITIVITY_TITLE, "Sensitivity row shows its title")
+	local authoredMax = -math.huge
+	for _, child in settingsScroll:GetChildren() do
+		if child ~= row and child.Name ~= CONFIG.TUTORIAL_ROW_NAME and child:IsA("GuiObject") then
+			authoredMax = math.max(authoredMax, child.LayoutOrder)
+		end
+	end
+	expect(
+		row.LayoutOrder == CONFIG.CAMERA_SENSITIVITY_ROW_LAYOUT_ORDER
+			and row.LayoutOrder > math.max(authoredMax, sounds.LayoutOrder)
+			and row.LayoutOrder < CONFIG.TUTORIAL_ROW_LAYOUT_ORDER,
+		"Sensitivity row sits after every authored row and strictly before the Tutorial row"
+	)
+	local track = row:FindFirstChild("Line")
+	local knob = track:FindFirstChild("NavigatorB")
+	near(Settings.Get("CameraSensitivity"), 0.8, "Sensitivity starts at the 0.8 default")
+	near(knob.Position.X.Scale, (0.8 - 0.2) / 1.8, "Default sensitivity knob sits a third along")
+	local commitsBefore = #commits
+	local tap = input(Enum.UserInputType.Touch, 155)
+	track.InputBegan:Fire(tap)
+	near(Settings.Get("CameraSensitivity"), 0.2 + 0.25 * 1.8, "A quarter along the track is 0.65")
+	move(tap, 999)
+	near(Settings.Get("CameraSensitivity"), 2, "Sensitivity clamps to 2 on the right")
+	move(tap, -100)
+	near(Settings.Get("CameraSensitivity"), 0.2, "Sensitivity clamps to 0.2 on the left")
+	move(tap, 200)
+	near(Settings.Get("CameraSensitivity"), 1.1, "Track middle is 1.1")
+	near(knob.Position.X.Scale, 0.5, "Knob follows the mapped value")
+	release(tap)
+	expect(
+		#commits == commitsBefore + 1 and commits[#commits].name == "CameraSensitivity",
+		"Sensitivity release commits once"
+	)
+	near(commits[#commits].value, 1.1, "Sensitivity commit carries the mapped value")
+	Settings.Set("CameraSensitivity", 2)
+	near(knob.Position.X.Scale, 1, "Maximum sensitivity puts the knob at the right end")
+	Settings.Set("CameraSensitivity", 0.8)
+end
+
 -- The Tutorial row (docs/specs/skip-tutorial.md): a copy of the hidden Template after Camera Shake.
 do
 	local TUTORIAL = GameConfig.FOUNDATION.TUTORIAL

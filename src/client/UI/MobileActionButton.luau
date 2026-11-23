@@ -12,7 +12,7 @@ local CONTROLS = GameConfig.HUD.CONTROLS
 local CONFIG = GameConfig.MOBILE_ACTION_BUTTONS
 local TOUCH = HUDConfig.TOUCH_BUTTONS
 
-export type Placement = "Above" | "Right" | "Secondary"
+export type Placement = "Above" | "Right" | "Secondary" | "Thumb"
 export type ActionState = TouchActionPresentation.State
 
 type ButtonState = {
@@ -408,7 +408,13 @@ local function placeButton(state: ButtonState): ()
 	end
 
 	local primary = state.placement == "Right"
-	local diameter = if primary then CONTROLS.PRIMARY_DIAMETER else CONTROLS.SECONDARY_DIAMETER
+	local diameter = if primary
+		then CONTROLS.PRIMARY_DIAMETER
+		elseif state.placement == "Thumb" then math.max(
+			CONTROLS.SECONDARY_DIAMETER,
+			math.floor(jumpButton.AbsoluteSize.X * CONTROLS.THUMB_JUMP_SIZE_RATIO + 0.5)
+		)
+		else CONTROLS.SECONDARY_DIAMETER
 	local size = Vector2.new(diameter, diameter)
 	button.AnchorPoint = Vector2.zero
 	button.Size = UDim2.fromOffset(diameter, diameter)

@@ -298,6 +298,7 @@ local loaded = {
 			SetSoundEffectsVolume = 4,
 			SetPerformanceMode = 5,
 			SetCameraShake = 6,
+			SetCameraSensitivity = 7,
 		},
 	},
 
@@ -716,6 +717,7 @@ if suite == "settings" then
 			SoundEffectsVolume = "soundEffectsVolume",
 			PerformanceMode = "performanceMode",
 			CameraShake = "cameraShake",
+			CameraSensitivity = "cameraSensitivity",
 		}
 		for name, field in fields do
 			check(p:GetAttribute(name) == expected[name], "attribute " .. name)
@@ -756,6 +758,30 @@ if suite == "settings" then
 		)
 		removePlayer(p)
 	end
+	-- Camera sensitivity: missing, non-finite or non-number saves take the default; others clamp.
+	local sensitivityDefault = defaults.CameraSensitivity
+	check(sensitivityDefault == 0.8, "camera sensitivity default")
+	for _, case in
+		{
+			{ value = nil, expected = sensitivityDefault },
+			{ value = 0 / 0, expected = sensitivityDefault },
+			{ value = math.huge, expected = sensitivityDefault },
+			{ value = -math.huge, expected = sensitivityDefault },
+			{ value = "1.5", expected = sensitivityDefault },
+			{ value = true, expected = sensitivityDefault },
+			{ value = {}, expected = sensitivityDefault },
+			{ value = 0, expected = config.SETTINGS.MIN_CAMERA_SENSITIVITY },
+			{ value = 0.1, expected = config.SETTINGS.MIN_CAMERA_SENSITIVITY },
+			{ value = 9, expected = config.SETTINGS.MAX_CAMERA_SENSITIVITY },
+			{ value = 1.25, expected = 1.25 },
+		}
+	do
+		local p = newPlayer({ CameraSensitivity = case.value })
+		check(data.GetProfileData(p).Settings.CameraSensitivity == case.expected, "camera sensitivity normalization")
+		check(p:GetAttribute("CameraSensitivity") == case.expected, "camera sensitivity attribute")
+		check(snapshot(p).cameraSensitivity == case.expected, "camera sensitivity snapshot")
+		removePlayer(p)
+	end
 	for _, value in { true, false, "false", 0, 1, {} } do
 		local p = newPlayer({ ReducedHudMotion = value, PerformanceMode = value, CameraShake = value })
 		local settings = data.GetProfileData(p).Settings
@@ -782,6 +808,7 @@ if suite == "settings" then
 		{ action = action.SetSoundEffectsVolume, name = "SoundEffectsVolume", value = 0.625 },
 		{ action = action.SetPerformanceMode, name = "PerformanceMode", value = true },
 		{ action = action.SetCameraShake, name = "CameraShake", value = false },
+		{ action = action.SetCameraSensitivity, name = "CameraSensitivity", value = 1.5 },
 	}
 	for _, command in commands do
 		local p = newPlayer({})
@@ -840,6 +867,24 @@ if suite == "settings" then
 	)
 	removePlayer(firstChoice)
 
+	-- Camera sensitivity accepts both range endpoints.
+	do
+		local boundaryPlayer = newPlayer({})
+		commit(boundaryPlayer, action.SetCameraSensitivity, config.SETTINGS.MIN_CAMERA_SENSITIVITY)
+		check(
+			data.GetProfileData(boundaryPlayer).Settings.CameraSensitivity == config.SETTINGS.MIN_CAMERA_SENSITIVITY,
+			"minimum camera sensitivity was rejected"
+		)
+		advance(0.21)
+		commit(boundaryPlayer, action.SetCameraSensitivity, config.SETTINGS.MAX_CAMERA_SENSITIVITY)
+		check(
+			data.GetProfileData(boundaryPlayer).Settings.CameraSensitivity == config.SETTINGS.MAX_CAMERA_SENSITIVITY
+				and boundaryPlayer:GetAttribute("CameraSensitivity") == config.SETTINGS.MAX_CAMERA_SENSITIVITY
+				and snapshot(boundaryPlayer).cameraSensitivity == config.SETTINGS.MAX_CAMERA_SENSITIVITY,
+			"maximum camera sensitivity was rejected"
+		)
+		removePlayer(boundaryPlayer)
+	end
 	for _, command in { action.SetMusicVolume, action.SetSoundEffectsVolume } do
 		local boundaryPlayer = newPlayer({})
 		local before = #packet("ProfileSnapshot").sent
@@ -869,8 +914,9 @@ if suite == "settings" then
 	local profile = current(p)
 	local sentBeforeInvalid = #packet("ProfileSnapshot").sent
 	for _, command in commands do
-		local malformed = if type(command.value) == "number"
-			then { 0 / 0, math.huge, -math.huge, -0.1, 5, "0.5", true, {} }
+		local malformed = if command.name == "CameraSensitivity"
+			then { 0 / 0, math.huge, -math.huge, 0, 0.19, 2.01, 5, "1.5", true, {} }
+			elseif type(command.value) == "number" then { 0 / 0, math.huge, -math.huge, -0.1, 5, "0.5", true, {} }
 			else { 0 / 0, math.huge, 5, "true", {} }
 		for _, value in malformed do
 			commit(p, command.action, value)
@@ -879,7 +925,7 @@ if suite == "settings" then
 		send(p, { action = command.action })
 		advance(0.21)
 	end
-	for _, badAction in { 0 / 0, math.huge, -1, 0, 3.5, 7, 255, "3", {}, false } do
+	for _, badAction in { 0 / 0, math.huge, -1, 0, 3.5, 8, 255, "3", {}, false } do
 		send(p, { action = badAction, value = 0.5, enabled = true })
 		advance(0.21)
 	end
@@ -1110,7 +1156,8 @@ if suite == "settings" then
 			and action.SetMusicVolume == 3
 			and action.SetSoundEffectsVolume == 4
 			and action.SetPerformanceMode == 5
-			and action.SetCameraShake == 6,
+			and action.SetCameraShake == 6
+			and action.SetCameraSensitivity == 7,
 		"settings action IDs drifted"
 	)
 	local requestSchema = packet("SettingsRequest").schema
@@ -1126,7 +1173,8 @@ if suite == "settings" then
 		snapshotSchema.musicVolume == "float32"
 			and snapshotSchema.soundEffectsVolume == "float32"
 			and snapshotSchema.performanceMode == "bool"
-			and snapshotSchema.cameraShake == "bool",
+			and snapshotSchema.cameraShake == "bool"
+			and snapshotSchema.cameraSensitivity == "float32",
 		"profile settings packet layout"
 	)
 	print("Settings PASS", checks, "normalization, hostile requests, publication, debounce, and durable-save cases")

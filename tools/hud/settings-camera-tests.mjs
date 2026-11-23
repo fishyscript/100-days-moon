@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { runCameraSensitivityTests } from './camera-sensitivity-tests.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 const region = (source, start, end) => {
@@ -153,7 +154,9 @@ print("PASS " .. checks .. " settings camera assertions")
       `${label} must continue through the shared impact gate`);
   }
   console.log('PASS camera integration: all six trigger paths retain the shared gate');
-  return Number(result.stdout.match(/PASS (\d+)/)?.[1] ?? 0) + 4;
+  // Camera Sensitivity (QA hotfix 7): the touch-only turn multiplier.
+  const sensitivityChecks = runCameraSensitivityTests();
+  return Number(result.stdout.match(/PASS (\d+)/)?.[1] ?? 0) + 4 + sensitivityChecks;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve('tools/hud/settings-camera-tests.mjs')) runCameraTests();

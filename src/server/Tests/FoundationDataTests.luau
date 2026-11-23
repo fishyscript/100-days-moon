@@ -58,6 +58,15 @@ function FoundationDataTests.Run(): TestReport
 		"new performance-mode default is incorrect"
 	)
 	expect(data.Settings.CameraShake == settingsDefaults.CameraShake, "new camera-shake default is incorrect")
+	expect(
+		data.Settings.CameraSensitivity == settingsDefaults.CameraSensitivity,
+		"new camera-sensitivity default is incorrect"
+	)
+	expect(
+		settingsDefaults.CameraSensitivity >= GameConfig.FOUNDATION.SETTINGS.MIN_CAMERA_SENSITIVITY
+			and settingsDefaults.CameraSensitivity <= GameConfig.FOUNDATION.SETTINGS.MAX_CAMERA_SENSITIVITY,
+		"camera-sensitivity default is outside its range"
+	)
 	expect(data.Classes.Owned.Astronaut == true, "new profiles do not own Astronaut")
 	expect(data.Classes.Equipped == "Astronaut", "new profiles do not equip Astronaut")
 	expect(data.Classes.Revision == 0, "new class state does not start at revision zero")

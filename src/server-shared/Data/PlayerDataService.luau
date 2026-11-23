@@ -24,7 +24,13 @@ local ProfileTemplate = require(script.Parent.ProfileTemplate)
 
 type PlayerProfileData = ProfileTemplate.PlayerProfileData
 type PlayerSettings = ProfileTemplate.PlayerSettings
-type SettingName = "ReducedHudMotion" | "MusicVolume" | "SoundEffectsVolume" | "PerformanceMode" | "CameraShake"
+type SettingName =
+	"ReducedHudMotion"
+	| "MusicVolume"
+	| "SoundEffectsVolume"
+	| "PerformanceMode"
+	| "CameraShake"
+	| "CameraSensitivity"
 export type SettingsSaveMarker = { settings: PlayerSettings }
 type SaveMarker = string | SettingsSaveMarker
 
@@ -42,6 +48,7 @@ export type ProfileSnapshot = {
 	soundEffectsVolume: number,
 	performanceMode: boolean,
 	cameraShake: boolean,
+	cameraSensitivity: number,
 }
 
 export type ClassSnapshot = ClassRules.ClassSnapshot
@@ -65,6 +72,7 @@ local SETTINGS_BY_ACTION: { [number]: SettingName } = {
 	[FoundationNetwork.SettingsAction.SetSoundEffectsVolume] = "SoundEffectsVolume",
 	[FoundationNetwork.SettingsAction.SetPerformanceMode] = "PerformanceMode",
 	[FoundationNetwork.SettingsAction.SetCameraShake] = "CameraShake",
+	[FoundationNetwork.SettingsAction.SetCameraSensitivity] = "CameraSensitivity",
 }
 local PENDING_RECAP_CLEARED_SAVE_MARKER_PREFIX = "PendingRunRecapCleared:"
 local PENDING_RECAP_SAVE_MARKER_PREFIX = "PendingRunRecap:"
@@ -144,6 +152,16 @@ local function normalizeVolume(value: any, default: number): number
 	return if isFiniteNumber(value)
 		then math.clamp(value :: number, SETTINGS.MIN_VOLUME, SETTINGS.MAX_VOLUME)
 		else default
+end
+
+-- The allowed range of a numeric setting, or nil for an On / Off one.
+local function numericRange(setting: SettingName): (number?, number?)
+	if setting == "MusicVolume" or setting == "SoundEffectsVolume" then
+		return SETTINGS.MIN_VOLUME, SETTINGS.MAX_VOLUME
+	elseif setting == "CameraSensitivity" then
+		return SETTINGS.MIN_CAMERA_SENSITIVITY, SETTINGS.MAX_CAMERA_SENSITIVITY
+	end
+	return nil, nil
 end
 
 local function migrateData(data: { [any]: any }): boolean
@@ -232,6 +250,13 @@ local function normalizeData(data: any): PlayerProfileData?
 	-- This also covers saves from before the flag, which Reconcile fills with false.
 	data.Settings.PerformanceModeChosen = data.Settings.PerformanceModeChosen == true or data.Settings.PerformanceMode
 	data.Settings.CameraShake = data.Settings.CameraShake ~= false
+	data.Settings.CameraSensitivity = if isFiniteNumber(data.Settings.CameraSensitivity)
+		then math.clamp(
+			data.Settings.CameraSensitivity,
+			SETTINGS.MIN_CAMERA_SENSITIVITY,
+			SETTINGS.MAX_CAMERA_SENSITIVITY
+		)
+		else SETTINGS.DEFAULTS.CameraSensitivity
 	data.Tutorial.Status = if VALID_TUTORIAL_STATUS[data.Tutorial.Status] then data.Tutorial.Status else "NotStarted"
 	local tutorialVersion = finiteInteger(data.Tutorial.Version, 1, 255)
 	local migratedTutorial = TutorialRules.MigratePersistedRecord(
@@ -349,6 +374,7 @@ local function setSafeAttributes(player: Player, data: PlayerProfileData?)
 	)
 	player:SetAttribute("PerformanceMode", settings.PerformanceMode)
 	player:SetAttribute("CameraShake", settings.CameraShake)
+	player:SetAttribute("CameraSensitivity", settings.CameraSensitivity)
 	player:SetAttribute(
 		GameConfig.CLASSES.ATTRIBUTES.EQUIPPED_CLASS_ID,
 		if data then ClassRules.GetEquippedClassId(data.Classes) else GameConfig.CLASSES.DEFAULT_CLASS_ID
@@ -381,6 +407,7 @@ function PlayerDataService.GetSnapshot(player: Player): ProfileSnapshot
 			soundEffectsVolume = SETTINGS.DEFAULTS.SoundEffectsVolume,
 			performanceMode = SETTINGS.DEFAULTS.PerformanceMode,
 			cameraShake = SETTINGS.DEFAULTS.CameraShake,
+			cameraSensitivity = SETTINGS.DEFAULTS.CameraSensitivity,
 		}
 	end
 
@@ -399,6 +426,7 @@ function PlayerDataService.GetSnapshot(player: Player): ProfileSnapshot
 		soundEffectsVolume = data.Settings.SoundEffectsVolume,
 		performanceMode = data.Settings.PerformanceMode,
 		cameraShake = data.Settings.CameraShake,
+		cameraSensitivity = data.Settings.CameraSensitivity,
 	}
 end
 
@@ -617,8 +645,9 @@ function PlayerDataService.UpdateTutorial(player: Player, mutator: (any) -> bool
 end
 
 local function setSetting(player: Player, setting: SettingName, value: any): boolean
-	if setting == "MusicVolume" or setting == "SoundEffectsVolume" then
-		if not isFiniteNumber(value) or value < SETTINGS.MIN_VOLUME or value > SETTINGS.MAX_VOLUME then
+	local minimum, maximum = numericRange(setting)
+	if minimum ~= nil and maximum ~= nil then
+		if not isFiniteNumber(value) or value < minimum or value > maximum then
 			return false
 		end
 	elseif type(value) ~= "boolean" then
@@ -645,6 +674,8 @@ local function setSetting(player: Player, setting: SettingName, value: any): boo
 		data.Settings.PerformanceModeChosen = true
 	elseif setting == "CameraShake" then
 		data.Settings.CameraShake = value :: boolean
+	elseif setting == "CameraSensitivity" then
+		data.Settings.CameraSensitivity = value :: number
 	end
 	PlayerDataService.PublishSnapshot(player)
 	return true
@@ -765,6 +796,7 @@ local function savedDataHasMarker(lastSavedData: any, marker: SaveMarker?): bool
 			and savedSettings.PerformanceMode == expected.PerformanceMode
 			and savedSettings.PerformanceModeChosen == expected.PerformanceModeChosen
 			and savedSettings.CameraShake == expected.CameraShake
+			and savedSettings.CameraSensitivity == expected.CameraSensitivity
 	end
 	if string.sub(marker, 1, 6) == "Grant:" then
 		return type(lastSavedData.Unlocks) == "table" and lastSavedData.Unlocks[marker] == true
@@ -1224,9 +1256,7 @@ function PlayerDataService.Init()
 		if setting == nil then
 			return
 		end
-		local value = if setting == "MusicVolume" or setting == "SoundEffectsVolume"
-			then request.value
-			else request.enabled
+		local value = if numericRange(setting) ~= nil then request.value else request.enabled
 		if not setSetting(player, setting, value) then
 			return
 		end

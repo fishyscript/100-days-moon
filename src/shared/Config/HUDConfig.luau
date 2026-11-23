@@ -3,7 +3,7 @@
 local GameConfig = require(script.Parent.GameConfig)
 
 export type Stage = "Opening" | "RestorePower" | "Full"
-export type SettingName = "MusicVolume" | "SoundEffectsVolume" | "PerformanceMode" | "CameraShake"
+export type SettingName = "MusicVolume" | "SoundEffectsVolume" | "PerformanceMode" | "CameraShake" | "CameraSensitivity"
 export type SettingValue = number | boolean
 export type Group =
 	"hotbar"
@@ -534,10 +534,17 @@ return table.freeze({
 		SOUNDS_ROW_NAME = "SoundsH",
 		PERFORMANCE_ROW_NAME = "PerformanceH",
 		CAMERA_SHAKE_ROW_NAME = "CameraShakeH",
+		-- Camera Sensitivity (QA hotfix 7): the artist's row if one is authored, otherwise a copy of
+		-- the Music slider row placed right after the Sound Effects row.
+		CAMERA_SENSITIVITY_ROW_NAME = "CameraSensitivityH",
+		CAMERA_SENSITIVITY_TITLE = "Camera Sensitivity",
 		-- The "Tutorial" row (docs/specs/skip-tutorial.md) is a copy of the artist's hidden Template
 		-- row, placed after the authored rows in both places' Settings panels.
 		TUTORIAL_ROW_NAME = "TutorialH",
-		TUTORIAL_ROW_LAYOUT_ORDER = 3,
+		TUTORIAL_ROW_LAYOUT_ORDER = 4,
+		-- The copied Camera Sensitivity row (QA hotfix 7) sits after the authored rows (LayoutOrder 2
+		-- in both places' Settings panels) and before the Tutorial row, never tied with either.
+		CAMERA_SENSITIVITY_ROW_LAYOUT_ORDER = 3,
 		ROW_TITLE_NAME = "T",
 		BUTTON_TEXT_NAME = "T",
 		TRACK_NAME = "Line",
@@ -611,15 +618,32 @@ return table.freeze({
 			SOUNDS = "SoundEffectsVolume" :: SettingName,
 			PERFORMANCE = "PerformanceMode" :: SettingName,
 			CAMERA_SHAKE = "CameraShake" :: SettingName,
+			CAMERA_SENSITIVITY = "CameraSensitivity" :: SettingName,
 		}),
 		DEFAULTS = table.freeze({
 			MusicVolume = GameConfig.FOUNDATION.SETTINGS.DEFAULTS.MusicVolume,
 			SoundEffectsVolume = GameConfig.FOUNDATION.SETTINGS.DEFAULTS.SoundEffectsVolume,
 			PerformanceMode = GameConfig.FOUNDATION.SETTINGS.DEFAULTS.PerformanceMode,
 			CameraShake = GameConfig.FOUNDATION.SETTINGS.DEFAULTS.CameraShake,
+			CameraSensitivity = GameConfig.FOUNDATION.SETTINGS.DEFAULTS.CameraSensitivity,
 		} :: { [SettingName]: SettingValue }),
 		MIN_VOLUME = GameConfig.FOUNDATION.SETTINGS.MIN_VOLUME,
 		MAX_VOLUME = GameConfig.FOUNDATION.SETTINGS.MAX_VOLUME,
+		-- Each numeric setting's range; a slider's track maps 0..1 onto it.
+		RANGES = table.freeze({
+			MusicVolume = table.freeze({
+				min = GameConfig.FOUNDATION.SETTINGS.MIN_VOLUME,
+				max = GameConfig.FOUNDATION.SETTINGS.MAX_VOLUME,
+			}),
+			SoundEffectsVolume = table.freeze({
+				min = GameConfig.FOUNDATION.SETTINGS.MIN_VOLUME,
+				max = GameConfig.FOUNDATION.SETTINGS.MAX_VOLUME,
+			}),
+			CameraSensitivity = table.freeze({
+				min = GameConfig.FOUNDATION.SETTINGS.MIN_CAMERA_SENSITIVITY,
+				max = GameConfig.FOUNDATION.SETTINGS.MAX_CAMERA_SENSITIVITY,
+			}),
+		} :: { [SettingName]: { min: number, max: number } }),
 		CHANGED_EVENT_NAME = "PlayerSettingsChanged",
 		COMMITTED_EVENT_NAME = "PlayerSettingsCommitted",
 	}),

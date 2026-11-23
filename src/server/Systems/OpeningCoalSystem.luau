@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Rules = require(ReplicatedStorage.Shared.Modules.OpeningCoalRules)
+local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
 local BraceletOnboardingSystem = require(script.Parent.BraceletOnboardingSystem)
 local RunState = require(script.Parent.RunState)
 local WorldItemSystem = require(script.Parent.WorldItemSystem)
@@ -150,6 +151,22 @@ local function isLost(item: BasePart): boolean
 	end
 	if p.Y < GameConfig.MAP_GENERATION.TERRAIN.BOTTOM_Y then
 		return true
+	end
+	-- Past the playable area (thrown over the exploration boundary) nobody can reach it, so it
+	-- respawns like a buried piece (QA hotfix 3: required opening items must stay reachable).
+	local gameMap = Workspace:FindFirstChild(GameConfig.RAIDS.GAME_MAP_NAME)
+	local marker = if gameMap ~= nil then gameMap:FindFirstChild("GeneratorMarker") else nil
+	if marker ~= nil and marker:IsA("BasePart") then
+		local markerLevel = marker:GetAttribute("Level")
+		local level = math.clamp(
+			if type(markerLevel) == "number" and markerLevel == markerLevel then math.floor(markerLevel) else 0,
+			GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL,
+			#GameConfig.GENERATOR.LEVELS
+		)
+		local offset = Vector2.new(p.X - marker.Position.X, p.Z - marker.Position.Z)
+		if offset.Magnitude > WorldGeometry.GetRevealRadius(level) then
+			return true
+		end
 	end
 	-- Only Terrain can bury a piece. A machine hood, chute or rock part overhead used to
 	-- count as ground, so coal waiting under the grinder respawned at its old drop point.

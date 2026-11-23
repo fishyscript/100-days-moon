@@ -29,12 +29,12 @@ vectorMethods.__unm=function(a) return vector(-a.X,-a.Y,-a.Z) end
 vectorMethods.__index=function(a,key) if key=='Magnitude' then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z) end end
 local Vector3={new=vector,yAxis=vector(0,1,0)}
 local Players={GetPlayers=function() return {} end}
-local workspace={Raycast=function() return {Position=vector(0,0,0),Normal=vector(0,1,0)} end}
+local workspace={FindFirstChild=function() return nil end,Raycast=function() return {Position=vector(0,0,0),Normal=vector(0,1,0)} end}
 local Workspace=workspace
 local player={Parent=Players,GetAttribute=function(_,key) return if key=='RunSessionAuthorized' then true else nil end}
 local unfunded=true
 local BraceletOnboardingSystem={HasUnfundedDemand=function() return unfunded end}
-local GameConfig={RUN_OPENING={CONSTRUCTION={MACHINES_READY_ATTRIBUTE='OpeningMachinesReady'}},MINING={DROP_HEIGHT=2,RESOURCES={Coal={pickupItemTypes={Fragment='Coal_Fragment',Chunk='Coal_Chunk'}}}},
+local GameConfig={RAIDS={GAME_MAP_NAME='GameMap'},GENERATOR={FIRST_ACTIVE_LEVEL=1,LEVELS={1,2,3,4,5}},RUN_OPENING={CONSTRUCTION={MACHINES_READY_ATTRIBUTE='OpeningMachinesReady'}},MINING={DROP_HEIGHT=2,RESOURCES={Coal={pickupItemTypes={Fragment='Coal_Fragment',Chunk='Coal_Chunk'}}}},
  WORLD_ITEMS={OPENING_COAL_RECOVERY={INTERVAL_SECONDS=1,GROUND_RAY_HEIGHT_STUDS=64,GROUND_RAY_DEPTH_STUDS=160,BURIED_MARGIN_STUDS=1,MIN_GROUND_NORMAL_Y=.7}},
  MAP_GENERATION={TERRAIN={BOTTOM_Y=-100}},CONSUMABLES={Lunar_MRE={storable=true}},CLASSES={STARTING_ITEM_TYPES={Lunar_MRE=true}}}
 local UpgradeCatalog={GetStartingPickaxeItemType=function() return 'Pickaxe' end}
@@ -96,7 +96,7 @@ playerSacks[player].capacity=10
 expect(SackSystem.TryGrantStartingItem(player,'Lunar_MRE'),'pending food could not deliver after bracelet')
 local function node(name) return setmetatable({Name=name},{__index=function(_,key) return node(key) end}) end
 local Rules=(function() ${sources.Rules} end)()
-local modules={GameConfig=GameConfig,OpeningCoalRules=Rules,BraceletOnboardingSystem=BraceletOnboardingSystem,RunState=RunState,WorldItemSystem=WorldItemSystem}
+local modules={GameConfig=GameConfig,WorldGeometry={GetRevealRadius=function()return 128 end},OpeningCoalRules=Rules,BraceletOnboardingSystem=BraceletOnboardingSystem,RunState=RunState,WorldItemSystem=WorldItemSystem}
 local services={ReplicatedStorage=node('ReplicatedStorage'),Players=Players,Workspace=workspace}
 local game={GetService=function(_,name) return services[name] end}
 local script=node('OpeningCoalSystem')

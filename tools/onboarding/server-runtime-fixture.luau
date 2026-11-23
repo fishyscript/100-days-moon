@@ -350,6 +350,10 @@ local function scenario(options)
 			GetRevealRadius = function()
 				return 128
 			end,
+			-- The opening's camp wall (level-one physical shield).
+			GetPhysicalShieldRadius = function()
+				return 48
+			end,
 		},
 		DayCycle = {
 			CompleteOpening = function()

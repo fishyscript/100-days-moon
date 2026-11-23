@@ -284,7 +284,13 @@ local function isLostItem(item: BasePart): boolean
 	end
 	local marker = getGeneratorMarker()
 	local effectiveLevel = math.max(GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL, ShieldGenerator.GetLevel())
-	local playableRadius = WorldGeometry.GetRevealRadius(effectiveLevel)
+	-- While the opening walls players into the camp, anything past that wall is out of their
+	-- reach. A thrown pickaxe flies through it (the wall only stops characters), and before
+	-- this it counted as present out to the reveal radius, so nobody got a replacement and the
+	-- opening could never finish (QA hotfix 3).
+	local playableRadius = if RunOpeningRules.ShouldConfineToStartupCamp(currentSnapshot.phase)
+		then WorldGeometry.GetPhysicalShieldRadius(GameConfig.GENERATOR.FIRST_ACTIVE_LEVEL)
+		else WorldGeometry.GetRevealRadius(effectiveLevel)
 	if
 		position.Y < GameConfig.MAP_GENERATION.TERRAIN.BOTTOM_Y
 		or position.Y > GameConfig.MAP_GENERATION.TERRAIN.TOP_Y + PICKAXES.LOST_ITEM_TOP_MARGIN_STUDS

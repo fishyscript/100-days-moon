@@ -53,3 +53,20 @@ guidance/screens still need an authorized dev-place Play session.
 - (verify) Spawn clearance, lost-item recovery, raid-abort fallback without reward, one-use refueling recovery, and construction/oxygen timing need integrated playtesting. No Studio/live acceptance was performed for these notes.
 - (verify) [OpeningAudioController](../../src/client/Controllers/OpeningAudioController.luau) warns/returns when the asset ID is empty, anchor missing, or preload fails. It does not later rediscover a missing anchor or retry a failed preload; startup ordering/content availability matters.
 - (verify) Asset permission, audibility/range, looping, and stop/start phase transitions need a listening test in the intended experience. Source inspection does not establish audio acceptance.
+
+## Pickaxe thrown out of the camp (QA hotfix 3, 2026-11-23)
+
+- **Bug** ([hotfix-prompts](../decisions/hotfix-prompts.md) item 3): during the opening a player
+  could throw the starter pickaxe out of the spawn area and the run couldn't progress.
+- **Cause:** in Blackout and Collect Pickaxes the camp wall (`MapRevealSystem`, level-1 physical
+  shield radius, 48 studs) only stops characters, so a thrown pickaxe flies through it.
+  `isLostItem` only counted items past the reveal radius (128) as lost, so a pickaxe between 48 and
+  128 was unreachable yet still counted, no replacement spawned, and First Contact (which needs a
+  claim) never came.
+- **Fix:** while `RunOpeningRules.ShouldConfineToStartupCamp` is true, `isLostItem` uses the
+  level-1 physical shield radius; the existing replenish loop respawns the pickaxe near spawn.
+  Dropping stays blocked for a claimed pickaxe (`droppable = false`), unchanged. Opening coal had
+  the same gap; see [OpeningCoalSystem](OpeningCoalSystem.md#coal-past-the-playable-area-qa-hotfix-3-2026-11-23).
+- **Checks:** opening runtime and item-protection fixtures, rules tests; Studio (game dev place):
+  in Collect Pickaxes a pickaxe moved to 60 studs was removed and a new one spawned 12 studs from
+  the generator. Quick review: no issues.

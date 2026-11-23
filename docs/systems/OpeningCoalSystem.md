@@ -59,3 +59,10 @@ generator off stays put.
   `ReleaseRejoinSnapshot` and the drop's cap bypass (65 checks).
 - **Studio** (solo): a mined crew coal piece stored through the real `SackRequest`, no live copy while
   stored, one piece with the same identity after `DropLast`. Unpaid demand needs two players (verify).
+
+## Coal past the playable area (QA hotfix 3, 2026-11-23)
+
+`isLost` also counts a required coal piece beyond the current level's reveal radius (the player
+boundary after the opening; level from the `GeneratorMarker`'s `Level`, clamped) as lost, so coal
+thrown over the boundary respawns instead of staying out of reach. See
+[RunOpeningSystem](RunOpeningSystem.md#pickaxe-thrown-out-of-the-camp-qa-hotfix-3-2026-11-23).

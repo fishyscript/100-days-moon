@@ -90,7 +90,27 @@ local function findTutorialAstronaut(): Instance?
 	return nil
 end
 
-local function observe(deliveries: number): DayOneLessonRules.Observation
+-- Loose ore pieces this player's swings dropped, and whether they carry one.
+local function observeOre(): (number, boolean)
+	local grinderItems = GameConfig.CRAFTING.GRINDER.ITEMS
+	local userId = localPlayer.UserId
+	local mined, carrying = 0, false
+	for _, item in CollectionService:GetTagged("WorldItem") do
+		local itemType = item:GetAttribute("ItemType")
+		if type(itemType) == "string" and grinderItems[itemType] ~= nil and item:IsDescendantOf(Workspace) then
+			local state = item:GetAttribute("State")
+			if state == "Dragged" and item:GetAttribute("DragOwnerUserId") == userId then
+				carrying = true
+			elseif state == "World" and item:GetAttribute("SpawnSourceUserId") == userId then
+				mined += 1
+			end
+		end
+	end
+	return mined, carrying
+end
+
+-- `scanOre`: the mine and pick-up lessons need the world's ore pieces; later lessons skip the scan.
+local function observe(deliveries: number, scanOre: boolean): DayOneLessonRules.Observation
 	local raidState = Workspace:GetAttribute(GameConfig.RAIDS.ATTRIBUTES.STATE)
 	local marker = generatorMarker()
 	local tutorialAstronaut = Workspace:GetAttribute(GameConfig.RESCUE.TUTORIAL_ID_ATTRIBUTE_NAME) ~= nil
@@ -101,8 +121,14 @@ local function observe(deliveries: number): DayOneLessonRules.Observation
 			astronaut == nil
 			or astronaut:GetAttribute(LESSONS.ASTRONAUT_STATE_ATTRIBUTE_NAME) ~= LESSONS.ASTRONAUT_STRANDED_STATE
 		)
+	local minedCount, carryingOre = 0, false
+	if scanOre then
+		minedCount, carryingOre = observeOre()
+	end
 	return {
 		storedCount = numberAttribute(localPlayer, LESSONS.SACK_ORE_COUNT_ATTRIBUTE_NAME),
+		minedCount = minedCount,
+		carryingOre = carryingOre,
 		deliveries = deliveries,
 		generatorLevel = numberAttribute(marker, LESSONS.GENERATOR_LEVEL_ATTRIBUTE_NAME),
 		insideShield = localPlayer:GetAttribute(LESSONS.INSIDE_SHIELD_ATTRIBUTE_NAME) == true,
@@ -207,7 +233,9 @@ local function useDayOneLessons(
 			if not braceletAcquired() then
 				return
 			end
-			local observation = observe(deliveriesRef.current)
+			local lesson = if stateRef.current ~= nil then DayOneLessonRules.GetLesson(stateRef.current) else nil
+			local observation =
+				observe(deliveriesRef.current, stateRef.current == nil or lesson == "MineOre" or lesson == "PickUpOre")
 			local state = stateRef.current or DayOneLessonRules.Start(observation, now)
 			-- One payoff at a time: while one is queued, the next lesson doesn't start.
 			if #pending > 0 then

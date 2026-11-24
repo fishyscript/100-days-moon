@@ -96,7 +96,9 @@ expect(
 -- Day 1 lessons (Part 2): each card is a step card of three words at most, and pops.
 for id, step in
 	{
-		LessonStoreOre = { "Store Ore 1/2", "OBJECTIVE_LESSON_STORE_ORE" },
+		LessonMineOre = { "Mine Ore", "OBJECTIVE_LESSON_MINE_ORE" },
+		LessonPickUpOre = { "Pick Up Ore", "OBJECTIVE_LESSON_PICK_UP_ORE" },
+		LessonStoreOre = { "Store Ore", "OBJECTIVE_LESSON_STORE_ORE" },
 		LessonFuelGenerator = { "Fuel the Generator", "OBJECTIVE_LESSON_FUEL" },
 		LessonLeaveShield = { "Step Outside", "OBJECTIVE_LESSON_LEAVE_SHIELD" },
 		LessonReturnShield = { "Return to Shield", "OBJECTIVE_LESSON_RETURN_SHIELD" },
@@ -111,14 +113,21 @@ do
 	expect(value.step == step[2] and value.spotlight == true, "Lesson cards pop with their own step: " .. id)
 	expect(wordCount(value.text) <= 3, "Lesson card longer than three words: " .. value.text)
 end
-check(Sources.Objective("LessonStoreOre", PHASES.NORMAL_RUN, true, 0, 9), "objective", "Tip", "Store Ore 2/2", nil)
-check(Sources.Objective("LessonStoreOre", PHASES.NORMAL_RUN, true, 0, nil), "objective", "Tip", "Store Ore 0/2", nil)
+-- One piece to store, so the card reads without a count (docs/specs/day-one-ore-steps.md).
+check(Sources.Objective("LessonStoreOre", PHASES.NORMAL_RUN, true, 0, 9), "objective", "Tip", "Store Ore", nil)
+check(Sources.Objective("LessonStoreOre", PHASES.NORMAL_RUN, true, 0, nil), "objective", "Tip", "Store Ore", nil)
+expect(
+	Sources.IsObjectiveProgress("OBJECTIVE_LESSON_MINE_ORE", "OBJECTIVE_LESSON_PICK_UP_ORE")
+		and Sources.IsObjectiveProgress("OBJECTIVE_LESSON_PICK_UP_ORE", "OBJECTIVE_LESSON_STORE_ORE")
+		and Sources.IsObjectiveProgress("OBJECTIVE_EQUIP_BRACELET", "OBJECTIVE_LESSON_MINE_ORE"),
+	"Mine Ore, Pick Up Ore and Store Ore rank in order after the bracelet"
+)
 -- Carrying ore, the store-ore card says how to store it, on the same step (QA 2026-11-23).
 local storeHints = {
-	HoldKey = "Hold out your bracelet and press F to store (1/2)",
-	PressKey = "Press F to store (1/2)",
-	HoldTouch = "Tap your bracelet, then tap Store (1/2)",
-	TapStore = "Tap Store (1/2)",
+	HoldKey = "Hold out your bracelet and press F to store",
+	PressKey = "Press F to store",
+	HoldTouch = "Tap your bracelet, then tap Store",
+	TapStore = "Tap Store",
 }
 for hint, text in storeHints do
 	local value = Sources.Objective("LessonStoreOre", PHASES.NORMAL_RUN, true, 0, 1, false, hint :: any)

@@ -37,6 +37,8 @@ local objectiveSteps: { [string]: string } = {
 	BraceletCraftBracelet = "OBJECTIVE_CRAFT_BRACELET",
 	BraceletEquipBracelet = "OBJECTIVE_EQUIP_BRACELET",
 	BraceletWaitForBracelet = "OBJECTIVE_WAIT_BRACELET",
+	LessonMineOre = "OBJECTIVE_LESSON_MINE_ORE",
+	LessonPickUpOre = "OBJECTIVE_LESSON_PICK_UP_ORE",
 	LessonStoreOre = "OBJECTIVE_LESSON_STORE_ORE",
 	LessonFuelGenerator = "OBJECTIVE_LESSON_FUEL",
 	LessonLeaveShield = "OBJECTIVE_LESSON_LEAVE_SHIELD",
@@ -63,6 +65,8 @@ local objectiveOrder: { [string]: number } = {
 	OBJECTIVE_WAIT_BRACELET = 8,
 	OBJECTIVE_EQUIP_BRACELET = 9,
 	-- Day 1 lessons. Each one ends with its own payoff, so these ranks only make them pop.
+	OBJECTIVE_LESSON_MINE_ORE = 9.3,
+	OBJECTIVE_LESSON_PICK_UP_ORE = 9.6,
 	OBJECTIVE_LESSON_STORE_ORE = 10,
 	OBJECTIVE_LESSON_FUEL = 11,
 	OBJECTIVE_LESSON_LEAVE_SHIELD = 12,
@@ -202,9 +206,13 @@ function Sources.Objective(
 		local goal = GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS.STORE_ORE_COUNT
 		local count = if type(stored) == "number" and stored == stored then stored else 0
 		count = math.clamp(math.floor(count), 0, goal)
-		text = if storeHint ~= nil
-			then string.format(COPY.STORE_HINT_PROGRESS, storeHintText(storeHint), count, goal)
-			else string.format(COPY.OBJECTIVE_COAL_PROGRESS, text, count, goal)
+		-- A one-piece goal reads without a count ("Store Ore").
+		if storeHint ~= nil then
+			local hint = storeHintText(storeHint)
+			text = if goal > 1 then string.format(COPY.STORE_HINT_PROGRESS, hint, count, goal) else hint
+		elseif goal > 1 then
+			text = string.format(COPY.OBJECTIVE_COAL_PROGRESS, text, count, goal)
+		end
 	end
 	local value = message("objective", text, "Tip", nil)
 	value.step = step

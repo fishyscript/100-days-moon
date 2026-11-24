@@ -375,28 +375,48 @@ expect(
 	operations[#operations][1] == "Clear" and operations[#operations][2] == "objective",
 	"No objective must clear its key"
 )
--- Day 1 lessons: each card pops, counts in place, and shows its done mark with the full count
--- when DayOneLessons reports it finished, before the card clears for the payoff.
-effectsEnvironment.cue = { id = "LessonStoreOre", instruction = "LEGACY COPY" }
-effectsEnvironment.isLessonCue = true
+-- The "Mine Ore" context hint and the Mine Ore lesson card share their text: the lesson card must
+-- still take over as its own step (pop) and get its done mark (docs/specs/day-one-ore-steps.md).
+effectsEnvironment.cue = { id = "ContextOre", instruction = "LEGACY COPY" }
+effectsEnvironment.isLessonCue = false
 effectsEnvironment.lessons = { stored = 0, completedCueId = nil }
 emitObjective()
-last("objective", "Tip", "Store Ore 0/2", nil)
-expect(published[#published].spotlight == true, "A lesson card must pop")
-effectsEnvironment.lessons = { stored = 1, completedCueId = nil }
+last("objective", "Tip", "Mine Ore", nil)
+local hintPublished = #published
+effectsEnvironment.cue = { id = "LessonMineOre", instruction = "LEGACY COPY" }
+effectsEnvironment.isLessonCue = true
 emitObjective()
 expect(
-	operations[#operations][1] == "Update" and operations[#operations][3] == "Store Ore 1/2",
-	"A stored piece must update the lesson count in place"
+	#published == hintPublished + 1 and published[#published].spotlight == true,
+	"The lesson card replacing a same-text hint pops as a new step"
 )
 soundCount = #sounds
 effectsEnvironment.cue = nil
 effectsEnvironment.isLessonCue = false
-effectsEnvironment.lessons = { stored = 2, completedCueId = "LessonStoreOre" }
+effectsEnvironment.lessons = { stored = 0, completedCueId = "LessonMineOre" }
 emitObjective()
 expect(
-	operations[#operations][1] == "Update" and operations[#operations][3] == "Store Ore 2/2 \u{2705}",
-	"A finished lesson must show its done mark with the full count"
+	operations[#operations][1] == "Update" and operations[#operations][3] == "Mine Ore \u{2705}",
+	"The Mine Ore lesson shows its done mark"
+)
+runDelayed()
+-- Day 1 lessons: each card pops and shows its done mark when DayOneLessons reports it finished,
+-- before the card clears for the payoff. Store Ore needs one piece, so it reads without a count
+-- (docs/specs/day-one-ore-steps.md).
+effectsEnvironment.cue = { id = "LessonStoreOre", instruction = "LEGACY COPY" }
+effectsEnvironment.isLessonCue = true
+effectsEnvironment.lessons = { stored = 0, completedCueId = nil }
+emitObjective()
+last("objective", "Tip", "Store Ore", nil)
+expect(published[#published].spotlight == true, "A lesson card must pop")
+soundCount = #sounds
+effectsEnvironment.cue = nil
+effectsEnvironment.isLessonCue = false
+effectsEnvironment.lessons = { stored = 1, completedCueId = "LessonStoreOre" }
+emitObjective()
+expect(
+	operations[#operations][1] == "Update" and operations[#operations][3] == "Store Ore \u{2705}",
+	"A finished lesson must show its done mark"
 )
 expect(#sounds == soundCount + 1, "A finished lesson plays the confirm sound")
 runDelayed()

@@ -184,7 +184,12 @@ local FoundationConfig = {
 		-- Day 1 lessons (docs/specs/tutorial-overhaul.md, Part 2; DayOneLessonRules). Card and
 		-- payoff copy lives in HUDConfig.NOTIFICATIONS.COPY.
 		DAY_ONE_LESSONS = {
-			STORE_ORE_COUNT = 2,
+			-- The ore lessons in small steps (docs/specs/day-one-ore-steps.md, human 2026-11-23):
+			-- Mine Ore, Pick Up Ore, then store this many pieces, then Fuel the Generator.
+			STORE_ORE_COUNT = 1,
+			-- These quick steps' next card waits only this long after their done mark.
+			QUICK_PAYOFFS = table.freeze({ MineOre = true, PickUpOre = true }),
+			QUICK_PAYOFF_SECONDS = 1,
 			REQUIRED_GENERATOR_LEVEL = 2,
 			-- The next lesson's card waits this long after a payoff pops, so the payoff is read.
 			PAYOFF_SECONDS = 4,

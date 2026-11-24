@@ -14,6 +14,8 @@ type Observation = Rules.Observation
 local function observation(overrides: { [string]: any }?): Observation
 	local value: { [string]: any } = {
 		storedCount = 0,
+		minedCount = 0,
+		carryingOre = false,
 		deliveries = 0,
 		generatorLevel = 1,
 		insideShield = true,
@@ -96,16 +98,28 @@ function Tests.Run(): { casesTested: number }
 
 	-- A full pass, one lesson at a time.
 	local now = 100
-	local state = Rules.Start(observation(), now)
-	check(Rules.GetLesson(state) == "StoreOre" and Rules.GetCardStep(state, now) == "StoreOre", "starts at store ore")
+	local state = Rules.Start(observation({ minedCount = 2 }), now)
+	check(Rules.GetLesson(state) == "MineOre" and Rules.GetCardStep(state, now) == "MineOre", "starts at mine ore")
 	local payoff
-	state, payoff = Rules.Step(state, observation({ storedCount = 1 }), false, now)
-	check(payoff == nil and Rules.GetLesson(state) == "StoreOre", "one stored piece isn't enough")
-	state, payoff = Rules.Step(state, observation({ storedCount = 2 }), true, now)
+	state, payoff = Rules.Step(state, observation({ minedCount = 2 }), false, now)
+	check(payoff == nil and Rules.GetLesson(state) == "MineOre", "pieces already on the ground aren't mining")
+	state, payoff = Rules.Step(state, observation({ minedCount = 3 }), false, now)
+	check(payoff == "MineOre" and Rules.GetLesson(state) == "PickUpOre", "a new piece from your swing pays off")
+	check(Rules.GetCardStep(state, now) == nil, "a short gap after the done mark")
+	now += LESSONS.QUICK_PAYOFF_SECONDS
+	check(LESSONS.QUICK_PAYOFF_SECONDS < LESSONS.QUIET_PAYOFF_SECONDS, "the quick steps wait less than a quiet payoff")
+	check(Rules.GetCardStep(state, now) == "PickUpOre", "then the pick-up card")
+	state, payoff = Rules.Step(state, observation({ minedCount = 3 }), false, now)
+	check(payoff == nil, "nothing in hand yet")
+	state, payoff = Rules.Step(state, observation({ minedCount = 2, carryingOre = true }), false, now)
+	check(payoff == "PickUpOre" and Rules.GetLesson(state) == "StoreOre", "carrying a piece pays off")
+	now += LESSONS.QUICK_PAYOFF_SECONDS
+	check(Rules.GetCardStep(state, now) == "StoreOre", "then the store card")
+	state, payoff = Rules.Step(state, observation({ storedCount = 1 }), true, now)
 	check(payoff == nil and state.payoff == "StoreOre", "a paused payoff waits")
 	check(Rules.GetCardStep(state, now) == "StoreOre", "the card stays while its payoff waits")
-	state, payoff = Rules.Step(state, observation({ storedCount = 2 }), false, now)
-	check(payoff == "StoreOre" and Rules.GetLesson(state) == "FuelGenerator", "store ore pays off, then fuel")
+	state, payoff = Rules.Step(state, observation({ storedCount = 1 }), false, now)
+	check(payoff == "StoreOre" and Rules.GetLesson(state) == "FuelGenerator", "one store pays off, then fuel")
 	check(Rules.GetCardStep(state, now) == nil, "no card while the payoff is read")
 	state, payoff = Rules.Step(state, observation({ storedCount = 2, deliveries = 1 }), false, now + 1)
 	check(payoff == nil, "a delivery during the payoff gap doesn't count")
@@ -168,15 +182,19 @@ function Tests.Run(): { casesTested: number }
 
 	-- Lessons whose action already happened are skipped without a payoff.
 	local skipping = Rules.Start(observation({ storedCount = 3 }), 0)
-	check(Rules.GetLesson(skipping) == "FuelGenerator", "a full bracelet skips store ore")
-	skipping.index = 3
+	check(Rules.GetLesson(skipping) == "FuelGenerator", "ore in the bracelet skips mining, picking up and storing")
+	local carrying = Rules.Start(observation({ carryingOre = true }), 0)
+	check(Rules.GetLesson(carrying) == "MineOre", "ore in hand at the start still shows Mine Ore")
+	carrying, payoff = Rules.Step(carrying, observation({ carryingOre = true }), false, 0)
+	check(payoff == "MineOre", "and finishes it at once (it was mined)")
+	skipping.index = table.find(Rules.ORDER, "DomeAir") :: number
 	skipping.stage = 1
 	skipping, payoff =
 		Rules.Step(skipping, observation({ generatorLevel = 2, oxygenTier = 1, tutorialRescued = true }), false, 0)
 	check(payoff == "DomeAirInside" and Rules.GetLesson(skipping) == "RaidWarning", "done lessons are skipped")
 	local noAstronaut =
 		Rules.Start(observation({ storedCount = 2, generatorLevel = 2, oxygenTier = 1, tutorialAstronaut = false }), 0)
-	noAstronaut.index = 4
+	noAstronaut.index = table.find(Rules.ORDER, "GeneratorLevel") :: number
 	noAstronaut.stage = 0
 	noAstronaut, payoff = Rules.Step(
 		noAstronaut,
@@ -197,28 +215,60 @@ function Tests.Run(): { casesTested: number }
 	deliveryBaseline, payoff = Rules.Step(deliveryBaseline, observation({ deliveries = 0 / 0 }), false, 0)
 	check(payoff == nil, "a NaN count is ignored")
 
-	-- Store ore counts successful stores, not what the bracelet holds (QA 2026-11-23).
-	local stores = Rules.Start(observation({ storedCount = 1 }), 0)
-	check(
-		Rules.GetLesson(stores) == "StoreOre" and Rules.GetStoreCount(stores) == 0,
-		"ore already stored doesn't count"
-	)
-	stores, payoff = Rules.Step(stores, observation({ storedCount = 2 }), false, 0)
-	check(payoff == nil and Rules.GetStoreCount(stores) == 1, "one store counts one")
-	stores, payoff = Rules.Step(stores, observation({ storedCount = 0 }), false, 0)
-	check(payoff == nil and Rules.GetStoreCount(stores) == 1, "dropping or feeding ore keeps the count")
+	-- Store ore counts successful stores while its card is up, not what the bracelet holds.
+	check(LESSONS.STORE_ORE_COUNT == 1, "one piece to store (docs/specs/day-one-ore-steps.md)")
+	local storeIndex = table.find(Rules.ORDER, "StoreOre") :: number
+	local stores = Rules.Start(observation(), 0)
+	stores.index = storeIndex
 	stores, payoff = Rules.Step(stores, observation({ storedCount = 0 / 0 }), false, 0)
-	check(payoff == nil and Rules.GetStoreCount(stores) == 1, "a NaN ore count is ignored")
+	check(payoff == nil and Rules.GetStoreCount(stores) == 0, "a NaN ore count is ignored")
 	stores, payoff = Rules.Step(stores, observation({ storedCount = 1 }), false, 0)
-	check(payoff == "StoreOre" and Rules.GetStoreCount(stores) == 2, "the second store finishes the lesson")
+	check(payoff == "StoreOre" and Rules.GetStoreCount(stores) == 1, "one store finishes the lesson")
+	local dropped = Rules.Start(observation(), 0)
+	dropped.index = storeIndex
+	dropped.lastStored = 2
+	dropped, payoff = Rules.Step(dropped, observation({ storedCount = 1 }), false, 0)
+	check(payoff == nil and Rules.GetStoreCount(dropped) == 0, "ore leaving the bracelet isn't a store")
 	local burst = Rules.Start(observation(), 0)
+	burst.index = storeIndex
 	burst = Rules.Step(burst, observation({ storedCount = 5 }), true, 0)
 	check(Rules.GetStoreCount(burst) == LESSONS.STORE_ORE_COUNT, "the card's count stops at its goal")
 	burst = Rules.Step(burst, observation({ storedCount = 0 }), true, 0)
 	check(burst.payoff == "StoreOre", "a finished lesson stays finished after the ore leaves")
 
 	-- Every lesson's ids line up with the card and payoff copy.
-	check(#Rules.ORDER == 7, "seven lessons")
+	check(#Rules.ORDER == 9, "nine lessons")
+	check(
+		Rules.ORDER[1] == "MineOre"
+			and Rules.ORDER[2] == "PickUpOre"
+			and Rules.ORDER[3] == "StoreOre"
+			and Rules.ORDER[4] == "FuelGenerator",
+		"mine, pick up, store, then fuel"
+	)
+	-- A piece stored straight off the ground (PC: F while aiming) covers mining, picking up and
+	-- storing: Mine Ore finishes, and ore now in the bracelet skips the next two to fuel.
+	local direct = Rules.Start(observation(), 0)
+	direct, payoff = Rules.Step(direct, observation({ storedCount = 1 }), false, 0)
+	check(
+		payoff == "MineOre" and Rules.GetLesson(direct) == "FuelGenerator",
+		"a direct store doesn't stall the ore steps"
+	)
+	local directLater = Rules.Start(observation(), 0)
+	directLater.index = table.find(Rules.ORDER, "PickUpOre") :: number
+	directLater, payoff = Rules.Step(directLater, observation({ storedCount = 1 }), false, 0)
+	check(payoff == "PickUpOre", "a direct store during Pick Up Ore finishes it too")
+	-- A piece mined in the gap before the Mine Ore card shows still counts once it does.
+	local gap = Rules.Start(observation(), 0)
+	gap.resumeAt = 5
+	gap, payoff = Rules.Step(gap, observation({ minedCount = 1 }), false, 1)
+	check(payoff == nil, "nothing finishes before the card shows")
+	gap, payoff = Rules.Step(gap, observation({ minedCount = 1 }), false, 5)
+	check(payoff == "MineOre", "a drop during the gap finishes Mine Ore when the card shows")
+	local minedNan = Rules.Start(observation(), 0)
+	minedNan, payoff = Rules.Step(minedNan, observation({ minedCount = 0 / 0 }), false, 0)
+	check(payoff == nil, "a NaN mined count is ignored")
+	minedNan, payoff = Rules.Step(minedNan, observation({ minedCount = "3" :: any }), false, 0)
+	check(payoff == nil, "a non-number mined count is ignored")
 	check(
 		table.find(Rules.ORDER, "RescueAstronaut") == table.find(Rules.ORDER, "OxygenCapacity") :: number + 1,
 		"the rescue follows the oxygen tank"

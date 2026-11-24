@@ -1434,7 +1434,18 @@ local function AdaptiveGuidance(props: any)
 					end
 				end
 			elseif props.phase == phases.NORMAL_RUN and lessonStep ~= nil then
-				if lessonStep == "StoreOre" then
+				if lessonStep == "MineOre" then
+					openingTarget, targetKind =
+						findNearest(CollectionService:GetTagged("OreNode"), isMineableOre), "Ore"
+				elseif lessonStep == "PickUpOre" then
+					-- A piece on the ground, the player's own drops first; else a rock to mine.
+					local own = findNearest(CollectionService:GetTagged("WorldItem"), function(item: Instance): boolean
+						return isOrePiece(item)
+							and isLooseWorldItem(item)
+							and item:GetAttribute("SpawnSourceUserId") == localPlayer.UserId
+					end, HINTS.CONTEXT_HELP_RADIUS_STUDS)
+					openingTarget, targetKind = own or findOreToGather(), "Ore"
+				elseif lessonStep == "StoreOre" then
 					-- Carrying ore, the card says how to store it and nothing in the world needs
 					-- pointing at; otherwise the arrow leads to ore.
 					carryingOre = findCarriedOre() ~= nil
@@ -1635,8 +1646,11 @@ local function AdaptiveGuidance(props: any)
 		else nil
 	local lessonDoneStep = if lessonDoneObjective ~= nil then lessonDoneObjective.step else nil
 	local lessonDoneText = if lessonDoneObjective ~= nil then lessonDoneObjective.text else nil
+	-- The step too: the "Mine Ore" context hint and the Mine Ore lesson card share their text, and
+	-- a text-only key kept the hint's step, so the lesson card never popped or got its done mark.
 	local objectiveDependencies: { string | boolean } = {
 		objectiveText or "",
+		objectiveStep or "",
 		props.visible == true,
 		helpRequested,
 		props.blocked == true,
@@ -1651,7 +1665,10 @@ local function AdaptiveGuidance(props: any)
 			objectiveStepRef.current = nil
 			return noop
 		end
-		if props.blocked == true or objectiveText == objectiveTextRef.current then
+		if
+			props.blocked == true
+			or (objectiveText == objectiveTextRef.current and objectiveStep == objectiveStepRef.current)
+		then
 			return noop
 		end
 		local previousStep, previousText = objectiveStepRef.current, objectiveTextRef.current

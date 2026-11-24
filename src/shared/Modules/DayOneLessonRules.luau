@@ -13,7 +13,9 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local LESSONS = GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS
 
 export type LessonId =
-	"StoreOre"
+	"MineOre"
+	| "PickUpOre"
+	| "StoreOre"
 	| "FuelGenerator"
 	| "DomeAir"
 	| "GeneratorLevel"
@@ -21,7 +23,9 @@ export type LessonId =
 	| "RescueAstronaut"
 	| "RaidWarning"
 export type PayoffId =
-	"StoreOre"
+	"MineOre"
+	| "PickUpOre"
+	| "StoreOre"
 	| "FuelGenerator"
 	| "DomeAirOutside"
 	| "DomeAirInside"
@@ -35,6 +39,11 @@ export type Observation = {
 	-- so only a successful store moves it; dropping ore or feeding it to the generator doesn't
 	-- take progress back, and ore already stored when the lesson starts doesn't count.
 	storedCount: number,
+	-- Loose ore pieces in the world that this player's swings dropped (SpawnSourceUserId). The
+	-- mine-ore lesson counts a rise, like the store count.
+	minedCount: number,
+	-- The player is carrying an ore piece.
+	carryingOre: boolean,
 	-- Fuel deliveries to the generator seen so far, by anyone in the crew.
 	deliveries: number,
 	generatorLevel: number,
@@ -62,6 +71,10 @@ export type State = {
 	-- the last observation, so a store shows as a rise.
 	stores: number,
 	lastStored: number,
+	-- Mined pieces at the last observation, so a new drop shows as a rise, and the drops counted
+	-- while the mine-ore lesson is up (even in its gap before the card shows).
+	lastMined: number,
+	mines: number,
 	-- A finished lesson's payoff that waits for a moment with nothing pausing the lessons.
 	payoff: PayoffId?,
 	-- The current lesson starts counting after the previous payoff has been read.
@@ -69,6 +82,8 @@ export type State = {
 }
 
 local ORDER: { LessonId } = {
+	"MineOre",
+	"PickUpOre",
 	"StoreOre",
 	"FuelGenerator",
 	"DomeAir",
@@ -83,8 +98,9 @@ local DayOneLessonRules = {}
 
 DayOneLessonRules.ORDER = ORDER
 
-local function finite(value: number, fallback: number): number
-	if value ~= value or value == math.huge or value == -math.huge then
+-- A missing or non-number reading (an older caller, a bad attribute) is the fallback too.
+local function finite(value: any, fallback: number): number
+	if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
 		return fallback
 	end
 	return value
@@ -93,7 +109,8 @@ end
 -- A lesson whose action already happened is skipped without a payoff. For store ore that is
 -- a bracelet already holding enough ore when the lessons start (a rejoin mid-run).
 local function alreadyDone(lesson: LessonId, observation: Observation): boolean
-	if lesson == "StoreOre" then
+	if lesson == "MineOre" or lesson == "PickUpOre" or lesson == "StoreOre" then
+		-- Ore already in the bracelet means mining, picking up and storing all happened.
 		return finite(observation.storedCount, 0) >= LESSONS.STORE_ORE_COUNT
 	elseif lesson == "GeneratorLevel" then
 		return finite(observation.generatorLevel, 0) >= LESSONS.REQUIRED_GENERATOR_LEVEL
@@ -121,6 +138,8 @@ local function copy(state: State): State
 		lastDeliveries = state.lastDeliveries,
 		stores = state.stores,
 		lastStored = state.lastStored,
+		lastMined = state.lastMined,
+		mines = state.mines,
 		payoff = state.payoff,
 		resumeAt = state.resumeAt,
 	}
@@ -134,6 +153,8 @@ function DayOneLessonRules.Start(observation: Observation, now: number): State
 		lastDeliveries = finite(observation.deliveries, 0),
 		stores = 0,
 		lastStored = math.max(0, finite(observation.storedCount, 0)),
+		lastMined = math.max(0, finite(observation.minedCount, 0)),
+		mines = 0,
 		payoff = nil,
 		resumeAt = now,
 	}
@@ -175,7 +196,12 @@ end
 -- How long the next lesson waits after a payoff: long enough to read one that shows text, a short
 -- beat after one that doesn't (LESSONS.SHOWN_PAYOFFS).
 function DayOneLessonRules.PayoffHoldSeconds(payoff: string): number
-	return if LESSONS.SHOWN_PAYOFFS[payoff] == true then LESSONS.PAYOFF_SECONDS else LESSONS.QUIET_PAYOFF_SECONDS
+	if LESSONS.SHOWN_PAYOFFS[payoff] == true then
+		return LESSONS.PAYOFF_SECONDS
+	elseif LESSONS.QUICK_PAYOFFS[payoff] == true then
+		return LESSONS.QUICK_PAYOFF_SECONDS
+	end
+	return LESSONS.QUIET_PAYOFF_SECONDS
 end
 
 function DayOneLessonRules.Step(
@@ -189,12 +215,29 @@ function DayOneLessonRules.Step(
 	-- A bad reading keeps the last one, so a later good one isn't taken for a store.
 	local stored = math.max(0, finite(observation.storedCount, nextState.lastStored))
 	local lesson = ORDER[nextState.index]
-	if lesson == "StoreOre" and stored > nextState.lastStored then
+	-- A store counts from Mine Ore on: on PC a piece can go into the bracelet straight off the
+	-- ground (F while aiming at it), which also covers mining and picking up (review, 2026-11-23).
+	local oreLesson = lesson == "MineOre" or lesson == "PickUpOre" or lesson == "StoreOre"
+	if oreLesson and stored > nextState.lastStored then
 		nextState.stores += stored - nextState.lastStored
 	end
 	nextState.lastStored = stored
+	local mined = math.max(0, finite(observation.minedCount, nextState.lastMined))
+	if lesson == "MineOre" and mined > nextState.lastMined then
+		nextState.mines += mined - nextState.lastMined
+	end
+	nextState.lastMined = mined
 	if lesson ~= nil and nextState.payoff == nil and now >= nextState.resumeAt then
-		if lesson == "StoreOre" then
+		if lesson == "MineOre" then
+			-- A new piece from this player's swing, or one already in hand.
+			if nextState.mines > 0 or observation.carryingOre or nextState.stores > 0 then
+				nextState.payoff = "MineOre"
+			end
+		elseif lesson == "PickUpOre" then
+			if observation.carryingOre or nextState.stores > 0 then
+				nextState.payoff = "PickUpOre"
+			end
+		elseif lesson == "StoreOre" then
 			if nextState.stores >= LESSONS.STORE_ORE_COUNT then
 				nextState.payoff = "StoreOre"
 			end

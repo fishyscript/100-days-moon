@@ -61,6 +61,17 @@ local deliveryListeners = {}
 local astronaut = instance()
 function astronaut:IsDescendantOf(parent) return parent == Workspace end
 local astronautsTagged = {}
+-- Loose and carried ore pieces (WorldItem tag) for the mine and pick-up steps.
+local worldItems = {}
+localPlayer.UserId = 7
+local function orePiece(attributes)
+ local piece = instance()
+ piece.attributes = attributes
+ piece.attributes.ItemType = 'Iron_Fragment'
+ function piece:IsDescendantOf(parent) return parent == Workspace end
+ table.insert(worldItems, piece)
+ return piece
+end
 local sent, published, fired = {}, {}, {}
 local quiet = nil
 local cache = {
@@ -94,7 +105,7 @@ loadModule = function(ref)
  setfenv(chunk, setmetatable({
   game = { GetService = function(_, service)
    if service == 'Players' then return { LocalPlayer = localPlayer } elseif service == 'Workspace' then return Workspace end
-   if service == 'CollectionService' then return { GetTagged = function() return astronautsTagged end } end
+   if service == 'CollectionService' then return { GetTagged = function(_, tag) return if tag == 'WorldItem' then worldItems else astronautsTagged end } end
    return node(service)
   end },
   script = node(name), require = loadModule, task = taskStub, os = { clock = function() return clock end },
@@ -151,13 +162,28 @@ check(quiet == true, 'quiet through the first days')
 check(fuelHold < LESSONS.PAYOFF_SECONDS and DayOneLessonRules.PayoffHoldSeconds('DomeAirOutside') == LESSONS.PAYOFF_SECONDS, 'a hidden payoff waits less than a shown one')
 localPlayer.attributes[GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME] = true
 tick()
-check(view.step == 'StoreOre' and view.stored == 0, 'the bracelet starts the store-ore lesson')
+-- The ore lessons in small steps (docs/specs/day-one-ore-steps.md): mine, pick up, store one.
+local function tickUntil(predicate, limit)
+ for _ = 1, limit do if predicate() then return true end; tick() end
+ return predicate()
+end
+check(view.step == 'MineOre', 'the bracelet starts the mine-ore lesson')
+orePiece({ State = 'World', SpawnSourceUserId = 999 }); tick()
+check(view.step == 'MineOre', "another player's dropped piece isn't mining")
+local mined = orePiece({ State = 'World', SpawnSourceUserId = 7 }); tick()
+check(view.step == nil and view.completedCueId == 'LessonMineOre', 'a piece from your own swing finishes Mine Ore')
+check(tickUntil(function() return view.step == 'PickUpOre' end, 40), 'Pick Up Ore follows')
+check(clock < 30, 'quick steps follow each other without the long gap')
+mined.attributes.State = 'Dragged'; mined.attributes.DragOwnerUserId = 7; tick()
+check(view.step == nil and view.completedCueId == 'LessonPickUpOre', 'carrying a piece finishes Pick Up Ore')
+check(tickUntil(function() return view.step == 'StoreOre' end, 40), 'Store Ore follows')
+check(view.stored == 0, 'nothing is stored yet')
+table.clear(published); table.clear(fired)
 localPlayer.attributes.SackCount = 1; localPlayer.attributes.SackOreCount = 0; tick()
 check(view.step == 'StoreOre' and view.stored == 0, 'the starting ration in the bracelet is not stored ore')
+table.remove(worldItems, table.find(worldItems, mined))
 localPlayer.attributes.SackCount = 2; localPlayer.attributes.SackOreCount = 1; tick()
-check(view.step == 'StoreOre' and view.stored == 1, 'the card counts stored ore')
-localPlayer.attributes.SackCount = 3; localPlayer.attributes.SackOreCount = 2; tick()
-check(view.step == nil and view.completedCueId == 'LessonStoreOre', 'storing two ends the card and marks it done')
+check(view.step == nil and view.completedCueId == 'LessonStoreOre', 'storing one ends the card and marks it done')
 check(#published == 0, 'the payoff waits for the done mark')
 tick(); tick()
 check(#published == 0, 'still inside the done mark')

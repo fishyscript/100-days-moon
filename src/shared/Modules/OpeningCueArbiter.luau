@@ -80,6 +80,8 @@ local COPY = table.freeze({
 	CRAFT_BRACELET = "CRAFT A TIER 1 STORAGE BRACELET",
 	EQUIP_BRACELET = "EQUIP YOUR STORAGE BRACELET",
 	WAIT_BRACELET = "WAIT FOR A CREW BRACELET TO BE AVAILABLE",
+	LESSON_MINE_ORE = "MINE AN ORE ROCK",
+	LESSON_PICK_UP_ORE = "PICK UP A PIECE OF ORE",
 	LESSON_STORE_ORE = "STORE ORE IN YOUR BRACELET",
 	LESSON_FUEL = "PUT FUEL IN THE GENERATOR",
 	LESSON_LEAVE_SHIELD = "STEP OUTSIDE THE SHIELD",
@@ -93,6 +95,8 @@ local COPY = table.freeze({
 
 -- Day 1 lesson step -> its copy and world target. Stepping outside has no single target.
 local LESSON_COPY: { [string]: string } = {
+	MineOre = COPY.LESSON_MINE_ORE,
+	PickUpOre = COPY.LESSON_PICK_UP_ORE,
 	StoreOre = COPY.LESSON_STORE_ORE,
 	FuelGenerator = COPY.LESSON_FUEL,
 	LeaveShield = COPY.LESSON_LEAVE_SHIELD,
@@ -103,6 +107,8 @@ local LESSON_COPY: { [string]: string } = {
 	ReturnAstronaut = COPY.LESSON_RETURN_ASTRONAUT,
 }
 local LESSON_TARGETS: { [string]: TargetKind } = {
+	MineOre = "Ore",
+	PickUpOre = "Ore",
 	StoreOre = "Ore",
 	FuelGenerator = "GeneratorIntake",
 	ReturnShield = "GeneratorIntake",

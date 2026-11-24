@@ -7213,3 +7213,15 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   walkway); no gamepad store binding (from item 1); the final Day 1 lesson waits for day 3 (from item 1,
   needs a decision).
 - **Status:** done, committed, not pushed.
+
+### Ore lessons in small steps (2026-11-23, Claude, main session)
+
+- **Asked:** split "Store Ore 0/2" into Mine Ore → Pick Up Ore → (Store Ore, one piece, the human's
+  choice) → Fuel the Generator. Spec [day-one-ore-steps](specs/day-one-ore-steps.md), approved
+  in chat (option B).
+- **Done:** see [FoundationUIController](systems/FoundationUIController.md#ore-lessons-in-small-steps-2026-11-23);
+  also fixed the objective card ignoring a step change when the text stayed the same.
+- **Checks:** 65 rules suites, the lesson, notification and guidance runners; Studio run of the four
+  cards. Quick review fixes applied.
+- **Not verified:** a real pickaxe mine and pickup, a phone.
+- **Status:** done, committed, not pushed.

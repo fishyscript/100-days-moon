@@ -1164,6 +1164,8 @@ return table.freeze({
 			OBJECTIVE_DONE = "%s \u{2705}",
 			-- Day 1 lessons (Part 2): the card is the action, the payoff after it is the why.
 			-- The game calls the dome the Shield everywhere else, so the copy does too.
+			OBJECTIVE_LESSON_MINE_ORE = "Mine Ore",
+			OBJECTIVE_LESSON_PICK_UP_ORE = "Pick Up Ore",
 			OBJECTIVE_LESSON_STORE_ORE = "Store Ore",
 			-- The store-ore card while the player carries ore, so storing needs no guessing (QA
 			-- 2026-11-23: 7 of about 20 testers were confused here, one stuck). %s is the store key

@@ -499,3 +499,30 @@ From the approved [astronaut-tutorial-and-raid-warning](../specs/astronaut-tutor
   a run that ends first repeats all seven lessons next run. The client also stops after three
   sends (`COMPLETE_MAX_SENDS`) even if the server refused. The marks still wait for a 12 s stall
   on this card (`HINTS.NO_PROGRESS_SECONDS`), unchanged.
+
+## Ore lessons in small steps (2026-11-23)
+
+- **Asked** (human, chat, 2026-11-23): "change the store two ore to more steps? have it say mine ore,
+  then pick up ore, and then fuel generator"; with storing kept as one step (option B of
+  [day-one-ore-steps](../specs/day-one-ore-steps.md)).
+- **Now:** Mine Ore → Pick Up Ore → Store Ore (one piece, no count on the card) → Fuel the Generator,
+  then the rest as before (`DayOneLessonRules.ORDER`, nine lessons).
+  - Mine Ore: a new loose ore piece whose `SpawnSourceUserId` is the player (counted while the step
+    is current, even in its gap before the card shows), or ore in hand, or a store.
+  - Pick Up Ore: carrying an ore piece, or a store (PC can store straight off the ground).
+  - Store Ore: one store while the ore steps are up (`STORE_ORE_COUNT` 1); the carrying prompt from
+    `7709c71` stays. Ore already in the bracelet when a step starts skips the ore steps.
+  - Mine Ore and Pick Up Ore wait `QUICK_PAYOFF_SECONDS` (1) before the next card, not 2.5.
+  - Arrows: Mine Ore → nearest open ore rock; Pick Up Ore → the player's own loose piece, else
+    `findOreToGather`. Marks keep the 12 s stall rule.
+  - `DayOneLessons` scans the world's ore pieces only while Mine Ore or Pick Up Ore is current.
+- **Fixed on the way:** the objective card effect was keyed on text only. The "Mine Ore" context
+  hint and the Mine Ore lesson card share their text, so the lesson card kept the hint's step: no
+  pop and no done mark. It is keyed on step too now (test in `notification-foundation-tests`).
+- **Checks:** `DayOneLessonRulesTests` (88: order, rises only, direct store, gap drop, NaN, skips),
+  the DayOneLessons hook runner (fake ore pieces), notification source and foundation tests, guidance
+  and arrow runners, all 65 rules suites. Studio (game dev place, a client-side probe for the dropped
+  and carried piece, the server's `SackOreCount` for the store): Mine Ore (arrow on an open Iron rock
+  after the stall) → Mine Ore ✅ → Pick Up Ore → Pick Up Ore ✅ → "Hold out your bracelet and press F to
+  store" → Fuel the Generator. Quick review: the direct-store stall, the gap baseline and the scan
+  cost, all fixed. **Not verified:** a real mine and pickup with the pickaxe, and on a phone.

@@ -287,7 +287,7 @@ expectGroup(first, "drop", true, "Fallback mouse drop")
 playerValue(CONFIG.ATTRIBUTES.EQUIPPED_ITEM, "LunarBraceletT1")
 playerValue(CONFIG.ATTRIBUTES.SACK_COUNT, 1)
 expectGroup(first, "drop", true, "Bracelet top item")
-expect(dropText(first).Text == "[Q] Drop Last", "Bracelet top item text")
+expect(dropText(first).Text == "[F] Take Out", "Bracelet top item text (F takes out)")
 playerValue(CONFIG.ATTRIBUTES.SACK_COUNT, 0)
 expectGroup(first, "drop", false, "Empty bracelet")
 playerValue(CONFIG.ATTRIBUTES.SACK_COUNT, 4)
@@ -479,7 +479,7 @@ expect(dropText(third).Text == "[X] Configured Drop Item", "Held-drop key/copy m
 setCursor(true)
 expect(rowOf(third, 1).Text == "[C+Wheel] Configured Lock Cursor", "Unlocked cursor copy must come from config")
 playerValue(CONFIG.ATTRIBUTES.EQUIPPED_ITEM, "LunarBraceletT3")
-expect(dropText(third).Text == "[X] Configured Drop Last", "Bracelet drop copy must come from config")
+expect(dropText(third).Text == "[R] Configured Take Out", "Bracelet take-out uses the store key and config copy")
 changedStop()
 GameConfig.CAMERA.CURSOR_TOGGLE_KEY_CODE = originalKeys.cursor
 GameConfig.SACK.STORE_KEY_CODE = originalKeys.store

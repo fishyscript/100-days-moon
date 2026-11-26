@@ -114,10 +114,10 @@ function HUDHints.Start(controller: Controller): () -> ()
 		local drop, label = dropHolder, dropLabel
 		local kind = dropKind()
 		if drop and label and keyboard and kind ~= nil then
-			label.Text = hintText(
-				GameConfig.LOADOUT.DROP_KEY_CODE,
-				if kind == "Sack" then LABELS.DROP_LAST else LABELS.DROP_ITEM
-			)
+			-- F both stores and takes out of the bracelet (SackInputRules); Q still drops tools.
+			label.Text = if kind == "Sack"
+				then hintText(GameConfig.SACK.STORE_KEY_CODE, LABELS.DROP_LAST)
+				else hintText(GameConfig.LOADOUT.DROP_KEY_CODE, LABELS.DROP_ITEM)
 			if unregisterDrop == nil then
 				unregisterDrop = controller.RegisterPiece("drop", drop)
 			end

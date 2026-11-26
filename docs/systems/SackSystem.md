@@ -63,3 +63,27 @@ Per-player tables publish capacity/count/top-item/fuel/raw-Iron attributes. Cust
 - The touch Store button stores crew coal too (`InteractionController._getStoreActionText`, which
   read "CARRY TO GRINDER" before).
 - Spec: [bracelet-crew-coal](../specs/bracelet-crew-coal.md).
+
+## F stores and takes out (2026-11-25)
+
+From spec [starter-bracelet-and-replay](../specs/starter-bracelet-and-replay.md), part 2. The change is client only; `SackRequest` and its server checks are unchanged.
+
+- **With the bracelet held, F does the first that applies** (`SackInputRules.ResolveStoreKey`,
+  `InteractionController._requestSackKey`):
+  1. Carrying a storable item: store it.
+  2. Aiming at a storable ground item (desktop): store it.
+  3. The bracelet has items: take out the last one.
+- Carrying something unstorable makes F do nothing.
+- **Gamepad X** does the same while the bracelet is held. Without the bracelet it still drops a
+  loadout item.
+- **Q** still takes out (decision A3).
+- **Quick right-click no longer takes out.** `SACK.QUICK_RIGHT_CLICK_*` and the right-mouse state
+  are removed.
+- **Copy:**
+  - The drop hint reads "[F] Take Out".
+  - The touch Drop Last button reads "Take Out". It shares the Secondary slot with Store and never
+    shows at the same time, so it acts as the one context button.
+  - The unused field-manual strings now say F / X to take out.
+- **Checks:** `SackInputRulesTests`, the HUD hints runner, and the crafting-action runner.
+- **Not verified:** a real F press and gamepad X in Play (simulated input doesn't reach the locked
+  Studio screen); touch on a phone.

@@ -19,6 +19,7 @@ local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnim
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RangedWeaponCatalog = require(ReplicatedStorage.Shared.Modules.RangedWeaponCatalog)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
+local SackInputRules = require(ReplicatedStorage.Shared.Modules.SackInputRules)
 local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local WorldItemInfoRules = require(ReplicatedStorage.Shared.Modules.WorldItemInfoRules)
 local WorldItemReleaseRules = require(ReplicatedStorage.Shared.Modules.WorldItemReleaseRules)
@@ -273,10 +274,6 @@ local itemInfoOverlay: ItemInfoOverlay.Handle? = nil
 local itemInfoTouchSuppressUntil = -math.huge
 -- Presentation only: the eat cue waits for Hunger to rise soon after this request.
 local lastEatRequestedAt = -math.huge
-
-local rightMousePending = false
-local rightMouseStartedAt = 0
-local rightMouseMovement = 0
 
 local cachedAnimator: Animator? = nil
 local cachedSwingTrack: AnimationTrack? = nil
@@ -2362,6 +2359,30 @@ function InteractionController._requestStoreHoveredItem()
 	setHoveredWorldItem(nil)
 end
 
+-- F (and gamepad X while the bracelet is held) stores what's carried or aimed at, else takes
+-- out the last stored item (SackInputRules). Right-click no longer takes out (2026-11-25).
+function InteractionController._requestSackKey()
+	if not InteractionController._canUseWorldActions() or pendingDraggedItem then
+		return
+	end
+	local carrying: SackInputRules.Carrying = if activeDraggedItem == nil
+		then "None"
+		elseif isStorable(activeDraggedItem) then "Storable"
+		else "Other"
+	local aimedStorable = carrying == "None"
+		and isDesktopPointerAvailable()
+		and isStorable((getDirectWorldItem(getAimViewportPosition())))
+	local action =
+		SackInputRules.ResolveStoreKey(isSackEquipped(), carrying, aimedStorable, localPlayer:GetAttribute("SackCount"))
+	if action == "StoreCarried" then
+		InteractionController._requestStoreDraggedItem()
+	elseif action == "StoreAimed" then
+		InteractionController._requestStoreHoveredItem()
+	elseif action == "TakeOut" then
+		InteractionController._requestDropLastItem()
+	end
+end
+
 function InteractionController._requestEatItem(item: BasePart?)
 	if not InteractionController._canUseWorldActions() or item == nil or not isConsumable(item) then
 		return
@@ -3038,6 +3059,11 @@ function InteractionController._onInputBegan(input: InputObject, gameProcessedEv
 		end
 		return
 	end
+	if input.KeyCode == GameConfig.LOADOUT.DROP_GAMEPAD_KEY_CODE and isSackEquipped() then
+		-- With the bracelet held, gamepad X is the store key (it also takes out).
+		InteractionController._requestSackKey()
+		return
+	end
 	if
 		input.KeyCode == GameConfig.LOADOUT.DROP_KEY_CODE
 		or input.KeyCode == GameConfig.LOADOUT.DROP_GAMEPAD_KEY_CODE
@@ -3046,19 +3072,8 @@ function InteractionController._onInputBegan(input: InputObject, gameProcessedEv
 		return
 	end
 
-	if input.UserInputType == Enum.UserInputType.MouseButton2 then
-		rightMousePending = true
-		rightMouseStartedAt = os.clock()
-		rightMouseMovement = 0
-		return
-	end
-
 	if input.KeyCode == GameConfig.SACK.STORE_KEY_CODE then
-		if activeDraggedItem then
-			InteractionController._requestStoreDraggedItem()
-		else
-			InteractionController._requestStoreHoveredItem()
-		end
+		InteractionController._requestSackKey()
 		return
 	end
 	if input.KeyCode == CONTEXT_KEY_CODE then
@@ -3069,12 +3084,6 @@ function InteractionController._onInputBegan(input: InputObject, gameProcessedEv
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		primaryMouseHeld = true
 		InteractionController._handlePrimaryInput(input)
-	end
-end
-
-function InteractionController._onInputChanged(input: InputObject)
-	if rightMousePending and input.UserInputType == Enum.UserInputType.MouseMovement then
-		rightMouseMovement += input.Delta.Magnitude
 	end
 end
 
@@ -3095,17 +3104,6 @@ function InteractionController._onInputEnded(input: InputObject): ()
 			setItemHighlight(nil, nil)
 		end
 		return
-	end
-
-	if input.UserInputType ~= Enum.UserInputType.MouseButton2 or not rightMousePending then
-		return
-	end
-	local elapsed = os.clock() - rightMouseStartedAt
-	local isQuickClick = elapsed <= GameConfig.SACK.QUICK_RIGHT_CLICK_SECONDS
-		and rightMouseMovement <= GameConfig.SACK.QUICK_RIGHT_CLICK_MAX_MOVEMENT
-	rightMousePending = false
-	if isQuickClick then
-		InteractionController._requestDropLastItem()
 	end
 end
 
@@ -3273,13 +3271,11 @@ function InteractionController.Init()
 	InteractionController._watchHudControls(playerGui)
 
 	UserInputService.InputBegan:Connect(InteractionController._onInputBegan)
-	UserInputService.InputChanged:Connect(InteractionController._onInputChanged)
 	UserInputService.InputEnded:Connect(InteractionController._onInputEnded)
 	UserInputService.TouchTap:Connect(InteractionController._onTouchTap)
 	UserInputService.WindowFocusReleased:Connect(function()
 		primaryMouseHeld = false
 		stopMiningHold(true)
-		rightMousePending = false
 		setHoveredWorldItem(nil)
 		if activeDraggedItem and not dragUsesTouch then
 			InteractionController._requestEndDrag()
@@ -3355,7 +3351,6 @@ function InteractionController.Init()
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.ACTIVE_ATTRIBUTE_NAME):Connect(function()
 		if isCraftingActive() and not isCraftingOutputInteractionActive() then
 			primaryMouseHeld = false
-			rightMousePending = false
 			stopMiningHold(true)
 			clearDragState()
 			setHoveredWorldItem(nil)
@@ -3365,7 +3360,6 @@ function InteractionController.Init()
 	localPlayer:GetAttributeChangedSignal(GameConfig.CRAFTING.PRESENTATION_ATTRIBUTE_NAME):Connect(function()
 		if isCraftingActive() and not isCraftingOutputInteractionActive() then
 			primaryMouseHeld = false
-			rightMousePending = false
 			stopMiningHold(true)
 			clearDragState()
 			setHoveredWorldItem(nil)
@@ -3504,7 +3498,6 @@ end
 
 function InteractionController.PrepareForCinematic()
 	primaryMouseHeld = false
-	rightMousePending = false
 	stopMiningHold(true)
 	if activeDraggedItem ~= nil and not endingDrag then
 		InteractionController._requestEndDrag()

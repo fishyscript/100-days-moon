@@ -279,7 +279,7 @@ storeBound()
 assert(storeSent==storeRequestPayload and sent==nil,"touch Store dispatched drop instead of storage")
 local Enum={KeyCode={ButtonR2="R2"},UserInputType={MouseButton1="Mouse1"}}
 local CONTEXT_KEY_CODE="E"
-${region(client,'function InteractionController._onInputBegan(', '\nfunction InteractionController._onInputChanged')}
+${region(client,'function InteractionController._onInputBegan(', '\nfunction InteractionController._onInputEnded')}
 storeSent=nil; InteractionController._onInputBegan({KeyCode="F"},false)
 assert(storeSent==storeRequestPayload,"crafting branch swallowed desktop Store key")
 sent=nil; endingDrag=false; InteractionController._onInputBegan({KeyCode="Q"},false)

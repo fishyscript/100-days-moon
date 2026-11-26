@@ -377,7 +377,7 @@ return table.freeze({
 			RELEASING = "Releasing",
 			STORE = "Store",
 			DROP_ITEM = "Drop Item",
-			DROP_LAST = "Drop Last",
+			DROP_LAST = "Take Out",
 			BRACELET_FULL = "Bracelet Full",
 			SPRINT = "Sprint",
 		}),
@@ -904,7 +904,7 @@ return table.freeze({
 			EAT = "Eat",
 			GUIDE = "Guide",
 			DROP_ITEM = "Drop Item",
-			DROP_LAST = "Drop Last",
+			DROP_LAST = "Take Out",
 		}),
 	}),
 	-- Center aim marker (also the cursor while it is released): not a crosshair, a brush dot at

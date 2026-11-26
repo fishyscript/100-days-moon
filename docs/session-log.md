@@ -7283,3 +7283,70 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   first guesses for a look review).
 - **Data/remote:** new packets `FogSnapshot` and `FogReveal` in `Network` (game place only).
 - **Status:** B done, committed, not pushed. C (flat ground) is next.
+
+### Early-game fixes C: flat part ground instead of Terrain (2026-11-26, Claude, main session + build subagent)
+
+- **Asked:** task C of the early-game prompts; spec [flat-ground](specs/flat-ground.md) (step-1
+  report, then approved with all recommended options). Built by a Claude subagent, reviewed by a
+  second one, checked in Studio by the main session.
+- **Done:** `MapGenerationConfig` `GROUND_MODE = "FlatParts"` (rollback: `"Terrain"`, one line;
+  generation version 27 vs 17). In flat mode:
+  - The height sampler is a constant 32 with an up normal.
+  - `FlatGroundWriter` builds 128-stud plates aligned to the 64-stud fog grid, a backstop, an
+    outward edge ring, and both cave chambers as part shells with ramps. About 1,000 parts in
+    `GameMap.Ground`, a Persistent Model.
+  - Terrain writes and carving are skipped.
+  - `GroundQuery` replaces every Terrain-only ray, IsA check and box check from the spec table.
+  - Decor and rocks skip the base and raid routes.
+  - Fallback seeds 528065038 and 2147483629 are replaced by 14 and 11 (they failed on flat ground).
+  - New `tools/world-generation/run-fallback-seed-tests.mjs`.
+  - See [FlatGroundWriter](systems/FlatGroundWriter.md) and
+    [MapGenerationSystem](systems/MapGenerationSystem.md).
+- **Checks:** rules suites; all 74 `tools/*/run-*.mjs`; the fallback runner 16/16 in both modes.
+  Studio (game dev place):
+  - Flat generation in 5–6 s, against 23–32 s on Terrain; client sees all 1,001 ground parts.
+  - 60 sampled ore rocks rest on the plates; a meteor shower left 3 nodes.
+  - Raid aliens reached the base and the player with none stuck or below ground.
+  - Both caves pathable to their floors, with cave ore.
+  - `GROUND_MODE = "Terrain"` generates as before. No console errors.
+- **Fixed in the main session:** a table-constructor `assert` in `OreSpawner` that put a string into a
+  raycast filter (level-3 resource publishing errored in Studio).
+- **Review:** full. Fixed: fallback seeds, plates not streamed in under a player (now Persistent),
+  coplanar colour flicker at cave openings and the edge ring, backstop holes around rotated caves,
+  the grinder drag-assist box seeing plates, the test ground-mode override leaking into a live build.
+- **Not verified:** a phone; walking the 40° cave ramps by hand; beacon attackers spawning (none in
+  20 s); the look (plate colour variation, seams from a low camera, edge ring); the new fallback
+  seeds in Studio; StreamingTargetRadius 64 on a device.
+- **Status:** C done, committed, not pushed. All three early-game tasks are done.
+- **Next steps:**
+  1. Publish the lobby and game places together (A changed shared FoundationNetwork; B added
+     packets; C changed generation).
+  2. On a real phone: fog frame time (Galaxy A06 MicroProfiler), F / Take Out on touch, cave ramps.
+  3. In the published place with 2–3 players: Play Again rematch teleport and "Second Run Started".
+  4. Look review: clear days / foggy nights, fog colour and height, plate colours; the UI artist
+     should place a real `PlayAgainB`.
+
+## 2026-11-26 — Claude (Opus 5.5): reverted flat ground, lighting and fog of war
+
+- **Why:** human, chat, 2026-11-26: "This looks awful, can you revert all the terrain and lighting
+  related changes? keep everything else". Asked whether fog of war counted; the human chose
+  "Remove fog of war too".
+- **What changed:**
+  - `git revert ebd4a20` (flat part ground, GroundQuery, the C fallback seeds and the OreSpawner
+    fix that belonged to that change). The run map is generated from Terrain again.
+  - `git revert 653c674` (clear days and night fog in `WorldLightingConfig` / `DayNightController`,
+    the home light and generator light scaling, and the whole fog-of-war chunk system with its
+    `FogSnapshot` / `FogReveal` packets and `ChunksRevealed` analytics). Lighting is back to the
+    misty profile picked on 2026-11-05.
+  - `FogOfWarRulesTests` taken out of `tools/expedition-integration/run-rules-tests.mjs` (it was
+    registered in ece1b03).
+  - Kept: the session-log entries for B and C, and both specs
+    ([day-night-fog-chunks](specs/day-night-fog-chunks.md), [flat-ground](specs/flat-ground.md)),
+    now marked "built, then reverted".
+- **Untouched:** task A (starter bracelet, starter ore, oxygen lesson order, F store/take out,
+  Play Again) and the held-tool test fix def9c80.
+- **Checks:** rules tests pass; every `tools/*/run-*.mjs` runner passes. No Studio
+  playtest this time: the change restores code that was playtested before 2026-11-25. Review:
+  none (straight reverts).
+- **Next steps:** publish both places together still applies (FoundationNetwork changed in A3).
+  The `Network` module lost the two fog packets, which is game-place only.

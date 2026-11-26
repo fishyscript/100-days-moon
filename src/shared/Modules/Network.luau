@@ -415,19 +415,6 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 				entryId = ByteNet.string,
 			}),
 		}),
-		-- Game server to one player: the run's whole fog-of-war revealed bitset
-		-- (docs/specs/day-night-fog-chunks.md), on spawn and on a slow resync.
-		FogSnapshot = ByteNet.definePacket({
-			value = ByteNet.struct({
-				bits = ByteNet.buff,
-			}),
-		}),
-		-- Game server to all: chunks newly revealed this tick (0-based indices).
-		FogReveal = ByteNet.definePacket({
-			value = ByteNet.struct({
-				chunks = ByteNet.array(ByteNet.uint16),
-			}),
-		}),
 		-- Lobby server to owner only: opening this NEW card paid these Coins
 		-- (docs/specs/economy-rebalance.md). Sent only after the grant, never predicted.
 		IndexReward = ByteNet.definePacket({

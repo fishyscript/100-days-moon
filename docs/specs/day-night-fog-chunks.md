@@ -1,6 +1,6 @@
 # Day/night contrast and fog-of-war chunks
 
-Status: **approved, all recommended options** (human, chat, 2026-11-25: "Approve all"). (task B of the human's early-game prompts, 2026-11-25).
+Status: **built, then reverted on 2026-11-26** (human, chat: "This looks awful, can you revert all the terrain and lighting related changes? keep everything else"). The lighting and fog-of-war code (commit 653c674) was reverted; this spec is kept as a record. Originally approved, all recommended options (human, chat, 2026-11-25: "Approve all"). (task B of the human's early-game prompts, 2026-11-25).
 Goal: replace "always limited visibility" with clear days, short-view nights and a fog of war that
 rewards exploring.
 

@@ -10,7 +10,6 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
 local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local RegionCatalog = require(ReplicatedStorage.Shared.Config.RegionCatalog)
-local WorldLightingConfig = require(ReplicatedStorage.Shared.Config.WorldLightingConfig)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local ShieldFuelRules = require(ReplicatedStorage.Shared.Modules.ShieldFuelRules)
 local GeneratorHealthRules = require(ReplicatedStorage.Shared.Modules.GeneratorHealthRules)
@@ -374,8 +373,6 @@ local function configureGeneratorVisualTemplates(library: Folder)
 	end
 end
 
-local GENERATOR_LIGHT_SCALE = WorldLightingConfig.GENERATOR_LIGHT_SCALE
-
 local function configureRuntimeGeneratorVisual(visual: Model)
 	local root = expectBasePart(visual, VISUAL_CONFIG.ROOT_PART_NAME)
 	visual.PrimaryPart = root
@@ -398,12 +395,6 @@ local function configureRuntimeGeneratorVisual(visual: Model)
 		elseif descendant:IsA("Trail") then
 			rememberEffect(generatorEffectStates, descendant)
 		elseif descendant:IsA("Light") then
-			-- The visual is a fresh clone, so this scales the artist's template values once
-			-- (docs/specs/day-night-fog-chunks.md, generator glare); the templates stay as authored.
-			descendant.Brightness *= GENERATOR_LIGHT_SCALE.BRIGHTNESS
-			if descendant:IsA("PointLight") or descendant:IsA("SpotLight") or descendant:IsA("SurfaceLight") then
-				descendant.Range *= GENERATOR_LIGHT_SCALE.RANGE
-			end
 			rememberEffect(generatorEffectStates, descendant)
 		elseif descendant:IsA("Sound") and descendant:GetAttribute(POWER_REACTIVE_ATTRIBUTE_NAME) == true then
 			rememberReactiveSound(descendant)

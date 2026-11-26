@@ -53,8 +53,6 @@ export type Sources = {
 	logOnboardingStep: (Player, Step, Fields?) -> (),
 	logFunnelStep: (Player, string, string, Step, Fields?) -> (),
 	logCustom: (Player, string, number, Fields?) -> (),
-	-- Fog-of-war chunks revealed this run and in the grid; nil where fog of war isn't wired.
-	fogChunks: (() -> (number, number))?,
 }
 
 type ActiveRaid = {
@@ -77,7 +75,6 @@ local FIRST_CONTACT_RAID_NUMBER = 1
 local MAX_DAY = 1_000_000
 local MAX_MINUTES = 100_000
 local MAX_SECONDS = 100_000
-local MAX_CHUNKS = 65_535
 
 local initialized = false
 
@@ -199,25 +196,10 @@ function RunAnalyticsSystem.Bind(sources: Sources)
 		local cause = AnalyticsBuckets.RunEndCause(won, sources.generatorDestroyed(), everyoneDied)
 		local day = AnalyticsBuckets.Count(sources.currentDay(), 1, MAX_DAY)
 		local minutes = minutesSinceStart()
-		local fogChunks = sources.fogChunks
-		local revealed, totalChunks = 0, 0
-		if fogChunks ~= nil then
-			revealed, totalChunks = fogChunks()
-		end
-		local fogFields: Fields =
-			{ AnalyticsBuckets.PercentBand(revealed, totalChunks), AnalyticsBuckets.DayBand(sources.currentDay()) }
 		for _, player in party do
 			local fields: Fields = { cause, partyBucket(), mode() }
 			sources.logCustom(player, EVENTS.RunEnded, day, fields)
 			sources.logCustom(player, EVENTS.RunMinutes, minutes, fields)
-			if totalChunks > 0 then
-				sources.logCustom(
-					player,
-					EVENTS.ChunksRevealed,
-					AnalyticsBuckets.Count(revealed, 0, MAX_CHUNKS),
-					fogFields
-				)
-			end
 			if isFirstRun(player) then
 				sources.logOnboardingStep(player, ONBOARDING.FirstRunEnded, { partyBucket() })
 			end
@@ -368,7 +350,6 @@ function RunAnalyticsSystem.Init()
 	local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 	local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 	local DayCycle = require(script.Parent.DayCycle)
-	local FogOfWarSystem = require(script.Parent.FogOfWarSystem)
 	local Oxygen = require(script.Parent.Oxygen)
 	local PlayerLifeSystem = require(script.Parent.PlayerLifeSystem)
 	local RaidDirector = require(script.Parent.RaidDirector)
@@ -452,9 +433,6 @@ function RunAnalyticsSystem.Init()
 		logOnboardingStep = GameAnalytics.LogOnboardingStep,
 		logFunnelStep = GameAnalytics.LogFunnelStep,
 		logCustom = GameAnalytics.LogCustom,
-		fogChunks = function(): (number, number)
-			return FogOfWarSystem.GetRevealedCount(), FogOfWarSystem.GetTotalCount()
-		end,
 	})
 end
 

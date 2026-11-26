@@ -99,21 +99,6 @@ function AnalyticsBuckets.CrossedDayMarks(marks: { DayMark }, previousDay: unkno
 	return crossed
 end
 
--- A share as a 10% band ("0-9%" ... "90-99%", "100%"); Unknown without a positive total.
-function AnalyticsBuckets.PercentBand(part: unknown, total: unknown): string
-	local count = finite(part)
-	local whole = finite(total)
-	if count == nil or whole == nil or whole <= 0 then
-		return UNKNOWN
-	end
-	local percent = math.clamp(count / whole * 100, 0, 100)
-	if percent >= 100 then
-		return "100%"
-	end
-	local band = math.floor(percent / 10) * 10
-	return `{band}-{band + 9}%`
-end
-
 -- A whole number in [minimum, maximum] for an event value; 0 for anything unusable.
 function AnalyticsBuckets.Count(value: unknown, minimum: number, maximum: number): number
 	local number = finite(value)

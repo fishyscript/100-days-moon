@@ -5,7 +5,6 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DecorCatalog = require(ReplicatedStorage.Shared.Config.DecorCatalog)
-local FogOfWarConfig = require(ReplicatedStorage.Shared.Config.FogOfWarConfig)
 
 type RockAsset = Model | MeshPart
 type SurfaceSampler = {
@@ -912,10 +911,6 @@ function ImportedRockPublisher.PublishLevel(request: PublishRequest): PublishRep
 						CollectionService:AddTag(clone, "GeneratedFormation")
 					else
 						CollectionService:AddTag(clone, "GeneratedLooseRock")
-					end
-					-- Fog of war keeps manifest landmarks readable (docs/specs/day-night-fog-chunks.md).
-					if placement.assemblyRole == "Landmark" then
-						CollectionService:AddTag(clone, FogOfWarConfig.LANDMARK_TAG)
 					end
 					clone.Parent = clusterFolder
 					addOccupied(grid, {

@@ -36,3 +36,12 @@ Replicates `HotbarSlot{slot}ItemType`, `EquippedSlot`, and `EquippedItemType`; m
 - Known, unchanged: the first free slot can be 1 or 2 when those are empty, as for the knife. The
   hammer's recipe unlocks only after the T1 bracelet, so in a normal run slots 1 and 2 are taken
   first; a teammate's dropped hammer picked up before the bracelet is the exception.
+
+## Starter bracelet grant (2026-11-25)
+
+From spec [starter-bracelet-and-replay](../specs/starter-bracelet-and-replay.md).
+- `LoadoutSystem.GrantStarterStorage(player, itemType)` is idempotent. If the storage slot already
+  holds a storage tier, it only records the bracelet as acquired; otherwise it calls `TryReplaceItem`.
+- While `BRACELET_ONBOARDING.GRANT_ON_ARRIVAL` is on, `findAvailablePickupSlot` never gives
+  `STORAGE_SLOT` to anything that isn't a storage item, so a picked-up tool can't block the grant
+  (full review, 2026-11-25).

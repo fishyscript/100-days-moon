@@ -152,12 +152,18 @@ local function findAvailablePickupSlot(loadout: PlayerLoadout, itemType: string)
 	local firstSlot = if HeldToolRules.IsHeldTool(itemType, GameConfig.HELD_TOOLS.ITEM_KINDS)
 		then math.max(GameConfig.LOADOUT.PICKAXE_SLOT, GameConfig.LOADOUT.STORAGE_SLOT) + 1
 		else FIRST_HOTBAR_SLOT
+	-- With the starter bracelet granted on arrival, nothing else may take its slot first, or the
+	-- grant could never land (full review, 2026-11-25).
+	local reservedSlot = if GameConfig.BRACELET_ONBOARDING.GRANT_ON_ARRIVAL
+			and not UpgradeCatalog.IsStorageItem(itemType)
+		then GameConfig.LOADOUT.STORAGE_SLOT
+		else nil
 	local emptySlot: number? = nil
 	for slot = FIRST_HOTBAR_SLOT, GameConfig.LOADOUT.HOTBAR_SIZE do
 		local slotItemType = getSlotItemType(loadout, slot)
 		if slotItemType == itemType then
 			return nil
-		elseif slotItemType == nil and emptySlot == nil and slot >= firstSlot then
+		elseif slotItemType == nil and emptySlot == nil and slot >= firstSlot and slot ~= reservedSlot then
 			emptySlot = slot
 		end
 	end
@@ -871,6 +877,22 @@ function LoadoutSystem.TryReplaceItem(player: Player, replacementItemType: strin
 		end)
 	end
 	return true
+end
+
+-- Starter bracelet (spec starter-bracelet-and-replay): idempotent, so the opening loop
+-- can call it every tick. A slot that already holds any storage tier only records it.
+function LoadoutSystem.GrantStarterStorage(player: Player, itemType: string): boolean
+	local loadout = playerLoadouts[player]
+	local slot = getLoadoutUpgradeSlot(itemType)
+	if loadout == nil or slot == nil or not UpgradeCatalog.IsStorageItem(itemType) then
+		return false
+	end
+	local currentItemType = getSlotItemType(loadout, slot)
+	if currentItemType ~= nil and UpgradeCatalog.IsStorageItem(currentItemType) then
+		BraceletOnboardingSystem.RecordAcquired(player, itemType)
+		return true
+	end
+	return LoadoutSystem.TryReplaceItem(player, itemType)
 end
 
 function LoadoutSystem.EnsureEmergencyWeapon(player: Player, itemType: string, permanent: boolean?): boolean

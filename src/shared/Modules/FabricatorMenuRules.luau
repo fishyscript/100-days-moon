@@ -198,7 +198,8 @@ function Rules.BuildLevels(
 			BraceletOnboardingRules.IsRecipeAllowed(
 				onboarding.braceletAcquired,
 				recipe.id,
-				GameConfig.BRACELET_ONBOARDING.RECIPE_ID
+				GameConfig.BRACELET_ONBOARDING.RECIPE_ID,
+				GameConfig.BRACELET_ONBOARDING.GRANT_ON_ARRIVAL
 			)
 		then
 			local level = levels[math.clamp(recipe.requiredShieldLevel, 1, #levels)]

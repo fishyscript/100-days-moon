@@ -526,3 +526,21 @@ From the approved [astronaut-tutorial-and-raid-warning](../specs/astronaut-tutor
   after the stall) → Mine Ore ✅ → Pick Up Ore → Pick Up Ore ✅ → "Hold out your bracelet and press F to
   store" → Fuel the Generator. Quick review: the direct-store stall, the gap baseline and the scan
   cost, all fixed. **Not verified:** a real mine and pickup with the pickaxe, and on a phone.
+
+## Oxygen tank after the first fuel (2026-11-25)
+
+From spec [starter-bracelet-and-replay](../specs/starter-bracelet-and-replay.md), decision A1. The funnel lost 35% of players before their first oxygen tank.
+
+- **New lesson order:** MineOre, PickUpOre, StoreOre, FuelGenerator, **OxygenCapacity**, DomeAir,
+  GeneratorLevel, RescueAstronaut, RaidWarning (`DayOneLessonRules.ORDER`).
+- **The bracelet is a starter item**, so the opening's coal-for-bracelet steps are gone. The lessons
+  start right after the generator restart.
+- **Oxygen lesson arrow** (`DayOneLessonRules.GetOxygenTarget`, used by `AdaptiveGuidance`):
+  - First, ore of the first material the crew still lacks for `OxygenCapacityUpgradeT1` (Iron 1 +
+    Coal 1, in `FABRICATOR_MATERIAL_ORDER`). That is a loose piece first, then a rock.
+  - Then the grinder, while the player carries a piece of a lacking material.
+  - Then the fabricator, once the recipe is paid.
+- **Starter ore:** [StarterOreSystem](StarterOreSystem.md) puts that ore within 64 studs of the
+  generator.
+- **Checks:** `DayOneLessonRulesTests`, the day-one-lessons hook runner, and the guidance-arrow runners.
+- **Not verified:** the arrow on a real run from Mine Ore to the fabricator; a phone.

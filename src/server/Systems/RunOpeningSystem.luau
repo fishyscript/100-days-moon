@@ -9,6 +9,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local CampConstructionRules = require(ReplicatedStorage.Shared.Modules.CampConstructionRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local DayCycle = require(script.Parent.DayCycle)
 local EnemySystem = require(script.Parent.EnemySystem)
@@ -47,6 +48,7 @@ local CORPSE_FUEL = CONFIG.CORPSE_FUEL
 local RECOVERY = CONFIG.RECOVERY
 local REFUELING = CONFIG.REFUELING
 local CONSTRUCTION = CONFIG.CONSTRUCTION
+local BRACELET = GameConfig.BRACELET_ONBOARDING
 local phaseChanged = Instance.new("BindableEvent")
 local firstContactScheduled = Instance.new("BindableEvent")
 local currentSnapshot: RunOpeningSnapshot =
@@ -269,6 +271,29 @@ local function placeInitialParticipant(player: Player)
 	initialSpawnPlacedByUserId[player.UserId] = true
 	nextCharacterSpawnIndex += 1
 	player:SetAttribute(INITIAL_SPAWN.PLACED_ATTRIBUTE_NAME, true)
+end
+
+-- Decided by the loadout, not the acquired flag: a rejoin snapshot restored after an early
+-- grant can take the bracelet away again, and then it is granted once more (full review,
+-- 2026-11-25). ClassState waits for a rejoining player's restore, as placement does.
+local function grantStarterBracelet(player: Player)
+	if
+		not BRACELET.GRANT_ON_ARRIVAL
+		or not RunState.IsParticipant(player)
+		or not RunState.IsPlayerAliveInRun(player)
+		or not ClassState.IsReady(player)
+	then
+		return
+	end
+	local held = player:GetAttribute(`HotbarSlot{GameConfig.LOADOUT.STORAGE_SLOT}ItemType`)
+	if
+		type(held) == "string"
+		and UpgradeCatalog.IsStorageItem(held)
+		and player:GetAttribute(BRACELET.ACQUIRED_ATTRIBUTE_NAME) == true
+	then
+		return
+	end
+	LoadoutSystem.GrantStarterStorage(player, BRACELET.ITEM_TYPE)
 end
 
 local function isLostItem(item: BasePart): boolean
@@ -749,6 +774,7 @@ local function beginRunOpening()
 			local phase = currentSnapshot.phase
 			for _, player in Players:GetPlayers() do
 				placeInitialParticipant(player)
+				grantStarterBracelet(player)
 			end
 			if phase == PHASES.COLLECT_PICKAXES then
 				replenishPickaxes()

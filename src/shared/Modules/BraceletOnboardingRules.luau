@@ -19,7 +19,17 @@ function BraceletOnboardingRules.NewState(userIds: { number }): State
 	return state
 end
 
-function BraceletOnboardingRules.IsRecipeAllowed(acquired: boolean, recipeId: string, braceletRecipeId: string): boolean
+-- `granted`: the bracelet is handed out on arrival, so its recipe is never offered and
+-- nothing waits for it (spec starter-bracelet-and-replay).
+function BraceletOnboardingRules.IsRecipeAllowed(
+	acquired: boolean,
+	recipeId: string,
+	braceletRecipeId: string,
+	granted: boolean?
+): boolean
+	if granted == true then
+		return recipeId ~= braceletRecipeId
+	end
 	return acquired or recipeId == braceletRecipeId
 end
 

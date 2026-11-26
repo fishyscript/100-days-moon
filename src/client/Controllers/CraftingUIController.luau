@@ -130,7 +130,8 @@ local function isRecipeVisible(recipe: RecipeDefinition): boolean
 	return BraceletOnboardingRules.IsRecipeAllowed(
 		LOCAL_PLAYER:GetAttribute(config.ACQUIRED_ATTRIBUTE_NAME) == true,
 		recipe.id,
-		config.RECIPE_ID
+		config.RECIPE_ID,
+		config.GRANT_ON_ARRIVAL
 	)
 end
 

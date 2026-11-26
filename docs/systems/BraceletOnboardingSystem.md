@@ -45,3 +45,32 @@ The [system](../../src/server/Systems/BraceletOnboardingSystem.luau) requires va
   in and out of the bracelet, recovery never respawns it while stored, and it isn't fuel until every
   bracelet is paid for. See [bracelet-crew-coal](../specs/bracelet-crew-coal.md) and
   [OpeningCoalSystem](OpeningCoalSystem.md#crew-coal-in-a-bracelet-2026-11-22).
+
+## Starter bracelet on arrival (2026-11-25)
+
+From spec [starter-bracelet-and-replay](../specs/starter-bracelet-and-replay.md), part 1 (human, chat, 2026-11-25: "Approve all"). The test-launch funnel lost 27%
+of players between Generator Started and Bracelet Equipped.
+
+- **Grant:** every participant gets the T1 bracelet after the intro, with no crafting.
+  - `RunOpeningSystem.grantStarterBracelet` runs on each tick of the opening loop, from
+    CollectPickaxes on. It calls `LoadoutSystem.GrantStarterStorage`, which goes through
+    `TryReplaceItem` and so `RecordAcquired`.
+  - It decides by slot 2's contents, not the acquired flag: a rejoin snapshot restored after an early
+    grant can take the bracelet away, and it is then granted again.
+  - It waits for `ClassState.IsReady`, as placement does.
+- **Switch:** `BRACELET_ONBOARDING.GRANT_ON_ARRIVAL = true`. Setting it to false restores the
+  crafted flow; the coal ledger is kept in the code for that.
+- **With the grant on:**
+  - `IsRecipeAllowed(..., granted)` hides the T1 recipe and unlocks the whole catalog
+    (server, menu rules, client).
+  - Reserved coal and the unfunded count publish 0, and `HasUnfundedDemand()` is false. That turns
+    off the crew-coal gates in OpeningCoalSystem, SackSystem, WorldItemSystem and CraftingSystem.
+  - The opening's Mine/Grab/Grind Coal and Craft/Equip Bracelet steps never show.
+    `OpeningLessonRules.ResolveStep` returns nil once the bracelet is acquired.
+  - The T2 and T3 upgrades are unchanged.
+- **Funnel step 9 "Bracelet Equipped"** now fires the first time the player holds a storage tier
+  (`OnboardingAnalyticsSystem`, watching `EquippedItemType`). It used to fire when a crafted
+  bracelet appeared, so comparisons across 2026-11-25 need a note.
+- **Checks:** rules and runner suites. Studio (game dev place): after `SkipOpening`, slot 2 held
+  `LunarBraceletT1`, `OpeningBraceletAcquired` was true, and reserved coal and unfunded were 0.
+- **Not verified:** a late joiner and a rejoin in a multi-client test; a phone.

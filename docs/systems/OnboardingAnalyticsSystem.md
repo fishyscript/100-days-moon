@@ -24,3 +24,11 @@ The [system](../../src/server/Systems/OnboardingAnalyticsSystem.luau) sends Anal
 
 - (verify) Analytics dashboard ingestion and three-slot breakdown meanings require published telemetry checks. The [system](../../src/server/Systems/OnboardingAnalyticsSystem.luau) marks events as logged before the protected AnalyticsService call, so a failed call warns without an automatic delivery retry.
 - Compatibility wrappers such as `BeginFirstContactCohort` and optional mission milestones intentionally return false in [source](../../src/server/Systems/OnboardingAnalyticsSystem.luau); callers should use the authoritative opening/active-encounter APIs.
+
+## Bracelet Equipped means first hold (2026-11-25)
+
+From spec [starter-bracelet-and-replay](../specs/starter-bracelet-and-replay.md).
+- With `GRANT_ON_ARRIVAL`, the `CraftedBracelet` milestone (step 9 "Bracelet Equipped") is recorded
+  when the player's `EquippedItemType` first becomes a storage tier.
+- It is still flushed in order, after step 8.
+- Funnels across 2026-11-25 compare a craft with a first hold.

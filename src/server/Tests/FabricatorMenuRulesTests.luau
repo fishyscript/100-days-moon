@@ -208,7 +208,9 @@ function Tests.Run(): { casesTested: number }
 			check(row.mark.kind == "Ready" and row.mark.text == text.ROW_READY, "ready dot")
 		end
 	end
-	check(total == #recipes, "complete catalog")
+	-- The T1 bracelet is a starter item, so its recipe isn't in the menu (GRANT_ON_ARRIVAL).
+	local hiddenCount = if GameConfig.BRACELET_ONBOARDING.GRANT_ON_ARRIVAL then 1 else 0
+	check(total == #recipes - hiddenCount, "complete catalog")
 	local synthetic: { Rules.Recipe } = {}
 	for _, id in { "locked", "blocked", "short", "readyA", "readyB", "waiting", "reserved", "prerequisite" } do
 		table.insert(synthetic, makeRecipe(id, 3, {}))
@@ -292,8 +294,13 @@ function Tests.Run(): { casesTested: number }
 			previous = row.recipe.index
 		end
 	end
-	check(seen == #recipes, "every recipe appears on exactly one level")
-	check(levels[1].rows[1].recipe.id == "LunarBraceletT1", "level 1 opens on the bracelet (catalog order)")
+	local granted = GameConfig.BRACELET_ONBOARDING.GRANT_ON_ARRIVAL
+	local braceletPrefix = if granted then "" else "LunarBraceletT1,"
+	check(seen == #recipes - (if granted then 1 else 0), "every recipe appears on exactly one level")
+	check(
+		levels[1].rows[1].recipe.id == (if granted then "SpaceKnife" else "LunarBraceletT1"),
+		"level 1 opens in catalog order (the starter bracelet has no recipe)"
+	)
 	local levelOneIds = {}
 	for _, row in levels[1].rows do
 		table.insert(levelOneIds, row.recipe.id)
@@ -302,20 +309,31 @@ function Tests.Run(): { casesTested: number }
 		table.concat(levelOneIds, ",")
 			== (
 				if GameConfig.CRASHED_PROBE.ENABLED
-					then "LunarBraceletT1,SpaceKnife,OxygenCapacityUpgradeT1,RepairHammer,Flare"
-					else "LunarBraceletT1,SpaceKnife,OxygenCapacityUpgradeT1,RepairHammer"
+					then braceletPrefix .. "SpaceKnife,OxygenCapacityUpgradeT1,RepairHammer,Flare"
+					else braceletPrefix .. "SpaceKnife,OxygenCapacityUpgradeT1,RepairHammer"
 			),
 		"level 1 holds its recipes in catalog order (the Flare too while the Crashed Probe is on)"
 	)
-	check(levels[1].readyCount == 4 and levels[3].readyCount == 0, "ready counts per level")
+	check(levels[1].readyCount == (if granted then 3 else 4) and levels[3].readyCount == 0, "ready counts per level")
 	check(levels[3].rows[1].mark.kind == "Lock", "a locked level marks its cards with the level")
 	local onboardingLevels = Rules.BuildLevels(recipes, levelCount, 1, at, { braceletAcquired = false })
+	if granted then
+		check(
+			#onboardingLevels[1].rows == #levels[1].rows
+				and onboardingLevels[1].rows[1].recipe.id ~= GameConfig.BRACELET_ONBOARDING.RECIPE_ID,
+			"with the starter bracelet nothing waits for one"
+		)
+	else
+		check(
+			#onboardingLevels[1].rows == 1
+				and onboardingLevels[1].rows[1].recipe.id == GameConfig.BRACELET_ONBOARDING.RECIPE_ID,
+			"before a bracelet only the T1 bracelet shows"
+		)
+	end
 	check(
-		#onboardingLevels[1].rows == 1
-			and onboardingLevels[1].rows[1].recipe.id == GameConfig.BRACELET_ONBOARDING.RECIPE_ID,
-		"before a bracelet only the T1 bracelet shows"
+		(granted or #onboardingLevels[2].rows == 0) and not onboardingLevels[2].unlocked,
+		"other levels are locked (and empty while a bracelet is still to craft)"
 	)
-	check(#onboardingLevels[2].rows == 0 and not onboardingLevels[2].unlocked, "other levels are empty and locked")
 	local high = makeRecipe("beyond", 9, {})
 	local clamped = Rules.BuildLevels({ high }, 3, 9, at, { braceletAcquired = true })
 	check(#clamped == 3 and clamped[3].rows[1].recipe.id == "beyond", "recipes above the last level join it")
@@ -334,7 +352,8 @@ function Tests.Run(): { casesTested: number }
 		Rules.ResolveLevelSelection(levels[2], "SpaceKnife") == levels[2].rows[1].recipe.id,
 		"selection moves to the first card"
 	)
-	check(Rules.ResolveLevelSelection(onboardingLevels[2], "SpaceKnife") == nil, "an empty level selects nothing")
+	local emptyLevel: Rules.Level = { level = 2, unlocked = false, rows = {}, readyCount = 0 }
+	check(Rules.ResolveLevelSelection(emptyLevel, "SpaceKnife") == nil, "an empty level selects nothing")
 	check(Rules.ResolveLevelSelection(nil, "SpaceKnife") == nil, "no level selects nothing")
 	-- Level 1 also holds the Flare; with its blueprint not found, Rosalite adds no chip.
 	local resources = Rules.BuildResourceRows(

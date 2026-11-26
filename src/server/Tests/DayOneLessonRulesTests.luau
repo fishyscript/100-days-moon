@@ -128,28 +128,37 @@ function Tests.Run(): { casesTested: number }
 	state, payoff = Rules.Step(state, observation({ deliveries = 1 }), false, now)
 	check(payoff == nil, "no new delivery yet")
 	state, payoff = Rules.Step(state, observation({ deliveries = 2 }), false, now)
-	check(payoff == "FuelGenerator" and Rules.GetLesson(state) == "DomeAir", "a delivery (anyone's) pays off")
+	check(payoff == "FuelGenerator" and Rules.GetLesson(state) == "OxygenCapacity", "a delivery (anyone's) pays off")
+	now += LESSONS.PAYOFF_SECONDS
+	state, payoff = Rules.Step(state, observation({ deliveries = 2 }), false, now)
+	check(payoff == nil and Rules.GetLesson(state) == "OxygenCapacity", "the oxygen card waits for the tank")
+	state, payoff = Rules.Step(state, observation({ deliveries = 2, oxygenTier = 1 }), false, now)
+	check(payoff == "OxygenCapacity" and Rules.GetLesson(state) == "DomeAir", "the oxygen upgrade pays off, then air")
 	now += LESSONS.PAYOFF_SECONDS
 	check(Rules.GetCardStep(state, now) == "LeaveShield", "the dome lesson starts with stepping outside")
-	state, payoff = Rules.Step(state, observation({ deliveries = 2, insideShield = true }), false, now)
+	local function withTank(overrides: { [string]: any }): Observation
+		local merged: { [string]: any } = { oxygenTier = 1 }
+		for key, value in overrides do
+			merged[key] = value
+		end
+		return observation(merged)
+	end
+	state, payoff = Rules.Step(state, withTank({ deliveries = 2, insideShield = true }), false, now)
 	check(payoff == nil, "still inside")
 	state, payoff =
-		Rules.Step(state, observation({ deliveries = 2, insideShield = false, shieldActive = false }), false, now)
+		Rules.Step(state, withTank({ deliveries = 2, insideShield = false, shieldActive = false }), false, now)
 	check(payoff == nil and Rules.GetCardStep(state, now) == "LeaveShield", "a collapsed shield isn't stepping outside")
-	state, payoff = Rules.Step(state, observation({ deliveries = 2, insideShield = false }), true, now)
+	state, payoff = Rules.Step(state, withTank({ deliveries = 2, insideShield = false }), true, now)
 	check(payoff == nil and Rules.GetCardStep(state, now) == "LeaveShield", "outside while paused keeps the card")
-	state, payoff = Rules.Step(state, observation({ deliveries = 2, insideShield = false }), false, now)
+	state, payoff = Rules.Step(state, withTank({ deliveries = 2, insideShield = false }), false, now)
 	check(payoff == "DomeAirOutside" and Rules.GetLesson(state) == "DomeAir", "stepping out pays off its half")
 	now += LESSONS.PAYOFF_SECONDS
 	check(Rules.GetCardStep(state, now) == "ReturnShield", "then the card asks to come back")
-	state, payoff = Rules.Step(state, observation({ deliveries = 2, insideShield = true }), false, now)
+	state, payoff = Rules.Step(state, withTank({ deliveries = 2, insideShield = true }), false, now)
 	check(payoff == "DomeAirInside" and Rules.GetLesson(state) == "GeneratorLevel", "coming back finishes it")
 	now += LESSONS.PAYOFF_SECONDS
-	state, payoff = Rules.Step(state, observation({ deliveries = 3, generatorLevel = 2 }), false, now)
-	check(payoff == "GeneratorLevel" and Rules.GetLesson(state) == "OxygenCapacity", "level 2 pays off")
-	now += LESSONS.PAYOFF_SECONDS
-	state, payoff = Rules.Step(state, observation({ deliveries = 3, generatorLevel = 2, oxygenTier = 1 }), false, now)
-	check(payoff == "OxygenCapacity" and Rules.GetLesson(state) == "RescueAstronaut", "the oxygen upgrade pays off")
+	state, payoff = Rules.Step(state, withTank({ deliveries = 3, generatorLevel = 2 }), false, now)
+	check(payoff == "GeneratorLevel" and Rules.GetLesson(state) == "RescueAstronaut", "level 2 pays off, then rescue")
 	now += LESSONS.PAYOFF_SECONDS
 	-- The rescue lesson: find and free the astronaut, then carry it inside the shield.
 	local rescueBase = { deliveries = 3, generatorLevel = 2, oxygenTier = 1 }
@@ -270,9 +279,30 @@ function Tests.Run(): { casesTested: number }
 	minedNan, payoff = Rules.Step(minedNan, observation({ minedCount = "3" :: any }), false, 0)
 	check(payoff == nil, "a non-number mined count is ignored")
 	check(
-		table.find(Rules.ORDER, "RescueAstronaut") == table.find(Rules.ORDER, "OxygenCapacity") :: number + 1,
-		"the rescue follows the oxygen tank"
+		table.find(Rules.ORDER, "OxygenCapacity") == table.find(Rules.ORDER, "FuelGenerator") :: number + 1,
+		"the oxygen tank follows the first fuel delivery"
 	)
+	check(
+		table.find(Rules.ORDER, "RescueAstronaut") == table.find(Rules.ORDER, "GeneratorLevel") :: number + 1,
+		"the rescue follows generator level 2"
+	)
+	-- The oxygen lesson's arrow (GetOxygenTarget).
+	local costs = { Iron = 1, Coal = 1 }
+	local order = { "Coal", "Iron", "Lunacite" }
+	local target, material = Rules.GetOxygenTarget(costs, order, {}, nil)
+	check(target == "Gather" and material == "Coal", "nothing ground: gather the first material in order")
+	target, material = Rules.GetOxygenTarget(costs, order, { Coal = 1 }, nil)
+	check(target == "Gather" and material == "Iron", "coal ground: gather iron")
+	target, material = Rules.GetOxygenTarget(costs, order, { Coal = 1 }, "Iron")
+	check(target == "Grinder" and material == "Iron", "carrying the missing iron: the grinder")
+	target, material = Rules.GetOxygenTarget(costs, order, { Coal = 1 }, "Coal")
+	check(target == "Gather" and material == "Iron", "carrying coal already paid for: still gather iron")
+	target = Rules.GetOxygenTarget(costs, order, { Coal = 3, Iron = 1 }, "Coal")
+	check(target == "Fabricator", "paid: the fabricator")
+	target, material = Rules.GetOxygenTarget(costs, order, { Coal = 0 / 0, Iron = 1 }, nil)
+	check(target == "Gather" and material == "Coal", "a NaN count reads as zero")
+	target, material = Rules.GetOxygenTarget({ Silver = 2 }, order, {}, nil)
+	check(target == "Gather" and material == "Silver", "a material outside the order still counts")
 	return { casesTested = cases }
 end
 

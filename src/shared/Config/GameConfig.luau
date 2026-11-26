@@ -2842,6 +2842,9 @@ local GameConfig = {
 	BRACELET_ONBOARDING = {
 		RECIPE_ID = "LunarBraceletT1",
 		ITEM_TYPE = "LunarBraceletT1",
+		-- Every participant gets the T1 bracelet after the intro instead of crafting it
+		-- (spec starter-bracelet-and-replay). false restores the crafted bracelet.
+		GRANT_ON_ARRIVAL = true,
 		COAL_COST = 3,
 		ACQUIRED_ATTRIBUTE_NAME = "OpeningBraceletAcquired",
 		CRAFTED_ATTRIBUTE_NAME = "OpeningBraceletCrafted",

@@ -67,6 +67,12 @@ local GameConfig = {
 	ENEMIES = { SwordAlien = { corpseFuelValue = 20 } },
 	STUDIO_TEST = { ATTRIBUTE_NAME = "StudioFastMode" },
 	MAP_GENERATION = { TERRAIN = { BOTTOM_Y = -100, TOP_Y = 100 } },
+	LOADOUT = { STORAGE_SLOT = 2 },
+	BRACELET_ONBOARDING = {
+		GRANT_ON_ARRIVAL = true,
+		ITEM_TYPE = "LunarBraceletT1",
+		ACQUIRED_ATTRIBUTE_NAME = "OpeningBraceletAcquired",
+	},
 }
 local function scenario(options)
 	options = options or {}
@@ -226,6 +232,12 @@ local function scenario(options)
 	}
 	local grants = 0
 	local loadout = {
+		-- The starter bracelet granted after the intro (RunOpeningSystem.grantStarterBracelet).
+		GrantStarterStorage = function(p, itemType)
+			assert(itemType == "LunarBraceletT1", "the starter bracelet is T1")
+			p:SetAttribute("OpeningBraceletAcquired", true)
+			return true
+		end,
 		CanAcquireStarterPickaxe = function(p)
 			return not p:GetAttribute("OpeningPickaxeClaimed")
 		end,
@@ -346,6 +358,12 @@ local function scenario(options)
 				return GameConfig
 			end,
 		}),
+		-- The starter bracelet grant checks slot 2 for a storage tier.
+		UpgradeCatalog = {
+			IsStorageItem = function(itemType)
+				return string.sub(itemType, 1, 13) == "LunarBracelet"
+			end,
+		},
 		WorldGeometry = {
 			GetRevealRadius = function()
 				return 128

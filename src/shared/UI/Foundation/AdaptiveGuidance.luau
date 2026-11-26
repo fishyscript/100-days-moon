@@ -19,6 +19,7 @@ local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNet
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local OpeningCueArbiter = require(ReplicatedStorage.Shared.Modules.OpeningCueArbiter)
 local OpeningLessonRules = require(ReplicatedStorage.Shared.Modules.OpeningLessonRules)
+local DayOneLessonRules = require(ReplicatedStorage.Shared.Modules.DayOneLessonRules)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local GoalLadderRules = require(ReplicatedStorage.Shared.Modules.GoalLadderRules)
@@ -212,6 +213,24 @@ local function findOreToGather(): Instance?
 	return if loose ~= nil then loose else findNearest(CollectionService:GetTagged("OreNode"), isMineableOre)
 end
 
+local function getOreMaterialId(item: Instance): string?
+	local itemType = item:GetAttribute("ItemType")
+	local definition = if type(itemType) == "string" then GameConfig.CRAFTING.GRINDER.ITEMS[itemType] else nil
+	return if definition ~= nil then definition.materialId else nil
+end
+
+-- A loose piece of one material if one is near, else a rock of that ore.
+local function findMaterialToGather(materialId: string): Instance?
+	local loose = findNearest(CollectionService:GetTagged("WorldItem"), function(item: Instance): boolean
+		return isLooseWorldItem(item) and getOreMaterialId(item) == materialId
+	end, HINTS.CONTEXT_HELP_RADIUS_STUDS)
+	return if loose ~= nil
+		then loose
+		else findNearest(CollectionService:GetTagged("OreNode"), function(node: Instance): boolean
+			return isMineableOre(node) and node:GetAttribute("OreType") == materialId
+		end)
+end
+
 -- The ore piece the local player is carrying, if any.
 local function findCarriedOre(): Instance?
 	for _, item in CollectionService:GetTagged("WorldItem") do
@@ -225,6 +244,26 @@ local function findCarriedOre(): Instance?
 		end
 	end
 	return nil
+end
+
+-- The oxygen lesson's target from the crew's shared materials (DayOneLessonRules).
+local function getOxygenLessonTarget(): (DayOneLessonRules.OxygenTarget, string?)
+	local recipe = CraftingCatalog.GetRecipe(TUTORIAL.DAY_ONE_LESSONS.OXYGEN_RECIPE_ID)
+	if recipe == nil then
+		return "Fabricator", nil
+	end
+	local have: { [string]: number } = {}
+	for materialId in recipe.costs do
+		local attributeName = CraftingCatalog.GetMaterialAttributeName(materialId)
+		have[materialId] = if attributeName ~= nil then numberAttribute(localPlayer, attributeName) else 0
+	end
+	local carried = findCarriedOre()
+	return DayOneLessonRules.GetOxygenTarget(
+		recipe.costs,
+		GameConfig.CRAFTING.FABRICATOR_MATERIAL_ORDER,
+		have,
+		if carried ~= nil then getOreMaterialId(carried) else nil
+	)
 end
 
 local function getGeneratorMarker(): Instance?
@@ -1454,7 +1493,14 @@ local function AdaptiveGuidance(props: any)
 						targetKind = "Ore"
 					end
 				elseif lessonStep == "OxygenCapacity" then
-					openingTarget, targetKind = getCraftStation(GameConfig.CRAFTING.FABRICATOR_NAME), "Fabricator"
+					local oxygenTarget, materialId = getOxygenLessonTarget()
+					if oxygenTarget == "Grinder" then
+						openingTarget, targetKind = getCraftStation(GameConfig.CRAFTING.GRINDER.MODEL_NAME), "Grinder"
+					elseif oxygenTarget == "Gather" and materialId ~= nil then
+						openingTarget, targetKind = findMaterialToGather(materialId), "Ore"
+					else
+						openingTarget, targetKind = getCraftStation(GameConfig.CRAFTING.FABRICATOR_NAME), "Fabricator"
+					end
 				elseif lessonStep == "RescueAstronaut" then
 					openingTarget, targetKind = findTutorialAstronaut(), "Astronaut"
 				elseif lessonStep == "ReturnAstronaut" then

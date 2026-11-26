@@ -86,9 +86,11 @@ local ORDER: { LessonId } = {
 	"PickUpOre",
 	"StoreOre",
 	"FuelGenerator",
+	-- The oxygen tank comes straight after the first fuel delivery since the bracelet is a
+	-- starter item (spec starter-bracelet-and-replay, 2026-11-25).
+	"OxygenCapacity",
 	"DomeAir",
 	"GeneratorLevel",
-	"OxygenCapacity",
 	"RescueAstronaut",
 	"RaidWarning",
 }
@@ -288,6 +290,44 @@ function DayOneLessonRules.Step(
 		enterNext(nextState, observation)
 	end
 	return nextState, payoff
+end
+
+export type OxygenTarget = "Fabricator" | "Grinder" | "Gather"
+
+-- Where the oxygen lesson points: ore of the first material the crew still lacks, the grinder
+-- while carrying a piece of a lacking material, then the fabricator once the recipe is paid.
+-- `order` fixes which missing material comes first; bad counts read as zero.
+function DayOneLessonRules.GetOxygenTarget(
+	costs: { [string]: number },
+	order: { string },
+	have: { [string]: number },
+	carryingMaterialId: string?
+): (OxygenTarget, string?)
+	local function lacks(materialId: string): boolean
+		local cost = costs[materialId]
+		return cost ~= nil and finite(have[materialId], 0) < cost
+	end
+	local missing: string? = nil
+	for _, materialId in order do
+		if lacks(materialId) then
+			missing = materialId
+			break
+		end
+	end
+	if missing == nil then
+		for materialId in costs do
+			if lacks(materialId) then
+				missing = materialId
+				break
+			end
+		end
+	end
+	if missing == nil then
+		return "Fabricator", nil
+	elseif carryingMaterialId ~= nil and lacks(carryingMaterialId) then
+		return "Grinder", carryingMaterialId
+	end
+	return "Gather", missing
 end
 
 return table.freeze(DayOneLessonRules)

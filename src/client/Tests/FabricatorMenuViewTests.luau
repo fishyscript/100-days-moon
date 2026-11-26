@@ -200,7 +200,10 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	check(at("ExitB.Border").Color == menu.UI.COLORS.RED, "Exit is drawn red")
 	local levelOneCount = 0
 	for _, levelRecipe in Catalog.GetOrderedRecipes() do
-		if levelRecipe.requiredShieldLevel == 1 then
+		-- The starter bracelet's recipe isn't offered (BRACELET_ONBOARDING.GRANT_ON_ARRIVAL).
+		local hidden = Config.BRACELET_ONBOARDING.GRANT_ON_ARRIVAL
+			and levelRecipe.id == Config.BRACELET_ONBOARDING.RECIPE_ID
+		if levelRecipe.requiredShieldLevel == 1 and not hidden then
 			levelOneCount += 1
 		end
 	end
@@ -327,23 +330,27 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	task.wait(0.3)
 	regression(not gui.Enabled, "Reduced motion during close must finish hiding")
 	Players.LocalPlayer:SetAttribute("ReducedHudMotion", false)
-	local bracelet = assert(Catalog.GetRecipe("LunarBraceletT1"))
-	discovered = {}
-	local onboarding = snapshot(false, 1, bracelet)
-	view:Render(onboarding)
-	check(not at("Main.GridF.ScrollingFrame.SpaceKnife").Visible, "Onboarding hides other recipes")
-	check(at("Main.GridF.ScrollingFrame.LunarBraceletT1").Visible, "Onboarding bracelet retained")
-	check(at("Main.GridF.SubT").Text == menu.TEXT.GRID_SUBTITLE_ONBOARDING, "Onboarding subtitle")
-	check(at("Main.LevelsF.ListH.Level1.Card.SubT").Text == menu.TEXT.LEVEL_ITEM, "One item reads singular")
-	check(
-		string.find(at("Main.DetailsF.BodyH.CostsH.Coal.NameT").Text, "???", 1, true) ~= nil,
-		"Undiscovered material stays masked"
-	)
-	check(
-		at("Main.ResourcesF.ChipsH.Coal.ContentH.IconI").ImageColor3 == menu.UI.COLORS.BLACK,
-		"Undiscovered ore is a silhouette"
-	)
-	check(not at("Main.ResourcesF.ChipsH.Iron").Visible, "The bar lists only the open level's materials")
+	-- The bracelet-only onboarding menu exists only while the bracelet is crafted
+	-- (BRACELET_ONBOARDING.GRANT_ON_ARRIVAL off).
+	if not Config.BRACELET_ONBOARDING.GRANT_ON_ARRIVAL then
+		local bracelet = assert(Catalog.GetRecipe("LunarBraceletT1"))
+		discovered = {}
+		local onboarding = snapshot(false, 1, bracelet)
+		view:Render(onboarding)
+		check(not at("Main.GridF.ScrollingFrame.SpaceKnife").Visible, "Onboarding hides other recipes")
+		check(at("Main.GridF.ScrollingFrame.LunarBraceletT1").Visible, "Onboarding bracelet retained")
+		check(at("Main.GridF.SubT").Text == menu.TEXT.GRID_SUBTITLE_ONBOARDING, "Onboarding subtitle")
+		check(at("Main.LevelsF.ListH.Level1.Card.SubT").Text == menu.TEXT.LEVEL_ITEM, "One item reads singular")
+		check(
+			string.find(at("Main.DetailsF.BodyH.CostsH.Coal.NameT").Text, "???", 1, true) ~= nil,
+			"Undiscovered material stays masked"
+		)
+		check(
+			at("Main.ResourcesF.ChipsH.Coal.ContentH.IconI").ImageColor3 == menu.UI.COLORS.BLACK,
+			"Undiscovered ore is a silhouette"
+		)
+		check(not at("Main.ResourcesF.ChipsH.Iron").Visible, "The bar lists only the open level's materials")
+	end
 	discovered = { Coal = true, Iron = true }
 	-- Compact (phone) details: preview beside the name, stock beside the Costs heading.
 	layout.Resize(Vector2.new(844, 390))
@@ -366,7 +373,21 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	-- with the Crashed Probe on, else level 2); its fifth card takes a second row there.
 	view:Render(snapshot(true, 1, recipe))
 	layout.Resize(Vector2.new(1365, 768))
-	check(layout.cardCount == 5 and layout.metrics.CARD_COLUMNS == 4, "Four columns fit the largest level")
+	-- Without the starter bracelet's recipe (GRANT_ON_ARRIVAL) level 1 has one card fewer.
+	local cardsPerLevel: { [number]: number } = {}
+	for _, levelRecipe in Catalog.GetOrderedRecipes() do
+		if
+			not (Config.BRACELET_ONBOARDING.GRANT_ON_ARRIVAL and levelRecipe.id == Config.BRACELET_ONBOARDING.RECIPE_ID)
+		then
+			local level = math.clamp(levelRecipe.requiredShieldLevel, 1, menu.UI.LEVEL_COUNT)
+			cardsPerLevel[level] = (cardsPerLevel[level] or 0) + 1
+		end
+	end
+	local largest = 0
+	for _, count in cardsPerLevel do
+		largest = math.max(largest, count)
+	end
+	check(layout.cardCount == largest and layout.metrics.CARD_COLUMNS == 4, "Four columns fit the largest level")
 	view:Render(snapshot(true, 3, assert(Catalog.GetRecipe("LunarTechPickaxeT3"))))
 	layout.Resize(Vector2.new(1365, 768))
 	check(layout.metrics.CARD_COLUMNS == 4, "Switching tabs keeps the card size")
@@ -374,10 +395,10 @@ function Tests.Run(fireFocus: (() -> ())?): { casesTested: number }
 	check(layout.metrics.CARD_COLUMNS == 3, "Tablet grid uses three columns like the draft")
 	layout.Resize(Vector2.new(844, 390))
 	-- A phone has no room for a second row, so the layout's own rule (smaller cards beat a
-	-- scroll) puts the largest level's five cards in one row. The draft had four (verify with the artist).
+	-- scroll) puts the largest level's cards in one row (four with the starter bracelet). The draft had four (verify with the artist).
 	check(
-		layout.metrics.CARD_COLUMNS == 5 and layout.metrics.CARD_W >= menu.UI.MIN_TARGET_PIXELS,
-		"Phone grid fits the largest level's five cards in one row of tappable cards"
+		layout.metrics.CARD_COLUMNS == math.max(largest, 4) and layout.metrics.CARD_W >= menu.UI.MIN_TARGET_PIXELS,
+		"Phone grid fits the largest level's cards in one row of tappable cards"
 	)
 	layout.Resize()
 	Players.LocalPlayer:SetAttribute("ReducedHudMotion", true)

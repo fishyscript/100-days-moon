@@ -23,6 +23,15 @@ function BraceletOnboardingRulesTests.Run(): { casesTested: number }
 	)
 	expect(Rules.IsRecipeAllowed(false, "LunarBraceletT1", "LunarBraceletT1"), "first bracelet recipe is locked")
 	expect(Rules.IsRecipeAllowed(true, "SpaceKnife", "LunarBraceletT1"), "equipping bracelet did not unlock catalog")
+	expect(
+		not Rules.IsRecipeAllowed(true, "LunarBraceletT1", "LunarBraceletT1", true),
+		"granted bracelet recipe still offered"
+	)
+	expect(
+		not Rules.IsRecipeAllowed(false, "LunarBraceletT1", "LunarBraceletT1", true),
+		"granted bracelet recipe offered before the grant"
+	)
+	expect(Rules.IsRecipeAllowed(false, "SpaceKnife", "LunarBraceletT1", true), "granted mode locked the catalog")
 	expect(Rules.TryPurchase(state, "paid-a", 101, "physical-a"), "eligible first purchase rejected")
 	expect(not Rules.TryPurchase(state, "paid-a", 202, "duplicate"), "same receipt purchased twice")
 	counts = Rules.GetCounts(state)

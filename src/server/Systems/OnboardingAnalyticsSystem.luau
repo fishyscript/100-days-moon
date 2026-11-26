@@ -9,6 +9,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local OnboardingAnalyticsRules = require(ReplicatedStorage.Shared.Modules.OnboardingAnalyticsRules)
+local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 local DevRun = require(ServerScriptService.ServerShared.DevPanel.DevRun)
 local RunState = require(script.Parent.RunState)
@@ -570,6 +571,23 @@ function OnboardingAnalyticsSystem.Init()
 			data.maxHintTier
 		)
 	end)
+
+	-- With the starter bracelet granted on arrival, step 9 "Bracelet Equipped" means the
+	-- first time the player holds it (it used to fire when the crafted bracelet appeared).
+	if GameConfig.BRACELET_ONBOARDING.GRANT_ON_ARRIVAL then
+		local function watchEquip(player: Player)
+			player:GetAttributeChangedSignal("EquippedItemType"):Connect(function()
+				local itemType = player:GetAttribute("EquippedItemType")
+				if type(itemType) == "string" and UpgradeCatalog.IsStorageItem(itemType) then
+					OnboardingAnalyticsSystem.RecordOnboardingMilestone(player, "CraftedBracelet")
+				end
+			end)
+		end
+		Players.PlayerAdded:Connect(watchEquip)
+		for _, player in Players:GetPlayers() do
+			watchEquip(player)
+		end
+	end
 
 	Players.PlayerRemoving:Connect(function(player)
 		OnboardingAnalyticsSystem.RecordExit(player, "Disconnected")

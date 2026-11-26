@@ -427,6 +427,8 @@ local gameMap=instance('Folder',Workspace);Workspace[GameConfig.RAIDS.GAME_MAP_N
 local craftArea=instance('Folder',gameMap);gameMap[GameConfig.CRAFTING.CRAFT_AREA_NAME]=craftArea
 local fabricator=instance('Model',craftArea,vec(100,100,10));craftArea[GameConfig.CRAFTING.FABRICATOR_NAME]=fabricator
 localPlayer.attributes[GameConfig.BRACELET_ONBOARDING.ACQUIRED_ATTRIBUTE_NAME]=true
+-- The oxygen lesson points at the fabricator once the crew has ground its materials.
+for materialId,cost in GameConfig.CRAFTING.RECIPES[GameConfig.FOUNDATION.TUTORIAL.DAY_ONE_LESSONS.OXYGEN_RECIPE_ID].costs do localPlayer.attributes[GameConfig.CRAFTING.MATERIAL_ATTRIBUTE_PREFIX..materialId]=cost end
 props.reducedMotion=false;tagged={}
 lessonView={step='OxygenCapacity',stored=0,completedCueId=nil}
 table.clear(delays);refresh();renderStep.Fire()

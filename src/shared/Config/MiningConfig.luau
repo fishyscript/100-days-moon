@@ -391,6 +391,24 @@ local MiningConfig = {
 		-- A model arriving with a NodeId that left this recently is that node's next layer.
 		HANDOFF_SECONDS = 0.5,
 	},
+
+	-- The first oxygen tank's ore near home (spec starter-bracelet-and-replay, A2): when the
+	-- restored camp has no live rock of one of these within MAX_RADIUS_STUDS of the generator,
+	-- StarterOreSystem adds one transient node (never respawns, not saved) on a ring just
+	-- outside the level-1 shield.
+	STARTER_ORE = {
+		ENABLED = true,
+		MATERIALS = { "Iron", "Coal" },
+		MAX_RADIUS_STUDS = 64,
+		-- Studs past the level-1 shield edge for the innermost candidate ring.
+		SHIELD_MARGIN_STUDS = 4,
+		RING_COUNT = 3,
+		STEPS_PER_RING = 12,
+		NODE_SIZE = "Small",
+		TAG = "StarterOre",
+		ATTEMPTS = 4,
+		RETRY_SECONDS = 5,
+	},
 }
 
 return table.freeze(MiningConfig)

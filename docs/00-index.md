@@ -196,6 +196,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [ShieldGenerator](systems/ShieldGenerator.md)
 - [SoundCues and EffectPool](systems/SoundCues.md)
 - [SprintSystem](systems/SprintSystem.md)
+- [StarterOreSystem](systems/StarterOreSystem.md)
 - [StartingWorldItemSpawner](systems/StartingWorldItemSpawner.md)
 - [StudioDebugHook](systems/StudioDebugHook.md)
 - [TutorialProgressSystem](systems/TutorialProgressSystem.md)

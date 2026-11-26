@@ -23,6 +23,8 @@ local tested=0
 local function expect(condition,message) assert(condition,message); tested+=1 end
 local Rules=(function() ${rules} end)()
 local GameConfig={RUN_OPENING={CONSTRUCTION={MACHINES_READY_ATTRIBUTE='OpeningMachinesReady'}},${config}}
+-- This suite covers the crafted-bracelet ledger, which GRANT_ON_ARRIVAL=false restores.
+GameConfig.BRACELET_ONBOARDING.GRANT_ON_ARRIVAL=false
 local function signal()
  local listeners={}
  return {Connect=function(_,callback)

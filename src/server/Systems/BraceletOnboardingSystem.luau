@@ -19,15 +19,20 @@ local redemptionInProgress: { [number]: boolean } = {}
 
 local BraceletOnboardingSystem = { Priority = 39 }
 
+-- With the starter bracelet granted on arrival nobody pays for one, so no coal is held
+-- back and no bracelet is unfunded.
+local function getReservedCoal(counts: Rules.Counts): number
+	return if CONFIG.GRANT_ON_ARRIVAL
+		then 0
+		else Rules.GetReservedCoal(counts.unacquired, counts.outstanding, CONFIG.COAL_COST)
+end
+
 local function publish()
 	local counts = Rules.GetCounts(state)
 	Workspace:SetAttribute(CONFIG.UNACQUIRED_COUNT_ATTRIBUTE_NAME, counts.unacquired)
 	Workspace:SetAttribute(CONFIG.OUTSTANDING_COUNT_ATTRIBUTE_NAME, counts.outstanding)
-	Workspace:SetAttribute(CONFIG.UNFUNDED_COUNT_ATTRIBUTE_NAME, counts.unfunded)
-	Workspace:SetAttribute(
-		CONFIG.RESERVED_COAL_ATTRIBUTE_NAME,
-		Rules.GetReservedCoal(counts.unacquired, counts.outstanding, CONFIG.COAL_COST)
-	)
+	Workspace:SetAttribute(CONFIG.UNFUNDED_COUNT_ATTRIBUTE_NAME, if CONFIG.GRANT_ON_ARRIVAL then 0 else counts.unfunded)
+	Workspace:SetAttribute(CONFIG.RESERVED_COAL_ATTRIBUTE_NAME, getReservedCoal(counts))
 end
 
 local function clearOutputBinding(receiptId: string)
@@ -62,17 +67,17 @@ function BraceletOnboardingSystem.IsRecipeAllowed(player: Player, recipeId: stri
 	return Rules.IsRecipeAllowed(
 		player:GetAttribute(CONFIG.ACQUIRED_ATTRIBUTE_NAME) == true,
 		recipeId,
-		CONFIG.RECIPE_ID
+		CONFIG.RECIPE_ID,
+		CONFIG.GRANT_ON_ARRIVAL
 	)
 end
 
 function BraceletOnboardingSystem.GetReservedCoal(): number
-	local counts = Rules.GetCounts(state)
-	return Rules.GetReservedCoal(counts.unacquired, counts.outstanding, CONFIG.COAL_COST)
+	return getReservedCoal(Rules.GetCounts(state))
 end
 
 function BraceletOnboardingSystem.HasUnfundedDemand(): boolean
-	return rosterFrozen and Rules.GetCounts(state).unfunded > 0
+	return not CONFIG.GRANT_ON_ARRIVAL and rosterFrozen and Rules.GetCounts(state).unfunded > 0
 end
 
 function BraceletOnboardingSystem.CanFundBracelet(): boolean

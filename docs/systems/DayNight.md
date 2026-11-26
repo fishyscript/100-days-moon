@@ -108,3 +108,40 @@ From the [dev-panel spec](../specs/dev-panel.md) ([DevPanel](DevPanel.md)).
   1.5 h blends, `DevPanelConfig.TIME_OF_DAY`), and a change relights at once. Clearing it returns to
   the run's clock through the usual clock limiter. Only the dev panel writes it.
 - Checked in Studio: 13:30 gave Brightness 1.2, 01:00 gave 0.6, and clearing it returned to 9:15.
+
+## Clear days, foggy nights (2026-11-25)
+
+From the approved spec [day-night-fog-chunks](../specs/day-night-fog-chunks.md) (decisions B1(a)
+and B2(a), human, 2026-11-25). The fog-of-war half is [FogOfWarSystem](FogOfWarSystem.md).
+- **Clear days:** `WorldLightingConfig.PROFILES.NORMAL` (also `CLEAR_DAY`) has Atmosphere density
+  0.25 and haze 0.5 (was 0.5 and 2), and Bloom 0.4 / 32 / 1.4 (was 0.5 / 32 / 1.2).
+  Source: [WorldLightingConfig](../../src/shared/Config/WorldLightingConfig.luau).
+- **Fog weight:** [DayNightController](../../src/client/Controllers/DayNightController.luau)
+  `stepFog` moves a 0–1 weight toward the phase's target at 1 / `NIGHT_FOG.TRANSITION_SECONDS`
+  (15 s) per second, from the same task loop (no RunService callback):
+  - RaidDusk and RaidNight: 1. ShortNight: `SHORT_NIGHT_WEIGHT` (0.3); the short night lasts
+    about 4 s, so the dip only reaches about 0.27. Every other phase: 0.
+  - `applyFog` lerps (smoothstep) the Atmosphere's density, haze, offset, colour and decay from
+    the NORMAL profile to `NIGHT_FOG.atmosphere` (0.62 / 1.6 / 0.05). It skips changes under
+    `WEIGHT_EPSILON` but always writes the end points.
+  - The shorter night view comes from the Atmosphere density alone. Roblox ignores the classic
+    `FogEnd`/`FogStart` while Lighting has an Atmosphere, so the spec's "lowers `FogEnd`" is not
+    built: the first version blended `FogEnd`, and review (2026-11-25) had it removed with its
+    config so the code claims no effect it can't have.
+  - Modes as before: Base restores the profile values if it had fogged them (`restoreFog`); under
+    the NoAtmosphere diagnostic it puts back only the colours, leaving the server's zeroed
+    density and haze. Off writes nothing (`forgetFog`), Holding keeps the fog as it ended. The
+    dev clock override holds the fog.
+- **Home light:** a client-made PointLight on an Attachment 10 studs above
+  `Workspace.GameMap.GeneratorMarker` (`HOME_LIGHT`: brightness 1.2 × the weight, range 44, no
+  shadows), so the starter shield stays a little lit at night. Re-created if the marker streams
+  back in.
+- **Generator glare:** [ShieldGenerator](../../src/server/Systems/ShieldGenerator.luau)
+  `configureRuntimeGeneratorVisual` scales each light in the runtime clone by
+  `GENERATOR_LIGHT_SCALE` (brightness × 0.6, range × 0.8) once per clone; the Studio templates are
+  unchanged.
+- **Checked offline:** the rules runner (all suites, including DayNightRulesTests) and the
+  settings-effects runner pass; `luau-lsp analyze` reports nothing in the changed files.
+- **Not checked (verify):** every look value (first guesses for the look review), the night
+  view length on a phone, the home light's reach, the glare after scaling, and the raid
+  cinematic in fog. No Studio run yet.

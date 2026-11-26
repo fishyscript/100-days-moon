@@ -22,6 +22,7 @@ The normal profile is the "misty moonlight" look the human picked from Studio sc
 - Brightness 1.2 and exposure 0.15, with lavender ambient light.
 - Atmosphere density 0.5, offset 0.15, haze 2 and glare 0.5, in pale silver-lavender, so the distance fades into a lit haze while the sky stays black and starry. Haze above about 2 climbs the sky and hides the stars; offset 0 leaves no horizon band.
 - Softer colour correction, and Bloom 0.5 / 32 / 1.2, which shows only with Performance Mode off.
+- **Changed 2026-11-25** ([day-night-fog-chunks](../specs/day-night-fog-chunks.md), decision B1(a)): the daytime Atmosphere is now density 0.25 and haze 0.5 ("clear days"), and Bloom is 0.4 / 32 / 1.4 against the generator glare. The night haze now comes from `NIGHT_FOG`; see [DayNight](DayNight.md#clear-days-foggy-nights-2026-11-25).
 
 The motes and ground mist that go with it live in [AmbienceFXController](../../src/client/Controllers/AmbienceFXController.luau) ([SoundCues and EffectPool](SoundCues.md)). Before this, the profile was a dark night (brightness 0, density 0.3, haze 0.72).
 

@@ -34,6 +34,11 @@ function Tests.Run(): { casesTested: number }
 	check(AnalyticsBuckets.PartySize(0) == "Unknown", "party of 0")
 	check(AnalyticsBuckets.PartySize(0 / 0) == "Unknown", "NaN party")
 	check(AnalyticsBuckets.PartySize("3") == "Unknown", "string party")
+	check(AnalyticsBuckets.PercentBand(0, 2304) == "0-9%", "no fog revealed")
+	check(AnalyticsBuckets.PercentBand(1000, 2304) == "40-49%", "fog share band")
+	check(AnalyticsBuckets.PercentBand(2304, 2304) == "100%", "all fog revealed")
+	check(AnalyticsBuckets.PercentBand(5, 0) == "Unknown", "no fog grid")
+	check(AnalyticsBuckets.PercentBand(0 / 0, 10) == "Unknown", "NaN fog share")
 	check(AnalyticsBuckets.DayBand(1) == "1-2" and AnalyticsBuckets.DayBand(2) == "1-2", "days 1-2")
 	check(AnalyticsBuckets.DayBand(3) == "3-6" and AnalyticsBuckets.DayBand(6) == "3-6", "days 3-6")
 	check(AnalyticsBuckets.DayBand(9) == "7-9" and AnalyticsBuckets.DayBand(10) == "10-19", "days 9 and 10")
@@ -349,6 +354,9 @@ function Tests.Run(): { casesTested: number }
 		logCustom = function(player: any, name: string, value: number, fields: any)
 			table.insert(sent, { kind = "Custom", player = player, name = name, value = value, fields = fields })
 		end,
+		fogChunks = function(): (number, number)
+			return 700, 2304
+		end,
 	} :: any)
 	local function setRunState(state: string)
 		runActive = state == "Active"
@@ -471,6 +479,11 @@ function Tests.Run(): { casesTested: number }
 		"run end with day and cause"
 	)
 	check(find("Custom", "RunMinutes")[1].value == 20, "run length in minutes")
+	local chunks = find("Custom", "ChunksRevealed")
+	check(
+		#chunks == 2 and chunks[1].value == 700 and chunks[1].fields[1] == "30-39%" and chunks[1].fields[2] == "10-19",
+		"chunks revealed at run end with share and day band"
+	)
 	local firstEnded = find("Onboarding", "First Run Ended")
 	check(#firstEnded == 1 and firstEnded[1].player == alice, "first-run-ended step")
 	local before = #sent

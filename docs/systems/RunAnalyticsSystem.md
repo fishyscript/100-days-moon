@@ -45,6 +45,7 @@ then the lobby, shop and economy.
 | Custom | `AstronautRescued` | Each delivery |
 | Custom | `RunLeftEarly` | A participant leaves an active run while someone remains |
 | Custom | `RunEnded` (value: day; fields: cause, party size, mode) and `RunMinutes` | Once per connected participant at run end |
+| Custom | `ChunksRevealed` (value: fog chunks the team revealed; fields: share of the grid in 10% bands, day band) | Once per connected participant at run end, when fog of war is on ([FogOfWarSystem](FogOfWarSystem.md), added 2026-11-25) |
 
 "First run" means `RunsPlayed` was 0 when the run started (read once per player and
 kept, so the run's own settlement can't change it).

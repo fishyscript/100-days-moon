@@ -109,6 +109,9 @@ local AnalyticsConfig = {
 		-- A Play Again (Same Team) vote on the end screen, against the voter: value 1; fields are
 		-- the votes so far and the crew still on the screen (spec starter-bracelet-and-replay).
 		PlayAgainPressed = "PlayAgainPressed",
+		-- At run end, per participant: value is the fog chunks the team revealed; fields are the
+		-- share of the grid revealed (10% bands) and the day band (docs/specs/day-night-fog-chunks.md).
+		ChunksRevealed = "ChunksRevealed",
 		-- The run intro ended, once per participant: value 1; fields are Skipped or Watched,
 		-- FirstRun or Returning, and the party size. A funnel only breaks down by its first
 		-- step's fields, so this can't ride on onboarding step 5.

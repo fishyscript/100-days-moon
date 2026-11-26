@@ -145,11 +145,56 @@ local WorldLightingConfig = {
 			brightness = 0.6,
 		},
 	},
+	-- Clear days, foggy nights (docs/specs/day-night-fog-chunks.md, decisions B1(a) and B2(a)):
+	-- DayNightController carries a 0-1 fog weight from the clear NORMAL profile (CLEAR_DAY)
+	-- toward this night profile. The weight is 1 on raid nights (RaidDusk, RaidNight), a shallow
+	-- SHORT_NIGHT_WEIGHT through the short day-change time-lapse, and 0 otherwise. First guesses
+	-- for the human's look review.
+	NIGHT_FOG = {
+		ENABLED = true,
+		-- A full 0-1 change takes this long (the spec's 10-20 s tween); the ShortNight dip is
+		-- shorter than this, so it only reaches part of SHORT_NIGHT_WEIGHT.
+		TRANSITION_SECONDS = 15,
+		SHORT_NIGHT_WEIGHT = 0.3,
+		-- Weight changes below this are not written (the end points always are).
+		WEIGHT_EPSILON = 0.005,
+		atmosphere = {
+			color = Color3.fromRGB(70, 78, 112),
+			decay = Color3.fromRGB(46, 52, 86),
+			-- The night's short view comes from this density alone: Roblox ignores the classic
+			-- FogEnd/FogStart while Lighting has an Atmosphere. Thick enough to shorten the view to
+			-- roughly the starter area (verify in Studio).
+			density = 0.62,
+			haze = 1.6,
+			offset = 0.05,
+		},
+	},
+	-- A soft local light at the generator so the starter shield stays a little lit at night.
+	-- DayNightController creates it on the client and scales it by the fog weight.
+	HOME_LIGHT = {
+		ENABLED = true,
+		MARKER_NAME = "GeneratorMarker",
+		ATTACHMENT_NAME = "NightHomeLight",
+		HEIGHT_OFFSET_STUDS = 10,
+		BRIGHTNESS = 1.2,
+		RANGE_STUDS = 44,
+		COLOR = Color3.fromRGB(176, 200, 255),
+		SHADOWS = false,
+	},
+	-- ShieldGenerator scales each generator template light once when its runtime clone is set
+	-- up (the generator glare in the spec); the Studio templates are not edited.
+	GENERATOR_LIGHT_SCALE = {
+		BRIGHTNESS = 0.6,
+		RANGE = 0.8,
+	},
 	PROFILES = {
 		-- The "misty moonlight" look (picked by the human from Studio screenshots,
 		-- 2026-11-05): a lit silver-lavender haze that hides the distance, a glowing sun
 		-- and a black starry sky. The atmosphere needs sunlight to glow, so Brightness
 		-- is no longer 0. Bloom only shows with Performance Mode off (GraphicsQuality).
+		-- Clear days (decision B1(a), docs/specs/day-night-fog-chunks.md, 2026-11-25): the
+		-- daytime Atmosphere is thinned from 0.5 density / 2 haze to the values below, so the
+		-- distance and the stars read; the night haze now comes from NIGHT_FOG above.
 		NORMAL = {
 			lighting = {
 				ambient = Color3.fromRGB(70, 72, 96),
@@ -171,10 +216,11 @@ local WorldLightingConfig = {
 				color = Color3.fromRGB(205, 210, 232),
 				-- The haze away from the sun; kept light so that side glows too.
 				decay = Color3.fromRGB(188, 182, 232),
-				density = 0.5,
+				-- Was 0.5 (misty moonlight, 2026-11-05).
+				density = 0.25,
 				glare = 0.5,
-				-- Above about 2 the haze climbs the sky and hides the stars.
-				haze = 2,
+				-- Above about 2 the haze climbs the sky and hides the stars. Was 2.
+				haze = 0.5,
 				-- Keeps the haze to a band at the horizon; 0 leaves no band, 0.5 fills the sky.
 				offset = 0.15,
 			},
@@ -185,11 +231,13 @@ local WorldLightingConfig = {
 				saturation = -0.05,
 				tintColor = Color3.fromRGB(230, 232, 255),
 			},
+			-- Intensity was 0.5 and threshold 1.2; lowered and raised a little against the
+			-- generator glare (docs/specs/day-night-fog-chunks.md).
 			bloom = {
 				enabled = true,
-				intensity = 0.5,
+				intensity = 0.4,
 				size = 32,
-				threshold = 1.2,
+				threshold = 1.4,
 			},
 			blur = {
 				enabled = false,
@@ -247,5 +295,8 @@ local function deepFreeze(value: any): any
 	table.freeze(value)
 	return value
 end
+
+-- The spec's name for the clear daytime profile.
+(WorldLightingConfig :: any).CLEAR_DAY = WorldLightingConfig.PROFILES.NORMAL
 
 return deepFreeze(WorldLightingConfig)

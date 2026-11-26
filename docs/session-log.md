@@ -7257,3 +7257,29 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   gamepad presses, touch on a phone. `PlayAgainB` is a code clone of `ReturnB` until the UI artist
   places a real one.
 - **Status:** A done, committed, not pushed. B (fog and lighting) is being built next, then C.
+
+### Early-game fixes B: clear days, foggy nights, fog-of-war chunks (2026-11-25, Claude, main session + build subagent)
+
+- **Asked:** task B of the early-game prompts; spec [day-night-fog-chunks](specs/day-night-fog-chunks.md)
+  (approved with all recommended options). Built by a Claude subagent from the spec, reviewed by a
+  second one, checked in Studio by the main session.
+- **Done:** clearer daytime Atmosphere (density 0.25, haze 0.5), a 15 s night-fog tween on raid
+  nights and a small dip on short nights (Atmosphere density; `FogEnd` does nothing with an
+  Atmosphere, so it isn't written), a home light at the generator, generator light scaling, softer
+  bloom. Fog of war: 64-stud chunks, server-owned revealed bitset shared by the team and fresh per
+  run, ByteNet snapshot plus deltas, client blocks only near the revealed edge (cap 400) plus
+  merged shells (each at most 2048 studs), landmark and in-fog alien outlines, `ChunksRevealed`
+  analytics. See [FogOfWarSystem](systems/FogOfWarSystem.md), [DayNight](systems/DayNight.md).
+- **Checks:** 69 rules suites (FogOfWarRulesTests 100 checks) and the affected runners. Studio (game
+  dev place, one client): 12 starter chunks clear and 84 fog parts, the widest 2048 studs; walking
+  out revealed 12 → 21 chunks and the client rebuilt; simulated raid night took density 0.25 → 0.62
+  in about 15 s; home light 1.2 at full night; no console errors.
+- **Review:** full. Fixed: shells wider than 2048 studs leaving unfogged strips, ground re-sampling
+  starving nearby blocks, the NoAtmosphere diagnostic being overwritten, `FogEnd` writes that did
+  nothing, rebuilds on unchanged resyncs, a snapshot dropped on slow loads.
+- **Not verified:** frame time on a phone (RenderStepped doesn't fire on the locked Studio screen;
+  check the MicroProfiler on a Galaxy A06 emulation), two clients and a late joiner, a real raid
+  night (`StartRaid` skips the night), alien outlines in a raid, the look itself (all values are
+  first guesses for a look review).
+- **Data/remote:** new packets `FogSnapshot` and `FogReveal` in `Network` (game place only).
+- **Status:** B done, committed, not pushed. C (flat ground) is next.

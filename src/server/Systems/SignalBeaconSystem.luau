@@ -24,7 +24,6 @@ local Workspace = game:GetService("Workspace")
 local AnalyticsBuckets = require(ReplicatedStorage.Shared.Modules.AnalyticsBuckets)
 local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local DevAccess = require(ServerScriptService.ServerShared.DevPanel.DevAccess)
 local SignalBeaconRules = require(ReplicatedStorage.Shared.Modules.SignalBeaconRules)
 local SignalBeaconModelFactory = require(script.Parent.Parent.Modules.SignalBeaconModelFactory)
@@ -176,8 +175,7 @@ end
 local function isClear(ground: Vector3, size: Vector3): boolean
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	-- The flat ground plates are under every spawn; only things standing on them block it.
-	params.FilterDescendantsInstances = GroundQuery.AppendGroundExclusion({})
+	params.FilterDescendantsInstances = {}
 	params.RespectCanCollide = true
 	local center = ground + Vector3.yAxis * (size.Y / 2 + ATTACKERS.CLEARANCE_LIFT_STUDS)
 	return #Workspace:GetPartBoundsInBox(CFrame.new(center), size, params) == 0
@@ -457,7 +455,7 @@ local function findSpawnCFrame(mast: Mast, offsetIndex: number): CFrame?
 	local hit = raycastDown(flat, exclude)
 	if
 		hit == nil
-		or not GroundQuery.IsGround(hit.Instance)
+		or hit.Instance ~= Workspace.Terrain
 		or hit.Normal.Y < ATTACKERS.MIN_GROUND_NORMAL_Y
 		or not isFinite(hit.Position.Y)
 		or not isClear(hit.Position, ATTACKERS.CLEARANCE_SIZE)

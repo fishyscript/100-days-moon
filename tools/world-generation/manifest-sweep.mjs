@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process';
 //
 // Usage: node tools/world-generation/manifest-sweep.mjs [--seeds N | --seed-list a,b,c]
 //        [--start S] [--party 1,6] [--offset DEG] [--jobs J] [--out file.json] [--diagnose]
-//        [--probe on|off] [--sites on|off] [--ground flat|terrain]
+//        [--probe on|off] [--sites on|off]
 // --probe overrides CrashedProbeConfig.ENABLED in the bundle only (the file is not changed), so the
 // Crashed Probe can be swept while it ships disabled. --sites does the same for
 // ExplorationPhase2Config.SITES_ENABLED (the Lava Tube and the Alien Nest).
@@ -36,11 +36,6 @@ const diagnose = args.includes('--diagnose');
 const probeOverride = option('probe', null);
 if (probeOverride !== null && probeOverride !== 'on' && probeOverride !== 'off') {
   throw new Error('--probe takes on or off');
-}
-// --ground flat|terrain overrides MapGenerationConfig's GROUND_MODE in the bundle only.
-const groundOverride = option('ground', null);
-if (groundOverride !== null && groundOverride !== 'flat' && groundOverride !== 'terrain') {
-  throw new Error('--ground takes flat or terrain');
 }
 const sitesOverride = option('sites', null);
 if (sitesOverride !== null && sitesOverride !== 'on' && sitesOverride !== 'off') {
@@ -73,11 +68,6 @@ for (const [name, file] of Object.entries(files)) {
     const pattern = /^(\s*SITES_ENABLED = )(true|false),/m;
     if (!pattern.test(source)) throw new Error('ExplorationPhase2Config.SITES_ENABLED not found');
     source = source.replace(pattern, `$1${sitesOverride === 'on'},`);
-  }
-  if (name === 'MapGenerationConfig' && groundOverride !== null) {
-    const pattern = /^(local GROUND_MODE: "FlatParts" \| "Terrain" = )"(FlatParts|Terrain)"/m;
-    if (!pattern.test(source)) throw new Error('MapGenerationConfig GROUND_MODE not found');
-    source = source.replace(pattern, `$1"${groundOverride === 'flat' ? 'FlatParts' : 'Terrain'}"`);
   }
   if (source.includes(']====]')) throw new Error(`Conflicting delimiter in ${file}`);
   bundle += `sources["${name}"] = [====[${source}]====]\n`;

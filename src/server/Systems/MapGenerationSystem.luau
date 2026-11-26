@@ -7,13 +7,11 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local FlatGroundRules = require(ReplicatedStorage.Shared.Modules.FlatGroundRules)
 local SeedUtil = require(ReplicatedStorage.Shared.Modules.SeedUtil)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
 local Types = require(script.Parent.Parent.Modules.MapGenerationTypes)
 local CentralCampGrounding = require(script.Parent.Parent.Modules.CentralCampGrounding)
 local DecorAssetRegistry = require(script.Parent.Parent.Modules.DecorAssetRegistry)
-local FlatGroundWriter = require(script.Parent.Parent.Modules.FlatGroundWriter)
 local ImportedRockPublisher = require(script.Parent.Parent.Modules.ImportedRockPublisher)
 local MapGenerationValidator = require(script.Parent.Parent.Modules.MapGenerationValidator)
 local MapManifestBuilder = require(script.Parent.Parent.Modules.MapManifestBuilder)
@@ -116,8 +114,6 @@ local levelContentPublishers: { RegisteredLevelContentPublisher } = {}
 local resolvingRuntimeReportBridge = false
 local generationStage = "Initializing"
 local generationAttempts: { GenerationAttempt } = {}
--- The ground mode read once per generation attempt (TerrainHeightmap.BeginGroundModeSession).
-local currentFlatGround = false
 
 local function addStageTiming(name: string, seconds: number)
 	stageTimings[name] = (stageTimings[name] or 0) + seconds
@@ -394,22 +390,6 @@ local function carveLevel(manifest: WorldManifest, sampler: Sampler, plan: Chunk
 	return report.totalSeconds
 end
 
--- On the flat ground, decor and imported rocks keep clear of the base and the raid routes.
-local function makeClearPathTest(manifest: WorldManifest): ((number, number) -> boolean)?
-	if not currentFlatGround then
-		return nil
-	end
-	local clear = MAP.FLAT_GROUND.CLEAR_PATHS
-	local baseRadius = WorldGeometry.GetPhysicalShieldRadius(1) + clear.BASE_MARGIN_STUDS
-	local centerX = manifest.center.X
-	local centerZ = manifest.center.Y
-	-- RaidRoute points carry x and z (plus targetY), which is all a ClearRoute reads.
-	local routes: { FlatGroundRules.ClearRoute } = manifest.raidRoutes :: any
-	return function(x: number, z: number): boolean
-		return FlatGroundRules.IsInClearPath(x, z, centerX, centerZ, baseRadius, routes, clear.RAID_ROUTE_MARGIN_STUDS)
-	end
-end
-
 local function publishDecorLevel(
 	gameMap: Instance,
 	manifest: WorldManifest,
@@ -419,7 +399,6 @@ local function publishDecorLevel(
 ): (number, number)
 	local generated = expectFolder(gameMap, MAP.RUNTIME_FOLDER_NAME)
 	local decor = expectFolder(generated, MAP.DECOR_RUNTIME_FOLDER_NAME)
-	local skipSurfacePlacement = makeClearPathTest(manifest)
 	local industrialClusters: { Types.DecorationCluster } = {}
 	for _, cluster in manifest.decorationClusters do
 		if cluster.assetFamily == "IndustrialDebris" then
@@ -433,7 +412,6 @@ local function publishDecorLevel(
 		clusters = industrialClusters,
 		templatesByName = library.industrialDecor.templatesByName,
 		sampler = sampler,
-		skipSurfacePlacement = skipSurfacePlacement,
 		budgets = {
 			TARGET_MAXIMUM_PARTS = MAP.DECOR.BUDGETS.TARGET_MAXIMUM_PARTS,
 			HARD_MAXIMUM_PARTS = MAP.DECOR.BUDGETS.HARD_MAXIMUM_PARTS,
@@ -449,7 +427,6 @@ local function publishDecorLevel(
 		clusters = manifest.decorationClusters,
 		registry = library.rocks,
 		sampler = sampler,
-		skipSurfacePlacement = skipSurfacePlacement,
 	})
 	rejectedRockPlacementsByLevel[revealLevel] = rockReport.rejectedPlacements
 	local totalRockParts = rockRoot:GetAttribute("PartCount")
@@ -471,11 +448,8 @@ local function prepareLevelContent(
 	plan: ChunkPlan,
 	revealLevel: number
 )
-	-- On the flat part ground the chambers are part shells FlatGroundWriter already built.
-	if not currentFlatGround then
-		local carveSeconds = carveLevel(manifest, sampler, plan, revealLevel)
-		stageTimings.CaveCarving = (stageTimings.CaveCarving or 0) + carveSeconds
-	end
+	local carveSeconds = carveLevel(manifest, sampler, plan, revealLevel)
+	stageTimings.CaveCarving = (stageTimings.CaveCarving or 0) + carveSeconds
 
 	-- Downstream publishers register during Init and are invoked synchronously in
 	-- Start, after Terrain and committed POI sockets exist but before decor and
@@ -837,8 +811,6 @@ local function initializeAttempt(gameMap: Instance, seed: number): (string?, boo
 	local transaction: PublishTransaction? = nil
 	local campTransaction: CampTransaction? = nil
 	local terrainMutationStarted = false
-	local flatGround = TerrainHeightmap.BeginGroundModeSession() == "FlatParts"
-	currentFlatGround = flatGround
 	local materialPaletteSnapshot: TerrainWriter.MaterialPaletteSnapshot? = nil
 	local preservedChildren: { [Instance]: string } = {}
 	setGenerationAttributes(gameMap, seed)
@@ -849,8 +821,6 @@ local function initializeAttempt(gameMap: Instance, seed: number): (string?, boo
 		MapGenerationValidator.ValidateConfig()
 		context = MapGenerationValidator.ResolveWorld(gameMap)
 		stageTimings.ConfigValidation = os.clock() - validationStartedAt
-		-- Ground from an earlier attempt is rebuilt below; it is not a protected child.
-		FlatGroundWriter.Clear(gameMap)
 		preservedChildren = capturePreservedChildren(gameMap)
 
 		generationStage = "POIAssetValidation"
@@ -1008,40 +978,16 @@ local function initializeAttempt(gameMap: Instance, seed: number): (string?, boo
 		generationStage = "CampGrounding"
 		activeCampTransaction:Apply()
 		validatePreservedChildren(gameMap, preservedChildren, "central camp grounding")
-		generationStage = if flatGround then "FlatGround" else "PlayableTerrain"
+		generationStage = "PlayableTerrain"
 		materialPaletteSnapshot = TerrainWriter.CaptureMaterialPalette()
 		terrainMutationStarted = true
-		-- The palette's base-material overrides also style every part using those materials, so
-		-- the flat ground keeps them for an unchanged look.
 		TerrainWriter.ApplyMaterialPalette()
-		-- On flat ground this clears any Terrain a Studio place still has saved, once.
 		TerrainWriter.ClearOwnedRegion(manifest.center)
 		setState(gameMap, STATES.WRITING_PLAYABLE_AREA)
-		local playableStats: WriteStats
-		if flatGround then
-			local groundReport = FlatGroundWriter.Build(gameMap, manifest)
-			playableStats = {
-				region = plan.region,
-				stage = "FlatGround",
-				totalSeconds = groundReport.seconds,
-				heightCalculationSeconds = 0,
-				terrainWriteSeconds = 0,
-				slowestChunkSeconds = 0,
-				chunkCount = 0,
-			}
-			stageTimings.FlatGround = groundReport.seconds
-			print(
-				`[MapGenerationSystem] Flat ground parts={groundReport.totalPartCount} plates={groundReport.plateCount} fill={groundReport.fillCount} backstop={groundReport.backstopCount} edgeRing={groundReport.edgeRingCount} caves={groundReport.caveShellCount}/{groundReport.cavePartCount} seconds={string.format(
-					"%.2f",
-					groundReport.seconds
-				)}`
-			)
-		else
-			playableStats = TerrainWriter.WritePlayable(plan, sampler)
-			stageTimings.HeightCalculation = playableStats.heightCalculationSeconds
-			stageTimings.TerrainWriting = playableStats.terrainWriteSeconds
-		end
+		local playableStats = TerrainWriter.WritePlayable(plan, sampler)
 		table.insert(writeStages, playableStats)
+		stageTimings.HeightCalculation = playableStats.heightCalculationSeconds
+		stageTimings.TerrainWriting = playableStats.terrainWriteSeconds
 		validatePreservedChildren(gameMap, preservedChildren, "playable Terrain writing")
 
 		local activeTransaction = runTimed("POICommit", function()
@@ -1094,7 +1040,6 @@ local function initializeAttempt(gameMap: Instance, seed: number): (string?, boo
 	end, debug.traceback)
 	-- A failed attempt can stop inside the cached stages.
 	TerrainHeightmap.EndBaseCache()
-	TerrainHeightmap.EndGroundModeSession()
 
 	if not ok then
 		local cleanupFailures: { string } = {}
@@ -1124,11 +1069,6 @@ local function initializeAttempt(gameMap: Instance, seed: number): (string?, boo
 		if campTransaction ~= nil then
 			tryCleanup("central camp rollback", function()
 				(campTransaction :: CampTransaction):Rollback()
-			end)
-		end
-		if flatGround then
-			tryCleanup("flat ground rollback", function()
-				FlatGroundWriter.Clear(gameMap)
 			end)
 		end
 		if terrainMutationStarted and context ~= nil then
@@ -1274,26 +1214,19 @@ function MapGenerationSystem.Start()
 			)}`
 		)
 		setState(gameMap, STATES.WRITING_OUTER_WORLD)
-		local flatGround = currentFlatGround
 		for revealLevel = MAP.PROGRESSIVE.PLAYABLE_REVEAL_LEVEL + 1, MAX_LEVEL do
-			-- The flat ground was built whole in Init; only Terrain mode writes outer bands.
-			if not flatGround then
-				local stats = TerrainWriter.WriteThroughRevealLevel(plan, sampler, revealLevel)
-				table.insert(writeStages, stats)
-				stageTimings.HeightCalculation = (stageTimings.HeightCalculation or 0) + stats.heightCalculationSeconds
-				stageTimings.TerrainWriting = (stageTimings.TerrainWriting or 0) + stats.terrainWriteSeconds
-			end
+			local stats = TerrainWriter.WriteThroughRevealLevel(plan, sampler, revealLevel)
+			table.insert(writeStages, stats)
+			stageTimings.HeightCalculation = (stageTimings.HeightCalculation or 0) + stats.heightCalculationSeconds
+			stageTimings.TerrainWriting = (stageTimings.TerrainWriting or 0) + stats.terrainWriteSeconds
 			prepareLevelContent(gameMap, manifest, sampler, plan, revealLevel)
 			completeLevelReadiness(gameMap, manifest, sampler, library, revealLevel)
 			refreshDiagnostics(true)
 		end
-		if not flatGround then
-			local remainingStats = TerrainWriter.WriteRemaining(plan, sampler)
-			table.insert(writeStages, remainingStats)
-			stageTimings.HeightCalculation = (stageTimings.HeightCalculation or 0)
-				+ remainingStats.heightCalculationSeconds
-			stageTimings.TerrainWriting = (stageTimings.TerrainWriting or 0) + remainingStats.terrainWriteSeconds
-		end
+		local remainingStats = TerrainWriter.WriteRemaining(plan, sampler)
+		table.insert(writeStages, remainingStats)
+		stageTimings.HeightCalculation = (stageTimings.HeightCalculation or 0) + remainingStats.heightCalculationSeconds
+		stageTimings.TerrainWriting = (stageTimings.TerrainWriting or 0) + remainingStats.terrainWriteSeconds
 		local combinedStats = TerrainWriter.CombineStats(plan.region, "Complete", writeStages)
 		currentStats = combinedStats
 		local readySeconds = os.clock() - generationStartedAt

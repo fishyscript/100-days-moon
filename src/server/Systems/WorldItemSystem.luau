@@ -8,7 +8,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
 local CraftingOutputRules = require(ReplicatedStorage.Shared.Modules.CraftingOutputRules)
 local GameTypes = require(ReplicatedStorage.Shared.Modules.GameTypes)
@@ -550,8 +549,7 @@ function WorldItemSystem.ResolveDropPosition(player: Player, itemSize: Vector3):
 	dropRaycastParams.FilterDescendantsInstances = filters
 	local overlap = OverlapParams.new()
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
-	-- Box checks never saw Terrain; the flat ground plates are skipped the same way.
-	overlap.FilterDescendantsInstances = GroundQuery.AppendGroundExclusion(table.clone(filters))
+	overlap.FilterDescendantsInstances = filters
 	overlap.RespectCanCollide = true
 	local function occupied(point: Vector3): boolean
 		return #Workspace:GetPartBoundsInBox(CFrame.new(point), itemSize, overlap) > 0
@@ -1106,8 +1104,7 @@ local function resolveDragClearance(
 	end
 	local overlap = OverlapParams.new()
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
-	-- The ground plates are checked by the footprint rays below, as Terrain is.
-	overlap.FilterDescendantsInstances = GroundQuery.AppendGroundExclusion(table.clone(filters))
+	overlap.FilterDescendantsInstances = filters
 	overlap.RespectCanCollide = true
 	overlap.MaxParts = 1
 	local cast = RaycastParams.new()
@@ -1117,12 +1114,14 @@ local function resolveDragClearance(
 	local rotation = record.part.CFrame.Rotation
 	local size = record.part.Size
 	local alignedSize = WorldItemPlacementRules.ResolveWorldAlignedSize(record.part.CFrame, size)
-	local terrainCast = GroundQuery.GroundRaycastParams()
+	local terrainCast = RaycastParams.new()
+	terrainCast.FilterType = Enum.RaycastFilterType.Include
+	terrainCast.FilterDescendantsInstances = { Workspace.Terrain }
 	local function occupied(point: Vector3): boolean
 		if #Workspace:GetPartBoundsInBox(CFrame.new(point) * rotation, size, overlap) > 0 then
 			return true
 		end
-		-- Bounds queries exclude the ground and shapecasts ignore initial overlap. A bounded
+		-- Bounds queries exclude Terrain and shapecasts ignore initial overlap. A bounded
 		-- footprint check catches a settling item penetrating the ground before its first drag.
 		if alignedSize then
 			local half = alignedSize / 2

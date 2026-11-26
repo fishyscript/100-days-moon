@@ -11,18 +11,6 @@ local MapManifestBuilder = require(script.Parent.Parent.Modules.MapManifestBuild
 local POIAssetRegistry = require(script.Parent.Parent.Modules.POIAssetRegistry)
 local SubsurfaceCarver = require(script.Parent.Parent.Modules.SubsurfaceCarver)
 local TerrainHeightmap = require(script.Parent.Parent.Modules.TerrainHeightmap)
-
--- These checks describe the Terrain sampler, so they pin Terrain mode whatever GROUND_MODE ships
--- (docs/specs/flat-ground.md); the flat ground has its own tests.
-local function inTerrainMode<T>(run: () -> T): T
-	TerrainHeightmap.SetGroundModeOverrideForTests("Terrain")
-	local ok, result = xpcall(run, debug.traceback)
-	TerrainHeightmap.SetGroundModeOverrideForTests(nil)
-	if not ok then
-		error(result, 0)
-	end
-	return result
-end
 local TerrainWriter = require(script.Parent.Parent.Modules.TerrainWriter)
 local Types = require(script.Parent.Parent.Modules.MapGenerationTypes)
 
@@ -308,7 +296,7 @@ local function validateIndustrialDebris(manifest: WorldManifest, drill: CaveMani
 	return #cluster.placements, supportFrames
 end
 
-local function runTerrainChecks(): TestReport
+function ChamberContentTests.Run(): TestReport
 	expectationsChecked = 0
 	local representativeSeed = MAP.TESTS.REPRESENTATIVE_SEEDS[1]
 	expect(type(representativeSeed) == "number", "no representative world seed is configured")
@@ -363,7 +351,7 @@ local function runTerrainChecks(): TestReport
 	return report
 end
 
-local function runCrimsonRoofRegressionTerrainChecks(): CrimsonRoofRegressionReport
+function ChamberContentTests.RunCrimsonRoofRegression(): CrimsonRoofRegressionReport
 	expectationsChecked = 0
 	MapGenerationValidator.ValidateConfig()
 	local gameMap = Workspace:FindFirstChild("GameMap")
@@ -439,14 +427,6 @@ local function runCrimsonRoofRegressionTerrainChecks(): CrimsonRoofRegressionRep
 		seedsTested = #seeds,
 		expectationsChecked = expectationsChecked,
 	})
-end
-
-function ChamberContentTests.Run(): TestReport
-	return inTerrainMode(runTerrainChecks)
-end
-
-function ChamberContentTests.RunCrimsonRoofRegression(): CrimsonRoofRegressionReport
-	return inTerrainMode(runCrimsonRoofRegressionTerrainChecks)
 end
 
 return table.freeze(ChamberContentTests)

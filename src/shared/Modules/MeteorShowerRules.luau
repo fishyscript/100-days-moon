@@ -99,7 +99,6 @@ export type LandingContext = {
 export type GroundHit = {
 	position: Vector3,
 	normal: Vector3,
-	-- The hit is the ground: Terrain or a flat ground plate (GroundQuery.IsGround).
 	terrain: boolean,
 }
 

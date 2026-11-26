@@ -411,12 +411,6 @@ function Tests.RunRuntime(sources: { [string]: string }): TestReport
 		f.phaseSignal = signal()
 		f.modules.GameConfig = GameConfig
 		f.modules.DevPanelConfig = require(ReplicatedStorage.Shared.Config.DevPanelConfig)
-		-- The stand-position box check skips the flat ground; the fixture never reaches it.
-		f.modules.GroundQuery = {
-			AppendGroundExclusion = function(exclusions: { any }): { any }
-				return exclusions
-			end,
-		}
 		f.modules.StudioDebugCommandRules = Rules
 		f.modules.DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
 		f.modules.RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)

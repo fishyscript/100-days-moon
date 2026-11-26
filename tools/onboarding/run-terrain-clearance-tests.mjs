@@ -27,8 +27,6 @@ local RaycastParams={new=function()return {}end}
 local wall=false
 local queries={overlap=0,terrain=0,sweep=0,reach=0}
 local Workspace={Terrain={}}
--- GroundQuery as WorldItemSystem uses it: Terrain first, no flat ground folder in this fixture.
-local GroundQuery={AppendGroundExclusion=function(list)return list end,GroundRaycastParams=function()return {FilterType=Enum.RaycastFilterType.Include,FilterDescendantsInstances={Workspace.Terrain}}end}
 local Players={GetPlayers=function()return {{Character={}}}end}
 local WorldItemSystem={GetWorldItemsContainer=function()return {}end}
 function Workspace:GetPartBoundsInBox(pose,size,params)

@@ -723,11 +723,6 @@ local env = {
 		return rules.IsInside(position, guide.CFrame, guide.Size)
 	end,
 	GrinderIntakeRules = rules,
-	GroundQuery = {
-		AppendGroundExclusion = function(list)
-			return list
-		end,
-	},
 	visualHitbox = guide,
 	WorldItemSystem = {
 		GetWorldItemsContainer = function()
@@ -839,12 +834,6 @@ local resolverEnv = {
 	dropRaycastParams = {},
 	GrinderIntakeRules = rules,
 	WorldItemPlacementRules = placement,
-	-- The flat ground's box-check exclusion (GroundQuery); this fixture has no ground folder.
-	GroundQuery = {
-		AppendGroundExclusion = function(list)
-			return list
-		end,
-	},
 	OverlapParams = {
 		new = function()
 			return {}

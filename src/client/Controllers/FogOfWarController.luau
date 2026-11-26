@@ -20,7 +20,6 @@ local Workspace = game:GetService("Workspace")
 
 local FogOfWarConfig = require(ReplicatedStorage.Shared.Config.FogOfWarConfig)
 local FogOfWarRules = require(ReplicatedStorage.Shared.Modules.FogOfWarRules)
-local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
@@ -87,13 +86,13 @@ local function getFolder(): Folder
 	return created
 end
 
--- The single place that finds the ground under a point: Terrain or the flat ground plates
--- (GroundQuery), synced before each ray since the plates stream in after this starts.
+-- The single place that finds the ground under a point. Terrain today; the flat ground part
+-- from the later ground change joins the include list here.
 local function sampleGroundY(x: number, z: number): number?
 	local result = Workspace:Raycast(
 		Vector3.new(x, CONFIG.GROUND_RAY_TOP_STUDS, z),
 		Vector3.new(0, -CONFIG.GROUND_RAY_LENGTH_STUDS, 0),
-		GroundQuery.SyncGroundRaycastParams(rayParams)
+		rayParams
 	)
 	return if result then result.Position.Y else nil
 end
@@ -536,7 +535,8 @@ function FogOfWarController.Init(): ()
 	end
 	grid = built
 	bits = FogOfWarRules.NewBitset(built)
-	GroundQuery.RefreshGroundRaycastParams(rayParams)
+	rayParams.FilterType = Enum.RaycastFilterType.Include
+	rayParams.FilterDescendantsInstances = { Workspace.Terrain }
 	-- Listen as early as possible so the first snapshot isn't missed; the server resyncs anyway.
 	Packets.FogSnapshot.listen(onSnapshot)
 	Packets.FogReveal.listen(onReveal)

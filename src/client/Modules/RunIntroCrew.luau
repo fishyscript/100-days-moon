@@ -10,7 +10,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local PlayerAnimationConfig = require(ReplicatedStorage.Shared.Config.PlayerAnimationConfig)
 local ShotRules = require(ReplicatedStorage.Shared.Modules.RunIntroShotRules)
 
@@ -254,10 +253,12 @@ function Crew.Refresh(crew: Crew)
 	end
 end
 
--- The ground (Terrain or flat plates) may stream in late, so this waits until the crew step out.
+-- Terrain may stream in late, so this waits until the crew step out.
 local function groundCrew(crew: Crew)
 	crew.grounded = true
-	local params = GroundQuery.GroundRaycastParams()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Workspace.Terrain }
 	local function groundDeltaAt(point: Vector3): number
 		local origin = crew.landing * (point + Vector3.yAxis * CREW.GROUND_RAY_HEIGHT_STUDS)
 		local result = Workspace:Raycast(origin, -Vector3.yAxis * CREW.GROUND_RAY_DEPTH_STUDS, params)

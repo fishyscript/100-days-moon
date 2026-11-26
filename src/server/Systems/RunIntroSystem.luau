@@ -9,7 +9,6 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local DevAccess = require(ServerScriptService.ServerShared.DevPanel.DevAccess)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local RequestRules = require(ReplicatedStorage.Shared.Modules.RunIntroRequestRules)
@@ -391,8 +390,9 @@ local function chooseLanding(): Landing?
 	if marker == nil or not marker:IsA("BasePart") then
 		return nil
 	end
-	-- Camera blockers: Terrain or the flat ground plates (GroundQuery).
-	local params = GroundQuery.GroundRaycastParams()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Workspace.Terrain }
 
 	local wreckYaw = getWreckYaw(marker.Position)
 	local best: Landing? = nil

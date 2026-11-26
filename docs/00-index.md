@@ -136,7 +136,6 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [EnemyProjectileSystem](systems/EnemyProjectileSystem.md)
 - [EnemySystem](systems/EnemySystem.md)
 - [FirstContactPreludeSystem](systems/FirstContactPreludeSystem.md)
-- [FlatGroundWriter](systems/FlatGroundWriter.md)
 - [FogOfWarSystem](systems/FogOfWarSystem.md)
 - [FoundationUIController](systems/FoundationUIController.md)
 - [GrinderSystem](systems/GrinderSystem.md)

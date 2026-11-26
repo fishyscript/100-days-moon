@@ -46,8 +46,6 @@ export type PublishRequest = {
 	sampler: SurfaceSampler,
 	budgets: BudgetConfig?,
 	maximumInstances: number?,
-	-- Flat ground: surface placements this returns true for are left out (walking paths kept clear).
-	skipSurfacePlacement: ((x: number, z: number) -> boolean)?,
 }
 
 export type PublishReport = {
@@ -544,14 +542,6 @@ function WorldDecorationPublisher.PublishLevel(request: PublishRequest): Publish
 			for placementIndex, placement in cluster.placements do
 				requireFinite(placement.x, `{cluster.id}.placements[{placementIndex}].x`)
 				requireFinite(placement.z, `{cluster.id}.placements[{placementIndex}].z`)
-				local skipSurfacePlacement = request.skipSurfacePlacement
-				if
-					placement.placementMode == "Surface"
-					and skipSurfacePlacement ~= nil
-					and skipSurfacePlacement(placement.x, placement.z)
-				then
-					continue
-				end
 				requireFinite(placement.yawRadians, `{cluster.id}.placements[{placementIndex}].yawRadians`)
 				requireFinite(placement.scale, `{cluster.id}.placements[{placementIndex}].scale`)
 				if placement.scale <= 0 then

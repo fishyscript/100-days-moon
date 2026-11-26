@@ -8,7 +8,6 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local CommandRules = require(ReplicatedStorage.Shared.Modules.StudioDebugCommandRules)
 local DayTransitionRules = require(ReplicatedStorage.Shared.Modules.DayTransitionRules)
 local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
@@ -461,8 +460,7 @@ local function findCoalStand(character: Model, capture: CFrame, size: Vector3): 
 		local stand = hit.Position + Vector3.yAxis * STAND.GROUND_CLEARANCE_STUDS
 		local overlap = OverlapParams.new()
 		overlap.FilterType = Enum.RaycastFilterType.Exclude
-		-- The stand box sits on the ground; the flat ground plates are not blockers.
-		overlap.FilterDescendantsInstances = GroundQuery.AppendGroundExclusion(table.clone(excluded))
+		overlap.FilterDescendantsInstances = excluded
 		overlap.RespectCanCollide = true
 		overlap.MaxParts = 1
 		if

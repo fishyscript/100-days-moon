@@ -7,7 +7,6 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local SeedUtil = require(ReplicatedStorage.Shared.Modules.SeedUtil)
 local OrganicOreGeometry = require(ReplicatedStorage.Shared.Modules.OrganicOreGeometry)
 local OrganicOrePlacement = require(ReplicatedStorage.Shared.Modules.OrganicOrePlacement)
@@ -911,8 +910,6 @@ local function isLifecyclePlacementClear(
 	local regionsContainer = assert(oreRegionsFolder, "OreSpawner has not initialized its region container")
 	local runtime = assert(runtimeFolder, "OreSpawner has not initialized Workspace.Runtime")
 	local exclusions: { Instance } = { regionsContainer, runtime, groundInstance }
-	-- Box checks never saw Terrain; the flat ground plates and cave shells are skipped the same way.
-	GroundQuery.AppendGroundExclusion(exclusions)
 	if extraExclusions then
 		table.move(extraExclusions, 1, #extraExclusions, #exclusions + 1, exclusions)
 	end
@@ -946,10 +943,7 @@ local function fitSurfacePlacement(
 	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	-- A rock on the flat ground can straddle two plates, so its fit samples every ground part.
-	params.FilterDescendantsInstances = if GroundQuery.IsGround(result.Instance)
-		then GroundQuery.GroundInstances()
-		else { result.Instance }
+	params.FilterDescendantsInstances = { result.Instance }
 	local terrainConfig = GameConfig.MAP_GENERATION.TERRAIN
 	local function sampleGround(x: number, z: number): (number?, Vector3?)
 		local hit = Workspace:Raycast(
@@ -1102,13 +1096,6 @@ local function findChamberDepositPlacement(
 		if isSite then sitePlacementRaycastParams else placementRaycastParams,
 		"OreSpawner has not initialized placement raycast parameters"
 	)
-	if isSite then
-		-- The ground plates are built during map generation; skip them like Terrain.
-		raycastParams.FilterDescendantsInstances = GroundQuery.AppendGroundInstances({
-			(assert(oreRegionsFolder, "OreSpawner has not initialized its region container")),
-			(assert(runtimeFolder, "OreSpawner has not initialized Workspace.Runtime")),
-		})
-	end
 	local result =
 		Workspace:Raycast(expectedPosition + normal * snapDistance, -normal * (snapDistance * 2), raycastParams)
 	if
@@ -1120,9 +1107,9 @@ local function findChamberDepositPlacement(
 		return nil
 	end
 	local anchor = createGroundAnchor(result.Position, result.Normal, yawRadians)
-	-- A site rock stands on the POI's floor collider, which sits above the ground: the ground under
-	-- the floor isn't in its way (and a box query can report Terrain the floor hides).
-	local extraExclusions: { Instance }? = if isSite then GroundQuery.GroundInstances() else nil
+	-- A site rock stands on the POI's floor collider, which sits above the ground: Terrain under the
+	-- floor isn't in its way (and a box query can report Terrain the floor hides).
+	local extraExclusions: { Instance }? = if isSite then { Workspace.Terrain } else nil
 	if not isLifecyclePlacementClear(material, initialSize, anchor, result.Instance, nil, extraExclusions) then
 		return nil
 	end
@@ -2089,7 +2076,7 @@ function OreSpawner.Init()
 	placementRaycastParams = raycastParams
 	local siteRaycastParams = RaycastParams.new()
 	siteRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
-	siteRaycastParams.FilterDescendantsInstances = GroundQuery.AppendGroundInstances({ oreRegionsContainer, runtime })
+	siteRaycastParams.FilterDescendantsInstances = { oreRegionsContainer, runtime, Workspace.Terrain }
 	siteRaycastParams.IgnoreWater = false
 	sitePlacementRaycastParams = siteRaycastParams
 

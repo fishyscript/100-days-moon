@@ -32,7 +32,7 @@ local HELD_TOOLS = ${heldTools}
 local GROUND_TOOLS = {}
 for itemType in HELD_TOOLS.ITEM_KINDS do GROUND_TOOLS[itemType] = { droppable = true } end
 GROUND_TOOLS.SpaceKnife = { isWeapon = true, droppable = true }
-local GameConfig = { HELD_TOOLS = HELD_TOOLS, GROUND_TOOLS = GROUND_TOOLS, LOADOUT = { HOTBAR_SIZE = 5, PICKAXE_SLOT = 1, STORAGE_SLOT = 2 } }
+local GameConfig = { HELD_TOOLS = HELD_TOOLS, GROUND_TOOLS = GROUND_TOOLS, LOADOUT = { HOTBAR_SIZE = 5, PICKAXE_SLOT = 1, STORAGE_SLOT = 2 }, BRACELET_ONBOARDING = { GRANT_ON_ARRIVAL = true } }
 local HeldToolRules = assert(loadstring([====[${rules}]====], 'HeldToolRules'))()
 local clockNow = 100
 local Players = { PlayerRemoving = signal() }
@@ -132,11 +132,15 @@ expect(not pcall(function() load(broken).Init() end), 'Init refuses a held tool 
 local slotChunk = assert(loadstring([====[${slotSource}]====], 'findAvailablePickupSlot'))
 setfenv(slotChunk, setmetatable({
  GameConfig = GameConfig, HeldToolRules = HeldToolRules, FIRST_HOTBAR_SLOT = 1,
+ UpgradeCatalog = { IsStorageItem = function(itemType) return string.sub(itemType, 1, 13) == 'LunarBracelet' end },
  getSlotItemType = function(loadoutState, slot) return loadoutState.slots[slot] end,
 }, { __index = getfenv() }))
 local findSlot = slotChunk()
 expect(findSlot({ slots = {} }, hammerType) == 3, 'an empty hotbar puts the hammer in slot 3, not 1')
 expect(findSlot({ slots = {} }, 'SpaceKnife') == 1, 'a knife still takes the first free slot')
+-- With the starter bracelet granted on arrival, nothing else takes the bracelet's slot.
+expect(findSlot({ slots = { 'Pickaxe' } }, 'SpaceKnife') == 3, 'a knife skips the reserved bracelet slot')
+expect(findSlot({ slots = { 'Pickaxe' } }, 'LunarBraceletT1') == 2, 'the bracelet itself may take slot 2')
 expect(findSlot({ slots = { 'Pickaxe' } }, hammerType) == 3, 'no bracelet yet: the hammer still skips slot 2')
 expect(findSlot({ slots = { 'Pickaxe', 'LunarBraceletT1', 'SpaceKnife' } }, hammerType) == 4, 'the next free slot after a knife')
 expect(findSlot({ slots = { 'Pickaxe', 'LunarBraceletT1', 'SpaceKnife', 'EnergyRifle', 'Scanner' } }, hammerType) == nil, 'a full hotbar has no room')

@@ -19,6 +19,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local SoundCueConfig = require(ReplicatedStorage.Shared.Config.SoundCueConfig)
 local WorldLightingConfig = require(ReplicatedStorage.Shared.Config.WorldLightingConfig)
 local GraphicsQuality = require(ReplicatedStorage.Shared.Modules.GraphicsQuality)
+local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local PlayerSettingsClient = require(ReplicatedStorage.Shared.Modules.PlayerSettingsClient)
 local RunOpeningPresentationRules = require(ReplicatedStorage.Shared.Modules.RunOpeningPresentationRules)
 local SoundCues = require(ReplicatedStorage.Shared.Modules.SoundCues)
@@ -63,9 +64,8 @@ type Field = {
 local started = false
 local motes: Field? = nil
 local mist: Field? = nil
-local groundParams = RaycastParams.new()
-groundParams.FilterType = Enum.RaycastFilterType.Include
-groundParams.FilterDescendantsInstances = { Workspace.Terrain }
+-- Terrain or the flat ground plates; synced before each scatter (GroundQuery).
+local groundParams = GroundQuery.GroundRaycastParams()
 local suitSound: Sound? = nil
 local suitVolume = 0
 local suitPlaying: boolean? = nil
@@ -183,6 +183,7 @@ local function scatterMist(field: Field, view: CFrame): ()
 	field.pending = math.min(field.pending + rate * MOTES.FOLLOW_INTERVAL_SECONDS, MIST.MAX_EMITS_PER_STEP)
 	local forward = flat.Unit
 	local rayTop = view.Position.Y + MIST.RAY_START_ABOVE_CAMERA_STUDS
+	GroundQuery.SyncGroundRaycastParams(groundParams)
 	while field.pending >= 1 do
 		field.pending -= 1
 		local turn = math.rad(rng:NextNumber(-MIST.SPREAD_DEGREES, MIST.SPREAD_DEGREES))

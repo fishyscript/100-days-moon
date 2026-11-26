@@ -260,8 +260,11 @@ function CrashedProbeTests.Run(): { casesTested: number }
 		)
 		check(
 			GameConfig.MAP_GENERATION.GENERATION_VERSION
-				== (if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 17 else 15),
-			"the world stays generation 15 (17 with the phase-2 sites)"
+				== (if GameConfig.EXPLORATION_PHASE_2.SITES_ENABLED then 17 else 15)
+					+ (if GameConfig.MAP_GENERATION.GROUND_MODE == "FlatParts"
+						then GameConfig.MAP_GENERATION.FLAT_GROUND_VERSION_OFFSET
+						else 0),
+			"the world stays generation 15 (17 with the phase-2 sites; +10 on flat ground)"
 		)
 	end
 	check(pcall(TapeRules.ValidateConfig, GameConfig.TAPES, POIS.ORDER, POIS.DEFINITIONS), "the tape config is valid")

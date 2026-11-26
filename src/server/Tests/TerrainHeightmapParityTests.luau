@@ -7,6 +7,18 @@ local SeedUtil = require(ReplicatedStorage.Shared.Modules.SeedUtil)
 local Types = require(script.Parent.Parent.Modules.MapGenerationTypes)
 local TerrainHeightmap = require(script.Parent.Parent.Modules.TerrainHeightmap)
 
+-- These checks describe the Terrain sampler, so they pin Terrain mode whatever GROUND_MODE ships
+-- (docs/specs/flat-ground.md); the flat ground has its own tests.
+local function inTerrainMode<T>(run: () -> T): T
+	TerrainHeightmap.SetGroundModeOverrideForTests("Terrain")
+	local ok, result = xpcall(run, debug.traceback)
+	TerrainHeightmap.SetGroundModeOverrideForTests(nil)
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
 type Sampler = TerrainHeightmap.Sampler
 type WorldManifest = Types.WorldManifest
 
@@ -477,7 +489,7 @@ local function validateMaterialBlendFootprint(): number
 	return checks
 end
 
-function TerrainHeightmapParityTests.Run(): TestReport
+local function runTerrainChecks(): TestReport
 	local manifest = makeManifest()
 	local indexed = TerrainHeightmap.new(manifest, true)
 	local fullScan = TerrainHeightmap.new(manifest, true, false)
@@ -659,6 +671,10 @@ function TerrainHeightmapParityTests.Run(): TestReport
 		)}x)`
 	)
 	return report
+end
+
+function TerrainHeightmapParityTests.Run(): TestReport
+	return inTerrainMode(runTerrainChecks)
 end
 
 return table.freeze(TerrainHeightmapParityTests)

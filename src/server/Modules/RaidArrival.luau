@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local OpeningRaidRules = require(ReplicatedStorage.Shared.Modules.OpeningRaidRules)
 local RaidCutsceneShotRules = require(ReplicatedStorage.Shared.Modules.RaidCutsceneShotRules)
 local RaidLandingRules = require(ReplicatedStorage.Shared.Modules.RaidLandingRules)
@@ -143,7 +144,9 @@ local function refreshSpawnGroundRaycastFilter()
 		end
 	end
 	spawnGroundRaycastParams.FilterDescendantsInstances = excludedInstances
-	spawnBodyOverlapParams.FilterDescendantsInstances = excludedInstances
+	-- The body box stands on the ground; the flat ground plates must not count as blockers.
+	spawnBodyOverlapParams.FilterDescendantsInstances =
+		GroundQuery.AppendGroundExclusion(table.clone(excludedInstances))
 end
 
 local function raycastGround(position: Vector3): RaycastResult?

@@ -91,8 +91,10 @@ function ExplorationSitesTests.Run(): { casesTested: number }
 	-- Without the sites the versions are the Crashed Probe's (16 / 9 on, 15 / 8 off).
 	local probe = GameConfig.CRASHED_PROBE.ENABLED
 	check(
-		MAP.GENERATION_VERSION == (if enabled then 17 elseif probe then 16 else 15),
-		"generation 17 with the sites, the Probe's version without"
+		MAP.GENERATION_VERSION
+			== (if enabled then 17 elseif probe then 16 else 15)
+				+ (if MAP.GROUND_MODE == "FlatParts" then MAP.FLAT_GROUND_VERSION_OFFSET else 0),
+		"generation 17 with the sites, the Probe's version without (+10 on flat ground)"
 	)
 	check(
 		MAP.ASSET_SET_VERSION == (if enabled then 10 elseif probe then 9 else 8),

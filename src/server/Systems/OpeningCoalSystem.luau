@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local Rules = require(ReplicatedStorage.Shared.Modules.OpeningCoalRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
 local BraceletOnboardingSystem = require(script.Parent.BraceletOnboardingSystem)
@@ -25,9 +26,8 @@ local rulesState = Rules.NewState()
 local drops: { [string]: Drop } = {}
 local OpeningCoalSystem = { Priority = 66 }
 
-local terrainOnlyParams = RaycastParams.new()
-terrainOnlyParams.FilterType = Enum.RaycastFilterType.Include
-terrainOnlyParams.FilterDescendantsInstances = { Workspace.Terrain }
+-- The ground only: Terrain or the flat ground plates (GroundQuery), synced before each ray.
+local terrainOnlyParams = GroundQuery.GroundRaycastParams()
 
 local function bindDrop(identity: string, drop: Drop, item: BasePart, generation: number)
 	drop.item = item
@@ -168,12 +168,12 @@ local function isLost(item: BasePart): boolean
 			return true
 		end
 	end
-	-- Only Terrain can bury a piece. A machine hood, chute or rock part overhead used to
+	-- Only the ground can bury a piece. A machine hood, chute or rock part overhead used to
 	-- count as ground, so coal waiting under the grinder respawned at its old drop point.
 	local ground = Workspace:Raycast(
 		p + Vector3.yAxis * CONFIG.GROUND_RAY_HEIGHT_STUDS,
 		-Vector3.yAxis * CONFIG.GROUND_RAY_DEPTH_STUDS,
-		terrainOnlyParams
+		GroundQuery.SyncGroundRaycastParams(terrainOnlyParams)
 	)
 	return ground ~= nil and p.Y + item.Size.Y / 2 < ground.Position.Y - CONFIG.BURIED_MARGIN_STUDS
 end

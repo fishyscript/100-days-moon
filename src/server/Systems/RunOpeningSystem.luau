@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local RunOpeningRules = require(ReplicatedStorage.Shared.Modules.RunOpeningRules)
 local CampConstructionRules = require(ReplicatedStorage.Shared.Modules.CampConstructionRules)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
@@ -229,7 +230,8 @@ local function getSafeSpawnPosition(initialOffset: Vector3?, character: Model?):
 			end
 			local overlap = OverlapParams.new()
 			overlap.FilterType = Enum.RaycastFilterType.Exclude
-			overlap.FilterDescendantsInstances = excluded
+			-- Box checks never saw Terrain; skip the flat ground plates the same way.
+			overlap.FilterDescendantsInstances = GroundQuery.AppendGroundExclusion(table.clone(excluded))
 			overlap.RespectCanCollide = true
 			overlap.MaxParts = 1
 			local clearanceSize = if character then INITIAL_SPAWN.CLEARANCE_SIZE else PICKAXES.SPAWN_CLEARANCE_SIZE
@@ -355,7 +357,8 @@ local function isLostItem(item: BasePart): boolean
 	end
 	local overlap = OverlapParams.new()
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
-	overlap.FilterDescendantsInstances = excluded
+	-- The ground ray above handles burial in the ground; the box looks for parts the item is inside.
+	overlap.FilterDescendantsInstances = GroundQuery.AppendGroundExclusion(table.clone(excluded))
 	overlap.RespectCanCollide = true
 	overlap.MaxParts = 1
 	return #Workspace:GetPartBoundsInBox(itemCFrame, item.Size * PICKAXES.LOST_ITEM_PROBE_SCALE, overlap) > 0

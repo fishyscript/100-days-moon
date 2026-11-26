@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local AnalyticsBuckets = require(ReplicatedStorage.Shared.Modules.AnalyticsBuckets)
 local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local DevAccess = require(ServerScriptService.ServerShared.DevPanel.DevAccess)
 local MeteorShowerRules = require(ReplicatedStorage.Shared.Modules.MeteorShowerRules)
 local RunModeRules = require(ReplicatedStorage.Shared.Modules.RunModeRules)
@@ -259,7 +260,7 @@ local function chooseLanding(
 		if result == nil then
 			return nil
 		end
-		return { position = result.Position, normal = result.Normal, terrain = result.Instance == Workspace.Terrain }
+		return { position = result.Position, normal = result.Normal, terrain = GroundQuery.IsGround(result.Instance) }
 	end
 	-- Prefer points where the node will fit, clear of deposit keep-outs; with the node cap reached
 	-- any valid point does. Crew members don't stop a landing (the meteor may land on them); they

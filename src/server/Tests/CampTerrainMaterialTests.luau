@@ -4,6 +4,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local TerrainHeightmap = require(script.Parent.Parent.Modules.TerrainHeightmap)
+
+-- These checks describe the Terrain sampler, so they pin Terrain mode whatever GROUND_MODE ships
+-- (docs/specs/flat-ground.md); the flat ground has its own tests.
+local function inTerrainMode<T>(run: () -> T): T
+	TerrainHeightmap.SetGroundModeOverrideForTests("Terrain")
+	local ok, result = xpcall(run, debug.traceback)
+	TerrainHeightmap.SetGroundModeOverrideForTests(nil)
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
 local Types = require(script.Parent.Parent.Modules.MapGenerationTypes)
 
 local Tests = {}
@@ -37,7 +49,7 @@ local function makeManifest(center: Vector2): Types.WorldManifest
 	} :: any
 end
 
-function Tests.Run(): { checks: number }
+local function runTerrainChecks(): { checks: number }
 	local checks = 0
 	local cases = {
 		{ offset = Vector2.zero, material = Enum.Material.Slate },
@@ -81,6 +93,10 @@ function Tests.Run(): { checks: number }
 		end
 	end
 	return { checks = checks }
+end
+
+function Tests.Run(): { checks: number }
+	return inTerrainMode(runTerrainChecks)
 end
 
 return table.freeze(Tests)

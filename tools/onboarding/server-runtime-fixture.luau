@@ -342,6 +342,12 @@ local function scenario(options)
 	})
 	local dependencies = {
 		GameConfig = GameConfig,
+		-- Box checks skip the flat ground folder (GroundQuery); the fixture has none.
+		GroundQuery = {
+			AppendGroundExclusion = function(list)
+				return list
+			end,
+		},
 		ExpeditionClassState = {
 			IsReady = function(player)
 				return player.classReady

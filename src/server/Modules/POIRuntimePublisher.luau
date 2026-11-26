@@ -6,6 +6,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local Types = require(script.Parent.MapGenerationTypes)
 local POIAssetRegistry = require(script.Parent.POIAssetRegistry)
 local TerrainHeightmap = require(script.Parent.TerrainHeightmap)
@@ -377,7 +378,8 @@ function TransactionMethods.AlignRaidMarkers(self: any, raidMarkers: { BasePart 
 	if self.finished then
 		error("[POIRuntimePublisher] Publish transaction is already closed", 2)
 	end
-	local includedInstances: { Instance } = { Workspace.Terrain }
+	-- Terrain or the flat ground plates (GroundQuery), plus a Baseplate if the place has one.
+	local includedInstances: { Instance } = GroundQuery.GroundInstances()
 	local baseplate = Workspace:FindFirstChild("Baseplate")
 	if baseplate ~= nil and baseplate:IsA("BasePart") then
 		table.insert(includedInstances, baseplate)

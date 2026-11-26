@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local FlatGroundRules = require(ReplicatedStorage.Shared.Modules.FlatGroundRules)
 local SeedUtil = require(ReplicatedStorage.Shared.Modules.SeedUtil)
 local ShieldBoundaryTerrain = require(ReplicatedStorage.Shared.Modules.ShieldBoundaryTerrain)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
@@ -93,6 +94,14 @@ local EPSILON = 1e-6
 local PLAYABLE_RADIUS = WorldGeometry.GetRevealRadius(#GameConfig.GENERATOR.LEVELS)
 local TERRAIN_RADIUS = PLAYABLE_RADIUS + TERRAIN.BACKING_MARGIN_STUDS
 local SPATIAL_CELL_SIZE = TERRAIN.CHUNK_SIZE_STUDS
+local FLAT_GROUND = MAP.FLAT_GROUND
+local FLAT_RING_INNER_RADIUS = PLAYABLE_RADIUS + FLAT_GROUND.EDGE_RING.INSET_STUDS
+local FLAT_RING_HEIGHT = if FLAT_GROUND.EDGE_RING.ENABLED then FLAT_GROUND.EDGE_RING.HEIGHT_STUDS else 0
+-- Tests that exercise Terrain relief pin the mode (SetGroundModeOverrideForTests).
+local groundModeOverride: string? = nil
+-- A generation attempt reads the mode once and holds it here until it ends, so a test override
+-- set partway can't switch the samplers it builds (BeginGroundModeSession).
+local sessionGroundMode: string? = nil
 local TERRAIN_SLOPE_OFFSETS = table.freeze({
 	Vector2.new(TERRAIN.VOXEL_RESOLUTION_STUDS, 0),
 	Vector2.new(-TERRAIN.VOXEL_RESOLUTION_STUDS, 0),
@@ -1000,12 +1009,88 @@ function TerrainHeightmap.EndBaseCache(): ()
 	table.clear(session)
 end
 
+-- The flat part ground (docs/specs/flat-ground.md): one surface height everywhere inside the
+-- level-5 reveal boundary, the edge ring's slope just outside it, nothing past the Terrain radius.
+-- Every placer that trusts the sampler (sites, rocks, decor, deposits, camp, intro) then lands on
+-- the plates FlatGroundWriter builds.
+local FlatSamplerMethods = {}
+
+function FlatSamplerMethods.GetSurfaceHeight(self: any, x: number, z: number): number?
+	local dx = x - self.centerX
+	local dz = z - self.centerZ
+	return FlatGroundRules.SurfaceHeightAt(
+		math.sqrt(dx * dx + dz * dz),
+		FLAT_GROUND.SURFACE_Y,
+		FLAT_RING_INNER_RADIUS,
+		TERRAIN_RADIUS,
+		FLAT_RING_HEIGHT
+	)
+end
+
+function FlatSamplerMethods.GetMaterial(_self: any, _x: number, _z: number): Enum.Material
+	return FLAT_GROUND.MATERIAL
+end
+
+function FlatSamplerMethods.GetSurfaceNormal(self: any, x: number, z: number, sampleDistance: number?): Vector3
+	local distance = sampleDistance or TERRAIN.VOXEL_RESOLUTION_STUDS
+	local dx = x - self.centerX
+	local dz = z - self.centerZ
+	if dx * dx + dz * dz <= (FLAT_RING_INNER_RADIUS - distance) ^ 2 then
+		return Vector3.yAxis
+	end
+	return SamplerMethods.GetSurfaceNormal(self, x, z, sampleDistance)
+end
+
+function FlatSamplerMethods.GetSlopeDegrees(self: any, x: number, z: number, sampleDistance: number?): number
+	local normal = FlatSamplerMethods.GetSurfaceNormal(self, x, z, sampleDistance)
+	return math.deg(math.acos(math.clamp(normal:Dot(Vector3.yAxis), -1, 1)))
+end
+
+function TerrainHeightmap.GetGroundMode(): string
+	return sessionGroundMode or groundModeOverride or MAP.GROUND_MODE
+end
+
+-- MapGenerationSystem pins the mode it read for one generation attempt; every sampler built
+-- until EndGroundModeSession uses it. Returns the pinned mode.
+function TerrainHeightmap.BeginGroundModeSession(): string
+	local mode = TerrainHeightmap.GetGroundMode()
+	sessionGroundMode = mode
+	return mode
+end
+
+function TerrainHeightmap.EndGroundModeSession(): ()
+	sessionGroundMode = nil
+end
+
+function TerrainHeightmap.IsFlatGround(): boolean
+	return TerrainHeightmap.GetGroundMode() == "FlatParts"
+end
+
+-- Tests of Terrain relief pin "Terrain" (and restore nil) so they keep running in flat mode.
+function TerrainHeightmap.SetGroundModeOverrideForTests(mode: string?)
+	if mode ~= nil and mode ~= "FlatParts" and mode ~= "Terrain" then
+		error(`[TerrainHeightmap] Unknown ground mode {mode}`, 2)
+	end
+	groundModeOverride = mode
+end
+
+function TerrainHeightmap.newFlat(manifest: WorldManifest): Sampler
+	return setmetatable({
+		manifest = manifest,
+		centerX = manifest.center.X,
+		centerZ = manifest.center.Y,
+	}, { __index = FlatSamplerMethods }) :: any
+end
+
 function TerrainHeightmap.new(
 	manifest: WorldManifest,
 	includePOIPads: boolean?,
 	useSpatialIndexForTests: boolean?,
 	includeTerrainStamps: boolean?
 ): Sampler
+	if TerrainHeightmap.IsFlatGround() then
+		return TerrainHeightmap.newFlat(manifest)
+	end
 	local regionalOffset, regionalZ = makeNoiseState(manifest.worldSeed, "Terrain:Regional")
 	local broadOffset, broadZ = makeNoiseState(manifest.worldSeed, "Terrain:Broad")
 	local detailOffset, detailZ = makeNoiseState(manifest.worldSeed, "Terrain:Detail")

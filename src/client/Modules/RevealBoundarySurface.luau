@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local RevealBoundaryRules = require(ReplicatedStorage.Shared.Modules.RevealBoundaryRules)
 
 export type Pool = {
@@ -18,9 +19,8 @@ local PRESENTATION = GameConfig.MAP_REVEAL.PRESENTATION
 local TERRAIN = GameConfig.MAP_GENERATION.TERRAIN
 local NORMAL_EPSILON = 1e-4
 
-local raycastParams = RaycastParams.new()
-raycastParams.FilterType = Enum.RaycastFilterType.Include
-raycastParams.FilterDescendantsInstances = { Workspace.Terrain }
+-- Terrain or the flat ground plates (GroundQuery), re-synced before each ray.
+local raycastParams = GroundQuery.GroundRaycastParams()
 raycastParams.IgnoreWater = true
 
 local rayOriginY = TERRAIN.TOP_Y + PRESENTATION.SURFACE_RAY_PADDING_STUDS
@@ -28,11 +28,15 @@ local rayDepth = TERRAIN.TOP_Y - TERRAIN.BOTTOM_Y + PRESENTATION.SURFACE_RAY_PAD
 local rayDirection = -Vector3.yAxis * rayDepth
 
 function RevealBoundarySurface.HasTerrainAbove(position: Vector3): boolean
-	return Workspace:Raycast(position, -rayDirection, raycastParams) ~= nil
+	return Workspace:Raycast(position, -rayDirection, GroundQuery.SyncGroundRaycastParams(raycastParams)) ~= nil
 end
 
 local function sampleTerrain(x: number, z: number): (Vector3?, Vector3?)
-	local result = Workspace:Raycast(Vector3.new(x, rayOriginY, z), rayDirection, raycastParams)
+	local result = Workspace:Raycast(
+		Vector3.new(x, rayOriginY, z),
+		rayDirection,
+		GroundQuery.SyncGroundRaycastParams(raycastParams)
+	)
 	if result == nil then
 		return nil, nil
 	end

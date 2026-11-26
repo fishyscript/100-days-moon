@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local FirstContactPresentationRules = require(ReplicatedStorage.Shared.Modules.FirstContactPresentationRules)
 local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNetwork)
 local CameraModeController = require(script.Parent.CameraModeController)
@@ -27,9 +28,8 @@ local lastEventRevision = -1
 local activeSilhouette: Model? = nil
 local silhouetteTweens: { Tween } = {}
 local silhouetteRevision = 0
-local terrainRaycastParams = RaycastParams.new()
-terrainRaycastParams.FilterType = Enum.RaycastFilterType.Include
-terrainRaycastParams.FilterDescendantsInstances = { Workspace.Terrain }
+-- Terrain or the flat ground plates (GroundQuery), synced before each ray.
+local terrainRaycastParams = GroundQuery.GroundRaycastParams()
 terrainRaycastParams.IgnoreWater = false
 
 local function resolveAssetId(assetId: string): string
@@ -176,7 +176,11 @@ end
 
 local function projectToTerrain(position: Vector3): Vector3
 	local origin = position + Vector3.yAxis * CONFIG.GROUND_RAY_HEIGHT_STUDS
-	local result = Workspace:Raycast(origin, -Vector3.yAxis * CONFIG.GROUND_RAY_DEPTH_STUDS, terrainRaycastParams)
+	local result = Workspace:Raycast(
+		origin,
+		-Vector3.yAxis * CONFIG.GROUND_RAY_DEPTH_STUDS,
+		GroundQuery.SyncGroundRaycastParams(terrainRaycastParams)
+	)
 	return if result ~= nil then result.Position + Vector3.yAxis * CONFIG.SILHOUETTE_GROUND_OFFSET_STUDS else position
 end
 

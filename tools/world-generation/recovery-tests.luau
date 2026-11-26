@@ -93,6 +93,8 @@ local function fixture(options)
 	local storage = instance("ServerStorage")
 	local calls, attemptedSeeds, warnings = {}, {}, {}
 	local terrainDirty, campMoved, runtimePresent = false, false, false
+	local groundPresent = false
+	local groundSessionOpen = false
 	local baseCacheOpen, baseCacheOpened, wroteWithCacheOpen = false, false, false
 	local failed = false
 	local function visit(stage)
@@ -194,9 +196,38 @@ local function fixture(options)
 				}
 			end,
 		},
+		-- options.flatGround runs the flat part ground path (GROUND_MODE "FlatParts").
+		FlatGroundRules = {},
+		FlatGroundWriter = {
+			Clear = function()
+				groundPresent = false
+			end,
+			Build = function()
+				expect(not groundPresent, "flat ground built over an earlier attempt's ground")
+				groundPresent = true
+				visit("FlatGround")
+				return {
+					seconds = 0,
+					totalPartCount = 1,
+					plateCount = 1,
+					fillCount = 0,
+					backstopCount = 1,
+					edgeRingCount = 0,
+					caveShellCount = 0,
+					cavePartCount = 0,
+				}
+			end,
+		},
 		TerrainHeightmap = {
 			new = function()
 				return sampler
+			end,
+			BeginGroundModeSession = function()
+				groundSessionOpen = true
+				return if options.flatGround == true then "FlatParts" else "Terrain"
+			end,
+			EndGroundModeSession = function()
+				groundSessionOpen = false
 			end,
 			BeginBaseCache = function()
 				baseCacheOpen, baseCacheOpened = true, true
@@ -336,6 +367,7 @@ local function fixture(options)
 	-- The shared base-terrain cache spans manifest computation and validation; every attempt,
 	-- failed or not, must close it so terrain writing and later queries never use it.
 	expect(not baseCacheOpen, "the base-terrain cache was left open after Init")
+	expect(not groundSessionOpen, "the ground-mode session was left open after Init")
 	expect(not wroteWithCacheOpen, "terrain writing ran with the base-terrain cache open")
 	return {
 		baseCacheOpened = baseCacheOpened,
@@ -348,6 +380,7 @@ local function fixture(options)
 		calls = calls,
 		warnings = warnings,
 		terrainDirty = terrainDirty,
+		groundPresent = groundPresent,
 		campMoved = campMoved,
 		runtimePresent = runtimePresent,
 	}
@@ -476,6 +509,17 @@ expect(
 	"exhaustion left a partial world"
 )
 expect(not pcall(healthy.system.Init), "recovery removed Init once-only guard")
+
+-- The flat part ground: builds instead of writing Terrain, recovers like it, and a failed attempt
+-- never leaves its ground behind.
+local flat = fixture({ flatGround = true })
+expect(flat.ok and flat.groundPresent, "flat ground startup failed: " .. tostring(flat.failure))
+expect(table.find(flat.calls, "TerrainWriting") == nil, "flat ground still wrote Terrain")
+expect(table.find(flat.calls, "CaveCarving") == nil, "flat ground still carved caves")
+local flatRetry = fixture({ flatGround = true, failStage = "FlatGround" })
+expect(flatRetry.ok and #flatRetry.seeds == 2 and flatRetry.groundPresent, "flat ground did not recover from a failed build")
+local flatExhausted = fixture({ flatGround = true, failStage = "RaidAlignment", failAlways = true })
+expect(not flatExhausted.ok and not flatExhausted.groundPresent, "an exhausted flat attempt left its ground")
 
 local function loadingFixture(recovering, readyAt, preparingInitially, introPendingUntil)
 	local elapsed = 0

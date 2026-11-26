@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local CraftingCatalog = require(ReplicatedStorage.Shared.Modules.CraftingCatalog)
 local GrinderIntakeRules = require(ReplicatedStorage.Shared.Modules.GrinderIntakeRules)
+local GroundQuery = require(ReplicatedStorage.Shared.Modules.GroundQuery)
 local Network = require(ReplicatedStorage.Shared.Modules.Network)
 local CraftingSystem = require(script.Parent.CraftingSystem)
 local RunState = require(script.Parent.RunState)
@@ -616,7 +617,8 @@ local function onDragPositionChanged(player: Player, item: BasePart, position: V
 		params.RespectCanCollide = true
 		local overlaps = OverlapParams.new()
 		overlaps.FilterType = Enum.RaycastFilterType.Exclude
-		overlaps.FilterDescendantsInstances = filters
+		-- The flat ground plates under the item are not blockers (GroundQuery).
+		overlaps.FilterDescendantsInstances = GroundQuery.AppendGroundExclusion(table.clone(filters))
 		overlaps.RespectCanCollide = true
 		reachable = #Workspace:GetPartBoundsInBox(item.CFrame, item.Size, overlaps) == 0
 			and Workspace:Blockcast(item.CFrame, item.Size, position - item.Position, params) == nil

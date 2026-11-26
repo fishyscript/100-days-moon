@@ -55,6 +55,8 @@ export type PublishRequest = {
 	clusters: { DecorationCluster },
 	registry: Registry,
 	sampler: SurfaceSampler,
+	-- Flat ground: surface placements this returns true for are left out (walking paths kept clear).
+	skipSurfacePlacement: ((x: number, z: number) -> boolean)?,
 }
 
 export type BudgetPreflightRequest = {
@@ -698,6 +700,7 @@ function ImportedRockPublisher.PublishLevel(request: PublishRequest): PublishRep
 	local visualEnvelopeRejectedCount = 0
 	local overlapRejectedCount = 0
 	local surfaceRejectedCount = 0
+	local clearPathSkippedCount = 0
 	local rejectedPlacements: { RejectedRockPlacement } = {}
 	local placedCountByCategory: { [string]: number } = {}
 	for _, categoryId in ROCK_CONFIG.CATEGORY_ORDER do
@@ -769,6 +772,11 @@ function ImportedRockPublisher.PublishLevel(request: PublishRequest): PublishRep
 						placement.placementMode ~= "Surface"
 						or isRequiredCorePlacement(placement, placementIndex) ~= requiredCorePass
 					then
+						continue
+					end
+					local skipSurfacePlacement = request.skipSurfacePlacement
+					if skipSurfacePlacement ~= nil and skipSurfacePlacement(placement.x, placement.z) then
+						clearPathSkippedCount += 1
 						continue
 					end
 					local key = `{request.worldSeed}:{cluster.id}:{placementIndex}`
@@ -949,6 +957,7 @@ function ImportedRockPublisher.PublishLevel(request: PublishRequest): PublishRep
 	staging:SetAttribute("VisualEnvelopeRejectedCount", visualEnvelopeRejectedCount)
 	staging:SetAttribute("OverlapRejectedCount", overlapRejectedCount)
 	staging:SetAttribute("SurfaceRejectedCount", surfaceRejectedCount)
+	staging:SetAttribute("ClearPathSkippedCount", clearPathSkippedCount)
 	staging:SetAttribute(REJECTION_RECORD_SCHEMA_ATTRIBUTE, REJECTION_RECORD_SCHEMA_VERSION)
 	staging:SetAttribute(REJECTION_RECORDS_ATTRIBUTE, encodeRejectedPlacements(rejectedPlacements))
 	for _, categoryId in ROCK_CONFIG.CATEGORY_ORDER do

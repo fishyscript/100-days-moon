@@ -96,7 +96,7 @@ playerSacks[player].capacity=10
 expect(SackSystem.TryGrantStartingItem(player,'Lunar_MRE'),'pending food could not deliver after bracelet')
 local function node(name) return setmetatable({Name=name},{__index=function(_,key) return node(key) end}) end
 local Rules=(function() ${sources.Rules} end)()
-local modules={GameConfig=GameConfig,WorldGeometry={GetRevealRadius=function()return 128 end},OpeningCoalRules=Rules,BraceletOnboardingSystem=BraceletOnboardingSystem,RunState=RunState,WorldItemSystem=WorldItemSystem}
+local modules={GameConfig=GameConfig,WorldGeometry={GetRevealRadius=function()return 128 end},OpeningCoalRules=Rules,GroundQuery={GroundRaycastParams=function() return {FilterDescendantsInstances={workspace.Terrain}} end,SyncGroundRaycastParams=function(params) return params end},BraceletOnboardingSystem=BraceletOnboardingSystem,RunState=RunState,WorldItemSystem=WorldItemSystem}
 local services={ReplicatedStorage=node('ReplicatedStorage'),Players=Players,Workspace=workspace}
 local game={GetService=function(_,name) return services[name] end}
 local script=node('OpeningCoalSystem')

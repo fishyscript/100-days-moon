@@ -9,6 +9,7 @@ local FormationGeometry = require(ReplicatedStorage.Shared.Modules.FormationGeom
 local POIAllocationRules = require(ReplicatedStorage.Shared.Modules.POIAllocationRules)
 local SeedUtil = require(ReplicatedStorage.Shared.Modules.SeedUtil)
 local WorldGeometry = require(ReplicatedStorage.Shared.Modules.WorldGeometry)
+local FlatGroundRules = require(ReplicatedStorage.Shared.Modules.FlatGroundRules)
 local Types = require(script.Parent.Parent.Modules.MapGenerationTypes)
 local CentralCampGrounding = require(script.Parent.Parent.Modules.CentralCampGrounding)
 local DecorAssetRegistry = require(script.Parent.Parent.Modules.DecorAssetRegistry)
@@ -18,6 +19,7 @@ local RockAssetRegistry = require(script.Parent.Parent.Modules.RockAssetRegistry
 local ImportedRockPublisher = require(script.Parent.Parent.Modules.ImportedRockPublisher)
 local POIAssetRegistry = require(script.Parent.Parent.Modules.POIAssetRegistry)
 local POIContentValidator = require(script.Parent.Parent.Modules.POIContentValidator)
+local FlatGroundWriter = require(script.Parent.Parent.Modules.FlatGroundWriter)
 local CrashedProbePlacement = require(script.Parent.Parent.Modules.CrashedProbePlacement)
 local POIExpansionTests = require(script.Parent.POIExpansionTests)
 local ResourceAllocator = require(script.Parent.Parent.Modules.ResourceAllocator)
@@ -1339,8 +1341,9 @@ local function validateFormationHierarchy(manifest: WorldManifest): number
 		)
 	end
 	if manifest.worldSeed == PRE_RESOURCE_CLUSTER_WITNESS_REGRESSION_SEED then
+		-- The digest hashes GENERATION_VERSION, which flat ground offsets even for this Terrain sweep.
 		expect(
-			manifest.digest == PRE_RESOURCE_CLUSTER_WITNESS_REGRESSION_DIGEST,
+			MAP.GROUND_MODE ~= "Terrain" or manifest.digest == PRE_RESOURCE_CLUSTER_WITNESS_REGRESSION_DIGEST,
 			`seed 23 complete-cluster witness digest changed to {manifest.digest}`
 		)
 		local rerolledFormation = formationById[PRE_RESOURCE_CLUSTER_WITNESS_FORMATION_ID]
@@ -4857,10 +4860,108 @@ local function runTests(options: RunOptions?, registry: POIRegistry, decorRegist
 	return aggregateOutcome :: TestReport
 end
 
+-- The flat part ground (docs/specs/flat-ground.md): representative seeds build and validate on
+-- the flat sampler, every height inside the level-5 boundary is the ground height, and both
+-- chambers get a part shell whose drill-wall sockets have a wall right behind them.
+local FLAT_GROUND_SEEDS = { 104729, 8675309 }
+
+local function validateFlatGround(registry: POIRegistry): number
+	local checked = 0
+	local function check(condition: boolean, message: string)
+		checked += 1
+		if not condition then
+			error(`[MapGenerationTests] flat ground: {message}`, 2)
+		end
+	end
+	local gameMap = Workspace:FindFirstChild("GameMap")
+	check(gameMap ~= nil, "Workspace.GameMap exists")
+	local context = MapGenerationValidator.ResolveWorld(gameMap :: Instance)
+	local flat = MAP.FLAT_GROUND
+	local revealRadius = WorldGeometry.GetRevealRadius(#GameConfig.GENERATOR.LEVELS)
+	TerrainHeightmap.SetGroundModeOverrideForTests("FlatParts")
+	local ok, failure = xpcall(function()
+		for _, seed in FLAT_GROUND_SEEDS do
+			local manifest = MapManifestBuilder.Build({
+				worldSeed = seed,
+				center = context.center,
+				assetsByPOIId = registry.assetsByPOIId,
+				raidDirections = context.raidDirections,
+				partySize = 1,
+			})
+			POIContentValidator.ValidateManifest(manifest)
+			local baseSampler = TerrainHeightmap.new(manifest, false, nil, false)
+			local sampler = TerrainHeightmap.new(manifest, true)
+			MapGenerationValidator.ValidateSampler(manifest, registry, baseSampler, sampler)
+			for step = 0, 47 do
+				local angle = step / 48 * math.pi * 2
+				for _, radius in { 0, 100, 700, revealRadius - 1 } do
+					local x = context.center.X + math.cos(angle) * radius
+					local z = context.center.Y + math.sin(angle) * radius
+					check(sampler:GetSurfaceHeight(x, z) == flat.SURFACE_Y, `seed {seed} is flat at ({x}, {z})`)
+					check(sampler:GetSurfaceNormal(x, z) == Vector3.yAxis, `seed {seed} has an up normal at ({x}, {z})`)
+				end
+			end
+			for _, resource in manifest.resources do
+				if resource.placementMode == "Surface" and resource.y ~= nil then
+					check(
+						math.abs((resource.y :: number) - flat.SURFACE_Y) < 1e-3,
+						`seed {seed} deposit {resource.id} sits on the ground`
+					)
+				end
+			end
+			local shells = FlatGroundWriter.BuildCaveShells(manifest)
+			check(#shells == (if flat.CAVES.CRIMSON_ENABLED then 2 else 1), `seed {seed} has a shell per chamber`)
+			for _, cave in manifest.caves do
+				for _, socket in cave.resourceSockets do
+					if socket.habitat ~= "DrillSiteChamber" then
+						continue
+					end
+					-- The wall a few studs behind the socket along -normal must be a shell wall.
+					local behind = socket.position - socket.normal * 1.5
+					local backed = false
+					for _, shell in shells do
+						for _, part in shell.layout.parts do
+							if part.kind == "Wall" and part.pitch == 0 then
+								local bottom, top = part.y - part.sizeY * 0.5, part.y + part.sizeY * 0.5
+								local inside = FlatGroundRules.PointInOriented({
+									x = part.x,
+									z = part.z,
+									yaw = part.yaw,
+									halfX = part.sizeX * 0.5,
+									halfZ = part.sizeZ * 0.5,
+								}, behind.X, behind.Z)
+								if inside and bottom <= socket.position.Y and top >= socket.position.Y then
+									backed = true
+								end
+							end
+						end
+					end
+					check(backed, `seed {seed} socket {socket.id} has a shell wall behind it`)
+				end
+			end
+		end
+	end, debug.traceback)
+	TerrainHeightmap.SetGroundModeOverrideForTests(nil)
+	if not ok then
+		error(failure, 0)
+	end
+	return checked
+end
+
 function MapGenerationTests.Run(options: RunOptions?): TestReport
 	local decorRegistry = DecorAssetRegistry.BuildForFamilies({ "IndustrialDebris" })
 	local registry, _releaseRegistry = acquirePOIRegistry()
-	return runTests(options, registry, decorRegistry)
+	-- The seed sweep's fixed-seed regressions describe Terrain worlds, so it runs on the Terrain
+	-- sampler whatever GROUND_MODE ships; the flat ground has its own checks below.
+	TerrainHeightmap.SetGroundModeOverrideForTests("Terrain")
+	local ok, result = xpcall(runTests, debug.traceback, options, registry, decorRegistry)
+	TerrainHeightmap.SetGroundModeOverrideForTests(nil)
+	if not ok then
+		error(result, 0)
+	end
+	local flatChecks = validateFlatGround(registry)
+	print(`[MapGenerationTests] Flat ground: {flatChecks} checks on seeds {table.concat(FLAT_GROUND_SEEDS, ", ")}`)
+	return result
 end
 
 return table.freeze(MapGenerationTests)

@@ -7,6 +7,12 @@ local ResourceCatalog = require(script.Parent:WaitForChild("ResourceCatalog"))
 local CrashedProbeConfig = require(script.Parent:WaitForChild("CrashedProbeConfig"))
 local ExplorationPhase2Config = require(script.Parent:WaitForChild("ExplorationPhase2Config"))
 
+-- "FlatParts": the run map is flat anchored plates (FlatGroundWriter, docs/specs/flat-ground.md).
+-- "Terrain": the generated voxel Terrain. Setting "Terrain" here is the whole rollback; nothing
+-- Terrain is saved in the place.
+local GROUND_MODE: "FlatParts" | "Terrain" = "FlatParts"
+local FLAT_GROUND_VERSION_OFFSET = 10
+
 local MapGenerationConfig = {
 	-- 15: rescue sites chosen by position around the camp, 7 astronauts (2026-11-14).
 	-- 16: the Crashed Probe, an ungraded level-1 site (2026-11-18), only when it is enabled
@@ -15,17 +21,81 @@ local MapGenerationConfig = {
 	-- when they are enabled (ExplorationPhase2Config.SITES_ENABLED); with them off the version is
 	-- the Probe's. The Probe ships on, so 17 means the Probe plus both sites; with the sites on and
 	-- the Probe off it is still 17, and only the digest tells those worlds apart.
-	GENERATION_VERSION = if ExplorationPhase2Config.SITES_ENABLED
-		then 17
-		elseif CrashedProbeConfig.ENABLED then 16
-		else 15,
+	-- +10 on the flat part ground (GROUND_MODE "FlatParts", 2026-11-25): the same seed builds a
+	-- different, flat world, so 27 is generation 17 on flat ground.
+	GENERATION_VERSION = (
+		if ExplorationPhase2Config.SITES_ENABLED then 17 elseif CrashedProbeConfig.ENABLED then 16 else 15
+	) + (if GROUND_MODE == "FlatParts" then FLAT_GROUND_VERSION_OFFSET else 0),
 	-- 9: the Crashed Probe's template (code-built placeholder until a model is installed).
 	-- 10: the Lava Tube's and the Alien Nest's templates (code-built placeholders until installed).
 	ASSET_SET_VERSION = if ExplorationPhase2Config.SITES_ENABLED then 10 elseif CrashedProbeConfig.ENABLED then 9 else 8,
 	SEED_OVERRIDE_ATTRIBUTE = "WorldSeedOverride",
+	GROUND_MODE = GROUND_MODE,
+	FLAT_GROUND_VERSION_OFFSET = FLAT_GROUND_VERSION_OFFSET,
+	FLAT_GROUND = {
+		FOLDER_NAME = "Ground",
+		PLATES_FOLDER_NAME = "Plates",
+		BACKSTOP_FOLDER_NAME = "Backstop",
+		EDGE_RING_FOLDER_NAME = "EdgeRing",
+		CAVES_FOLDER_NAME = "Caves",
+		-- The camp's grounded height: Terrain mode grounds the camp on TERRAIN.BASE_SURFACE_Y (32).
+		SURFACE_Y = 32,
+		-- 128-stud plates on a grid whose corners sit on the generator, so every 64-stud fog-chunk
+		-- line is a plate edge or a plate's midline (decision C1(a)).
+		PLATE_STUDS = 128,
+		PLATE_THICKNESS_STUDS = 4,
+		-- One thin layer right under the plates so nothing falls through a seam; split to fit the
+		-- 2048-stud part limit and cut away under the caves.
+		BACKSTOP_THICKNESS_STUDS = 2,
+		MAX_PART_STUDS = 2048,
+		MATERIAL = Enum.Material.Rock,
+		-- The Terrain palette's regolith variant (TERRAIN.MATERIAL_PALETTE); MaterialVariants work on parts.
+		MATERIAL_VARIANT = "LunarV3_Regolith",
+		BASE_COLOR = Color3.new(1, 1, 1),
+		-- Seeded per-plate shift: darker by up to VALUE_JITTER, warmer or cooler by up to TINT_JITTER.
+		VALUE_JITTER = 0.08,
+		TINT_JITTER = 0.025,
+		PARTS_PER_YIELD = 96,
+		-- Decision C2(a): a low ring of wedges just outside the level-5 reveal boundary, cosmetic.
+		EDGE_RING = {
+			ENABLED = true,
+			INSET_STUDS = 16,
+			HEIGHT_STUDS = 8,
+			SEGMENT_STUDS = 48,
+			-- One colour for every wedge (neighbours overlap, so per-wedge colours would flicker).
+			COLOR = Color3.new(0.96, 0.96, 0.96),
+		},
+		-- Decor and imported rocks keep clear of the base and the raid routes.
+		CLEAR_PATHS = {
+			-- Added to the level-1 physical shield radius.
+			BASE_MARGIN_STUDS = 24,
+			-- Added to half of each route's width.
+			RAID_ROUTE_MARGIN_STUDS = 6,
+		},
+		-- Decision C3(a): the two chambers become part shells sunk below the plates.
+		CAVES = {
+			CRIMSON_ENABLED = true,
+			WALL_THICKNESS_STUDS = 3,
+			FLOOR_THICKNESS_STUDS = 2,
+			RAMP_THICKNESS_STUDS = 1.5,
+			RAMP_SLOPE_DEGREES = 40,
+			-- Clear height over the ramp before it passes under the plates.
+			HEADROOM_STUDS = 7,
+			CAP_STUDS = 3,
+			-- Fill tiles around an opening; walls must be thicker than a tile's diagonal.
+			OPENING_TILE_STUDS = 2,
+			SAMPLE_STEP_STUDS = 0.5,
+			MATERIAL = Enum.Material.Rock,
+			MATERIAL_VARIANT = "LunarV3_Regolith",
+			COLOR = Color3.fromRGB(196, 190, 182),
+		},
+	},
 	RECOVERY = {
 		-- Shuffled per server; pool size does not increase the retry budget.
-		FALLBACK_SEEDS = { 104729, 8675309, 31415926, 151091449, 528065038, 16180339, 2147483629, 2 },
+		-- Every seed here must build in both ground modes at party sizes 1 and 6
+		-- (tools/world-generation/run-fallback-seed-tests.mjs). 528065038 and 2147483629 failed on
+		-- flat ground and were replaced by 14 and 11 (2026-11-26).
+		FALLBACK_SEEDS = { 104729, 8675309, 31415926, 151091449, 14, 16180339, 11, 2 },
 		MAX_FALLBACK_ATTEMPTS = 3,
 		LOADING_TIMEOUT_SECONDS = 120,
 	},

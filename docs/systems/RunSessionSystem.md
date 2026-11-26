@@ -36,3 +36,12 @@ No direct client remote in the [system](../../src/server/Systems/RunSessionSyste
 
 - (verify) Live MemoryStore/TeleportService handoff, failed authorization, rolling protocol compatibility, and departure receipts require published-server checks; Studio paths bypass live routing.
 - [RunRouteRules](../../src/shared/Modules/RunRouteRules.luau) deliberately disables rejoin for newer routes. Legacy restoration depends on the original server and in-memory snapshot surviving; it is not server-crash recovery.
+
+## Rematch arrivals (2026-11-25)
+
+From spec [starter-bracelet-and-replay](../specs/starter-bracelet-and-replay.md).
+- **Accepted sources:** `parseJoinRoute` accepts `SourcePlaceId == PLACE_IDS.GAME` when
+  TeleportData `source == "Rematch"` (`PlayAgainRules.IsAcceptedJoinSource`). The route check after
+  it is unchanged: a Reserved route for this job that lists the player.
+- **`WaitForRouteClosed(timeout, attempts)`:** waits for the terminal `CloseRunAsync` and retries a
+  failed close, so [RematchSystem](RematchSystem.md) can reserve the same players.

@@ -35,3 +35,25 @@ From the [dev-panel spec](../specs/dev-panel.md) ([DevPanel](DevPanel.md)).
   "DEV RUN - NOT SAVED". `receiptsDurablyConfirmed` is set at once, so `BindToClose` doesn't wait.
 - A departure during a dev run sends no receipt. The run funnel logs nothing in a dev run.
 - Not checked in Studio: a dev run's end screen (verify).
+
+## Play Again vote (2026-11-25)
+
+From spec [starter-bracelet-and-replay](../specs/starter-bracelet-and-replay.md), part 3. 59% of players who finished a test-launch run never started another.
+
+- **Vote window:** after every receipt is durably confirmed, the end screen opens a
+  `PLAY_AGAIN.VOTE_SECONDS` (15) vote in place of the 12 s return countdown. `returnAt` is the
+  vote's end.
+- **`PlayAgainVote(true)`** (FoundationNetwork, client -> server) is accepted only while the vote is
+  open, from a participant, once, with `VOTE_COOLDOWN_SECONDS`.
+- **The latest choice counts:** Play Again and Back to Lobby (`RunRecapReady`) replace each other.
+- **Attributes:**
+  - `PlayAgainVotes` / `PlayAgainRemaining` on Workspace
+  - `PlayAgainVoted` on the voter
+  - analytics event `PlayAgainPressed` (fields: votes, crew left)
+- **When it ends** (`PlayAgainRules.Resolve`: everyone chose, nobody left, or time ran out):
+  - `RunReturnSystem.BeginReturnToLobby(0, voterUserIds)` sends the others.
+  - [RematchSystem](RematchSystem.md) takes the voters.
+  - With no votes, everyone goes to the lobby as before.
+- **HUD:** `HUDResults` clones the artist's `ReturnB` into `PlayAgainB` on the left half of
+  `BottomH`, and ReturnB takes the right half (decision A4). The artist should place a real
+  PlayAgainB (verify).

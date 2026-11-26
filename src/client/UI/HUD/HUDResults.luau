@@ -12,6 +12,7 @@ local RunRecapStore = require(ReplicatedStorage.Shared.UI.Foundation.RunRecapSto
 local CameraModeController = require(script.Parent.Parent.Parent.Controllers.CameraModeController)
 local HUDMotion = require(script.Parent.HUDMotion)
 local CONFIG = HUDConfig.RESULTS
+local PLAY_AGAIN = GameConfig.FOUNDATION.SETTLEMENT.PLAY_AGAIN
 local FEEDBACK = UIFeedbackConfig.RESULTS
 local STATES = FoundationNetwork.RunRecapState
 local localPlayer = Players.LocalPlayer
@@ -40,6 +41,9 @@ type Binding = {
 	statusMark: ImageLabel,
 	button: GuiButton,
 	buttonText: TextLabel,
+	-- Play Again (Same Team), cloned from ReturnB while PLAY_AGAIN.ENABLED.
+	playAgain: GuiButton?,
+	playAgainText: TextLabel?,
 	rows: { Row },
 	motion: HUDMotion.Motion,
 }
@@ -167,7 +171,9 @@ function HUDResults.Start(controller: Controller): () -> ()
 				snapshot.state == STATES.Failed
 				or (snapshot.state == STATES.Saving and snapshot.message == CONFIG.RETRY_MESSAGE)
 			)
-		local waiting = ready and RunRecapStore.IsReadySent()
+		-- After the Play Again vote closes the crew is leaving: both buttons lock.
+		local closed = PLAY_AGAIN.ENABLED and Workspace:GetAttribute(PLAY_AGAIN.CLOSED_ATTRIBUTE) == true
+		local waiting = ready and (RunRecapStore.IsReadySent() or closed)
 		local remaining = if snapshot then whole(math.ceil(snapshot.returnAt - Workspace:GetServerTimeNow())) else 0
 		local infinite = isInfiniteEnd()
 		current.title.Text = if infinite
@@ -189,7 +195,23 @@ function HUDResults.Start(controller: Controller): () -> ()
 		current.button.Interactable = ready and not waiting
 		current.button.Selectable = ready and not waiting
 		current.motion:setFade(current.button, if ready and not waiting then 0 else CONFIG.DISABLED_ALPHA)
-		current.crew.Visible = ready and snapshot ~= nil and snapshot.partySize >= 2
+		local playAgain, playAgainText = current.playAgain, current.playAgainText
+		if playAgain and playAgainText then
+			local votes = whole(Workspace:GetAttribute(PLAY_AGAIN.VOTES_ATTRIBUTE) or 0)
+			local crewLeft = whole(Workspace:GetAttribute(PLAY_AGAIN.REMAINING_ATTRIBUTE) or 0)
+			local voted = localPlayer:GetAttribute(PLAY_AGAIN.VOTED_ATTRIBUTE) == true
+			local canVote = ready and not voted and not closed
+			playAgain.Visible = ready
+			playAgainText.Text = if voted
+				then string.format(CONFIG.PLAY_AGAIN_VOTED, votes, crewLeft)
+				elseif crewLeft >= 2 then string.format(CONFIG.PLAY_AGAIN_COUNT, votes, crewLeft)
+				else CONFIG.PLAY_AGAIN
+			playAgain.Active, playAgain.Interactable, playAgain.Selectable = canVote, canVote, canVote
+			current.motion:setFade(playAgain, if canVote then 0 else CONFIG.DISABLED_ALPHA)
+		end
+		-- With Play Again on, its button carries the crew count, so the lobby-only line would
+		-- contradict it (full review, 2026-11-25).
+		current.crew.Visible = ready and snapshot ~= nil and snapshot.partySize >= 2 and not PLAY_AGAIN.ENABLED
 		current.crew.Text = if snapshot then string.format(CONFIG.CREW, snapshot.readyCount, snapshot.partySize) else ""
 		current.status.Visible = retrying
 		current.status.Text = CONFIG.STATUS
@@ -235,6 +257,10 @@ function HUDResults.Start(controller: Controller): () -> ()
 				end
 			end
 			current.button.Active, current.button.Interactable, current.button.Selectable = false, false, false
+			if current.playAgain then
+				current.playAgain.Active, current.playAgain.Interactable, current.playAgain.Selectable =
+					false, false, false
+			end
 			dimShown, panelShown = false, false
 			if countdown then
 				task.cancel(countdown)
@@ -424,6 +450,31 @@ function HUDResults.Start(controller: Controller): () -> ()
 		template.Visible = false
 		motion:capture(button, { "Interactable", "Modal", "AutoButtonColor" })
 		button.Modal, button.AutoButtonColor = true, false
+		local playAgain: GuiButton? = nil
+		local playAgainText: TextLabel? = nil
+		if PLAY_AGAIN.ENABLED then
+			-- Stopgap until the artist places PlayAgainB: ReturnB's left half becomes a copy of it.
+			motion:capture(button, { "Size", "Position" })
+			local size, position = button.Size, button.Position
+			local half = (size.X.Scale - CONFIG.PLAY_AGAIN_GAP_SCALE) / 2
+			local clone = button:Clone()
+			clone.Name = CONFIG.PLAY_AGAIN_NAME
+			clone.Size = UDim2.new(half, size.X.Offset / 2, size.Y.Scale, size.Y.Offset)
+			clone.Position = position
+			button.Size = clone.Size
+			button.Position = UDim2.new(
+				position.X.Scale + half + CONFIG.PLAY_AGAIN_GAP_SCALE,
+				position.X.Offset + size.X.Offset / 2,
+				position.Y.Scale,
+				position.Y.Offset
+			)
+			owned[clone] = true
+			clone.Visible = false
+			clone.Parent = button.Parent
+			local cloneText = clone:FindFirstChild("T")
+			playAgain = clone
+			playAgainText = if cloneText and cloneText:IsA("TextLabel") then cloneText else nil
+		end
 		motion:capture(statusMark, { "ImageColor3", "Position", "AnchorPoint" })
 		statusMark.ImageColor3 = Color3.fromRGB(CONFIG.PROBLEM_COLOR.R, CONFIG.PROBLEM_COLOR.G, CONFIG.PROBLEM_COLOR.B)
 		statusMark.AnchorPoint = Vector2.new(0, 0.5)
@@ -463,6 +514,8 @@ function HUDResults.Start(controller: Controller): () -> ()
 			statusMark = statusMark,
 			button = button,
 			buttonText = buttonText,
+			playAgain = playAgain,
+			playAgainText = playAgainText,
 			rows = rows,
 			motion = motion,
 		}
@@ -473,6 +526,33 @@ function HUDResults.Start(controller: Controller): () -> ()
 					SoundCues.play("ui_confirm")
 				end
 			end)
+		)
+		if playAgain then
+			table.insert(
+				boundConnections,
+				playAgain.Activated:Connect(function(): ()
+					local snapshot = RunRecapStore.GetSnapshot()
+					if
+						result ~= nil
+						and bannerDone
+						and snapshot ~= nil
+						and snapshot.state == STATES.Ready
+						and localPlayer:GetAttribute(PLAY_AGAIN.VOTED_ATTRIBUTE) ~= true
+						and Workspace:GetAttribute(PLAY_AGAIN.CLOSED_ATTRIBUTE) ~= true
+					then
+						FoundationNetwork.Packets.PlayAgainVote.send(true)
+						RunRecapStore.ClearReady()
+						SoundCues.play("ui_confirm")
+					end
+				end)
+			)
+		end
+		for _, attribute in { PLAY_AGAIN.VOTES_ATTRIBUTE, PLAY_AGAIN.REMAINING_ATTRIBUTE, PLAY_AGAIN.CLOSED_ATTRIBUTE } do
+			table.insert(boundConnections, Workspace:GetAttributeChangedSignal(attribute):Connect(render))
+		end
+		table.insert(
+			boundConnections,
+			localPlayer:GetAttributeChangedSignal(PLAY_AGAIN.VOTED_ATTRIBUTE):Connect(render)
 		)
 		for _, text in { rows[4].value, status } do
 			for _, property in { "TextBounds", "AbsoluteSize", "AbsolutePosition" } do

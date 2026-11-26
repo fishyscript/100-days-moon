@@ -461,6 +461,25 @@ local FoundationConfig = {
 		COUNTDOWN_POLL_SECONDS = 0.1,
 		SHUTDOWN_CONFIRM_TIMEOUT_SECONDS = 25,
 		SHUTDOWN_POLL_SECONDS = 0.1,
+		-- Play Again (Same Team) on the end screen (spec starter-bracelet-and-replay, part 3). The
+		-- vote replaces RETURN_COUNTDOWN_SECONDS while enabled: voters go to a fresh run together
+		-- through a reserved server, everyone else to the lobby.
+		PLAY_AGAIN = {
+			ENABLED = true,
+			VOTE_SECONDS = 15,
+			VOTE_COOLDOWN_SECONDS = 0.5,
+			-- The old route must be closed before ReserveRunAsync accepts the same players.
+			ROUTE_CLOSE_WAIT_SECONDS = 10,
+			ROUTE_CLOSE_ATTEMPTS = 3,
+			TELEPORT_ATTEMPTS = 3,
+			TELEPORT_RETRY_SECONDS = 2,
+			-- TeleportData.source for a game-to-game rematch (RunSessionSystem accepts it).
+			TELEPORT_SOURCE = "Rematch",
+			VOTES_ATTRIBUTE = "PlayAgainVotes",
+			REMAINING_ATTRIBUTE = "PlayAgainRemaining",
+			VOTED_ATTRIBUTE = "PlayAgainVoted",
+			CLOSED_ATTRIBUTE = "PlayAgainClosed",
+		},
 	},
 	HUD = {
 		SCREEN_GUI_NAME = "FoundationHUD",

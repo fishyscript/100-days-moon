@@ -181,6 +181,7 @@ Earlier dated plans and specs live in `superpowers/plans/` and
 - [POILootSystem](systems/POILootSystem.md)
 - [RaidDirector](systems/RaidDirector.md)
 - [RaidCutsceneSystem](systems/RaidCutsceneSystem.md)
+- [RematchSystem](systems/RematchSystem.md)
 - [RangedWeaponSystem](systems/RangedWeaponSystem.md)
 - [RescueSystem](systems/RescueSystem.md)
 - [RunAnalyticsSystem and GameAnalytics](systems/RunAnalyticsSystem.md)

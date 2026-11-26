@@ -20,6 +20,8 @@ local returnRevision = 0
 local pendingPlayers: { [Player]: boolean } = {}
 local teleportAttempts: { [Player]: number } = {}
 local retryScheduled: { [Player]: boolean } = {}
+-- Play Again voters leave through RematchSystem instead (spec starter-bracelet-and-replay).
+local excludedUserIds: { [number]: boolean } = {}
 
 local function clearPendingPlayer(player: Player)
 	pendingPlayers[player] = nil
@@ -91,7 +93,7 @@ end
 local function collectPendingPlayers(): { Player }
 	local players: { Player } = {}
 	for _, player in Players:GetPlayers() do
-		if player.Parent == Players then
+		if player.Parent == Players and not excludedUserIds[player.UserId] then
 			pendingPlayers[player] = true
 			table.insert(players, player)
 		end
@@ -160,9 +162,14 @@ local function teleportCurrentPlayers(revision: number)
 	end)
 end
 
-function RunReturnSystem.BeginReturnToLobby(delaySeconds: number?)
+-- `exceptUserIds` stay behind (Play Again voters); RunReturnSystem.ReturnPlayer sends one of
+-- them to the lobby later if their rematch teleport fails.
+function RunReturnSystem.BeginReturnToLobby(delaySeconds: number?, exceptUserIds: { number }?)
 	if returnActive then
 		return
+	end
+	for _, userId in exceptUserIds or {} do
+		excludedUserIds[userId] = true
 	end
 
 	returnActive = true
@@ -186,10 +193,31 @@ function RunReturnSystem.BeginReturnToLobby(delaySeconds: number?)
 end
 
 local function handlePlayerAdded(player: Player)
-	if not returnActive or not teleportStarted or RunService:IsStudio() or pendingPlayers[player] then
+	if
+		not returnActive
+		or not teleportStarted
+		or RunService:IsStudio()
+		or pendingPlayers[player]
+		or excludedUserIds[player.UserId]
+	then
 		return
 	end
 
+	pendingPlayers[player] = true
+	teleportAttempts[player] = 0
+	schedulePlayerRetry(player, Instance.new("TeleportOptions"), 0, returnRevision)
+end
+
+-- A Play Again voter whose rematch teleport failed goes to the lobby after all.
+function RunReturnSystem.ReturnPlayer(player: Player)
+	excludedUserIds[player.UserId] = nil
+	if not returnActive then
+		RunReturnSystem.BeginReturnToLobby(0)
+		return
+	end
+	if not teleportStarted or RunService:IsStudio() or pendingPlayers[player] or player.Parent ~= Players then
+		return
+	end
 	pendingPlayers[player] = true
 	teleportAttempts[player] = 0
 	schedulePlayerRetry(player, Instance.new("TeleportOptions"), 0, returnRevision)

@@ -60,6 +60,15 @@ function RunRecapStore.RequestReady(): boolean
 	return true
 end
 
+-- A Play Again vote replaces Back to Lobby on the server, so the Return button comes back
+-- (spec starter-bracelet-and-replay; full review, 2026-11-25).
+function RunRecapStore.ClearReady(): ()
+	if readySent then
+		readySent = false
+		notify()
+	end
+end
+
 function RunRecapStore.Subscribe(listener: Listener): () -> ()
 	listeners[listener] = true
 	return function(): ()

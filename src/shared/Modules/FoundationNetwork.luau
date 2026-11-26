@@ -187,6 +187,10 @@ local Packets = ByteNet.defineNamespace(NAMESPACE_NAME, function()
 		RunRecapReady = ByteNet.definePacket({
 			value = ByteNet.bool,
 		}),
+		-- Client -> server: Play Again (Same Team) on the end screen; only true counts.
+		PlayAgainVote = ByteNet.definePacket({
+			value = ByteNet.bool,
+		}),
 		PendingRunRecapSnapshot = ByteNet.definePacket({
 			value = ByteNet.struct({
 				revision = ByteNet.uint16,

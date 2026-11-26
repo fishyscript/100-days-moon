@@ -97,7 +97,18 @@ local modules: any = {
 	SoundCues = SoundCues,
 }
 for _, name in
-	{ "HUDBanner", "HUDHotbar", "HUDVitals", "HUDDay", "HUDClock", "HUDNotificationView", "HUDHints", "HUDPanels", "HUDCrewmates", "HUDResponsive" }
+	{
+		"HUDBanner",
+		"HUDHotbar",
+		"HUDVitals",
+		"HUDDay",
+		"HUDClock",
+		"HUDNotificationView",
+		"HUDHints",
+		"HUDPanels",
+		"HUDCrewmates",
+		"HUDResponsive",
+	}
 do
 	modules[name] = { Start = function(_controller: any): () end }
 end
@@ -291,8 +302,26 @@ local deadline = clockNow + 12
 update(snapshot({ state = States.Ready, returnAt = deadline, elapsedSeconds = 3723 }))
 expect(buttonText() == "Return to Lobby · 12" and part("ReturnB").Interactable, "Ready label and input")
 expect(stat(1):FindFirstChild("ValueT").Text == "1:02:03", "Hour duration formatting")
-expect(part("CrewT").Visible and part("CrewT").Text == "Crew Ready 1/4", "Party line")
+-- With Play Again on, the Play Again button carries the crew count and the lobby-only line hides.
+expect(not part("CrewT").Visible and part("CrewT").Text == "Crew Ready 1/4", "Party line hidden by Play Again")
 expect(not part("StatusT").Visible, "Retry clears on recovery")
+-- Play Again (Same Team): a copy of ReturnB on its left, with the crew's vote count.
+local playAgain = part("PlayAgainB")
+expect(playAgain ~= nil and playAgain.Visible and playAgain.Interactable, "Play Again shows and takes input when ready")
+expect(playAgain:FindFirstChild("T").Text == "Play Again (Same Team)", "Play Again label before any count")
+expect(playAgain.Position.X.Scale < part("ReturnB").Position.X.Scale, "Play Again sits left of Return")
+workspace:SetAttribute("PlayAgainVotes", 1)
+workspace:SetAttribute("PlayAgainRemaining", 3)
+expect(playAgain:FindFirstChild("T").Text == "Play Again · 1/3", "Play Again shows the vote count")
+localPlayer:SetAttribute("PlayAgainVoted", true)
+expect(playAgain:FindFirstChild("T").Text == "Ready 1/3" and not playAgain.Interactable, "Voted reads ready, disabled")
+expect(part("ReturnB").Interactable, "A voter can still choose the lobby")
+workspace:SetAttribute("PlayAgainClosed", true)
+expect(not playAgain.Interactable and not part("ReturnB").Interactable, "A closed vote locks both buttons")
+workspace:SetAttribute("PlayAgainClosed", nil)
+localPlayer:SetAttribute("PlayAgainVoted", nil)
+workspace:SetAttribute("PlayAgainVotes", nil)
+workspace:SetAttribute("PlayAgainRemaining", nil)
 advance(1)
 expect(buttonText() == "Return to Lobby · 11", "Server countdown updates each second")
 expect(takeCues().countdown_tick == nil, "The countdown only ticks near its end")
@@ -329,8 +358,9 @@ for _, instance in part("ResultsF"):GetDescendants() do
 	if instance:IsA("UITextSizeConstraint") then
 		expect(instance.MinTextSize >= 11, "Phone text floor")
 	end
-	if instance:IsA("GuiObject") and instance.Name ~= "ReturnB" then
-		expect(not instance.Active, "Only return captures input")
+	-- Return and the Play Again (Same Team) clone beside it are the only buttons.
+	if instance:IsA("GuiObject") and instance.Name ~= "ReturnB" and instance.Name ~= "PlayAgainB" then
+		expect(not instance.Active, "Only return and play again capture input")
 	end
 end
 reset()

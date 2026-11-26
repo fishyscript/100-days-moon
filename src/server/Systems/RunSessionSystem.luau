@@ -11,6 +11,7 @@ local TeleportService = game:GetService("TeleportService")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local ClassState = require(script.Parent.Parent.Modules.ExpeditionClassState)
 local RunRouteRules = require(ReplicatedStorage.Shared.Modules.RunRouteRules)
+local PlayAgainRules = require(ReplicatedStorage.Shared.Modules.PlayAgainRules)
 local UpgradeCatalog = require(ReplicatedStorage.Shared.Modules.UpgradeCatalog)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 local DevRun = require(ServerScriptService.ServerShared.DevPanel.DevRun)
@@ -96,6 +97,8 @@ local rejectedReturnByPlayer: { [Player]: RejectedReturnState } = {}
 local expiringRouteRunIdByUserId: { [number]: string } = {}
 local participantDepartedSignal = Instance.new("BindableEvent")
 local closing = false
+local routeCloseFinished = false
+local routeClosed = false
 
 local function logRejoinEvent(player: Player, eventName: string, value: number, status: string)
 	if RunService:IsStudio() or DevRun.IsActive() then
@@ -161,14 +164,23 @@ end
 
 local function parseJoinRoute(player: Player): (string?, boolean, boolean)
 	local joinData = player:GetJoinData()
-	if joinData.SourcePlaceId ~= GameConfig.PLACE_IDS.LOBBY then
-		return nil, false, false
-	end
 	local teleportData = joinData.TeleportData
 	if type(teleportData) ~= "table" then
 		return nil, false, false
 	end
 	local record = teleportData :: { [string]: any }
+	-- From the lobby, or from a finished run through Play Again (the route still decides).
+	if
+		not PlayAgainRules.IsAcceptedJoinSource(
+			joinData.SourcePlaceId,
+			record.source,
+			GameConfig.PLACE_IDS.LOBBY,
+			GameConfig.PLACE_IDS.GAME,
+			GameConfig.FOUNDATION.SETTLEMENT.PLAY_AGAIN.TELEPORT_SOURCE
+		)
+	then
+		return nil, false, false
+	end
 	if record.kind ~= CONFIG.TELEPORT_DATA_KIND or record.version ~= CONFIG.TELEPORT_DATA_VERSION then
 		return nil, false, false
 	end
@@ -954,8 +966,29 @@ local function closeRunRoute()
 	end
 	local runId = activeRunId
 	if runId ~= nil then
-		task.spawn(RunSessionRouting.CloseRunAsync, runId, game.JobId)
+		task.spawn(function()
+			routeClosed = RunSessionRouting.CloseRunAsync(runId, game.JobId)
+			routeCloseFinished = true
+		end)
+	else
+		routeClosed = true
+		routeCloseFinished = true
 	end
+end
+
+-- Play Again: the old route must be closed (its players' user routes expired) before a new
+-- reservation accepts them. Retries a failed close; true once closed or there is no route.
+function RunSessionSystem.WaitForRouteClosed(timeoutSeconds: number, attempts: number): boolean
+	local deadline = os.clock() + math.max(0, timeoutSeconds)
+	while not routeCloseFinished and os.clock() < deadline do
+		task.wait(0.25)
+	end
+	local tries = 1
+	while routeCloseFinished and not routeClosed and tries < attempts and activeRunId ~= nil do
+		tries += 1
+		routeClosed = RunSessionRouting.CloseRunAsync(activeRunId :: string, game.JobId)
+	end
+	return routeClosed
 end
 
 function RunSessionSystem.GetRunId(): string?

@@ -106,6 +106,9 @@ local AnalyticsConfig = {
 		AstronautRescued = "AstronautRescued",
 		GeneratorLevel = "GeneratorLevel",
 		TeleportFailed = "TeleportFailed",
+		-- A Play Again (Same Team) vote on the end screen, against the voter: value 1; fields are
+		-- the votes so far and the crew still on the screen (spec starter-bracelet-and-replay).
+		PlayAgainPressed = "PlayAgainPressed",
 		-- The run intro ended, once per participant: value 1; fields are Skipped or Watched,
 		-- FirstRun or Returning, and the party size. A funnel only breaks down by its first
 		-- step's fields, so this can't ride on onboarding step 5.

@@ -22,3 +22,11 @@ The [system](../../src/server/Systems/RunReturnSystem.luau) exposes a server API
 
 - (verify) Flooded/full lobby cases, partial party failures, and late joiners require published teleports. The [Studio branch](../../src/server/Systems/RunReturnSystem.luau) deliberately does not exercise this transport.
 - [RunReturnSystem](../../src/server/Systems/RunReturnSystem.luau) validates `RESULT_DISPLAY_SECONDS` but does not automatically apply it; callers supply the delay. Current settlement uses its own recap countdown.
+
+## Leaving Play Again voters behind (2026-11-25)
+
+From spec [starter-bracelet-and-replay](../specs/starter-bracelet-and-replay.md).
+- `BeginReturnToLobby(delay, exceptUserIds)` skips the voters, who leave through
+  [RematchSystem](RematchSystem.md).
+- `ReturnPlayer(player)` sends one of them to the lobby after all when the rematch fails. It starts
+  the return if it had not begun.

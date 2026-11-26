@@ -12,7 +12,11 @@ local FoundationNetwork = require(ReplicatedStorage.Shared.Modules.FoundationNet
 local RunSettlementRules = require(ReplicatedStorage.Shared.Modules.RunSettlementRules)
 local PlayerDataService = require(ServerScriptService.ServerShared.Data.PlayerDataService)
 local DevRun = require(ServerScriptService.ServerShared.DevPanel.DevRun)
+local GameAnalytics = require(ServerScriptService.ServerShared.Analytics.GameAnalytics)
+local AnalyticsConfig = require(ReplicatedStorage.Shared.Config.AnalyticsConfig)
+local PlayAgainRules = require(ReplicatedStorage.Shared.Modules.PlayAgainRules)
 local EnemySystem = require(script.Parent.EnemySystem)
+local RematchSystem = require(script.Parent.RematchSystem)
 local RunReturnSystem = require(script.Parent.RunReturnSystem)
 local RunSessionSystem = require(script.Parent.RunSessionSystem)
 local RunState = require(script.Parent.RunState)
@@ -33,6 +37,7 @@ type RecapRecord = {
 }
 
 local CONFIG = GameConfig.FOUNDATION.SETTLEMENT
+local PLAY_AGAIN = CONFIG.PLAY_AGAIN
 local DEV_RUN_MESSAGE = "DEV RUN - NOT SAVED"
 local Packets = FoundationNetwork.Packets
 local RunRecapState = FoundationNetwork.RunRecapState
@@ -51,6 +56,10 @@ local activeRecap: RecapRecord? = nil
 local revisions: { [Player]: number } = {}
 local readyPlayers: { [Player]: boolean } = {}
 local lastReadyRequestAt: { [Player]: number } = {}
+local playAgainVotes: { [Player]: boolean } = {}
+local lastVoteAt: { [Player]: number } = {}
+local voteOpen = false
+local loggedVoteByUserId: { [number]: boolean } = {}
 local personalKillsByUserId: { [number]: number } = {}
 local confirmedUserIds: { [number]: boolean } = {}
 local departureReceiptStartedByUserId: { [number]: boolean } = {}
@@ -229,25 +238,64 @@ local function deliverDepartureReceipt(userId: number, legacyReceipt: Settlement
 	pendingDepartureReceiptCount = math.max(0, pendingDepartureReceiptCount - 1)
 end
 
+-- The "2/3 ready" count on the end screen: Play Again votes over the crew still there.
+local function publishVotes()
+	local connected = getConnectedParticipants()
+	local votes = 0
+	for _, player in connected do
+		if playAgainVotes[player] then
+			votes += 1
+		end
+	end
+	Workspace:SetAttribute(PLAY_AGAIN.VOTES_ATTRIBUTE, votes)
+	Workspace:SetAttribute(PLAY_AGAIN.REMAINING_ATTRIBUTE, #connected)
+end
+
+-- Who is on the end screen, as user ids, with their choices (PlayAgainRules.Resolve).
+local function resolveVote(): PlayAgainRules.Resolution
+	local connectedIds: { number } = {}
+	local votes: { [number]: boolean } = {}
+	local lobbyReady: { [number]: boolean } = {}
+	for _, player in getConnectedParticipants() do
+		table.insert(connectedIds, player.UserId)
+		votes[player.UserId] = playAgainVotes[player] == true
+		lobbyReady[player.UserId] = readyPlayers[player] == true
+	end
+	return PlayAgainRules.Resolve(connectedIds, votes, lobbyReady, Workspace:GetServerTimeNow(), returnAt)
+end
+
 local function waitForRecapReturn(runId: string)
 	settlementReady = true
-	returnAt = Workspace:GetServerTimeNow() + CONFIG.RETURN_COUNTDOWN_SECONDS
+	voteOpen = PLAY_AGAIN.ENABLED
+	returnAt = Workspace:GetServerTimeNow()
+		+ (if PLAY_AGAIN.ENABLED then PLAY_AGAIN.VOTE_SECONDS else CONFIG.RETURN_COUNTDOWN_SECONDS)
 	local recap = activeRecap
+	publishVotes()
 	publishAll(RunRecapState.Ready, if recap ~= nil and recap.devRun then DEV_RUN_MESSAGE else "RUN DATA SEALED")
 
-	while true do
-		local connected = getConnectedParticipants()
-		local readyCount = getReadyCount(connected)
-		if #connected == 0 or readyCount == #connected or Workspace:GetServerTimeNow() >= returnAt then
-			break
-		end
+	local resolution = resolveVote()
+	while not resolution.done do
 		task.wait(CONFIG.COUNTDOWN_POLL_SECONDS)
+		resolution = resolveVote()
 	end
+	voteOpen = false
+	-- The end screen locks both buttons: the crew is on its way.
+	Workspace:SetAttribute(PLAY_AGAIN.CLOSED_ATTRIBUTE, true)
 
-	for _, player in getConnectedParticipants() do
-		logRunFunnel(player, runId, 3, "PartyReturn")
+	local voters: { Player } = {}
+	for _, userId in resolution.voters do
+		local player = Players:GetPlayerByUserId(userId)
+		if player ~= nil then
+			table.insert(voters, player)
+		end
 	end
-	RunReturnSystem.BeginReturnToLobby(0)
+	for _, player in getConnectedParticipants() do
+		if not playAgainVotes[player] then
+			logRunFunnel(player, runId, 3, "PartyReturn")
+		end
+	end
+	RunReturnSystem.BeginReturnToLobby(0, resolution.voters)
+	RematchSystem.Begin(voters)
 end
 
 local function settle(result: "Won" | "Lost")
@@ -354,20 +402,66 @@ function RunSettlementSystem.Init()
 		if not isReady or player == nil or not settlementReady or not RunState.IsParticipant(player) then
 			return
 		end
+		-- Once the vote has closed the crew is already leaving; a late press can't undo a vote
+		-- RematchSystem is acting on (full review, 2026-11-25).
+		if PLAY_AGAIN.ENABLED and not voteOpen then
+			return
+		end
 		local now = os.clock()
 		if now - (lastReadyRequestAt[player] or -math.huge) < CONFIG.READY_COMMAND_COOLDOWN_SECONDS then
 			return
 		end
 		lastReadyRequestAt[player] = now
+		-- Back to Lobby replaces a Play Again vote.
+		playAgainVotes[player] = nil
+		player:SetAttribute(PLAY_AGAIN.VOTED_ATTRIBUTE, nil)
+		publishVotes()
 		if not readyPlayers[player] then
 			readyPlayers[player] = true
 			publishAll(RunRecapState.Ready, "CREW READY")
 		end
 	end)
+	Packets.PlayAgainVote.listen(function(vote: boolean, player: Player?)
+		if
+			vote ~= true
+			or player == nil
+			or not voteOpen
+			or not RunState.IsParticipant(player)
+			or playAgainVotes[player]
+		then
+			return
+		end
+		local now = os.clock()
+		if now - (lastVoteAt[player] or -math.huge) < PLAY_AGAIN.VOTE_COOLDOWN_SECONDS then
+			return
+		end
+		lastVoteAt[player] = now
+		-- Play Again replaces Back to Lobby; the latest choice counts.
+		readyPlayers[player] = nil
+		playAgainVotes[player] = true
+		player:SetAttribute(PLAY_AGAIN.VOTED_ATTRIBUTE, true)
+		publishVotes()
+		-- Once per player per run, however often they switch (full review, 2026-11-25).
+		if not loggedVoteByUserId[player.UserId] then
+			loggedVoteByUserId[player.UserId] = true
+			local remaining = Workspace:GetAttribute(PLAY_AGAIN.REMAINING_ATTRIBUTE)
+			local votes = Workspace:GetAttribute(PLAY_AGAIN.VOTES_ATTRIBUTE)
+			GameAnalytics.LogCustom(player, AnalyticsConfig.EVENTS.PlayAgainPressed, 1, {
+				tostring(votes),
+				tostring(remaining),
+			})
+		end
+		publishAll(RunRecapState.Ready, "CREW READY")
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		revisions[player] = nil
 		readyPlayers[player] = nil
 		lastReadyRequestAt[player] = nil
+		playAgainVotes[player] = nil
+		lastVoteAt[player] = nil
+		if voteOpen then
+			task.defer(publishVotes)
+		end
 	end)
 	game:BindToClose(function()
 		local state = RunState.GetState()

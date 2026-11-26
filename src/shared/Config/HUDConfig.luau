@@ -352,6 +352,13 @@ return table.freeze({
 		READY = "Return to Lobby · %d",
 		WAITING = "Waiting for Crew · %d",
 		CREW = "Crew Ready %d/%d",
+		-- Play Again (Same Team) (spec starter-bracelet-and-replay, part 3). Until the artist adds
+		-- PlayAgainB to ResultsF, HUDResults clones ReturnB into the left half of BottomH.
+		PLAY_AGAIN_NAME = "PlayAgainB",
+		PLAY_AGAIN_GAP_SCALE = 0.02,
+		PLAY_AGAIN = "Play Again (Same Team)",
+		PLAY_AGAIN_COUNT = "Play Again · %d/%d",
+		PLAY_AGAIN_VOTED = "Ready %d/%d",
 		STATUS = "Saving Failed — Retrying",
 		PENDING_VALUE = "—",
 		EARNED_FORMAT = "+%s",

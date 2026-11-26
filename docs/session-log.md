@@ -7225,3 +7225,35 @@ The six exploration phase 2 effects (seven templates) built in the game dev plac
   cards. Quick review fixes applied.
 - **Not verified:** a real pickaxe mine and pickup, a phone.
 - **Status:** done, committed, not pushed.
+
+### Early-game fixes A: starter bracelet, F to store and take out, Play Again (2026-11-25, Claude, main session)
+
+- **Asked:** the human's `/goal` over `early-game-prompts.md` (Downloads): tasks A, B and C in
+  order. Specs written for all three; the human approved all with the recommended options ("Approve
+  all"): [starter-bracelet-and-replay](specs/starter-bracelet-and-replay.md),
+  [day-night-fog-chunks](specs/day-night-fog-chunks.md), [flat-ground](specs/flat-ground.md).
+- **Done (task A, three commits):**
+  1. Starter bracelet granted after the intro, T1 recipe hidden, oxygen tank lesson right after the
+     first fuel delivery, starter Iron and Coal within 64 studs
+     ([StarterOreSystem](systems/StarterOreSystem.md)), funnel step 9 now means first hold.
+     [BraceletOnboardingSystem](systems/BraceletOnboardingSystem.md#starter-bracelet-on-arrival-2026-11-25).
+  2. F stores and takes out; gamepad X too while the bracelet is held; right-click take-out removed;
+     touch "Take Out". [SackSystem](systems/SackSystem.md#f-stores-and-takes-out-2026-11-25).
+  3. Play Again (Same Team): a 15 s vote on the end screen, voters to a reserved new run
+     ([RematchSystem](systems/RematchSystem.md)), others to the lobby, rematch arrivals accepted with
+     `source = "Rematch"`. [RunSettlementSystem](systems/RunSettlementSystem.md#play-again-vote-2026-11-25).
+- **Checks:** every rules suite and every `tools/*/run-*.mjs` runner pass. Studio (game dev place,
+  one player): bracelet in slot 2 after `SkipOpening`; starter Coal and Iron at 52 studs; a wipe
+  opened the vote, a client vote read "Ready 1/1", the mock rematch was reserved and the lobby
+  return skipped the voter.
+- **Reviews:** full ×2 (Claude subagents). Fixed: rejoin could strip the granted bracelet, a tool
+  could take slot 2, starter ore keep-outs and retries, Back to Lobby after the vote closed,
+  Return stuck after switching to Play Again, user routes not expired before the rematch
+  reservation, weak teleport-failure handling and no arrival deadline, analytics spam.
+- **Data/remote:** new packet `PlayAgainVote` (FoundationNetwork) and new TeleportData field
+  `source`. **Publish both places together** (the lobby gets the shared FoundationNetwork).
+- **Not verified:** real reserved-server rematch teleport and arrival, "Second Run Started" on the
+  new server, a 2–3 player vote, a late joiner and rejoin with the granted bracelet, real F /
+  gamepad presses, touch on a phone. `PlayAgainB` is a code clone of `ReturnB` until the UI artist
+  places a real one.
+- **Status:** A done, committed, not pushed. B (fog and lighting) is being built next, then C.
